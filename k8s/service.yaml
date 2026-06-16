@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: store-organizer
+  namespace: store-organizer
+spec:
+  type: ClusterIP
+  selector:
+    app: store-organizer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000

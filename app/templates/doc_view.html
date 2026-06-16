@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Store Organizer{% endblock %}
+{% block content %}
+<section class="card doc-content">
+  <div class="section-title">
+    <h1>{{ title.replace('_', ' ') }}</h1>
+    <a class="button-link" href="{{ url_for('store_organizer.docs_pdf', slug=slug) }}">Apri PDF</a>
+  </div>
+  <form method="get" class="input-row search-row">
+    <input name="q" value="{{ query }}" placeholder="Cerca in questo documento">
+    <button type="submit">Cerca</button>
+  </form>
+  {{ html_body|safe }}
+</section>
+{% endblock %}

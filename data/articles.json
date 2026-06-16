@@ -1,0 +1,32 @@
+[
+  {
+    "barcode": "8000500310427",
+    "name": "Biscotti classici",
+    "brand": "Demo Food",
+    "category": "Alimentari",
+    "price": "2.49",
+    "currency": "EUR",
+    "description": "Prodotto dimostrativo per test di ricerca tramite barcode.",
+    "image_url": ""
+  },
+  {
+    "barcode": "1234567890128",
+    "name": "Detergente universale",
+    "brand": "Clean Demo",
+    "category": "Casa",
+    "price": "3.90",
+    "currency": "EUR",
+    "description": "Esempio di articolo non alimentare.",
+    "image_url": ""
+  },
+  {
+    "barcode": "9780201379624",
+    "name": "Libro tecnico",
+    "brand": "Demo Books",
+    "category": "Libri",
+    "price": "39.00",
+    "currency": "EUR",
+    "description": "Esempio di codice ISBN gestito come barcode.",
+    "image_url": ""
+  }
+]

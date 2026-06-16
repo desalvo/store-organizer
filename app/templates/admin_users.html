@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Utenti · Store Organizer{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Utenti</h1>
+  <p class="muted">Crea utenti locali oppure preconfigura identità LDAP/SSO. Per utenti LDAP/SSO la password può restare vuota.</p>
+  <form method="post" class="config-form">
+    {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+    <label>Username</label><input name="username" required>
+    <label>Nome visualizzato</label><input name="display_name">
+    <label>Email</label><input name="email" type="email">
+    <label>Tipo autenticazione</label>
+    <select name="auth_type"><option value="local">local</option><option value="ldap">ldap</option><option value="sso">sso</option></select>
+    <label>Ruolo</label>
+    <select name="role"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select>
+    <label>Password locale</label><input name="password" type="password">
+    <label>External ID / DN</label><input name="external_id">
+    <label><input type="checkbox" name="is_active" value="1" checked> Attivo</label>
+    <button type="submit">Salva utente</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Utenti configurati</h2>
+  <div class="table-wrap"><table><thead><tr><th>Username</th><th>Nome</th><th>Email</th><th>Tipo</th><th>Ruolo</th><th>Attivo</th></tr></thead><tbody>
+  {% for user in users %}<tr><td>{{ user.username }}</td><td>{{ user.display_name }}</td><td>{{ user.email }}</td><td>{{ user.auth_type }}</td><td>{{ user.role }}</td><td>{{ 'sì' if user.is_active else 'no' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

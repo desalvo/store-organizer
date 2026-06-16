@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Documentazione · Store Organizer{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Documentazione online</h1>
+  <form method="get" class="input-row search-row">
+    <input name="q" value="{{ query }}" placeholder="Cerca nella documentazione">
+    <button type="submit">Cerca</button>
+  </form>
+  <div class="admin-grid">
+    {% for doc in docs %}
+      <a class="admin-tile" href="{{ url_for('store_organizer.docs_view', slug=doc.slug, q=query) }}">
+        <strong>{{ doc.title }}</strong>
+        <span>{% if query %}Occorrenze: {{ doc.matches }}{% else %}Consulta online o apri PDF{% endif %}</span>
+      </a>
+    {% else %}
+      <p>Nessun risultato.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

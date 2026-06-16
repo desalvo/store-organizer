@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Import InvenTree · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Plugin import · InvenTree</p>
+    <h1>Import da InvenTree</h1>
+    <p class="subtitle">Importa articoli da una istanza InvenTree usando l’API REST e registra i dati nel database locale di Store Organizer.</p>
+  </div>
+</section>
+<section class="card config-panel">
+  <div class="section-title">
+    <div>
+      <p class="eyebrow">Connessione temporanea</p>
+      <h2>Parametri import</h2>
+      <p class="muted">Il token API viene usato solo per questa operazione e non viene salvato dall’applicazione.</p>
+    </div>
+    <span class="badge ok">plugin attivo</span>
+  </div>
+  <form id="inventree-form" class="stacked-form" autocomplete="off">
+    {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+    <label for="inventree-url">URL InvenTree</label>
+    <input id="inventree-url" name="base_url" type="url" placeholder="https://inventree.example.org">
+    <label for="inventree-token">API token InvenTree</label>
+    <input id="inventree-token" name="token" type="password" placeholder="Token API">
+    <button type="submit">Importa da InvenTree</button>
+    <p class="hint">L’import recupera gli articoli disponibili dall’endpoint REST configurato e li salva/aggiorna nel database locale.</p>
+  </form>
+  <div id="import-result" class="result empty">Nessun import eseguito.</div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}

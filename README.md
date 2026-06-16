@@ -1,0 +1,269 @@
+# Store Data Retriever
+
+Applicazione web basata su Flask e gunicorn per recuperare informazioni su articoli tramite codice a barre inserito manualmente o acquisito con un barcode reader.
+
+## Funzionalità
+
+- Interfaccia web responsive.
+- Campo unico per inserimento manuale o scansione barcode.
+- Supporto ai barcode reader che funzionano come tastiera e inviano `Enter` a fine lettura.
+- API REST per ricerca articolo, lista articoli, health check e reload catalogo.
+- Catalogo locale in formato JSON o CSV.
+- Esecuzione locale con gunicorn.
+- Dockerfile e docker-compose inclusi.
+
+## Avvio locale
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+gunicorn -b 0.0.0.0:8000 wsgi:app
+```
+
+Aprire `http://localhost:8000`.
+
+## Avvio con Docker Compose
+
+```bash
+docker compose up --build
+```
+
+L'applicazione sarà disponibile su `http://localhost:8000`.
+
+## Configurazione catalogo
+
+Per impostazione predefinita viene usato `data/articles.json`.
+
+È possibile indicare un catalogo diverso con la variabile:
+
+```bash
+SDR_CATALOG_PATH=/percorso/catalogo.csv
+```
+
+Campi supportati:
+
+- `barcode`
+- `name`
+- `produttore`
+- `category`
+- `price`
+- `currency`
+- `description`
+
+## API
+
+### Health check
+
+```bash
+GET /health
+```
+
+### Lista articoli
+
+```bash
+GET /api/articles
+```
+
+### Ricerca articolo
+
+```bash
+GET /api/articles/<barcode>
+```
+
+### Ricarica catalogo
+
+```bash
+POST /api/reload
+```
+
+## Test rapido
+
+Barcode dimostrativi inclusi:
+
+- `8000500310427`
+- `1234567890128`
+- `9780201379624`
+
+## Aggiornamento: sottocategorie e batch di giacenza
+
+Le categorie supportano ora una relazione padre/figlio: una categoria può avere sottocategorie e può essere eliminata solo quando non contiene articoli associati e non contiene sottocategorie. Gli articoli possono continuare ad avere più categorie.
+
+La quantità di ogni articolo è gestita tramite batch. Ogni batch ha un ID generato, una data, una quantità, eventuali seriali o identificativi degli articoli in giacenza e note. La pagina articolo mostra il totale dei batch e il dettaglio di ogni batch. Cliccando sulla data del batch si apre la pagina di dettaglio batch.
+
+La pagina batch mostra riepilogo, seriali, QR code del batch e documenti associati. I documenti caricabili sono PDF, JPG e JPEG e vengono salvati nel volume persistente degli upload. Il QR contiene il valore `STORE-ORGANIZER-BATCH:<ID_BATCH>`.
+
+## Aggiornamento: conferma assistita produttore e ricerca più fluida
+
+Quando si inserisce una nuova produttore dalla form manuale articolo, Store Organizer può avviare una ricerca assistita su Google per individuare possibili URL della produttore. Se vengono trovati candidati, l'utente sceglie quale link confermare; l'applicazione registra nel database la URL confermata e prova a estrarre automaticamente un logo/immagine dal sito selezionato. Se non ci sono risultati o l'utente preferisce non usare un candidato, è possibile compilare manualmente URL produttore e URL logo.
+
+La ricerca articoli è stata resa più fluida: premendo “Cerca”, dopo il caricamento della pagina il browser scorre automaticamente al primo risultato. Il filtro “Quantità maggiore di” applica inoltre un filtro immediato lato pagina mentre si digita, senza attendere il reload.
+
+## Aggiornamento: pagine dedicate per ricerca e classificazioni
+
+La pagina principale ora mostra direttamente solo l'inventario degli articoli esistenti. La ricerca/registrazione di nuovi articoli è stata spostata nella voce di menu “Nuovo articolo”. La gestione delle categorie e sottocategorie è stata spostata nella voce “Classificazioni”, dove la sezione di classificazione è collassabile.
+
+### Ricerca per nome con rilevamento EAN/GTIN
+
+Nella pagina `Nuovo articolo`, la ricerca per nome può tentare di individuare codici EAN, GTIN, UPC o ISBN nella pagina risultati Google e, se abilitato, in un numero limitato di pagine candidate. Quando viene trovato un codice valido, Store Organizer lo usa automaticamente con i provider barcode abilitati e salva l'articolo nel database locale se il lookup ha successo.
+
+La funzione è configurabile da `Admin -> Provider lookup -> Google Web Search` tramite:
+
+- `provider.google_web.extract_ean_enabled`
+- `provider.google_web.max_result_pages`
+
+### Batch modificabili e dati del produttore
+
+I batch di giacenza sono modificabili da dettaglio batch; la quantità è modificabile anche dalla lista `Articoli`. In `Admin -> Articoli` è disponibile l'opzione `articles.delete_zero_quantity_batches` per eliminare automaticamente i batch salvati con quantità 0.
+
+La pagina di dettaglio produttore permette agli utenti con permessi di scrittura di aggiornare URL ufficiale e logo della produttore tramite ricerca web assistita.
+
+### Modifica descrittiva articoli e scroll categorie
+
+Dal dettaglio articolo è possibile aggiornare nome, descrizione e fotografia/URL immagine del prodotto. Le modifiche alle categorie dalla lista articoli preservano la posizione di scroll dopo il reload.
+
+### Permessi SQLite in Docker
+
+L'entrypoint Docker prepara `/app/data`, `/app/uploads` e, se si usa SQLite, il file `SDR_DB_PATH` prima di avviare l'applicazione come utente non privilegiato. Questo evita errori come `permission denied: /app/data/store_organizer.sqlite3` su volumi appena creati o inizializzati con ownership non corretta.
+
+## Aggiornamento: produttori, tag batch e paginazione semplificata
+
+L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Operatori -> Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
+
+Ogni batch di un articolo è identificato dalla data del batch e, opzionalmente, da un **tag (opzionale)** specificabile in fase di creazione o modifica. I batch possono essere eliminati singolarmente dagli utenti Writer e Admin; dopo l'eliminazione la quantità totale dell'articolo viene ricalcolata automaticamente.
+
+I controlli di paginazione di categorie e articoli per categoria sono stati semplificati: le caselle accettano direttamente un numero da 1 a 100 e propongono i valori 10, 50 e 100 senza una casella separata per il valore personalizzato.
+
+## Aggiornamento: home, import amministrativo e ricerca categorie
+
+La barra di navigazione include ora il menu **🏠 Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SDR_SEED_SAMPLE_ARTICLES=1`.
+
+La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
+
+La voce **Import InvenTree** è stata spostata nel menu **Admin** ed è disponibile agli amministratori quando il plugin InvenTree è attivo.
+
+Quando dalla pagina **Articoli** viene modificata la quantità di un batch, Store Organizer salva la posizione di scorrimento e riapre automaticamente la sezione categoria che contiene l'articolo dopo il reload.
+
+## Aggiornamento: modifica manuale URL e logo produttore
+
+Nella pagina di dettaglio di ogni produttore, gli utenti Writer e Admin possono ora aggiornare manualmente la **URL ufficiale**, la **URL sorgente** e la **URL del logo/immagine** del produttore. Il salvataggio aggiorna anche l'immagine del produttore visualizzata nella lista degli articoli collegati. Rimane disponibile anche l'aggiornamento assistito da web tramite il plugin Google Web Search, quando abilitato.
+
+## Aggiornamento: classificazioni nel menu Home e categorie ad albero
+
+La voce **Classificazioni** è stata spostata nel menu **Home**. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
+
+L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
+
+## Aggiornamento: tag batch e azioni compatte
+
+Il campo precedentemente usato come identificativo opzionale del batch è ora denominato **tag (opzionale)**. Nella lista degli articoli ogni batch mostra sempre la data e, quando presente, anche il tag. I pulsanti **Salva** ed **Elimina** dei batch sono disposti verticalmente e con altezza ridotta per rendere più compatta la lista.
+
+## Aggiornamento: loghi produttori locali e menu Articoli
+
+Quando si salva o aggiorna il logo di un produttore tramite URL, Store Organizer scarica sempre l'immagine nell'area upload locale dell'applicazione (`uploads/producer_logos`) e registra nel database l'URL locale servito dall'app. I backup completi includono l'intera directory degli upload, quindi includono anche i loghi produttore copiati localmente.
+
+Nelle pagine dei produttori e nella pagina dettaglio produttore è possibile anche caricare direttamente un file immagine logo (PNG, JPG/JPEG, SVG, WebP o GIF, massimo 5 MB). Dalla pagina dettaglio produttore è disponibile il comando per eliminare il logo del singolo produttore; l'associazione viene rimossa dagli articoli collegati e il file locale viene eliminato quando è un logo gestito dall'applicazione.
+
+La navigazione è stata riorganizzata: **Home** con icona casa apre direttamente la lista **Articoli**; le voci **Nuovo articolo** e **Classificazioni** sono nel nuovo menu **Articoli**.
+
+## Aggiornamento: conteggi categoria padre
+
+Nella pagina **Classificazioni**, le categorie padre mostrano ora il numero totale di articoli associati direttamente alla categoria e a tutte le sottocategorie figlie. Quando utile, la pagina distingue anche gli articoli associati direttamente alla sola categoria padre.
+
+## Correzione: rimozione tag batch
+
+Il campo **Tag (opzionale)** dei batch può ora essere svuotato e salvato correttamente. L'aggiornamento della sola quantità del batch dalla lista articoli mantiene invece invariato il tag esistente.
+
+## Aggiornamento: prezzo unitario di acquisto batch
+
+Ogni batch può ora registrare un campo opzionale **Prezzo unitario di acquisto**. Il valore può essere inserito, modificato o rimosso lasciando vuoto il campo nella gestione del batch.
+
+## Aggiornamento: provider UPC free aggiuntivi
+
+Sono stati aggiunti provider pubblici/free aggiuntivi per la verifica di codici UPC/EAN/GTIN:
+
+- **BarcodeFinder API**, provider JSON configurabile per lookup automatico quando disponibile.
+- **BarcodeFinder Web**, link manuale al motore gratuito BarcodeFinder, senza chiave API.
+- **ShoppingScraper GTIN Free**, link manuale al tool free per EAN/UPC/GTIN con quota pubblica limitata.
+- **Dynamsoft UPC/EAN Lookup**, link manuale al tool gratuito UPC/EAN.
+
+I provider manuali non fanno scraping e non registrano automaticamente dati: mostrano un link di verifica all'operatore. I provider automatici continuano a essere usati prima dei fallback manuali.
+
+## Aggiornamento: fallback manuale e Barcode Lookup
+
+Quando la ricerca web di un nuovo articolo tramite barcode, QR code o nome non restituisce dati sufficienti, gli utenti Writer/Admin vedono automaticamente la form di inserimento manuale del nuovo articolo. La form viene precompilata con il codice o il nome cercato e permette di registrare articolo, produttore, quantità iniziale e dati descrittivi senza cambiare pagina.
+
+Il provider **Barcode Lookup** è visibile e configurabile da `Admin -> Provider lookup`. È un provider opzionale con chiave: può essere abilitato insieme agli altri provider UPC/EAN/GTIN e partecipa al lookup automatico quando l'utente cerca un codice.
+
+## Aggiornamento: provider EAN aggiuntivi e interfaccia mobile
+
+Sono stati aggiunti provider free/manuali aggiuntivi per codici EAN/UPC/GTIN:
+
+- **EAN-Search.org**, link manuale al database EAN/GTIN/UPC/ISBN.
+- **Scanbot EAN/UPC Lookup**, link manuale al tool gratuito per nome prodotto, produttore e immagine.
+- **Verified by GS1**, link manuale al servizio GS1 per verifica GTIN/EAN/UPC.
+- **Go-UPC Web**, link manuale di ricerca prodotto per EAN/UPC/ISBN.
+
+Questi provider non fanno scraping e restituiscono link di verifica manuale quando non è disponibile una API automatica libera senza chiave.
+
+L'interfaccia è stata ottimizzata per dispositivi mobili: menu più leggibile, controlli a larghezza piena, lista articoli visualizzata come schede invece che come tabella larga e gestione più comoda di batch, categorie e azioni su smartphone.
+
+
+## Produzione e controlli di sicurezza
+
+Per un deployment production-ready usare `.env.production.example` come base, impostare `SDR_PRODUCTION=1`, generare un `SECRET_KEY` casuale di almeno 32 caratteri, impostare password robuste e mantenere CSRF attivo (`SDR_DISABLE_CSRF=0`). In produzione l'applicazione rifiuta configurazioni con secret o password admin deboli.
+
+Prima del rilascio eseguire:
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+scripts/agid_security_check.sh
+```
+
+Lo script esegue compilazione Python, test applicativi, Bandit e `pip-audit`. `pip-audit` richiede accesso di rete verso gli indici/vulnerability database Python.
+
+Gli upload dei loghi produttore sono limitati a immagini entro 5 MB; gli SVG vengono analizzati con parser XML sicuro e rifiutati se contengono doctype, entity, script, handler evento o URL attivi.
+
+
+## Docker Compose: Docker Hub o build locale
+
+Per default Docker Compose usa l'immagine pubblicata su Docker Hub:
+
+```bash
+docker compose up -d
+```
+
+L'immagine predefinita è `desalvo/store-organizer:latest` e può essere cambiata con `STORE_ORGANIZER_IMAGE`, ad esempio per usare un tag versionato o un registry privato.
+
+Per costruire localmente l'immagine e usarla con la stessa configurazione:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
+```
+
+Il file `docker-compose.build.yml` è un override dedicato: aggiunge la sezione `build` e tagga l'immagine come `${STORE_ORGANIZER_IMAGE:-desalvo/store-organizer:local}`.
+
+## Kubernetes: Docker Hub o immagine locale
+
+I manifest Kubernetes base usano per default `desalvo/store-organizer:latest` tramite `k8s/deployment.yaml` e `k8s/kustomization.yaml`:
+
+```bash
+kubectl apply -k k8s
+```
+
+Per usare un tag diverso pubblicato su Docker Hub o su un registry privato:
+
+```bash
+cd k8s
+kustomize edit set image desalvo/store-organizer=desalvo/store-organizer:<tag>
+kubectl apply -k .
+```
+
+Per sviluppo locale con un'immagine costruita sul nodo/cluster locale:
+
+```bash
+docker build -t store-organizer:local .
+kubectl apply -k k8s/overlays/local-build
+```
+
+Con cluster locali come kind o minikube, caricare prima l'immagine nel cluster se necessario. L'overlay `k8s/overlays/local-build` imposta `imagePullPolicy: Never` per evitare il pull dal registry.

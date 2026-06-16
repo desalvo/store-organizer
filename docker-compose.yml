@@ -1,0 +1,50 @@
+services:
+  store-organizer:
+    image: ${STORE_ORGANIZER_IMAGE:-desalvo/store-organizer:latest}
+    container_name: store-organizer
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-admin}
+      SDR_PRODUCTION: ${SDR_PRODUCTION:-0}
+      SDR_DISABLE_CSRF: ${SDR_DISABLE_CSRF:-0}
+      SDR_SESSION_COOKIE_SECURE: ${SDR_SESSION_COOKIE_SECURE:-0}
+      SDR_DATABASE_BACKEND: ${SDR_DATABASE_BACKEND:-postgresql}
+      SDR_DATABASE_URL: ${SDR_DATABASE_URL:-}
+      SDR_POSTGRES_URL: postgresql+psycopg://store_organizer:${POSTGRES_PASSWORD:-store_organizer}@postgres:5432/store_organizer
+      SDR_DB_PATH: /app/data/store_organizer.sqlite3
+      SDR_CATALOG_PATH: /app/data/articles.json
+      SDR_UPLOAD_DIR: /app/uploads
+      SDR_LOOKUP_TIMEOUT: 5
+      SDR_USER_AGENT: StoreOrganizer/1.0 (local demo)
+    volumes:
+      - store-organizer-data:/app/data
+      - store-organizer-uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: store-organizer-postgres
+    environment:
+      POSTGRES_DB: store_organizer
+      POSTGRES_USER: store_organizer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-store_organizer}
+      PGDATA: /var/lib/postgresql/18/docker
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U store_organizer -d store_organizer"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  store-organizer-data:
+  store-organizer-uploads:
+  postgres-data:

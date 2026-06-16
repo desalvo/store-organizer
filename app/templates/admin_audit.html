@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Audit · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero"><div><p class="eyebrow">Admin · sicurezza</p><h1>Audit applicativo</h1><p class="subtitle">Registro degli eventi amministrativi e operativi principali.</p></div></section>
+<section class="card"><div class="table-wrap"><table><thead><tr><th>Data</th><th>Utente</th><th>Azione</th><th>Target</th><th>Dettagli</th><th>IP</th></tr></thead><tbody>{% for row in logs %}<tr><td>{{ row.created_at }}</td><td>{{ row.actor }}</td><td><code>{{ row.action }}</code></td><td>{{ row.target }}</td><td>{{ row.details }}</td><td>{{ row.ip_address }}</td></tr>{% else %}<tr><td colspan="6">Nessun evento di audit registrato.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

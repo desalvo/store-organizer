@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: store-organizer-postgres-data
+  namespace: store-organizer
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: store-organizer-postgres
+  namespace: store-organizer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: store-organizer-postgres
+  template:
+    metadata:
+      labels:
+        app: store-organizer-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: store_organizer
+            - name: POSTGRES_USER
+              value: store_organizer
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: store-organizer-secret
+                  key: POSTGRES_PASSWORD
+                  optional: true
+            - name: PGDATA
+              value: /var/lib/postgresql/18/docker
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "store_organizer", "-d", "store_organizer"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: store-organizer-postgres-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: store-organizer-postgres
+  namespace: store-organizer
+spec:
+  type: ClusterIP
+  selector:
+    app: store-organizer-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432

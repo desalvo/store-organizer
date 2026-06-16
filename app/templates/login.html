@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Login · Store Organizer{% endblock %}
+{% block content %}
+<section class="card login-card">
+  <h1>Accesso</h1>
+  <p class="muted">Accedi con utente locale o LDAP. L’SSO è disponibile se configurato dall’amministratore.</p>
+  {% if error %}<div class="result error">{{ error }}</div>{% endif %}
+  <form method="post" class="stacked-form">
+    {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+    <label>Username</label>
+    <input name="username" required autofocus>
+    <label>Password</label>
+    <input name="password" type="password" required>
+    <button type="submit">Accedi</button>
+  </form>
+  {% if sso_enabled %}
+    <p><a class="button-link" href="{{ url_for('store_organizer.sso_login') }}">Accedi con SSO</a></p>
+  {% endif %}
+</section>
+{% endblock %}

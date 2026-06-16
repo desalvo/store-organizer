@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Articoli · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Magazzino</p>
+    <h1>Articoli</h1>
+    <p class="subtitle">Consulta gli articoli registrati, le categorie associate e le giacenze per batch.</p>
+  </div>
+</section>
+
+<datalist id="category-options">
+  {% for category in categories %}<option value="{{ category.name }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
+</datalist>
+
+<section class="card">
+  <div class="section-title">
+    <div>
+      <p class="eyebrow">Inventario</p>
+      <h2>Articoli per categoria</h2>
+    </div>
+    {% if current_user.can_write %}<a class="button-link secondary-link" href="{{ url_for('store_organizer.article_lookup_page') }}">Cerca o aggiungi articolo</a>{% endif %}
+  </div>
+  <form method="get" class="input-row search-row advanced-search preserve-scroll-form">
+    <input type="hidden" name="category_page" value="1">
+    <input name="q" value="{{ query }}" placeholder="Cerca per nome, produttore, provenienza, categoria o codice">
+    <input class="qty-filter" name="min_qty" type="number" min="0" value="{{ min_qty }}" placeholder="Quantità maggiore di">
+    <label class="inline-control">Categorie per pagina
+      <input class="small-number" name="category_page_size" type="number" min="1" max="100" list="page-size-presets" value="{{ pagination.category_page_size }}" placeholder="10, 50, 100">
+    </label>
+    <label class="inline-control">Articoli per categoria
+      <input class="small-number" name="article_page_size" type="number" min="1" max="100" list="page-size-presets" value="{{ pagination.article_page_size }}" placeholder="10, 50, 100">
+    </label>
+    <datalist id="page-size-presets"><option value="10"><option value="50"><option value="100"></datalist>
+    <button type="submit">Cerca</button>
+    <a class="button-link secondary-link" href="{{ url_for('store_organizer.index') }}">Reset</a>
+  </form>
+  {% if min_qty %}<p class="hint">Filtro attivo: mostra solo articoli con quantità superiore a {{ min_qty }}.</p>{% endif %}
+
+  <div class="pagination-bar" id="inventory-list">
+    <span class="muted">Categorie: {{ pagination.total_categories }} · pagina {{ pagination.category_page }} di {{ pagination.total_category_pages }}</span>
+    {% if pagination.category_page > 1 %}
+    <a class="button-link secondary-link preserve-scroll-link" href="{{ url_for('store_organizer.index', q=query, min_qty=min_qty, category_page=pagination.category_page-1, category_page_size=pagination.category_page_size, article_page_size=pagination.article_page_size) }}#inventory-list">Pagina precedente</a>
+    {% endif %}
+    {% if pagination.category_page < pagination.total_category_pages %}
+    <a class="button-link secondary-link preserve-scroll-link" href="{{ url_for('store_organizer.index', q=query, min_qty=min_qty, category_page=pagination.category_page+1, category_page_size=pagination.category_page_size, article_page_size=pagination.article_page_size) }}#inventory-list">Pagina successiva</a>
+    {% endif %}
+  </div>
+
+  {% for group in groups %}
+  <details class="category-group" id="category-group-{{ group.id }}" data-category-id="{{ group.id }}">
+    <summary class="group-header">
+      <h3>{{ group.name }}</h3>
+      <span class="badge">{{ group.article_total|default(group.articles|length) }} articoli</span>
+      {% if group.description %}<span class="muted">{{ group.description }}</span>{% endif %}
+      <span class="muted collapse-hint">Apri sezione</span>
+    </summary>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Articolo</th><th>Produttore e provenienza</th><th>Categorie</th><th>Batch e quantità</th><th>Fonte</th>{% if current_user.can_write %}<th>Azioni</th>{% endif %}</tr>
+        </thead>
+        <tbody>
+          {% for article in group.articles %}
+          <tr class="article-row-card" data-quantity-total="{{ article.quantity or article.batch_total or 0 }}">
+            <td class="article-main-cell">
+              <div class="article-mini-card">
+                {% if article.image_url %}<button class="image-button" type="button" data-image-src="{{ article.image_url }}" data-image-alt="{{ article.name }}"><img class="thumb" src="{{ article.image_url }}" alt="{{ article.name }}"></button>{% endif %}
+                <div>
+                  <a class="article-title-link" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}">{{ article.name }}</a><br>
+                  <a href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}"><code>{{ article.barcode }}</code></a>
+                  {% if article.description %}<p class="muted small">{{ article.description|truncate(130) }}</p>{% endif %}
+                </div>
+              </div>
+            </td>
+            <td>{% if article.brand %}<a href="{{ url_for('store_organizer.brand_detail', brand=article.brand) }}">{{ article.brand }}</a>{% else %}-{% endif %}{% if article.brand_image_url %}<br><button class="image-button" type="button" data-image-src="{{ article.brand_image_url }}" data-image-alt="{{ article.brand }}"><img class="brand-thumb" src="{{ article.brand_image_url }}" alt="{{ article.brand }}"></button>{% endif %}<br><span class="muted small">{{ article.provenance or '-' }}</span></td>
+            <td>
+              <div class="category-dropzone" data-barcode="{{ article.barcode }}" data-category-ids="{{ article.category_ids|join(',') }}">
+                {% for cat in article.categories %}
+                <span class="category-pill" data-category-id="{{ cat.id }}">{{ cat.path or cat.name }}{% if current_user.can_write %}<button type="button" class="remove-category" aria-label="Rimuovi categoria">×</button>{% endif %}</span>
+                {% else %}
+                <span class="muted">Trascina qui una categoria</span>
+                {% endfor %}
+                {% if current_user.can_write %}
+                <input class="article-category-search" list="category-options" data-barcode="{{ article.barcode }}" placeholder="Aggiungi categoria...">
+                {% endif %}
+              </div>
+            </td>
+            <td class="batch-summary-cell">
+              <strong>Totale: {{ article.quantity or article.batch_total or 0 }}</strong>
+              <div class="batch-list-mini">
+                {% for batch in article.batches %}
+                <div class="inline-batch-edit">
+                  <div class="batch-mini-meta">
+                    <a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}">Data: {{ batch.batch_date or '-' }}</a>
+                    {% if batch.batch_code %}<span class="batch-tag">Tag: {{ batch.batch_code }}</span>{% endif %}
+                    {% if batch.purchase_unit_price %}<span class="batch-tag">Prezzo acquisto: {{ batch.purchase_unit_price }}</span>{% endif %}
+                    {% if not current_user.can_write %}<span class="muted small">Quantità: {{ batch.quantity }}</span>{% endif %}
+                  </div>
+                  {% if current_user.can_write %}
+                  <div class="batch-actions-vertical">
+                    <form method="post" action="{{ url_for('store_organizer.update_batch_quantity', batch_id=batch.id) }}" class="inline-batch-quantity-form preserve-scroll-form preserve-open-category">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                      <input class="small-number" name="quantity" type="number" min="0" value="{{ batch.quantity }}" aria-label="Quantità batch {{ batch.id }}">
+                      <button type="submit" class="compact">Salva</button>
+                    </form>
+                    <form method="post" action="{{ url_for('store_organizer.delete_batch_route', batch_id=batch.id) }}" class="inline-batch-quantity-form preserve-scroll-form preserve-open-category" onsubmit="return confirm('Eliminare questo batch?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                      <button type="submit" class="danger compact">Elimina</button>
+                    </form>
+                  </div>
+                  {% endif %}
+                </div>{% if not loop.last %}<br>{% endif %}
+                {% else %}<span class="muted">Nessun batch registrato</span>{% endfor %}
+              </div>
+            </td>
+            <td>{{ article.source }}</td>
+            {% if current_user.can_write %}<td><a class="button-link secondary-link compact" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}#new-batch">Aggiungi batch</a><br><button type="button" class="danger compact delete-article" data-barcode="{{ article.barcode }}">Elimina</button></td>{% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if group.article_hidden %}<p class="hint pagination-note">Mostrati {{ group.articles|length }} articoli su {{ group.article_total }}. Aumenta “Articoli per categoria” per visualizzarne di più.</p>{% endif %}
+  </details>
+  {% else %}
+  <p class="hint">Nessun articolo trovato.</p>
+  {% endfor %}
+</section>
+
+<div id="image-modal" class="image-modal" hidden>
+  <button type="button" class="image-modal-close" aria-label="Chiudi immagine">×</button>
+  <img id="image-modal-img" alt="">
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}

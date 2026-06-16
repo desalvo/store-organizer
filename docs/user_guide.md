@@ -1,0 +1,243 @@
+# Store Organizer - Documentazione utente
+
+## Scopo
+
+Store Organizer è un'applicazione web per consultare e organizzare articoli di magazzino. Gli articoli possono essere ricercati manualmente oppure tramite barcode e QR code acquisiti da un lettore fisico compatibile con input da tastiera.
+
+## Accesso
+
+Aprire l'applicazione e autenticarsi con le credenziali assegnate. I metodi supportati sono:
+
+- utente locale;
+- LDAP, se configurato dall'amministratore;
+- SSO/OIDC, se configurato dall'amministratore.
+
+## Ruoli
+
+- **Reader**: può leggere tutti gli elementi del magazzino e ricercare articoli già presenti nel database locale.
+- **Writer**: può leggere e modificare gli elementi del magazzino, aggiornare quantità e registrare articoli recuperati da provider esterni.
+- **Admin**: ha amministrazione completa dell'applicazione.
+
+## Ricerca articoli
+
+Dalla pagina principale è possibile cercare articoli per:
+
+- nome;
+- produttore;
+- provenienza;
+- categoria;
+- codice barcode/QR.
+
+## Lookup tramite barcode o QR code
+
+Nel campo “Barcode, QR code o URL con GTIN/EAN/UPC/ISBN” inserire manualmente il codice o scansionarlo con un reader. L'applicazione supporta:
+
+- barcode monodimensionali EAN/UPC/GTIN/ISBN;
+- QR code che contengono codici, URL o payload testuali;
+- URL o QR code che contengono parametri `barcode`, `ean`, `upc`, `gtin` o `isbn`, oppure un GTIN/EAN/UPC/ISBN nel testo.
+
+Se un articolo non è presente nel database locale, solo utenti Writer o Admin possono recuperarlo da provider esterni e registrarlo automaticamente.
+
+## Quantità di magazzino
+
+Gli utenti Writer e Admin possono modificare il campo quantità direttamente nella tabella degli articoli. Gli utenti Reader visualizzano la quantità ma non possono modificarla.
+
+## Informazioni applicazione
+
+Il menu “Informazioni” mostra nome applicazione, versione, build, creatore e licenza.
+
+## Documentazione online
+
+La voce “Documentazione” permette di consultare le guide online, cercare parole chiave e aprire la versione PDF dei documenti.
+
+## Logo
+
+Il logo nella barra di navigazione rappresenta un sacchetto di magazzino con barcode e spunta di organizzazione, coerente con lo scopo dell'applicazione.
+
+## Database e upgrade
+
+Il database utilizzato, SQLite o PostgreSQL, viene scelto dall'amministratore all'avvio. Per l'utente finale il funzionamento dell'interfaccia non cambia. Gli upgrade tra versioni sono gestiti da migrazioni applicative eseguite all'avvio.
+
+
+
+### Lookup tramite DuckDuckGo
+
+Se abilitato dall'amministratore, il plugin DuckDuckGo usa il codice letto come query verso la Instant Answer API pubblica. Quando riceve dati strutturati utili, Store Organizer registra l'articolo nel database locale; quando non riceve dati sufficienti, mostra un link di ricerca DuckDuckGo manuale.
+
+### Lookup tramite Google senza Custom Search Engine
+
+Se l'amministratore abilita il plugin `Google Web Search`, Store Organizer usa la stringa letta dal barcode/QR code per generare un link di ricerca Google da aprire manualmente. Il plugin non usa Custom Search Engine e non richiede API key o `cx`. Se abilitata dall'amministratore, la ricerca per nome può analizzare la pagina risultati Google e alcune pagine candidate per rilevare codici EAN/GTIN da usare con i provider barcode configurati.
+
+Per l'estrazione automatica dei dati prodotto restano disponibili gli altri provider configurati, come Wikidata GTIN, Open EAN/GTIN Database, UPCitemdb, Open Food Facts e Barcode Lookup API.
+
+## Organizzazione per categorie
+
+Gli articoli sono visualizzati raggruppati per categoria. Se un articolo ha più categorie, compare in ciascun gruppo associato. Gli articoli non ancora classificati sono raccolti nel gruppo `Senza categoria`.
+
+Gli utenti Writer e Admin possono associare categorie agli articoli tramite drag and drop: trascinare una categoria dalla sezione `Categorie magazzino` e rilasciarla nell'area categorie dell'articolo. Per rimuovere una categoria da un articolo usare il pulsante `x` sul badge della categoria.
+
+## Cancellazione articoli
+
+Gli utenti Writer e Admin possono cancellare un articolo usando il pulsante `Elimina` nella riga dell'articolo. La cancellazione rimuove anche le associazioni con le categorie. Gli utenti Reader non possono cancellare articoli.
+
+## Ricerca Google per nome articolo
+
+Quando è necessario verificare manualmente un prodotto, la pagina principale consente di generare un link Google usando solo il nome dell'articolo, anche senza barcode. La funzione non usa Custom Search Engine, non richiede API key e non estrae automaticamente dati da Google: apre una ricerca manuale nel browser.
+
+## Sezioni categoria collassabili e filtro quantità
+
+I gruppi di categoria sono sezioni separate e collassabili. Per default restano chiuse, così la lista rimane leggibile anche con molti articoli. Aprire una categoria per visualizzare gli articoli contenuti.
+
+Il campo `Quantità maggiore di` nella ricerca permette di mostrare solo gli articoli con quantità superiore al valore indicato. Il filtro può essere combinato con la ricerca testuale per nome, produttore, provenienza, categoria o codice.
+
+## Dettagli articolo, produttore e immagini
+
+Nella lista articoli sono disponibili azioni rapide:
+
+- click sull'immagine prodotto: apre l'immagine a dimensione maggiore nella pagina;
+- click sul codice o sul nome articolo: apre la pagina di dettaglio dell'articolo;
+- click sulla produttore: apre la pagina di dettaglio del produttore, con riepilogo e articoli collegati.
+
+## Data associata alla quantità
+
+Oltre al valore numerico della quantità, gli utenti Writer e Admin possono indicare una data di riferimento della quantità. La data viene salvata insieme alla quantità e mostrata nella lista, nel dettaglio articolo e nelle pagine produttore.
+
+## Aggiunta categorie da casella di ricerca
+
+Oltre al drag and drop, gli utenti Writer e Admin possono aggiungere categorie a un articolo iniziando a scrivere il nome nella casella `Aggiungi categoria...` presente nella cella categorie dell'articolo. La lista delle categorie disponibili viene proposta dinamicamente; selezionando una voce o premendo Invio viene aggiunta all'articolo.
+
+Le categorie possono essere rimosse dal badge dell'articolo, ma l'applicazione mantiene sempre almeno una categoria associata a ogni articolo. Per sostituire l'ultima categoria, aggiungerne prima un'altra e poi rimuovere quella precedente.
+
+## Paginazione inventario
+
+La pagina principale permette di controllare la dimensione della lista:
+
+- `Categorie per pagina`: numero di sezioni categoria mostrate nella pagina;
+- `Articoli per categoria`: numero massimo di articoli visibili dentro ogni categoria.
+
+I valori rapidi sono 10, 50 e 100. Selezionando `Personalizzato` è possibile inserire un valore numerico specifico. Quando ci sono più categorie rispetto al limite scelto, la barra di paginazione consente di passare alla pagina precedente o successiva.
+
+Dopo una ricerca o un lookup, la pagina viene ricaricata mantenendo il punto di scorrimento, così l'utente resta nella stessa area dell'interfaccia.
+
+## Ricerca per nome, EAN rilevato e inserimento manuale
+
+La ricerca “Cerca nome su Google” può essere usata anche quando non si conosce il codice a barre. Il plugin Google Web Search non usa Custom Search Engine e non richiede API key. Prepara un link Google per la verifica manuale e, se abilitato, tenta di individuare EAN/GTIN nei risultati disponibili e nelle pagine candidate.
+
+Se nella stringa inserita è presente un codice EAN, GTIN, UPC o ISBN, l'applicazione lo rileva automaticamente e prova a registrare l'articolo tramite i provider automatici abilitati. Se il codice è già nel database, viene mostrato l'articolo esistente; se un provider lo trova in rete, l'articolo viene salvato nel database locale.
+
+Se non viene trovato alcun articolo, Store Organizer mostra una form di inserimento manuale. L'utente deve indicare almeno codice/SKU e nome articolo, e può aggiungere categoria, provenienza, quantità, data della quantità, prezzo, descrizione, immagine prodotto e dati del produttore. Per la produttore è disponibile una ricerca Google assistita: inserendo il nome del produttore si ottiene un link di ricerca utile a trovare sito, logo o immagine. Se non emergono dati certi, i campi del produttore e immagine/logo del produttore possono essere completati manualmente.
+
+## Sottocategorie, batch e documenti
+
+Le categorie possono avere sottocategorie. Nella gestione categorie, scegli una categoria padre per creare una sottocategoria. Una categoria non può essere eliminata finché contiene articoli o sottocategorie.
+
+Ogni articolo può avere più batch di quantità. Un batch rappresenta una giacenza con data, quantità, eventuali seriali o identificativi e note. Nel dettaglio articolo è disponibile la sezione “Batch quantità”, che mostra il totale dell’articolo e le quantità dei singoli batch. Per aggiungere un batch, usa la form “Nuovo batch”.
+
+Nella lista articoli, la data del batch è un link. Aprendola si visualizza la pagina del batch con riepilogo, QR code del batch e documenti associati. I documenti batch possono essere caricati in formato PDF, JPG o JPEG e visualizzati direttamente dalla pagina del batch.
+
+## Conferma produttore assistita
+
+Quando compili manualmente un nuovo articolo e inserisci una produttore non ancora registrata, usa il pulsante di ricerca del produttore. L'applicazione cerca possibili link tramite Google e, se trova candidati, mostra un elenco di link. Selezionando un candidato, Store Organizer registra la URL del produttore e prova a usare il logo o l'immagine trovata nel sito selezionato. Se non ci sono candidati o non vuoi usarli, puoi inserire manualmente URL del sito del produttore e URL del logo.
+
+## Ricerca articoli e filtro quantità immediato
+
+Dopo aver premuto “Cerca” nella lista articoli, la pagina viene ricaricata e scorre automaticamente fino al primo risultato disponibile. Il campo “Quantità maggiore di” filtra invece immediatamente gli articoli già visibili nella pagina mentre digiti il numero minimo di giacenza.
+
+## Pagine principali aggiornate
+
+La voce “Articoli” mostra solo gli articoli già presenti nel magazzino. Per cercare o inserire un nuovo articolo usa la voce “Nuovo articolo”. Per gestire categorie e sottocategorie usa la voce “Classificazioni”, disponibile agli utenti con permessi di scrittura.
+
+## Ricerca per nome con rilevamento EAN/GTIN dai risultati
+
+Quando usi “Nuovo articolo” e cerchi un articolo per nome, Store Organizer ora tenta anche di individuare automaticamente codici EAN, GTIN, UPC o ISBN collegati all'articolo. Il controllo avviene sulla pagina risultati Google disponibile e, se configurato, su un numero limitato di pagine candidate.
+
+Se viene trovato un codice valido, l'applicazione lo usa subito con i provider barcode abilitati. Quando un provider restituisce un articolo, Store Organizer lo salva nel database locale e mostra il collegamento alla scheda articolo. Se il codice viene rilevato ma nessun provider restituisce dati sufficienti, viene proposta la form di inserimento manuale con le informazioni già note.
+
+## Modifica batch e aggiornamento produttore
+
+Ogni batch può essere modificato dalla pagina di dettaglio batch: data, quantità, seriali/identificativi e note sono campi aggiornabili dagli utenti Writer e Admin. Nella pagina “Articoli” la quantità di ogni batch può essere aggiornata direttamente dalla lista, senza aprire la scheda del batch.
+
+Se l'amministratore abilita l'opzione di eliminazione automatica dei batch con giacenza 0, salvando un batch con quantità zero il batch viene rimosso e il totale dell'articolo viene ricalcolato.
+
+Dalla pagina di dettaglio produttore, gli utenti Writer e Admin possono usare “Aggiorna dati del produttore da web” per cercare automaticamente URL ufficiale e logo del produttore. Se vengono trovati dati utili, la produttore viene aggiornata nel database e resta associata agli articoli già presenti.
+
+## Aggiornamento categorie e dati articolo
+
+Quando aggiungi o rimuovi una categoria da un articolo nella pagina “Articoli”, l'applicazione ricarica la lista e ripristina automaticamente la posizione di scorrimento precedente, così l'utente resta nello stesso punto della pagina.
+
+Nel dettaglio articolo gli utenti Writer e Admin possono aggiornare direttamente nome, descrizione e URL della fotografia del prodotto dalla sezione “Modifica articolo”.
+
+## Aggiornamento: produttori, tag batch e paginazione semplificata
+
+L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Operatori -> Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
+
+Ogni batch di un articolo è identificato dalla data del batch e, opzionalmente, da un **tag (opzionale)** specificabile in fase di creazione o modifica. I batch possono essere eliminati singolarmente dagli utenti Writer e Admin; dopo l'eliminazione la quantità totale dell'articolo viene ricalcolata automaticamente.
+
+I controlli di paginazione di categorie e articoli per categoria sono stati semplificati: le caselle accettano direttamente un numero da 1 a 100 e propongono i valori 10, 50 e 100 senza una casella separata per il valore personalizzato.
+
+## Aggiornamento: home, import amministrativo e ricerca categorie
+
+La barra di navigazione include ora il menu **Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SDR_SEED_SAMPLE_ARTICLES=1`.
+
+La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
+
+La voce **Import InvenTree** è stata spostata nel menu **Admin** ed è disponibile agli amministratori quando il plugin InvenTree è attivo.
+
+Quando dalla pagina **Articoli** viene modificata la quantità di un batch, Store Organizer salva la posizione di scorrimento e riapre automaticamente la sezione categoria che contiene l'articolo dopo il reload.
+
+## Aggiornamento: modifica manuale URL e logo produttore
+
+Nella pagina di dettaglio di ogni produttore, gli utenti Writer e Admin possono ora aggiornare manualmente la **URL ufficiale**, la **URL sorgente** e la **URL del logo/immagine** del produttore. Il salvataggio aggiorna anche l'immagine del produttore visualizzata nella lista degli articoli collegati. Rimane disponibile anche l'aggiornamento assistito da web tramite il plugin Google Web Search, quando abilitato.
+
+## Aggiornamento: classificazioni nel menu Home e categorie ad albero
+
+La voce **Classificazioni** è stata spostata nel menu **Home**. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
+
+L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
+
+## Aggiornamento: tag batch e azioni compatte
+
+Il campo precedentemente usato come identificativo opzionale del batch è ora denominato **tag (opzionale)**. Nella lista degli articoli ogni batch mostra sempre la data e, quando presente, anche il tag. I pulsanti **Salva** ed **Elimina** dei batch sono disposti verticalmente e con altezza ridotta per rendere più compatta la lista.
+
+## Aggiornamento: loghi produttori locali, upload diretto e menu Articoli
+
+Quando aggiorni il logo di un produttore inserendo un link, Store Organizer copia sempre l'immagine negli upload locali dell'applicazione e usa quel file locale per mostrarla nelle pagine. In questo modo il logo resta disponibile anche nei backup completi dell'applicazione.
+
+Dalla pagina dettaglio produttore puoi anche caricare direttamente un'immagine logo dal tuo dispositivo. Sono ammessi PNG, JPG/JPEG, SVG, WebP e GIF fino a 5 MB. Se il produttore ha già un logo, puoi eliminarlo con il pulsante **Elimina logo**.
+
+Il menu **Home** con icona casa apre direttamente la pagina **Articoli**. Le funzioni **Nuovo articolo** e **Classificazioni** si trovano ora nel menu **Articoli**.
+
+## Aggiornamento: conteggi nelle categorie padre
+
+Nella pagina **Classificazioni**, una categoria padre mostra la somma degli articoli presenti nella categoria stessa e nelle sottocategorie figlie. Questo rende più semplice valutare il contenuto complessivo di un ramo della classificazione senza aprire ogni sottocategoria.
+
+## Correzione: rimozione tag batch
+
+Nella modifica di un batch, il campo **Tag (opzionale)** può essere lasciato vuoto per eliminare il tag precedentemente salvato. La modifica rapida della sola quantità nella lista Articoli non altera il tag del batch.
+
+## Aggiornamento: prezzo unitario di acquisto batch
+
+Nella gestione dei batch è disponibile il campo opzionale **Prezzo unitario di acquisto**. Puoi valorizzarlo quando aggiungi o modifichi un batch; per eliminarlo è sufficiente salvare il batch con il campo vuoto.
+
+## Aggiornamento: provider UPC free aggiuntivi
+
+Sono stati aggiunti provider pubblici/free aggiuntivi per la verifica di codici UPC/EAN/GTIN:
+
+- **BarcodeFinder API**, provider JSON configurabile per lookup automatico quando disponibile.
+- **BarcodeFinder Web**, link manuale al motore gratuito BarcodeFinder, senza chiave API.
+- **ShoppingScraper GTIN Free**, link manuale al tool free per EAN/UPC/GTIN con quota pubblica limitata.
+- **Dynamsoft UPC/EAN Lookup**, link manuale al tool gratuito UPC/EAN.
+
+I provider manuali non fanno scraping e non registrano automaticamente dati: mostrano un link di verifica all'operatore. I provider automatici continuano a essere usati prima dei fallback manuali.
+
+## Fallback manuale dopo ricerca web non riuscita
+
+Quando la ricerca web di un nuovo articolo tramite barcode, QR code o nome non trova dati sufficienti, Store Organizer mostra automaticamente agli utenti Writer/Admin la form di inserimento manuale. La form viene precompilata con il codice o il nome cercato e consente di salvare subito articolo, produttore, categorie, quantità iniziale e dati descrittivi.
+
+Il provider **Barcode Lookup** compare nella configurazione dei provider ed è utilizzabile dall'applicazione quando l'amministratore lo abilita e configura la relativa chiave.
+
+## Provider EAN aggiuntivi e uso su dispositivi mobili
+
+La ricerca barcode può mostrare anche link di verifica verso provider EAN/UPC/GTIN aggiuntivi: EAN-Search.org, Scanbot EAN/UPC Lookup, Verified by GS1 e Go-UPC Web. Questi provider sono usati come supporto manuale: l'operatore apre il link quando i provider automatici non trovano dati sufficienti.
+
+Su smartphone e tablet la pagina Articoli adatta la lista a schede verticali. Ogni scheda mostra articolo, produttore, categorie, batch, fonte e azioni in sezioni separate, evitando lo scorrimento orizzontale della tabella. I menu e i campi di ricerca diventano a larghezza piena per facilitare l'uso touch.

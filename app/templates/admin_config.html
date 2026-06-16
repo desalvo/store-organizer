@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Store Organizer{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ title }}</h1>
+  <form method="post" class="config-form">
+    {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+    {% for row in configs %}
+      <label for="{{ row.key }}">{{ row.key }}</label>
+      {% if row.is_secret %}
+        <input id="{{ row.key }}" name="{{ row.key }}" type="password" value="{{ row.value }}">
+      {% else %}
+        <input id="{{ row.key }}" name="{{ row.key }}" value="{{ row.value }}">
+      {% endif %}
+    {% endfor %}
+    <button type="submit">Salva configurazione</button>
+  </form>
+</section>
+{% endblock %}

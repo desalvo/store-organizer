@@ -1,0 +1,6 @@
+services:
+  store-organizer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${STORE_ORGANIZER_IMAGE:-desalvo/store-organizer:local}

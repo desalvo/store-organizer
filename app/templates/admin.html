@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Admin · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero"><h1>Admin</h1><p class="subtitle">Configurazione interna dell’applicazione.</p></section>
+<section class="card admin-grid">
+  <a class="admin-tile" href="{{ url_for('store_organizer.admin_auth_config') }}"><strong>Autenticazione</strong><span>Locale, LDAP e SSO/OIDC</span></a>
+  <a class="admin-tile" href="{{ url_for('store_organizer.admin_providers_config') }}"><strong>Provider e plugin</strong><span>Lookup web, Google senza CSE, Barcode Lookup e import InvenTree/CSV</span></a>
+  <a class="admin-tile" href="{{ url_for('store_organizer.admin_users') }}"><strong>Utenti</strong><span>Utenti locali e preconfigurazione LDAP/SSO</span></a>
+  <a class="admin-tile" href="{{ url_for('store_organizer.admin_articles_config') }}"><strong>Articoli</strong><span>Opzioni per batch, giacenze e inventario</span></a>
+  <a class="admin-tile" href="{{ url_for('store_organizer.admin_plugins') }}"><strong>Plugin</strong><span>Facility lookup e import disponibili</span></a>
+  {% if inventree_plugin_enabled %}<a class="admin-tile" href="{{ url_for('store_organizer.import_inventree_page') }}"><strong>Import InvenTree</strong><span>Import amministrativo da istanze InvenTree</span></a>{% endif %}
+  <a class="admin-tile" href="{{ url_for('store_organizer.admin_database') }}"><strong>Database</strong><span>Backend attivo e migrazioni applicate</span></a>
+  <a class="admin-tile" href="{{ url_for('store_organizer.admin_audit') }}"><strong>Audit</strong><span>Eventi di sicurezza e operazioni amministrative</span></a>
+  <a class="admin-tile" href="{{ url_for('store_organizer.admin_backup') }}"><strong>Backup completo</strong><span>Dump completo database e dati applicativi</span></a>
+</section>
+{% endblock %}

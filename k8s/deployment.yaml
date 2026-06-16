@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: store-organizer
+  namespace: store-organizer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: store-organizer
+  template:
+    metadata:
+      labels:
+        app: store-organizer
+    spec:
+      securityContext:
+        fsGroup: 10001
+      initContainers:
+        - name: init-persistent-permissions
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              mkdir -p /app/data /app/uploads
+              chown -R 10001:10001 /app/data /app/uploads
+              chmod -R u+rwX,go-rwx /app/data /app/uploads
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: uploads
+              mountPath: /app/uploads
+      containers:
+        - name: store-organizer
+          image: desalvo/store-organizer:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: store-organizer-config
+            - secretRef:
+                name: store-organizer-secret
+                optional: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: uploads
+              mountPath: /app/uploads
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: store-organizer-data
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: store-organizer-uploads

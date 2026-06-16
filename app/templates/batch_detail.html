@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Batch #{{ batch.id }} · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero detail-hero">
+  {% if batch.article_image_url %}<img class="detail-image" src="{{ batch.article_image_url }}" alt="{{ batch.article_name }}">{% endif %}
+  <div>
+    <p class="eyebrow">Riepilogo batch</p>
+    <h1>Batch #{{ batch.id }}</h1>
+    <p class="subtitle"><a href="{{ url_for('store_organizer.article_detail', barcode=batch.article_barcode) }}">{{ batch.article_name }}</a> · <code>{{ batch.article_barcode }}</code></p>
+  </div>
+</section>
+
+<section class="card batch-detail-grid">
+  <div>
+    <h2>Dati batch</h2>
+    <dl class="info-list">
+      <dt>ID tecnico batch</dt><dd><code>{{ batch.id }}</code></dd>
+      <dt>Data batch</dt><dd>{{ batch.batch_date or '-' }}</dd>
+      <dt>Tag</dt><dd>{{ batch.batch_code or '-' }}</dd>
+      <dt>Quantità batch</dt><dd>{{ batch.quantity }}</dd>
+      <dt>Prezzo unitario di acquisto</dt><dd>{{ batch.purchase_unit_price or '-' }}</dd>
+      <dt>Produttore articolo</dt><dd>{{ batch.article_brand or '-' }}</dd>
+      <dt>Note</dt><dd>{{ batch.notes or '-' }}</dd>
+    </dl>
+    <h3>Identificativi / seriali</h3>
+    {% if batch.serial_numbers %}
+    <pre class="serial-box">{{ batch.serial_numbers }}</pre>
+    {% else %}<p class="hint">Nessun seriale indicato.</p>{% endif %}
+    {% if current_user.can_write %}
+    <details class="config-section" open>
+      <summary><strong>Modifica dati batch</strong></summary>
+      <form method="post" action="{{ url_for('store_organizer.update_batch', batch_id=batch.id) }}" class="manual-article-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="manual-form-grid">
+          <label>Data batch
+            <input name="batch_date" type="date" value="{{ batch.batch_date }}">
+          </label>
+          <label>Quantità
+            <input name="quantity" type="number" min="0" value="{{ batch.quantity }}" required>
+          </label>
+          <label>Tag (opzionale)
+            <input name="batch_code" value="{{ batch.batch_code }}" placeholder="es. Lotto 2026-001, scaffale A3">
+          </label>
+          <label>Prezzo unitario di acquisto (opzionale)
+            <input name="purchase_unit_price" inputmode="decimal" value="{{ batch.purchase_unit_price or '' }}" placeholder="es. 19.90">
+          </label>
+        </div>
+        <label>Seriali / identificativi
+          <textarea name="serial_numbers" rows="5">{{ batch.serial_numbers }}</textarea>
+        </label>
+        <label>Note
+          <textarea name="notes" rows="4">{{ batch.notes }}</textarea>
+        </label>
+        <div class="actions-row"><button type="submit">Salva dati batch</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  <div>
+    <h2>QR batch</h2>
+    <p class="hint">Il QR contiene l'identificativo generato del batch.</p>
+    <img class="qr-image" src="{{ url_for('store_organizer.batch_qr', batch_id=batch.id) }}" alt="QR batch {{ batch.id }}">
+    <p><code>STORE-ORGANIZER-BATCH:{{ batch.id }}</code></p>
+  </div>
+</section>
+
+{% if current_user.can_write %}
+<section class="card">
+  <div class="section-title"><div><p class="eyebrow">Azioni batch</p><h2>Eliminazione batch</h2></div></div>
+  <form method="post" action="{{ url_for('store_organizer.delete_batch_route', batch_id=batch.id) }}" onsubmit="return confirm('Eliminare definitivamente questo batch?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="danger">Elimina batch</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="section-title">
+    <div><p class="eyebrow">Documenti batch</p><h2>PDF e JPG associati</h2></div>
+  </div>
+  {% if current_user.can_write %}
+  <form method="post" action="{{ url_for('store_organizer.upload_batch_document', batch_id=batch.id) }}" enctype="multipart/form-data" class="input-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="document" accept="application/pdf,image/jpeg" required>
+    <button type="submit">Carica documento</button>
+  </form>
+  {% endif %}
+  <div class="document-list">
+    {% for doc in batch.documents %}
+    <a class="admin-tile" href="{{ url_for('store_organizer.batch_document', batch_id=batch.id, document_id=doc.id) }}" target="_blank" rel="noopener">
+      <strong>{{ doc.original_filename }}</strong>
+      <span>{{ doc.content_type or 'documento' }} · {{ doc.size_bytes }} byte</span>
+    </a>
+    {% else %}<p class="hint">Nessun documento associato al batch.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

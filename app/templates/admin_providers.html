@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Configurazione provider lookup · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero"><h1>Provider lookup</h1><p class="subtitle">Abilita e configura i plugin che recuperano informazioni sugli articoli da barcode o QR code contenenti GTIN/EAN/UPC/ISBN.</p></section>
+<form method="post" class="provider-config">
+    {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+  {% for group in groups %}
+  <section class="card provider-group">
+    <div class="section-title"><div><p class="eyebrow">{{ group.kind }}</p><h2>{{ group.title }}</h2><p class="muted">{{ group.description }}</p></div><span class="badge {{ 'ok' if group.free else '' }}">{{ group.badge }}</span></div>
+    <div class="provider-fields">
+      {% for field in group.fields %}
+      <div class="provider-field">
+        <div>
+          <label for="{{ field.key }}">{{ field.label }}</label>
+          <p class="muted small">{{ field.help }}</p>
+        </div>
+        {% if field.boolean %}
+        <select id="{{ field.key }}" name="{{ field.key }}">
+          <option value="1" {% if field.value == '1' %}selected{% endif %}>Abilitato</option>
+          <option value="0" {% if field.value != '1' %}selected{% endif %}>Disabilitato</option>
+        </select>
+        {% elif field.secret %}
+        <input id="{{ field.key }}" name="{{ field.key }}" type="password" value="{{ field.value }}" autocomplete="off">
+        {% else %}
+        <input id="{{ field.key }}" name="{{ field.key }}" value="{{ field.value }}">
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  <section class="card"><button type="submit">Salva configurazione provider</button></section>
+</form>
+{% endblock %}

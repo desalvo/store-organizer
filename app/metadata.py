@@ -1,0 +1,5 @@
+APP_NAME = "Store Organizer"
+APP_VERSION = "0.1.0"
+APP_CREATOR = "Alessandro De Salvo"
+APP_BUILD = "2026061602"
+APP_LICENSE = "EUPL-1.2"

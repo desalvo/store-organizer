@@ -1,0 +1,14 @@
+.git
+.github
+.pytest_cache
+__pycache__
+*.py[cod]
+*.sqlite3
+*.db
+.env
+.env.*
+!.env.production.example
+uploads/
+data/*.sqlite3
+compliance/
+*.zip

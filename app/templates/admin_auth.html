@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Configurazione autenticazione · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Admin · sicurezza</p>
+    <h1>Configurazione autenticazione</h1>
+    <p class="subtitle">Gestisci separatamente autenticazione locale, LDAP e SSO/OIDC. Solo utenti Admin possono modificare questi parametri.</p>
+  </div>
+</section>
+<form method="post" class="provider-config">
+    {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+  {% for group in groups %}
+  <section class="card provider-group">
+    <div class="section-title">
+      <div>
+        <p class="eyebrow">{{ group.kind }}</p>
+        <h2>{{ group.title }}</h2>
+        <p class="muted">{{ group.description }}</p>
+      </div>
+      <span class="badge ok">{{ group.badge }}</span>
+    </div>
+    <div class="provider-fields">
+      {% for field in group.fields %}
+      <div class="provider-field">
+        <div>
+          <label for="{{ field.key }}">{{ field.label }}</label>
+          <p class="muted small">{{ field.help }}</p>
+        </div>
+        {% if field.boolean %}
+        <select id="{{ field.key }}" name="{{ field.key }}">
+          <option value="1" {% if field.value == '1' %}selected{% endif %}>Abilitato</option>
+          <option value="0" {% if field.value != '1' %}selected{% endif %}>Disabilitato</option>
+        </select>
+        {% elif field.secret %}
+        <input id="{{ field.key }}" name="{{ field.key }}" type="password" value="{{ field.value }}" autocomplete="off">
+        {% else %}
+        <input id="{{ field.key }}" name="{{ field.key }}" value="{{ field.value }}">
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  <section class="card form-actions"><button type="submit">Salva configurazione autenticazione</button></section>
+</form>
+{% endblock %}

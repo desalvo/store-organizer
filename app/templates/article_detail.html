@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ article.name }} · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero detail-hero">
+  {% if article.image_url %}<button class="image-button" type="button" data-image-src="{{ article.image_url }}" data-image-alt="{{ article.name }}"><img class="detail-image" src="{{ article.image_url }}" alt="{{ article.name }}"></button>{% endif %}
+  <div>
+    <p class="eyebrow">Dettaglio articolo</p>
+    <h1>{{ article.name }}</h1>
+    <p class="subtitle"><code>{{ article.barcode }}</code> · {{ article.provenance or 'Provenienza non indicata' }}</p>
+  </div>
+</section>
+
+<section class="card article-detail-card">
+  <div class="detail-grid">
+    <div>
+      <h2>Dati principali</h2>
+      <dl class="info-list">
+        <dt>Codice</dt><dd><code>{{ article.barcode }}</code></dd>
+        <dt>Nome</dt><dd>{{ article.name }}</dd>
+        <dt>Produttore</dt><dd>{% if article.brand %}<a href="{{ url_for('store_organizer.brand_detail', brand=article.brand) }}">{{ article.brand }}</a>{% else %}-{% endif %}</dd>
+        <dt>Provenienza</dt><dd>{{ article.provenance or '-' }}</dd>
+        <dt>Fonte</dt><dd>{{ article.source or '-' }}</dd>
+        <dt>Quantità totale</dt><dd><strong>{{ article.quantity or article.batch_total or 0 }}</strong></dd>
+        <dt>Prezzo</dt><dd>{{ article.price or '-' }} {{ article.currency or '' }}</dd>
+      </dl>
+    </div>
+    <div>
+      <h2>Categorie</h2>
+      {% for cat in article.categories %}<span class="category-pill">{{ cat.path or cat.name }}</span>{% else %}<p class="hint">Nessuna categoria associata.</p>{% endfor %}
+      <h2>Descrizione</h2>
+      <p>{{ article.description or 'Nessuna descrizione disponibile.' }}</p>
+    </div>
+  </div>
+</section>
+
+{% if current_user.can_write %}
+<section class="card" id="edit-article">
+  <div class="section-title"><div><p class="eyebrow">Modifica articolo</p><h2>Fotografia, nome e descrizione</h2></div></div>
+  <form method="post" action="{{ url_for('store_organizer.update_article_details_route', barcode=article.barcode) }}" class="manual-article-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="manual-form-grid">
+      <label>Nome articolo
+        <input name="name" required value="{{ article.name }}">
+      </label>
+      <label>URL fotografia prodotto
+        <input name="image_url" value="{{ article.image_url }}" placeholder="https://...">
+      </label>
+    </div>
+    <label>Descrizione
+      <textarea name="description" rows="4">{{ article.description }}</textarea>
+    </label>
+    <div class="actions-row"><button type="submit">Salva dati articolo</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section class="card" id="batches">
+  <div class="section-title">
+    <div><p class="eyebrow">Giacenze</p><h2>Batch quantità</h2></div>
+    <span class="badge ok">Totale: {{ article.quantity or article.batch_total or 0 }}</span>
+  </div>
+  <div class="batch-cards">
+    {% for batch in article.batches %}
+    <article class="batch-card">
+      <h3><a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}">Data: {{ batch.batch_date or '-' }}{% if batch.batch_code %} · Tag: {{ batch.batch_code }}{% endif %}</a></h3>
+      <p><strong>Quantità:</strong> {{ batch.quantity }} · <strong>ID:</strong> <code>{{ batch.id }}</code>{% if batch.purchase_unit_price %} · <strong>Prezzo unitario acquisto:</strong> {{ batch.purchase_unit_price }}{% endif %}</p>
+      {% if batch.serial_numbers %}<p class="muted small">Seriali/identificativi presenti: {{ batch.serial_numbers.splitlines()|length }}</p>{% endif %}
+      {% if batch.documents %}<p class="muted small">Documenti: {{ batch.documents|length }}</p>{% endif %}
+      {% if batch.notes %}<p>{{ batch.notes }}</p>{% endif %}
+    </article>
+    {% else %}<p class="hint">Nessun batch registrato.</p>{% endfor %}
+  </div>
+</section>
+
+{% if current_user.can_write %}
+<section class="card" id="new-batch">
+  <div class="section-title"><div><p class="eyebrow">Nuovo batch</p><h2>Aggiungi quantità con data e seriali</h2></div></div>
+  <form method="post" action="{{ url_for('store_organizer.create_batch', barcode=article.barcode) }}" class="manual-article-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="manual-form-grid">
+      <label>Quantità
+        <input name="quantity" type="number" min="0" value="1" required>
+      </label>
+      <label>Data batch
+        <input name="batch_date" type="date">
+      </label>
+      <label>Tag (opzionale)
+        <input name="batch_code" placeholder="es. Lotto 2026-001, scaffale A3">
+      </label>
+      <label>Prezzo unitario di acquisto (opzionale)
+        <input name="purchase_unit_price" inputmode="decimal" placeholder="es. 19.90">
+      </label>
+    </div>
+    <label>Numeri identificativi o seriali, uno per riga
+      <textarea name="serial_numbers" rows="4" placeholder="SN001\nSN002\n..."></textarea>
+    </label>
+    <label>Note batch
+      <textarea name="notes" rows="3"></textarea>
+    </label>
+    <div class="actions-row"><button type="submit">Aggiungi batch</button></div>
+  </form>
+</section>
+{% endif %}
+
+<div id="image-modal" class="image-modal" hidden>
+  <button type="button" class="image-modal-close" aria-label="Chiudi immagine">×</button>
+  <img id="image-modal-img" alt="">
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}

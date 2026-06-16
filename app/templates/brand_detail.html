@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ brand.name }} · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero detail-hero">
+  {% if brand.image_url %}<button class="image-button" type="button" data-image-src="{{ brand.image_url }}" data-image-alt="{{ brand.name }}"><img class="detail-image brand-detail-image" src="{{ brand.image_url }}" alt="{{ brand.name }}"></button>{% endif %}
+  <div>
+    <p class="eyebrow">Dettaglio produttore</p>
+    <h1>{{ brand.name }}</h1>
+    <p class="subtitle">{{ brand.article_count }} articoli · quantità totale {{ brand.total_quantity }}{% if brand.website_url %} · <a href="{{ brand.website_url }}" target="_blank" rel="noopener">sito produttore</a>{% endif %}</p>
+  </div>
+</section>
+
+{% if current_user.can_write %}
+<section class="card">
+  <div class="section-title">
+    <div><p class="eyebrow">Dati produttore</p><h2>Aggiorna URL e logo</h2></div>
+  </div>
+  <form method="post" action="{{ url_for('store_organizer.update_brand_route', brand=brand.name) }}" class="manual-article-form" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="manual-form-grid">
+      <label>URL ufficiale produttore
+        <input name="website_url" value="{{ brand.website_url or '' }}" placeholder="https://...">
+      </label>
+      <label>Logo / immagine produttore URL
+        <input name="logo_url" value="{{ brand.image_url or '' }}" placeholder="https://...">
+      </label>
+      <label>Carica logo/immagine
+        <input type="file" name="logo_file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif">
+      </label>
+      <label>URL sorgente
+        <input name="source_url" value="{{ brand.source_url or brand.website_url or '' }}" placeholder="https://...">
+      </label>
+    </div>
+    <div class="actions-row"><button type="submit">Salva URL e logo</button></div>
+  </form>
+  {% if brand.image_url %}
+  <form method="post" action="{{ url_for('store_organizer.delete_brand_logo_route', brand=brand.name) }}" class="input-row" onsubmit="return confirm('Eliminare il logo del produttore?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="danger compact">Elimina logo</button>
+  </form>
+  {% endif %}
+</section>
+<section class="card">
+  <div class="section-title">
+    <div><p class="eyebrow">Ricerca web</p><h2>Aggiorna dati produttore</h2></div>
+  </div>
+  <p class="hint">Cerca automaticamente una URL ufficiale e un logo/immagine del produttore usando il plugin Google Web Search configurato.</p>
+  <form method="post" action="{{ url_for('store_organizer.refresh_brand', brand=brand.name) }}" class="input-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit">Aggiorna dati produttore da web</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Articoli del produttore</h2>
+  {% if brand.source_url %}<p class="hint">Fonte dati produttore: <a href="{{ brand.source_url }}" target="_blank" rel="noopener">{{ brand.source_url }}</a></p>{% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Immagine</th><th>Codice</th><th>Nome</th><th>Categorie</th><th>Quantità</th><th>Fonte</th></tr></thead>
+      <tbody>
+      {% for article in brand.articles %}
+        <tr>
+          <td>{% if article.image_url %}<button class="image-button" type="button" data-image-src="{{ article.image_url }}" data-image-alt="{{ article.name }}"><img class="thumb" src="{{ article.image_url }}" alt="{{ article.name }}"></button>{% endif %}</td>
+          <td><a href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}"><code>{{ article.barcode }}</code></a></td>
+          <td><a href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}">{{ article.name }}</a></td>
+          <td>{% for cat in article.categories %}<span class="category-pill">{{ cat.path or cat.name }}</span>{% else %}<span class="muted">-</span>{% endfor %}</td>
+          <td>{{ article.quantity or 0 }}{% if article.quantity_date %}<br><span class="muted small">{{ article.quantity_date }}</span>{% endif %}</td>
+          <td>{{ article.source }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div id="image-modal" class="image-modal" hidden>
+  <button type="button" class="image-modal-close" aria-label="Chiudi immagine">×</button>
+  <img id="image-modal-img" alt="">
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}
