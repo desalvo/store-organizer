@@ -84,8 +84,8 @@ def require_writer(view):
 
 def _seed_local_catalog() -> None:
     # I dati dimostrativi non vengono caricati automaticamente in produzione.
-    # Impostare SDR_SEED_SAMPLE_ARTICLES=1 solo per demo o test locali espliciti.
-    if os.environ.get("SDR_SEED_SAMPLE_ARTICLES", "0").strip().lower() not in {"1", "true", "yes", "on"}:
+    # Impostare SO_SEED_SAMPLE_ARTICLES=1 solo per demo o test locali espliciti.
+    if os.environ.get("SO_SEED_SAMPLE_ARTICLES", "0").strip().lower() not in {"1", "true", "yes", "on"}:
         return
     for item in catalog.all():
         article = Article(**{k: item.get(k, "") for k in Article.__dataclass_fields__})
@@ -207,7 +207,7 @@ def _google_find_ean_candidates(name: str) -> list[dict]:
             "https://www.google.com/search",
             params={"q": query, "num": str(max(5, max_pages)), "hl": "it"},
             timeout=6,
-            headers={"User-Agent": os.getenv("SDR_USER_AGENT", "StoreOrganizer/1.0")},
+            headers={"User-Agent": os.getenv("SO_USER_AGENT", "StoreOrganizer/1.0")},
         )
         response.raise_for_status()
         html = response.text[:800000]
@@ -217,7 +217,7 @@ def _google_find_ean_candidates(name: str) -> list[dict]:
                 continue
             seen_urls.add(url)
             try:
-                page = requests.get(url, timeout=6, headers={"User-Agent": os.getenv("SDR_USER_AGENT", "StoreOrganizer/1.0")})
+                page = requests.get(url, timeout=6, headers={"User-Agent": os.getenv("SO_USER_AGENT", "StoreOrganizer/1.0")})
                 content_type = page.headers.get("content-type", "")
                 if page.status_code >= 400 or (content_type and "text" not in content_type and "html" not in content_type and "json" not in content_type):
                     continue
@@ -243,8 +243,9 @@ def _lookup_and_persist_barcode(barcode: str) -> tuple[dict | None, list[dict], 
     first_match = next((result for result in external_results if result.found and result.article), None)
     if first_match is None:
         return None, [result.to_dict() for result in external_results], ""
-    upsert_article(first_match.article, source=first_match.source, raw_payload=first_match.raw_payload)
-    saved = db_get_article(first_match.article.barcode) or first_match.article.__dict__
+    article_to_save = _localize_article_image_for_article(first_match.article)
+    upsert_article(article_to_save, source=first_match.source, raw_payload=first_match.raw_payload)
+    saved = db_get_article(article_to_save.barcode) or article_to_save.__dict__
     return saved, [result.to_dict() for result in external_results], first_match.source
 
 
@@ -256,7 +257,7 @@ def _absolute_url(base: str, candidate: str) -> str:
 
 def _extract_logo_from_url(url: str) -> str:
     try:
-        response = requests.get(url, timeout=5, headers={"User-Agent": os.getenv("SDR_USER_AGENT", "StoreOrganizer/1.0")})
+        response = requests.get(url, timeout=5, headers={"User-Agent": os.getenv("SO_USER_AGENT", "StoreOrganizer/1.0")})
         response.raise_for_status()
         html = response.text[:500000]
     except Exception:
@@ -282,7 +283,7 @@ def _google_brand_candidates(brand: str) -> list[dict]:
             "https://www.google.com/search",
             params={"q": query, "num": "5", "hl": "it"},
             timeout=5,
-            headers={"User-Agent": os.getenv("SDR_USER_AGENT", "StoreOrganizer/1.0")},
+            headers={"User-Agent": os.getenv("SO_USER_AGENT", "StoreOrganizer/1.0")},
         )
         response.raise_for_status()
         html = response.text
@@ -779,7 +780,7 @@ _SVG_URL_ATTRS = {"href", "{http://www.w3.org/1999/xlink}href", "src"}
 
 
 def _producer_logo_upload_dir() -> Path:
-    directory = project_path(os.getenv("SDR_UPLOAD_DIR", "uploads")) / "producer_logos"
+    directory = project_path(os.getenv("SO_UPLOAD_DIR", "uploads")) / "producer_logos"
     directory.mkdir(parents=True, exist_ok=True)
     return directory
 
@@ -885,6 +886,81 @@ def producer_logo_file(filename: str):
     if safe != filename:
         abort(404)
     response = send_from_directory(_producer_logo_upload_dir(), safe, as_attachment=False)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    if safe.lower().endswith(".svg"):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox"
+    return response
+
+
+def _article_image_upload_dir() -> Path:
+    directory = project_path(os.getenv("SO_UPLOAD_DIR", "uploads")) / "article_images"
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def _article_image_public_url(filename: str) -> str:
+    return url_for("store_organizer.article_image_file", filename=filename)
+
+
+def _store_article_image_bytes(data: bytes, article_name: str, ext: str) -> str:
+    ext = (ext or "").lower()
+    if ext == ".jpeg":
+        ext = ".jpg"
+    if ext not in _PRODUCER_LOGO_ALLOWED_EXTENSIONS:
+        raise ValueError("Formato immagine articolo non ammesso")
+    if not data or len(data) > _PRODUCER_LOGO_MAX_BYTES:
+        raise ValueError("Immagine articolo vuota o troppo grande")
+    if ext == ".svg":
+        data = _sanitize_svg_logo(data)
+    slug = secure_filename(article_name or "article") or "article"
+    filename = f"{slug}-{uuid.uuid4().hex[:12]}{ext}"
+    path = _article_image_upload_dir() / filename
+    path.write_bytes(data)
+    return _article_image_public_url(filename)
+
+
+def _save_article_image_file(file_storage, article_name: str) -> str:
+    if not file_storage or not file_storage.filename:
+        return ""
+    filename = secure_filename(file_storage.filename)
+    ext = Path(filename).suffix.lower()
+    return _store_article_image_bytes(file_storage.read(), article_name, ext)
+
+
+def _localize_article_image(image_url: str, article_name: str) -> str:
+    image_url = (image_url or "").strip()
+    if not image_url:
+        return ""
+    if image_url.startswith(url_for("store_organizer.article_image_file", filename="")):
+        return image_url
+    parsed = urlparse(image_url)
+    if parsed.scheme not in {"http", "https"}:
+        return image_url
+    response = requests.get(image_url, timeout=10, headers={"User-Agent": os.getenv("SO_USER_AGENT", "StoreOrganizer/1.0")})
+    response.raise_for_status()
+    content_type = (response.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
+    ext = _PRODUCER_LOGO_ALLOWED_TYPES.get(content_type)
+    if not ext:
+        ext = Path(parsed.path).suffix.lower()
+    return _store_article_image_bytes(response.content, article_name, ext)
+
+
+def _localize_article_image_for_article(article: Article) -> Article:
+    if article.image_url:
+        try:
+            article.image_url = _localize_article_image(article.image_url, article.name or article.barcode)
+        except Exception as exc:
+            current_app.logger.warning("Article image could not be copied locally for %s: %s", article.barcode, exc)
+    return article
+
+
+@bp.get("/uploads/article-images/<path:filename>")
+@login_required
+def article_image_file(filename: str):
+    safe = secure_filename(filename)
+    if safe != filename:
+        abort(404)
+    response = send_from_directory(_article_image_upload_dir(), safe, as_attachment=False)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     if safe.lower().endswith(".svg"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox"
@@ -1023,11 +1099,17 @@ def refresh_brand(brand: str):
 @login_required
 @require_writer
 def update_article_details_route(barcode: str):
+    image_url = request.form.get("image_url", "").strip()
+    if image_url:
+        try:
+            image_url = _localize_article_image(image_url, request.form.get("name", "").strip() or barcode)
+        except Exception as exc:
+            current_app.logger.warning("Article image could not be copied locally while updating %s: %s", barcode, exc)
     article = update_article_details(
         barcode,
         request.form.get("name", "").strip(),
         request.form.get("description", "").strip(),
-        request.form.get("image_url", "").strip(),
+        image_url,
     )
     if not article:
         flash("Articolo non trovato.", "error")
@@ -1168,7 +1250,7 @@ def upload_batch_document(batch_id: int):
     if ext not in {".pdf", ".jpg", ".jpeg"}:
         flash("Sono ammessi solo documenti PDF o JPG.", "error")
         return redirect(url_for("store_organizer.batch_detail", batch_id=batch_id))
-    upload_dir = project_path(os.getenv("SDR_UPLOAD_DIR", "uploads")) / "batches" / str(batch_id)
+    upload_dir = project_path(os.getenv("SO_UPLOAD_DIR", "uploads")) / "batches" / str(batch_id)
     upload_dir.mkdir(parents=True, exist_ok=True)
     stored = f"{uuid.uuid4().hex}{ext}"
     path = upload_dir / stored
@@ -1185,7 +1267,7 @@ def batch_document(batch_id: int, document_id: int):
     doc = get_batch_document(document_id)
     if not doc or int(doc["batch_id"]) != int(batch_id):
         abort(404)
-    directory = project_path(os.getenv("SDR_UPLOAD_DIR", "uploads")) / "batches" / str(batch_id)
+    directory = project_path(os.getenv("SO_UPLOAD_DIR", "uploads")) / "batches" / str(batch_id)
     return send_from_directory(directory, doc["stored_filename"], mimetype=doc.get("content_type") or None, as_attachment=False, download_name=doc.get("original_filename"))
 
 
@@ -1268,7 +1350,8 @@ def google_name_lookup():
     name = (request.args.get("q") or request.args.get("name") or "").strip()
     if not name:
         return jsonify({"status": "error", "error": "Nome articolo obbligatorio."}), 400
-    link = _google_search_link_for(name, "article_name") if _is_plugin_enabled("google_web_search", "lookup") else {"query": name, "search_url": ""}
+    search_links = plugin_manager.search_links(name)
+    link = next((item for item in search_links if item.get("plugin") == "google_web_search"), _google_search_link_for(name, "article_name"))
     parsed = parse_code_payload(name)
     ean_candidates: list[dict] = []
 
@@ -1290,6 +1373,7 @@ def google_name_lookup():
                 "persisted": source != "database locale",
                 "parsed": {"type": "barcode", "value": candidate["code"], "raw": name},
                 "google": link,
+                "search_links": search_links,
                 "ean_candidates": ean_candidates,
                 "ean_used": candidate,
             })
@@ -1302,6 +1386,7 @@ def google_name_lookup():
             "parsed": parsed,
             "lookups": lookup_attempts,
             "google": link,
+            "search_links": search_links,
             "ean_candidates": ean_candidates,
         })
     return jsonify({
@@ -1310,6 +1395,7 @@ def google_name_lookup():
         "error": "Nessun EAN/GTIN rilevato automaticamente nel nome, nei risultati Google disponibili o nelle pagine candidate. Inserisci manualmente i dati se necessario.",
         "parsed": parsed,
         "google": link,
+        "search_links": search_links,
         "ean_candidates": [],
     })
 
@@ -1337,8 +1423,9 @@ def get_article(code: str):
     parsed, external_results = plugin_manager.lookup(code)
     first_match = next((result for result in external_results if result.found and result.article), None)
     if first_match is not None:
-        upsert_article(first_match.article, source=first_match.source, raw_payload=first_match.raw_payload)
-        saved = db_get_article(first_match.article.barcode) or first_match.article.__dict__
+        article_to_save = _localize_article_image_for_article(first_match.article)
+        upsert_article(article_to_save, source=first_match.source, raw_payload=first_match.raw_payload)
+        saved = db_get_article(article_to_save.barcode) or article_to_save.__dict__
         return jsonify({
             "found": True,
             "source": first_match.source,
@@ -1439,6 +1526,15 @@ def api_create_manual_article():
     name = (payload.get("name") or "").strip()
     if not barcode or not name:
         return jsonify({"status": "error", "error": "Codice/SKU e nome articolo sono obbligatori."}), 400
+    image_url = (payload.get("image_url") or "").strip()
+    image_file = request.files.get("image_file")
+    try:
+        if image_file and image_file.filename:
+            image_url = _save_article_image_file(image_file, name)
+        elif image_url:
+            image_url = _localize_article_image(image_url, name)
+    except Exception as exc:
+        return jsonify({"status": "error", "error": f"Immagine articolo non copiata localmente: {exc}"}), 400
     article = Article(
         barcode=barcode,
         name=name,
@@ -1448,7 +1544,7 @@ def api_create_manual_article():
         price=(payload.get("price") or "").strip(),
         currency=(payload.get("currency") or "EUR").strip() or "EUR",
         description=(payload.get("description") or "").strip(),
-        image_url=(payload.get("image_url") or "").strip(),
+        image_url=image_url,
         brand_image_url=(payload.get("brand_image_url") or "").strip(),
     )
     quantity_raw = payload.get("quantity") or 0

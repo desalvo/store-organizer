@@ -6,7 +6,7 @@ Per segnalare vulnerabilità aprire una issue privata o contattare il maintainer
 
 ## Produzione
 
-Per ambienti di produzione usare `SDR_PRODUCTION=1`, un `SECRET_KEY` casuale di almeno 32 caratteri, `ADMIN_INITIAL_PASSWORD` robusta, CSRF attivo e cookie sicuri dietro HTTPS.
+Per ambienti di produzione usare `SO_PRODUCTION=1`, un `SECRET_KEY` casuale di almeno 32 caratteri, `ADMIN_INITIAL_PASSWORD` robusta, CSRF attivo e cookie sicuri dietro HTTPS.
 
 ## Audit e backup
 
@@ -25,8 +25,8 @@ Gli eventi principali vengono registrati in `Admin -> Audit`. I backup completi 
 ## Checklist produzione
 
 1. Copiare `.env.production.example` in `.env.production` e sostituire tutti i placeholder.
-2. Usare `SDR_PRODUCTION=1` e lasciare `SDR_DISABLE_CSRF=0`.
-3. Servire l'applicazione dietro HTTPS o reverse proxy TLS e mantenere `SDR_SESSION_COOKIE_SECURE=1`.
+2. Usare `SO_PRODUCTION=1` e lasciare `SO_DISABLE_CSRF=0`.
+3. Servire l'applicazione dietro HTTPS o reverse proxy TLS e mantenere `SO_SESSION_COOKIE_SECURE=1`.
 4. Usare password PostgreSQL e admin robuste, diverse fra loro.
 5. Eseguire `scripts/agid_security_check.sh` prima della pubblicazione.
 6. Proteggere i volumi `store-organizer-data`, `store-organizer-uploads` e `postgres-data` con backup e accessi limitati.

@@ -175,7 +175,7 @@ class BarcodeLookupPlugin:
         self.service = service
 
     def enabled(self) -> bool:
-        return get_config("provider.barcodelookup.enabled", "0") == "1" and bool(get_config("provider.barcodelookup.api_key") or os.getenv("SDR_BARCODE_LOOKUP_API_KEY"))
+        return get_config("provider.barcodelookup.enabled", "0") == "1" and bool(get_config("provider.barcodelookup.api_key") or os.getenv("SO_BARCODE_LOOKUP_API_KEY"))
 
     def lookup(self, parsed: dict[str, str]) -> LookupResult:
         return self.service._lookup_barcode_lookup(parsed)

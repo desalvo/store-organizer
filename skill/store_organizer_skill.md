@@ -72,7 +72,7 @@ Store Organizer è una web application Flask + gunicorn per organizzare articoli
 ## Database e upgrade
 
 - Database selezionabile all'avvio: SQLite o PostgreSQL.
-- Configurazione tramite `SDR_DATABASE_BACKEND`, `SDR_DATABASE_URL`, `SDR_POSTGRES_URL` e `SDR_DB_PATH`.
+- Configurazione tramite `SO_DATABASE_BACKEND`, `SO_DATABASE_URL`, `SO_POSTGRES_URL` e `SO_DB_PATH`.
 - Layer database basato su SQLAlchemy in `app/database.py` e API applicativa in `app/db.py`.
 - PostgreSQL è incluso in Docker Compose con profilo `postgres` e in Kubernetes con `k8s/postgres.yaml`.
 - Percorso di upgrade: backup completo, avvio nuova versione, migrazioni idempotenti automatiche, verifica in `Admin -> Database`.
@@ -97,7 +97,7 @@ Il plugin Google non deve usare Custom Search Engine. I precedenti plugin `googl
 
 ## Produzione / AGID
 
-Il progetto include hardening di produzione coerente con le linee guida AgID sullo sviluppo sicuro: `SDR_PRODUCTION=1`, validazione di `SECRET_KEY` e `ADMIN_INITIAL_PASSWORD`, CSRF, security headers, cookie sicuri, audit log, container non privilegiato/read-only, Docker Compose/Kubernetes hardening, `SECURITY.md`, `.env.production.example`, `requirements-dev.txt`, script `scripts/agid_security_check.sh` e guida `docs/agid_production_guide.md`. Le evidenze AGID non vanno generate/salvate automaticamente; eseguire e conservare evidenze solo su richiesta esplicita dell'utente.
+Il progetto include hardening di produzione coerente con le linee guida AgID sullo sviluppo sicuro: `SO_PRODUCTION=1`, validazione di `SECRET_KEY` e `ADMIN_INITIAL_PASSWORD`, CSRF, security headers, cookie sicuri, audit log, container non privilegiato/read-only, Docker Compose/Kubernetes hardening, `SECURITY.md`, `.env.production.example`, `requirements-dev.txt`, script `scripts/agid_security_check.sh` e guida `docs/agid_production_guide.md`. Le evidenze AGID non vanno generate/salvate automaticamente; eseguire e conservare evidenze solo su richiesta esplicita dell'utente.
 
 ## Categorie e gestione articoli
 
@@ -141,7 +141,7 @@ Il progetto include hardening di produzione coerente con le linee guida AgID sul
 
 ## Stato recente da mantenere
 
-- Docker Compose e Kubernetes usano PostgreSQL 18 come database predefinito, con persistenza tramite volumi/PVC. SQLite resta disponibile solo come backend opzionale per test locali (`SDR_DATABASE_BACKEND=sqlite`).
+- Docker Compose e Kubernetes usano PostgreSQL 18 come database predefinito, con persistenza tramite volumi/PVC. SQLite resta disponibile solo come backend opzionale per test locali (`SO_DATABASE_BACKEND=sqlite`).
 - Il plugin Google non usa Custom Search Engine, non richiede API key e non fa scraping. Genera link Google assistiti.
 - La ricerca per nome tramite Google analizza la stringa inserita: se contiene un EAN/GTIN/UPC/ISBN, prova automaticamente a registrare l'articolo tramite i provider automatici abilitati; se fallisce mostra la form manuale.
 - La form manuale nuovo articolo include codice/SKU, nome, categoria, provenienza, quantità, data quantità, prezzo, descrizione, immagine prodotto e sezione produttore. La sezione produttore genera prima un link Google di supporto e poi permette inserimento manuale di nome produttore e immagine/logo.
@@ -187,7 +187,7 @@ Il progetto include hardening di produzione coerente con le linee guida AgID sul
 - Nel dettaglio articolo Writer/Admin possono aggiornare nome, descrizione e `image_url` tramite `/articles/<barcode>/update`.
 
 ### Fix permessi SQLite container
-- `docker-entrypoint.py` crea `/app/data`, `/app/uploads` e il file SQLite `SDR_DB_PATH` quando il backend è SQLite.
+- `docker-entrypoint.py` crea `/app/data`, `/app/uploads` e il file SQLite `SO_DB_PATH` quando il backend è SQLite.
 - Applica `chown` a `APP_UID:APP_GID` e permessi `770` sulle directory, `660` sui file.
 - Dopo il drop dei privilegi verifica che directory/file siano scrivibili e produce errore diagnostico se il volume non è correggibile.
 
@@ -201,7 +201,7 @@ I controlli di paginazione di categorie e articoli per categoria sono stati semp
 
 ## Aggiornamento: home, import amministrativo e ricerca categorie
 
-La barra di navigazione include ora il menu **Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SDR_SEED_SAMPLE_ARTICLES=1`.
+La barra di navigazione include ora il menu **Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SO_SEED_SAMPLE_ARTICLES=1`.
 
 La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
 
@@ -270,3 +270,9 @@ Il campo precedentemente usato come identificativo opzionale del batch è ora de
 - Configurazioni: `provider.eansearch.*`, `provider.scanbot.*`, `provider.gs1_verified.*`, `provider.goupc.*`.
 - I plugin non fanno scraping: producono link di verifica manuale con URL template configurabili.
 - Interfaccia mobile aggiornata con navigazione verticale, input full-width e lista articoli trasformata in schede responsive.
+
+## Aggiornamento: immagini articolo locali e verifica web manuale
+
+Quando la ricerca di un articolo tramite nome non produce dati principali sufficienti, l'interfaccia mostra sempre anche il link alla ricerca web proposta, oltre alla form di inserimento manuale. In questo modo l'operatore può verificare manualmente se dai risultati web si ricavano informazioni utili prima di completare la scheda.
+
+Quando un articolo viene registrato nel database locale, l'immagine prodotto indicata tramite URL viene scaricata nello storage dell'applicazione (`uploads/article_images`) e l'articolo punta alla copia locale. L'inserimento manuale permette anche di caricare direttamente un file immagine prodotto; anche in questo caso il file viene salvato nello storage applicativo.

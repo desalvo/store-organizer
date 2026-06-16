@@ -70,21 +70,36 @@ function rememberOpenCategoryFrom(element) {
   if (group && group.id) sessionStorage.setItem('storeOrganizerOpenCategoryId', group.id);
 }
 
+
+function renderProviderSearchLinks(context) {
+  const links = Array.isArray(context.search_links) ? context.search_links : [];
+  if (links.length) {
+    const items = links.map(item => {
+      const label = escapeHtml(item.source || item.plugin || 'Provider');
+      const url = escapeHtml(item.search_url || '');
+      return url ? `<li><a href="${url}" target="_blank" rel="noopener">${label}</a></li>` : '';
+    }).filter(Boolean).join('');
+    return items ? `<div class="provider-search-links"><strong>Link di verifica provider</strong><ul>${items}</ul></div>` : '';
+  }
+  const google = context.google || context;
+  return google.search_url ? `<a class="button secondary" href="${escapeHtml(google.search_url)}" target="_blank" rel="noopener">Apri ricerca web</a>` : '';
+}
+
 function renderGoogleNameResult(payload) {
   if (!googleNameResult) return;
   if (payload.found) {
     googleNameResult.className = 'result';
     const a = payload.article || {};
-    const googleLink = payload.google && payload.google.search_url ? `<a class="button secondary" href="${escapeHtml(payload.google.search_url)}" target="_blank" rel="noopener">Apri ricerca Google</a>` : '';
+    const providerLinks = renderProviderSearchLinks(payload);
     googleNameResult.innerHTML = `
       <strong>Articolo trovato e disponibile nel database</strong>
       <p><a href="/articles/${encodeURIComponent(a.barcode || '')}">${escapeHtml(a.name || a.barcode || 'Dettaglio articolo')}</a></p>
       <p class="muted">Fonte: ${escapeHtml(payload.source || '-')} · Codice: <code>${escapeHtml(a.barcode || '')}</code></p>
-      ${googleLink}`;
+      ${providerLinks}`;
     return;
   }
   const google = payload.google || payload;
-  const link = google.search_url ? `<a class="button" href="${escapeHtml(google.search_url)}" target="_blank" rel="noopener">Apri ricerca Google</a>` : '';
+  const link = renderProviderSearchLinks(payload);
   googleNameResult.className = payload.manual_required ? 'result error' : 'result';
   googleNameResult.innerHTML = `
     <strong>${escapeHtml(payload.error || 'Ricerca Google pronta')}</strong>
@@ -98,14 +113,14 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
   const google = context.google || {};
   const initialBarcode = parsed.type === 'barcode' ? (parsed.value || '') : '';
   const initialName = context.name || context.query || '';
-  const googleLink = google.search_url ? `<a class="button secondary" href="${escapeHtml(google.search_url)}" target="_blank" rel="noopener">Apri ricerca Google</a>` : '';
+  const providerLinks = renderProviderSearchLinks(context);
   targetElement.className = 'result error';
   targetElement.innerHTML = `
     <strong>Inserimento manuale articolo richiesto</strong>
     <p class="muted">${escapeHtml(context.error || 'Non è stato possibile registrare automaticamente l’articolo. Verifica i dati in rete e completa la scheda.')}</p>
-    ${google.query ? `<p class="muted">Query Google proposta: <code>${escapeHtml(google.query)}</code></p>` : ''}
-    ${googleLink}
-    <form id="manual-article-form" class="manual-article-form">
+    ${google.query ? `<p class="muted">Query web proposta: <code>${escapeHtml(google.query)}</code></p>` : ''}
+    ${providerLinks}
+    <form id="manual-article-form" class="manual-article-form" enctype="multipart/form-data">
       <section class="manual-section">
         <h3>Dati articolo</h3>
         <div class="manual-form-grid">
@@ -123,6 +138,9 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
           </label>
           <label>Immagine prodotto URL
             <input name="image_url" placeholder="https://...">
+          </label>
+          <label>Carica immagine prodotto
+            <input type="file" name="image_file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif">
           </label>
           <label>Quantità
             <input name="quantity" type="number" min="0" value="0">
@@ -239,11 +257,10 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
   manualForm.addEventListener('submit', async event => {
     event.preventDefault();
     const formData = new FormData(manualForm);
-    const payload = Object.fromEntries(formData.entries());
     const response = await fetch('/api/articles/manual', {
       method: 'POST',
-      headers: csrfHeaders({'Content-Type': 'application/json'}),
-      body: JSON.stringify(payload)
+      headers: csrfHeaders(),
+      body: formData
     });
     const data = await response.json().catch(() => ({status: 'error', error: 'Risposta non valida'}));
     if (!response.ok || data.status !== 'ok') {

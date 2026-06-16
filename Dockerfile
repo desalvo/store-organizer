@@ -2,10 +2,10 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    SDR_DATABASE_BACKEND=sqlite \
-    SDR_DB_PATH=/app/data/store_organizer.sqlite3 \
-    SDR_CATALOG_PATH=/app/data/articles.json \
-    SDR_LOOKUP_TIMEOUT=5 \
+    SO_DATABASE_BACKEND=sqlite \
+    SO_DB_PATH=/app/data/store_organizer.sqlite3 \
+    SO_CATALOG_PATH=/app/data/articles.json \
+    SO_LOOKUP_TIMEOUT=5 \
     STORE_ORGANIZER_DATA_DIR=/app/data
 
 WORKDIR /app

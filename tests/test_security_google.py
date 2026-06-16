@@ -11,7 +11,7 @@ def _login(client):
 
 
 def test_csrf_and_google_without_cse(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store.sqlite3'))
     app = create_app()
     with app.test_client() as client:
         assert _login(client).status_code in (302, 303)
@@ -32,7 +32,7 @@ def test_csrf_and_google_without_cse(tmp_path, monkeypatch):
 
 
 def test_duckduckgo_plugin_is_configurable(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-ddg.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-ddg.sqlite3'))
     app = create_app()
     with app.test_client() as client:
         assert _login(client).status_code in (302, 303)
@@ -44,8 +44,8 @@ def test_duckduckgo_plugin_is_configurable(tmp_path, monkeypatch):
 
 
 def test_svg_logo_sanitizer_rejects_active_content(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-svg-hardening.sqlite3'))
-    monkeypatch.setenv('SDR_UPLOAD_DIR', str(tmp_path / 'uploads'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-svg-hardening.sqlite3'))
+    monkeypatch.setenv('SO_UPLOAD_DIR', str(tmp_path / 'uploads'))
     app = create_app()
     with app.test_request_context():
         from app.routes import _store_producer_logo_bytes

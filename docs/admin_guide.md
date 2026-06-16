@@ -140,21 +140,21 @@ Store Organizer può usare SQLite oppure PostgreSQL. La scelta avviene all'avvio
 Variabili principali:
 
 ```bash
-SDR_DATABASE_BACKEND=sqlite
-SDR_DB_PATH=/app/data/store_organizer.sqlite3
+SO_DATABASE_BACKEND=sqlite
+SO_DB_PATH=/app/data/store_organizer.sqlite3
 ```
 
 oppure:
 
 ```bash
-SDR_DATABASE_BACKEND=postgresql
-SDR_POSTGRES_URL=postgresql+psycopg://store_organizer:password@postgres:5432/store_organizer
+SO_DATABASE_BACKEND=postgresql
+SO_POSTGRES_URL=postgresql+psycopg://store_organizer:password@postgres:5432/store_organizer
 ```
 
 In Docker Compose PostgreSQL è incluso come servizio `postgres` ed è attivabile con il profilo `postgres`:
 
 ```bash
-SDR_DATABASE_BACKEND=postgresql docker compose --profile postgres up --build
+SO_DATABASE_BACKEND=postgresql docker compose --profile postgres up --build
 ```
 
 In Kubernetes è disponibile `k8s/postgres.yaml`. Per usare PostgreSQL, applicare anche tale manifest e usare la configurazione di esempio `configmap-postgresql.example.yaml` adattata all'ambiente.
@@ -253,7 +253,7 @@ I pulsanti di ricerca e paginazione salvano la posizione di scorrimento nel brow
 
 Docker Compose e Kubernetes usano PostgreSQL come database predefinito. In Docker Compose il servizio `postgres` viene avviato insieme all'applicazione e usa il volume persistente `postgres-data`. L'applicazione mantiene inoltre i volumi `store-organizer-data` e `store-organizer-uploads` per dati applicativi e file caricati.
 
-Per usare SQLite solo in test locali è possibile impostare `SDR_DATABASE_BACKEND=sqlite`. In Kubernetes PostgreSQL è incluso nel `kustomization.yaml` tramite `postgres.yaml`; per test SQLite occorre rimuovere tale manifest e modificare il `ConfigMap`.
+Per usare SQLite solo in test locali è possibile impostare `SO_DATABASE_BACKEND=sqlite`. In Kubernetes PostgreSQL è incluso nel `kustomization.yaml` tramite `postgres.yaml`; per test SQLite occorre rimuovere tale manifest e modificare il `ConfigMap`.
 
 ## Flusso Google senza Custom Search Engine e inserimento manuale
 
@@ -294,7 +294,7 @@ Parametri principali:
 - `provider.google_web.extract_ean_enabled`: abilita o disabilita il tentativo di estrazione dei codici dai risultati Google e dalle pagine candidate.
 - `provider.google_web.max_result_pages`: numero massimo di pagine candidate da aprire per cercare codici EAN/GTIN. Un valore basso, ad esempio 3, riduce tempi e traffico.
 
-Quando viene trovato un codice valido, Store Organizer lo inoltra ai provider barcode già abilitati, come Wikidata GTIN, Open EAN/GTIN Database, UPCitemdb, Open Food Facts o Barcode Lookup API. Il primo risultato valido viene registrato nel database locale. Se nessun provider restituisce dati sufficienti, l'interfaccia richiede l'inserimento manuale dell'articolo.
+Quando viene trovato un codice valido, Store Organizer lo inoltra ai provider barcode già abilitati, come Wikidata GTIN, Open EAN/GTIN Database, UPCitemdb, Open Food Facts o Barcode Lookup API. Il primo risultato valido viene registrato nel database locale. Se nessun provider restituisce dati sufficienti, l'interfaccia richiede l'inserimento manuale dell'articolo e mostra i link di verifica per tutti i plugin abilitati, così l'operatore può controllare manualmente più fonti configurate.
 
 ## Opzioni articoli e batch modificabili
 
@@ -317,7 +317,7 @@ La modifica delle categorie dalla lista articoli salva la posizione di scroll pr
 
 ## Permessi SQLite nei container
 
-Lo startup Docker prepara esplicitamente i percorsi persistenti prima di avviare Gunicorn come utente non privilegiato. L'entrypoint crea `/app/data` e `/app/uploads`, applica ownership e permessi ricorsivi e, quando il backend è SQLite, crea o aggiorna anche il file `SDR_DB_PATH` prima del drop dei privilegi.
+Lo startup Docker prepara esplicitamente i percorsi persistenti prima di avviare Gunicorn come utente non privilegiato. L'entrypoint crea `/app/data` e `/app/uploads`, applica ownership e permessi ricorsivi e, quando il backend è SQLite, crea o aggiorna anche il file `SO_DB_PATH` prima del drop dei privilegi.
 
 Se il volume è gestito da filesystem o policy che impediscono `chown`/`chmod`, l'entrypoint emette un messaggio diagnostico e interrompe l'avvio se il file SQLite o la directory non risultano scrivibili dall'utente applicativo. In produzione resta consigliato PostgreSQL, già configurato come default in Docker Compose e Kubernetes.
 
@@ -331,7 +331,7 @@ I controlli di paginazione di categorie e articoli per categoria sono stati semp
 
 ## Aggiornamento: home, import amministrativo e ricerca categorie
 
-La barra di navigazione include ora il menu **Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SDR_SEED_SAMPLE_ARTICLES=1`.
+La barra di navigazione include ora il menu **Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SO_SEED_SAMPLE_ARTICLES=1`.
 
 La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
 
@@ -404,3 +404,9 @@ Sono provider di supporto manuale: non fanno scraping, non salvano automaticamen
 ## Interfaccia mobile
 
 Il foglio stile include regole responsive dedicate a smartphone e tablet. La barra di navigazione passa a layout verticale, i campi di ricerca occupano tutta la larghezza disponibile e la lista articoli viene trasformata da tabella a schede con etichette esplicite per ogni sezione. Questo rende utilizzabili la consultazione, la modifica dei batch e la gestione categorie anche da barcode reader o dispositivi mobili.
+
+## Aggiornamento: immagini articolo locali e verifica web manuale
+
+Quando la ricerca di un articolo tramite nome non produce dati principali sufficienti, l'interfaccia mostra sempre anche il link alla ricerca web proposta, oltre alla form di inserimento manuale. In questo modo l'operatore può verificare manualmente se dai risultati web si ricavano informazioni utili prima di completare la scheda.
+
+Quando un articolo viene registrato nel database locale, l'immagine prodotto indicata tramite URL viene scaricata nello storage dell'applicazione (`uploads/article_images`) e l'articolo punta alla copia locale. L'inserimento manuale permette anche di caricare direttamente un file immagine prodotto; anche in questo caso il file viene salvato nello storage applicativo.

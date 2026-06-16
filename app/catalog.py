@@ -33,7 +33,7 @@ class Catalog:
     """
 
     def __init__(self, path: str | os.PathLike[str] | None = None) -> None:
-        self.path = project_path(path or os.getenv("SDR_CATALOG_PATH", "data/articles.json"))
+        self.path = project_path(path or os.getenv("SO_CATALOG_PATH", "data/articles.json"))
         self._items: dict[str, Article] = {}
         self.reload()
 

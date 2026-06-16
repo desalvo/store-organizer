@@ -11,8 +11,8 @@ APP_GID = int(os.getenv("APP_GID", "10001"))
 DATA_DIR = Path(os.getenv("STORE_ORGANIZER_DATA_DIR", "/app/data"))
 SEED_DIR = Path(os.getenv("STORE_ORGANIZER_SEED_DIR", "/app/data.seed"))
 UPLOAD_DIR = Path(os.getenv("STORE_ORGANIZER_UPLOAD_DIR", "/app/uploads"))
-DB_PATH = Path(os.getenv("SDR_DB_PATH", str(DATA_DIR / "store_organizer.sqlite3")))
-CATALOG_PATH = Path(os.getenv("SDR_CATALOG_PATH", str(DATA_DIR / "articles.json")))
+DB_PATH = Path(os.getenv("SO_DB_PATH", str(DATA_DIR / "store_organizer.sqlite3")))
+CATALOG_PATH = Path(os.getenv("SO_CATALOG_PATH", str(DATA_DIR / "articles.json")))
 
 
 def _safe_chown(path: Path) -> None:
@@ -78,7 +78,7 @@ def prepare_persistent_paths() -> None:
                 _safe_chmod(path, 0o600)
     # SQLite must be creatable/writable even when the application is started
     # outside docker-compose with the image default backend.
-    if os.getenv("SDR_DATABASE_BACKEND", "sqlite").lower() == "sqlite" and not os.getenv("SDR_DATABASE_URL", "").strip():
+    if os.getenv("SO_DATABASE_BACKEND", "sqlite").lower() == "sqlite" and not os.getenv("SO_DATABASE_URL", "").strip():
         _ensure_file(DB_PATH)
     # The local catalog lives on the same persistent volume and must be writable
     # when the app refreshes or seeds catalog data.
@@ -100,7 +100,7 @@ def verify_writable_paths() -> None:
     for directory in (DATA_DIR, UPLOAD_DIR):
         if not os.access(directory, os.W_OK):
             raise SystemExit(f"Persistent directory is not writable by app user: {directory}")
-    if os.getenv("SDR_DATABASE_BACKEND", "sqlite").lower() == "sqlite" and not os.getenv("SDR_DATABASE_URL", "").strip():
+    if os.getenv("SO_DATABASE_BACKEND", "sqlite").lower() == "sqlite" and not os.getenv("SO_DATABASE_URL", "").strip():
         if DB_PATH.exists() and not os.access(DB_PATH, os.W_OK):
             raise SystemExit(f"SQLite database file is not writable by app user: {DB_PATH}")
         if not os.access(DB_PATH.parent, os.W_OK):

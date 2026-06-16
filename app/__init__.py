@@ -12,8 +12,8 @@ from .db import init_db
 
 def create_app() -> Flask:
     app = Flask(__name__)
-    app.config.from_prefixed_env("SDR")
-    app.secret_key = os.getenv("SECRET_KEY", os.getenv("SDR_SECRET_KEY", "change-me-in-production"))
+    app.config.from_prefixed_env("SO")
+    app.secret_key = os.getenv("SECRET_KEY", os.getenv("SO_SECRET_KEY", "change-me-in-production"))
     init_security(app)
     init_auth(app)
     init_db()

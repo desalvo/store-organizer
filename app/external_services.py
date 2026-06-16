@@ -11,8 +11,8 @@ from .catalog import Article
 from .code_utils import parse_code_payload
 from .db import get_config
 
-DEFAULT_TIMEOUT = float(os.getenv("SDR_LOOKUP_TIMEOUT", "5"))
-USER_AGENT = os.getenv("SDR_USER_AGENT", "StoreOrganizer/1.0 (+https://example.local; barcode lookup demo)")
+DEFAULT_TIMEOUT = float(os.getenv("SO_LOOKUP_TIMEOUT", "5"))
+USER_AGENT = os.getenv("SO_USER_AGENT", "StoreOrganizer/1.0 (+https://example.local; barcode lookup demo)")
 
 
 @dataclass(frozen=True)
@@ -115,7 +115,7 @@ LIMIT 5
     def _lookup_open_gtin_db(self, parsed: dict[str, str]) -> LookupResult:
         barcode = parsed["value"]
         try:
-            queryid = get_config("provider.opengtindb.queryid", os.getenv("SDR_OPENGTINDB_QUERYID", "400000000")) or "400000000"
+            queryid = get_config("provider.opengtindb.queryid", os.getenv("SO_OPENGTINDB_QUERYID", "400000000")) or "400000000"
             response = self.session.get(
                 "https://opengtindb.org/",
                 params={"ean": barcode, "cmd": "query", "queryid": queryid},
@@ -267,7 +267,7 @@ LIMIT 5
     def _lookup_barcode_lookup(self, parsed: dict[str, str]) -> LookupResult:
         barcode = parsed["value"]
         try:
-            api_key = get_config("provider.barcodelookup.api_key") or os.environ["SDR_BARCODE_LOOKUP_API_KEY"]
+            api_key = get_config("provider.barcodelookup.api_key") or os.environ["SO_BARCODE_LOOKUP_API_KEY"]
             url = "https://api.barcodelookup.com/v3/products"
             response = self.session.get(url, params={"barcode": barcode, "key": api_key}, timeout=self.timeout)
             response.raise_for_status()
@@ -408,7 +408,7 @@ def _enabled(key: str, default: str = "1") -> bool:
 
 
 def _barcode_lookup_enabled() -> bool:
-    return get_config("provider.barcodelookup.enabled", "0") == "1" and bool(get_config("provider.barcodelookup.api_key") or os.getenv("SDR_BARCODE_LOOKUP_API_KEY"))
+    return get_config("provider.barcodelookup.enabled", "0") == "1" and bool(get_config("provider.barcodelookup.api_key") or os.getenv("SO_BARCODE_LOOKUP_API_KEY"))
 
 
 def _binding(row: dict[str, Any], name: str) -> str:

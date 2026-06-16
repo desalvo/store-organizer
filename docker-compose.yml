@@ -8,17 +8,17 @@ services:
       SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-admin}
-      SDR_PRODUCTION: ${SDR_PRODUCTION:-0}
-      SDR_DISABLE_CSRF: ${SDR_DISABLE_CSRF:-0}
-      SDR_SESSION_COOKIE_SECURE: ${SDR_SESSION_COOKIE_SECURE:-0}
-      SDR_DATABASE_BACKEND: ${SDR_DATABASE_BACKEND:-postgresql}
-      SDR_DATABASE_URL: ${SDR_DATABASE_URL:-}
-      SDR_POSTGRES_URL: postgresql+psycopg://store_organizer:${POSTGRES_PASSWORD:-store_organizer}@postgres:5432/store_organizer
-      SDR_DB_PATH: /app/data/store_organizer.sqlite3
-      SDR_CATALOG_PATH: /app/data/articles.json
-      SDR_UPLOAD_DIR: /app/uploads
-      SDR_LOOKUP_TIMEOUT: 5
-      SDR_USER_AGENT: StoreOrganizer/1.0 (local demo)
+      SO_PRODUCTION: ${SO_PRODUCTION:-0}
+      SO_DISABLE_CSRF: ${SO_DISABLE_CSRF:-0}
+      SO_SESSION_COOKIE_SECURE: ${SO_SESSION_COOKIE_SECURE:-0}
+      SO_DATABASE_BACKEND: ${SO_DATABASE_BACKEND:-postgresql}
+      SO_DATABASE_URL: ${SO_DATABASE_URL:-}
+      SO_POSTGRES_URL: postgresql+psycopg://store_organizer:${POSTGRES_PASSWORD:-store_organizer}@postgres:5432/store_organizer
+      SO_DB_PATH: /app/data/store_organizer.sqlite3
+      SO_CATALOG_PATH: /app/data/articles.json
+      SO_UPLOAD_DIR: /app/uploads
+      SO_LOOKUP_TIMEOUT: 5
+      SO_USER_AGENT: StoreOrganizer/1.0 (local demo)
     volumes:
       - store-organizer-data:/app/data
       - store-organizer-uploads:/app/uploads

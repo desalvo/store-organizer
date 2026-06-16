@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from urllib.parse import quote_plus
+
 from app.code_utils import parse_code_payload
+from app.db import get_config
 from app.external_services import ExternalLookupService, LookupResult
 
 from .import_plugins import CsvImportPlugin, InvenTreeImportPlugin
@@ -60,8 +63,102 @@ class PluginManager:
             results.append(LookupResult(False, "plugin-manager", error="Nessun plugin lookup abilitato"))
         return parsed, results
 
+
+    def search_links(self, value: str) -> list[dict[str, str]]:
+        """Return human-verification links for every enabled lookup plugin.
+
+        Automated providers do not always expose a browser-friendly search page,
+        but operators still need a per-provider verification link when automatic
+        lookup by article name fails. This method builds deterministic manual
+        links without performing network calls.
+        """
+        parsed = parse_code_payload(value)
+        if parsed["type"] == "empty":
+            return []
+        links: list[dict[str, str]] = []
+        seen: set[str] = set()
+        for plugin in self.lookup_plugins:
+            if not plugin.enabled():
+                continue
+            info = plugin.info
+            url = _manual_search_url(info.name, parsed)
+            if not url or url in seen:
+                continue
+            seen.add(url)
+            links.append({"plugin": info.name, "source": _PLUGIN_DISPLAY_NAMES.get(info.name, info.name), "search_url": url})
+        return links
+
     def import_items(self, plugin_name: str, **kwargs):
         for plugin in self.import_plugins:
             if plugin.info.name == plugin_name and plugin.enabled():
                 return plugin.import_items(**kwargs)
         raise ValueError(f"Plugin di import non disponibile: {plugin_name}")
+
+
+_PLUGIN_DISPLAY_NAMES = {
+    "wikidata_gtin": "Wikidata GTIN",
+    "opengtindb": "Open EAN/GTIN DB",
+    "upcitemdb": "UPCitemdb",
+    "barcodefinder_api": "BarcodeFinder API",
+    "barcodefinder_web": "BarcodeFinder Web",
+    "shoppingscraper_gtin_free": "ShoppingScraper GTIN Free",
+    "dynamsoft_upc_lookup": "Dynamsoft UPC/EAN Lookup",
+    "eansearch_web": "EAN-Search.org",
+    "scanbot_ean_lookup": "Scanbot EAN/UPC Lookup",
+    "gs1_verified": "Verified by GS1",
+    "goupc_web": "Go-UPC Web",
+    "openfoodfacts": "Open Food Facts",
+    "barcodelookup": "Barcode Lookup",
+    "duckduckgo_instant_answer": "DuckDuckGo Instant Answer",
+    "google_web_search": "Google Web Search",
+}
+
+
+def _format_url(template: str, parsed: dict[str, str]) -> str:
+    raw = parsed.get("raw") or parsed.get("value") or ""
+    value = parsed.get("value") or raw
+    return template.format(
+        barcode=quote_plus(value),
+        ean=quote_plus(value),
+        gtin=quote_plus(value),
+        upc=quote_plus(value),
+        value=quote_plus(value),
+        raw=quote_plus(raw),
+        query=quote_plus(raw),
+        type=quote_plus(parsed.get("type", "")),
+    )
+
+
+def _manual_search_url(plugin_name: str, parsed: dict[str, str]) -> str:
+    raw = parsed.get("raw") or parsed.get("value") or ""
+    value = parsed.get("value") or raw
+    quoted_value = quote_plus(value)
+    templates = {
+        "wikidata_gtin": "https://www.wikidata.org/w/index.php?search={raw}",
+        "opengtindb": "https://opengtindb.org/?ean={barcode}&cmd=query",
+        "upcitemdb": "https://www.upcitemdb.com/upc/{barcode}",
+        "barcodefinder_api": get_config("provider.barcodefinder.endpoint", "https://api.barcodefinder.info/v1/barcodes/{barcode}") or "https://api.barcodefinder.info/v1/barcodes/{barcode}",
+        "barcodefinder_web": get_config("provider.barcodefinder_web.url", "https://www.barcodefinder.info/{barcode}") or "https://www.barcodefinder.info/{barcode}",
+        "shoppingscraper_gtin_free": get_config("provider.shoppingscraper.url", "https://shoppingscraper.com/tools/gtin-lookup?gtin={barcode}") or "https://shoppingscraper.com/tools/gtin-lookup?gtin={barcode}",
+        "dynamsoft_upc_lookup": get_config("provider.dynamsoft.url", "https://www.dynamsoft.com/tools/upc-barcode-lookup/?barcode={barcode}") or "https://www.dynamsoft.com/tools/upc-barcode-lookup/?barcode={barcode}",
+        "eansearch_web": get_config("provider.eansearch.url", "https://www.ean-search.org/?q={barcode}") or "https://www.ean-search.org/?q={barcode}",
+        "scanbot_ean_lookup": get_config("provider.scanbot.url", "https://scanbot.io/lookup-tool/?barcode={barcode}") or "https://scanbot.io/lookup-tool/?barcode={barcode}",
+        "gs1_verified": get_config("provider.gs1_verified.url", "https://www.gs1.org/services/verified-by-gs1?gtin={barcode}") or "https://www.gs1.org/services/verified-by-gs1?gtin={barcode}",
+        "goupc_web": get_config("provider.goupc.url", "https://go-upc.com/search?q={barcode}") or "https://go-upc.com/search?q={barcode}",
+        "openfoodfacts": "https://world.openfoodfacts.org/cgi/search.pl?search_terms={raw}&search_simple=1&action=process",
+        "barcodelookup": "https://www.barcodelookup.com/{barcode}",
+        "duckduckgo_instant_answer": "https://duckduckgo.com/?q={query}",
+        "google_web_search": get_config("provider.google_web.base_url", "https://www.google.com/search?q={query}") or "https://www.google.com/search?q={query}",
+    }
+    template = templates.get(plugin_name, "")
+    if not template:
+        return ""
+    if plugin_name == "duckduckgo_instant_answer":
+        query_template = get_config("provider.duckduckgo.query_template", "{raw} product barcode") or "{raw} product barcode"
+        rendered = query_template.format(value=value, raw=raw, type=parsed.get("type", ""))
+        return template.format(query=quote_plus(rendered), raw=quote_plus(raw), value=quoted_value, barcode=quoted_value, type=quote_plus(parsed.get("type", "")))
+    if plugin_name == "google_web_search":
+        query_template = get_config("provider.google_web.query_template", "{raw} product") or "{raw} product"
+        rendered = query_template.format(value=value, raw=raw, type=parsed.get("type", ""))
+        return template.format(query=quote_plus(rendered), raw=quote_plus(raw), value=quoted_value, barcode=quoted_value, type=quote_plus(parsed.get("type", "")))
+    return _format_url(template, parsed)

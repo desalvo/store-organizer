@@ -7,20 +7,20 @@ from sqlalchemy.engine import Engine
 
 from .paths import project_path
 
-SQLITE_PATH = project_path(os.getenv("SDR_DB_PATH", "data/store_organizer.sqlite3"))
+SQLITE_PATH = project_path(os.getenv("SO_DB_PATH", "data/store_organizer.sqlite3"))
 
 
 def database_backend() -> str:
-    explicit_url = os.getenv("SDR_DATABASE_URL", "").strip()
+    explicit_url = os.getenv("SO_DATABASE_URL", "").strip()
     if explicit_url:
         if explicit_url.startswith("postgres://") or explicit_url.startswith("postgresql"):
             return "postgresql"
         return "sqlite"
-    return os.getenv("SDR_DATABASE_BACKEND", "sqlite").lower()
+    return os.getenv("SO_DATABASE_BACKEND", "sqlite").lower()
 
 
 def _prepare_sqlite_path():
-    path = project_path(os.getenv("SDR_DB_PATH", str(SQLITE_PATH)))
+    path = project_path(os.getenv("SO_DB_PATH", str(SQLITE_PATH)))
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
@@ -36,7 +36,7 @@ def _prepare_sqlite_path():
 
 
 def database_url() -> str:
-    explicit = os.getenv("SDR_DATABASE_URL", "").strip()
+    explicit = os.getenv("SO_DATABASE_URL", "").strip()
     if explicit:
         if explicit.startswith("postgres://"):
             explicit = explicit.replace("postgres://", "postgresql+psycopg://", 1)
@@ -45,7 +45,7 @@ def database_url() -> str:
         return explicit
     if database_backend() == "postgresql":
         return os.getenv(
-            "SDR_POSTGRES_URL",
+            "SO_POSTGRES_URL",
             "postgresql+psycopg://store_organizer:store_organizer@postgres:5432/store_organizer",
         )
     return f"sqlite:///{_prepare_sqlite_path()}"

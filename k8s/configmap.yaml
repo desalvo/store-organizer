@@ -4,15 +4,15 @@ metadata:
   name: store-organizer-config
   namespace: store-organizer
 data:
-  SDR_PRODUCTION: "1"
-  SDR_DISABLE_CSRF: "0"
-  SDR_SESSION_COOKIE_SECURE: "1"
+  SO_PRODUCTION: "1"
+  SO_DISABLE_CSRF: "0"
+  SO_SESSION_COOKIE_SECURE: "1"
   # PostgreSQL is the default backend. Use SQLite only for small local tests.
-  SDR_DATABASE_BACKEND: postgresql
-  SDR_POSTGRES_URL: postgresql+psycopg://store_organizer:store_organizer@store-organizer-postgres:5432/store_organizer
-  SDR_DB_PATH: /app/data/store_organizer.sqlite3
-  SDR_CATALOG_PATH: /app/data/articles.json
-  SDR_UPLOAD_DIR: /app/uploads
-  SDR_LOOKUP_TIMEOUT: "5"
-  SDR_OPENGTINDB_QUERYID: "400000000"
-  SDR_USER_AGENT: StoreOrganizer/1.0 (kubernetes)
+  SO_DATABASE_BACKEND: postgresql
+  SO_POSTGRES_URL: postgresql+psycopg://store_organizer:store_organizer@store-organizer-postgres:5432/store_organizer
+  SO_DB_PATH: /app/data/store_organizer.sqlite3
+  SO_CATALOG_PATH: /app/data/articles.json
+  SO_UPLOAD_DIR: /app/uploads
+  SO_LOOKUP_TIMEOUT: "5"
+  SO_OPENGTINDB_QUERYID: "400000000"
+  SO_USER_AGENT: StoreOrganizer/1.0 (kubernetes)

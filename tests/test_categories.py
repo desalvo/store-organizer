@@ -19,7 +19,7 @@ def _login(client):
 
 
 def test_categories_drag_drop_api_and_delete_article(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-cats.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-cats.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='9990001112223', name='Switch test', brand='Lab', category='', provenance='test'), source='test')
@@ -48,7 +48,7 @@ def test_categories_drag_drop_api_and_delete_article(tmp_path, monkeypatch):
 
 
 def test_quantity_filter_and_google_name_search(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-filter.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-filter.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='1111111111111', name='Low item', brand='Lab', category='Lab', provenance='test'), source='test', quantity=1)
@@ -66,7 +66,7 @@ def test_quantity_filter_and_google_name_search(tmp_path, monkeypatch):
 
 
 def test_article_detail_brand_detail_and_quantity_date(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-detail.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-detail.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='3333333333333', name='Router detail', brand='NetBrand', category='Networking', provenance='test', image_url='https://example.invalid/router.png', brand_image_url='https://example.invalid/brand.png'), source='test', quantity=2)
@@ -91,7 +91,7 @@ def test_article_detail_brand_detail_and_quantity_date(tmp_path, monkeypatch):
 
 
 def test_inventory_pagination_controls_and_docker_persistence(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-pagination.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-pagination.sqlite3'))
     app = create_app()
     with app.app_context():
         for idx in range(12):
@@ -117,7 +117,7 @@ def test_list_articles_query_is_postgresql_safe():
 
 
 def test_google_name_lookup_extracts_ean_from_search_results(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-google-ean.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-google-ean.sqlite3'))
 
     class FakeGoogleResponse:
         status_code = 200
@@ -144,7 +144,7 @@ def test_google_name_lookup_extracts_ean_from_search_results(tmp_path, monkeypat
 
 
 def test_batch_update_and_delete_zero_configuration(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-batch-update.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-batch-update.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='4444444444440', name='Batch editable', brand='BatchBrand', category='Lab', provenance='test'), source='test', quantity=5)
@@ -167,7 +167,7 @@ def test_batch_update_and_delete_zero_configuration(tmp_path, monkeypatch):
 
 
 def test_brand_refresh_uses_google_candidate(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-brand-refresh.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-brand-refresh.sqlite3'))
     class FakeBrandPage:
         status_code = 200
         headers = {'content-type': 'text/html'}
@@ -199,7 +199,7 @@ def test_brand_refresh_uses_google_candidate(tmp_path, monkeypatch):
 
 
 def test_article_detail_update_form_and_category_scroll_preservation(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-article-edit.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-article-edit.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='7777777777770', name='Old name', brand='EditBrand', category='Lab', provenance='test'), source='test', quantity=1)
@@ -222,7 +222,7 @@ def test_article_detail_update_form_and_category_scroll_preservation(tmp_path, m
 
 
 def test_producers_management_and_batch_delete(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-producers.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-producers.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='8888888888880', name='Producer item', brand='ProducerOne', category='Lab', provenance='test'), source='test', quantity=4)
@@ -259,7 +259,7 @@ def test_pagination_uses_single_numeric_inputs():
 
 
 def test_classification_page_tree_search_and_cascade_delete(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-class-tree.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-class-tree.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='3434343434343', name='Tree item', brand='TreeBrand', category='', provenance='test'), source='test', quantity=1)
@@ -281,8 +281,8 @@ def test_classification_page_tree_search_and_cascade_delete(tmp_path, monkeypatc
 
 
 def test_home_menu_import_admin_and_no_sample_seed(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-menu-seed.sqlite3'))
-    monkeypatch.delenv('SDR_SEED_SAMPLE_ARTICLES', raising=False)
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-menu-seed.sqlite3'))
+    monkeypatch.delenv('SO_SEED_SAMPLE_ARTICLES', raising=False)
     app = create_app()
     with app.test_client() as client:
         _login(client)
@@ -299,7 +299,7 @@ def test_home_menu_import_admin_and_no_sample_seed(tmp_path, monkeypatch):
 
 
 def test_search_finds_articles_by_category_description_and_parent(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-category-search.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-category-search.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='1212121212121', name='Nested category item', brand='SearchBrand', category='', provenance='test'), source='test', quantity=1)
@@ -325,7 +325,7 @@ def test_batch_quantity_update_preserves_scroll_and_open_category():
 
 
 def test_brand_detail_manual_url_and_logo_update(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-brand-manual.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-brand-manual.sqlite3'))
     class FakeLogoResponse:
         status_code = 200
         headers = {'content-type': 'image/svg+xml'}
@@ -356,7 +356,7 @@ def test_brand_detail_manual_url_and_logo_update(tmp_path, monkeypatch):
 
 
 def test_batch_tag_label_and_compact_vertical_actions(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-batch-tag.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-batch-tag.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='5656565656560', name='Tagged batch item', brand='TagBrand', category='Lab', provenance='test'), source='test', quantity=0)
@@ -383,8 +383,8 @@ def test_batch_tag_label_and_compact_vertical_actions(tmp_path, monkeypatch):
 
 
 def test_producer_logo_is_copied_to_uploads_and_included_in_backup(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-local-logo.sqlite3'))
-    monkeypatch.setenv('SDR_UPLOAD_DIR', str(tmp_path / 'uploads'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-local-logo.sqlite3'))
+    monkeypatch.setenv('SO_UPLOAD_DIR', str(tmp_path / 'uploads'))
 
     class FakeLogoResponse:
         status_code = 200
@@ -426,8 +426,8 @@ def test_docker_entrypoint_prepares_sqlite_file_permissions():
 
 
 def test_producer_logo_can_be_uploaded_and_deleted(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-upload-logo.sqlite3'))
-    monkeypatch.setenv('SDR_UPLOAD_DIR', str(tmp_path / 'uploads'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-upload-logo.sqlite3'))
+    monkeypatch.setenv('SO_UPLOAD_DIR', str(tmp_path / 'uploads'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='7878787878780', name='Upload logo item', brand='UploadProducer', category='Lab', provenance='test'), source='test', quantity=1)
@@ -453,7 +453,7 @@ def test_producer_logo_can_be_uploaded_and_deleted(tmp_path, monkeypatch):
 
 
 def test_batch_tag_can_be_cleared(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-clear-batch-tag.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-clear-batch-tag.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='2323232323230', name='Clear tag item', brand='TagBrand', category='Lab', provenance='test'), source='test', quantity=0)
@@ -486,7 +486,7 @@ def test_batch_tag_can_be_cleared(tmp_path, monkeypatch):
 
 
 def test_batch_purchase_unit_price_can_be_set_and_cleared(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-batch-price.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-batch-price.sqlite3'))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='2424242424240', name='Price batch item', brand='PriceBrand', category='Lab', provenance='test'), source='test', quantity=0)
@@ -524,7 +524,7 @@ def test_batch_purchase_unit_price_can_be_set_and_cleared(tmp_path, monkeypatch)
 
 
 def test_additional_free_upc_providers_are_configurable(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-upc-providers.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-upc-providers.sqlite3'))
     app = create_app()
     with app.test_client() as client:
         _login(client)
@@ -542,7 +542,7 @@ def test_additional_free_upc_providers_are_configurable(tmp_path, monkeypatch):
 
 
 def test_barcodefinder_api_provider_maps_json(monkeypatch, tmp_path):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-barcodefinder-map.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-barcodefinder-map.sqlite3'))
     app = create_app()
     class FakeResponse:
         def raise_for_status(self):
@@ -560,7 +560,7 @@ def test_barcodefinder_api_provider_maps_json(monkeypatch, tmp_path):
 
 
 def test_lookup_failure_offers_manual_article_form(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-manual-lookup-fallback.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-manual-lookup-fallback.sqlite3'))
     app = create_app()
     from app import routes
     from app.external_services import LookupResult
@@ -590,7 +590,7 @@ def test_lookup_page_can_render_manual_form_on_barcode_failure():
 
 
 def test_new_ean_manual_providers_return_links(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDR_DB_PATH', str(tmp_path / 'store-ean-manual-links.sqlite3'))
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-ean-manual-links.sqlite3'))
     app = create_app()
     with app.app_context():
         from app.external_services import ExternalLookupService
@@ -628,3 +628,75 @@ def test_container_configs_default_to_docker_hub_and_support_local_build():
     assert 'newName: store-organizer' in local_overlay
     assert 'imagePullPolicy' in local_overlay and 'Never' in local_overlay
     assert not os.path.exists('k8s/configmap-postgresql.example.yaml')
+
+
+def test_google_name_failure_includes_search_link_for_manual_verification(tmp_path, monkeypatch):
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-name-manual-link.sqlite3'))
+    app = create_app()
+    from app import routes
+    monkeypatch.setattr(routes, '_google_find_ean_candidates', lambda name: [])
+    with app.test_client() as client:
+        _login(client)
+        response = client.get('/api/google/name-lookup?q=Nome%20articolo%20senza%20dati')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data['found'] is False
+        assert data['manual_required'] is True
+        assert data['google']['search_url'].startswith('https://www.google.com/search')
+        assert 'Nome+articolo+senza+dati' in data['google']['search_url']
+        assert data['search_links']
+        sources = {item['source'] for item in data['search_links']}
+        assert 'Google Web Search' in sources
+        assert 'DuckDuckGo Instant Answer' in sources
+        assert 'BarcodeFinder Web' in sources
+        assert 'EAN-Search.org' in sources
+        assert all(item['search_url'].startswith('http') for item in data['search_links'])
+
+
+def test_manual_article_image_url_is_copied_to_local_storage(tmp_path, monkeypatch):
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-manual-image-url.sqlite3'))
+    monkeypatch.setenv('SO_UPLOAD_DIR', str(tmp_path / 'uploads'))
+
+    class FakeImageResponse:
+        status_code = 200
+        headers = {'content-type': 'image/png'}
+        content = b'\x89PNG\r\n\x1a\narticle-image'
+        text = ''
+        def raise_for_status(self):
+            return None
+
+    monkeypatch.setattr('app.routes.requests.get', lambda *args, **kwargs: FakeImageResponse())
+    app = create_app()
+    with app.test_client() as client:
+        token = _login(client)
+        response = client.post('/api/articles/manual', data={
+            'csrf_token': token,
+            'barcode': '9090909090900',
+            'name': 'Manual image URL item',
+            'image_url': 'https://example.invalid/product.png',
+            'category': 'Lab',
+        })
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data['article']['image_url'].startswith('/uploads/article-images/')
+        assert (tmp_path / 'uploads' / 'article_images').is_dir()
+
+
+def test_manual_article_uploaded_image_is_copied_to_local_storage(tmp_path, monkeypatch):
+    monkeypatch.setenv('SO_DB_PATH', str(tmp_path / 'store-manual-image-upload.sqlite3'))
+    monkeypatch.setenv('SO_UPLOAD_DIR', str(tmp_path / 'uploads'))
+    app = create_app()
+    with app.test_client() as client:
+        token = _login(client)
+        response = client.post('/api/articles/manual', data={
+            'csrf_token': token,
+            'barcode': '9191919191910',
+            'name': 'Manual uploaded image item',
+            'category': 'Lab',
+            'image_file': (io.BytesIO(b'GIF89a-article-image'), 'article.gif'),
+        }, content_type='multipart/form-data')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data['article']['image_url'].startswith('/uploads/article-images/')
+        assert data['article']['image_url'].endswith('.gif')
+        assert (tmp_path / 'uploads' / 'article_images').is_dir()

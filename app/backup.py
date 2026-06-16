@@ -41,7 +41,7 @@ def build_full_backup() -> BytesIO:
             for path in data_dir.rglob("*"):
                 if path.is_file() and path.resolve() != DB_PATH.resolve():
                     zf.write(path, f"data/{path.relative_to(data_dir)}")
-        upload_dir = project_path(os.getenv("SDR_UPLOAD_DIR", "uploads"))
+        upload_dir = project_path(os.getenv("SO_UPLOAD_DIR", "uploads"))
         if upload_dir.exists():
             for path in upload_dir.rglob("*"):
                 if path.is_file():

@@ -1,4 +1,4 @@
-# Store Data Retriever
+# Store Organizer
 
 Applicazione web basata su Flask e gunicorn per recuperare informazioni su articoli tramite codice a barre inserito manualmente o acquisito con un barcode reader.
 
@@ -38,7 +38,7 @@ Per impostazione predefinita viene usato `data/articles.json`.
 È possibile indicare un catalogo diverso con la variabile:
 
 ```bash
-SDR_CATALOG_PATH=/percorso/catalogo.csv
+SO_CATALOG_PATH=/percorso/catalogo.csv
 ```
 
 Campi supportati:
@@ -124,7 +124,7 @@ Dal dettaglio articolo è possibile aggiornare nome, descrizione e fotografia/UR
 
 ### Permessi SQLite in Docker
 
-L'entrypoint Docker prepara `/app/data`, `/app/uploads` e, se si usa SQLite, il file `SDR_DB_PATH` prima di avviare l'applicazione come utente non privilegiato. Questo evita errori come `permission denied: /app/data/store_organizer.sqlite3` su volumi appena creati o inizializzati con ownership non corretta.
+L'entrypoint Docker prepara `/app/data`, `/app/uploads` e, se si usa SQLite, il file `SO_DB_PATH` prima di avviare l'applicazione come utente non privilegiato. Questo evita errori come `permission denied: /app/data/store_organizer.sqlite3` su volumi appena creati o inizializzati con ownership non corretta.
 
 ## Aggiornamento: produttori, tag batch e paginazione semplificata
 
@@ -136,7 +136,7 @@ I controlli di paginazione di categorie e articoli per categoria sono stati semp
 
 ## Aggiornamento: home, import amministrativo e ricerca categorie
 
-La barra di navigazione include ora il menu **🏠 Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SDR_SEED_SAMPLE_ARTICLES=1`.
+La barra di navigazione include ora il menu **🏠 Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SO_SEED_SAMPLE_ARTICLES=1`.
 
 La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
 
@@ -211,7 +211,7 @@ L'interfaccia è stata ottimizzata per dispositivi mobili: menu più leggibile, 
 
 ## Produzione e controlli di sicurezza
 
-Per un deployment production-ready usare `.env.production.example` come base, impostare `SDR_PRODUCTION=1`, generare un `SECRET_KEY` casuale di almeno 32 caratteri, impostare password robuste e mantenere CSRF attivo (`SDR_DISABLE_CSRF=0`). In produzione l'applicazione rifiuta configurazioni con secret o password admin deboli.
+Per un deployment production-ready usare `.env.production.example` come base, impostare `SO_PRODUCTION=1`, generare un `SECRET_KEY` casuale di almeno 32 caratteri, impostare password robuste e mantenere CSRF attivo (`SO_DISABLE_CSRF=0`). In produzione l'applicazione rifiuta configurazioni con secret o password admin deboli.
 
 Prima del rilascio eseguire:
 
@@ -267,3 +267,9 @@ kubectl apply -k k8s/overlays/local-build
 ```
 
 Con cluster locali come kind o minikube, caricare prima l'immagine nel cluster se necessario. L'overlay `k8s/overlays/local-build` imposta `imagePullPolicy: Never` per evitare il pull dal registry.
+
+## Aggiornamento: immagini articolo locali e verifica web manuale
+
+Quando la ricerca di un articolo tramite nome non produce dati principali sufficienti, l'interfaccia mostra sempre i link di verifica per tutti i plugin di lookup abilitati, non solo Google, oltre alla form di inserimento manuale. In questo modo l'operatore può confrontare rapidamente i risultati dei provider configurati e verificare se dal web si ricavano informazioni utili prima di completare la scheda.
+
+Quando un articolo viene registrato nel database locale, l'immagine prodotto indicata tramite URL viene scaricata nello storage dell'applicazione (`uploads/article_images`) e l'articolo punta alla copia locale. L'inserimento manuale permette anche di caricare direttamente un file immagine prodotto; anche in questo caso il file viene salvato nello storage applicativo.

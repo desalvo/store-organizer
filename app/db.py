@@ -300,9 +300,9 @@ def _seed_default_configs() -> None:
         "provider.google_web.extract_ean_enabled": ("1", "providers", 0),
         "provider.google_web.max_result_pages": ("3", "providers", 0),
         "articles.delete_zero_quantity_batches": ("0", "articles", 0),
-        "security.production_mode": (os.getenv("SDR_PRODUCTION", "0"), "security", 0),
-        "security.csrf_enabled": ("0" if os.getenv("SDR_DISABLE_CSRF", "0") == "1" else "1", "security", 0),
-        "security.session_minutes": (os.getenv("SDR_SESSION_MINUTES", "120"), "security", 0),
+        "security.production_mode": (os.getenv("SO_PRODUCTION", "0"), "security", 0),
+        "security.csrf_enabled": ("0" if os.getenv("SO_DISABLE_CSRF", "0") == "1" else "1", "security", 0),
+        "security.session_minutes": (os.getenv("SO_SESSION_MINUTES", "120"), "security", 0),
         "database.backend": (database_backend(), "database", 0),
     }
     execute("DELETE FROM app_config WHERE key LIKE 'provider.amazon.%'")
