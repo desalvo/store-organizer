@@ -31,9 +31,10 @@
   {
     "id": "SO-004",
     "title": "Check all seven jobs on the selected source SHA",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
-      ".github/workflows/ci.yml"
+      ".github/workflows/ci.yml",
+      "https://github.com/desalvo/store-organizer/actions/runs/52612405797"
     ]
   },
   {
@@ -41,5 +42,15 @@
     "title": "Trial on site phones and an isolated copy of the site inventory before operational adoption",
     "status": "pending",
     "evidence": []
+  },
+  {
+    "id": "SO-006",
+    "title": "Publish the tested linux/amd64 image to Docker Hub as 0.1.0 and latest, then confirm the shared digest",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://hub.docker.com/r/desalvo/store-organizer/tags"
+    ]
   }
 ]

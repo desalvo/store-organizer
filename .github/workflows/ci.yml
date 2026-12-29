@@ -146,13 +146,23 @@ jobs:
         run: python -m pytest -q --cov=app --cov-report=term-missing
 
   container:
+    outputs:
+      image_id: ${{ steps.export.outputs.image_id }}
+      archive: ${{ steps.export.outputs.archive }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
       COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml
       STORE_ORGANIZER_IMAGE: store-organizer:ci
+      SOURCE: fa842bd09544154e467c3ff93b4d6bf46dc0be43
+      PUBLISH: >-
+        ${{ github.repository == 'desalvo/store-organizer' && github.event_name == 'push' &&
+            github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[dockerhub-0.1.0]') }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -167,7 +177,23 @@ jobs:
             echo "$name=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           done
       - name: Build and start disposable stack
-        run: docker compose up --build --wait --wait-timeout 180
+        run: |
+          if [[ "$PUBLISH" == "true" ]]; then
+            git merge-base --is-ancestor "$SOURCE" HEAD
+            git diff --exit-code "$SOURCE" HEAD -- . ':!.github' ':!.handoff' ':!HANDOFF.md'
+            mkdir "$RUNNER_TEMP/source"
+            git archive "$SOURCE" | tar -xf - -C "$RUNNER_TEMP/source"
+            docker build --platform linux/amd64 --provenance=false --sbom=false \
+              --label "org.opencontainers.image.source=https://github.com/desalvo/store-organizer" \
+              --label "org.opencontainers.image.revision=$SOURCE" \
+              --label "org.opencontainers.image.version=0.1.0" \
+              -t "$STORE_ORGANIZER_IMAGE" "$RUNNER_TEMP/source"
+            docker compose up --no-build --wait --wait-timeout 180
+            test "$(docker inspect -f '{{.Image}}' store-organizer)" = "$(docker image inspect -f '{{.Id}}' "$STORE_ORGANIZER_IMAGE")"
+            docker compose exec -T store-organizer python -c "from app.metadata import APP_VERSION, APP_BUILD; assert (APP_VERSION, APP_BUILD) == ('0.1.0', '2026122904')"
+          else
+            docker compose up --build --wait --wait-timeout 180
+          fi
       - name: Test browser workflows on desktop and mobile
         run: |
           curl -fsS http://127.0.0.1:8000/ready
@@ -179,6 +205,29 @@ jobs:
           docker compose restart store-organizer
           curl -fsS --retry 12 --retry-all-errors --retry-delay 3 http://127.0.0.1:8000/ready
           test "$(docker compose exec -T postgres psql -U store_organizer -d store_organizer -Atc 'SELECT SUM(quantity) FROM articles')" = "20"
+      - name: Save only the tested image, without runtime data or volumes
+        if: env.PUBLISH == 'true'
+        id: export
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=desalvo/store-organizer:0.1.0
+          docker tag "$STORE_ORGANIZER_IMAGE" "$image"
+          echo "image_id=$(docker image inspect -f '{{.Id}}' "$image")" >> "$GITHUB_OUTPUT"
+          echo "archive=store-organizer-0.1.0-linux-amd64-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          cd "$RUNNER_TEMP"
+          docker save "$image" | gzip -1 > store-organizer-0.1.0.tar.gz
+          sha256sum store-organizer-0.1.0.tar.gz > store-organizer-0.1.0.tar.gz.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: env.PUBLISH == 'true'
+        with:
+          name: ${{ steps.export.outputs.archive }}
+          path: |
+            ${{ runner.temp }}/store-organizer-0.1.0.tar.gz
+            ${{ runner.temp }}/store-organizer-0.1.0.tar.gz.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
       - if: failure()
         run: docker compose logs --tail 100
       - if: always()
@@ -256,3 +305,40 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - name: Test two photos through Flask and a temporary Qwen3-VL server
         run: bash scripts/check_vision.sh
+
+  dockerhub:
+    needs: [sqlite, postgres, labels, autofocus, vision, inventree, container]
+    if: >-
+      github.repository == 'desalvo/store-organizer' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && needs.container.outputs.image_id != '' &&
+      contains(github.event.head_commit.message, '[dockerhub-0.1.0]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      TESTED_ID: ${{ needs.container.outputs.image_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check Docker Hub credentials
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME || vars.DOCKERHUB_USERNAME || 'desalvo' }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "$HUB_TOKEN" ]]; then
+            echo "::error::Set the DOCKERHUB_TOKEN repository secret with write access to desalvo/store-organizer, then rerun the failed job."
+            exit 1
+          fi
+          export DOCKER_CONFIG="$RUNNER_TEMP/dockerhub"
+          echo "DOCKER_CONFIG=$DOCKER_CONFIG" >> "$GITHUB_ENV"
+          mkdir -m 700 -p "$DOCKER_CONFIG"
+          printf '%s' "$HUB_TOKEN" | docker login --username "$HUB_USER" --password-stdin
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.container.outputs.archive }}
+          path: ${{ runner.temp }}/tested
+      - name: Verify the tested image and publish 0.1.0 and latest
+        run: bash .github/publish-docker.sh
+      - name: Remove temporary authentication
+        if: always()
+        run: rm -f "$RUNNER_TEMP/dockerhub/config.json"

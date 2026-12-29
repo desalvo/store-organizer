@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# The publication job runs only after every check, including the browser restart test.
+set -euo pipefail
+repo=desalvo/store-organizer
+source_commit=fa842bd09544154e467c3ff93b4d6bf46dc0be43
+previous=sha256:b66c68abf6611af3cf85d0fba28ef9ee0dd7d42485aaaa6bacf5253621d7a10a
+version="$repo:0.1.0"
+latest="$repo:latest"
+: "${TESTED_ID:?missing tested image ID}"
+
+check_head() {
+  local head
+  head=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+  [[ "$head" == "$GITHUB_SHA" ]] || { echo "::error::main has advanced"; exit 1; }
+}
+
+# Read back public manifests independently of the publisher's Docker credentials.
+manifest() {
+  local tag="$1" http digest
+  http=$(curl -sS --retry 3 --connect-timeout 10 --max-time 30 --head \
+    -o "$RUNNER_TEMP/registry-headers" -w '%{http_code}' \
+    -H "Authorization: Bearer $pull_token" \
+    -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.index.v1+json' \
+    "https://registry-1.docker.io/v2/$repo/manifests/$tag") || return 1
+  if [[ "$http" == 404 && "$tag" == 0.1.0 ]]; then
+    echo absent
+    return
+  fi
+  [[ "$http" == 200 ]] || { echo "::error::Registry HTTP $http on $tag" >&2; return 1; }
+  digest=$(awk 'tolower($1) == "docker-content-digest:" {print $2}' "$RUNNER_TEMP/registry-headers" | tr -d '\r')
+  [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
+  echo "$digest"
+}
+
+confirm_image() {
+  local digest="$1"
+  docker pull "$repo@$digest"
+  if [[ "$(docker image inspect -f '{{.Id}}' "$repo@$digest")" != "$TESTED_ID" ]]; then
+    echo "::error::The registry holds a different image. Refusing to overwrite it."
+    exit 1
+  fi
+}
+
+check_head
+(
+  cd "$RUNNER_TEMP/tested"
+  sha256sum --check store-organizer-0.1.0.tar.gz.sha256
+  docker load --input store-organizer-0.1.0.tar.gz
+)
+test "$(docker image inspect -f '{{.Id}}' "$version")" = "$TESTED_ID"
+test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$version")" = "$source_commit"
+test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$version")" = linux/amd64
+
+pull_token=$(curl -fsS --retry 3 --max-time 30 "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$repo:pull" |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+echo "::add-mask::$pull_token"
+published=$(manifest 0.1.0)
+current=$(manifest latest)
+if [[ "$current" != "$previous" && "$current" != "$published" ]]; then
+  echo "::error::The existing latest tag has changed. Check Docker Hub before publishing."
+  exit 1
+fi
+if [[ "$published" == absent ]]; then
+  docker push "$version"
+  published=$(manifest 0.1.0)
+  test "$published" != absent
+fi
+confirm_image "$published"
+check_head
+test "$(manifest latest)" = "$current"
+if [[ "$current" != "$published" ]]; then
+  docker tag "$version" "$latest"
+  docker push "$latest"
+fi
+test "$(manifest latest)" = "$published"
+test "$(manifest 0.1.0)" = "$published"
+echo "Verified $version and $latest at $published from $source_commit" | tee -a "$GITHUB_STEP_SUMMARY"
