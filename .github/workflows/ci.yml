@@ -33,6 +33,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng
       - run: python -m pip install -r requirements.txt -r requirements-dev.txt
       - run: python -m pip check
+      - run: python .handoff/validate.py
       - run: python -m compileall -q app tests scripts wsgi.py docker-entrypoint.py
       - run: node --check app/static/js/app.js && node --check app/static/js/labels.js
       - run: python -m pytest -q --cov=app --cov-report=term-missing
@@ -71,10 +72,44 @@ jobs:
             core/src/test/resources/blackbox/ean13-4
             core/src/test/resources/blackbox/ean13-5
             core/src/test/resources/blackbox/ean8-1
+            core/src/test/resources/blackbox/upca-1
+            core/src/test/resources/blackbox/upca-2
+            core/src/test/resources/blackbox/upca-3
+            core/src/test/resources/blackbox/upca-4
+            core/src/test/resources/blackbox/upca-5
+            core/src/test/resources/blackbox/upca-6
+            core/src/test/resources/blackbox/upce-1
+            core/src/test/resources/blackbox/upce-2
+            core/src/test/resources/blackbox/upce-3
       - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng
       - run: python -m pip install -r requirements.txt
       - name: Check 165 external EAN images against their annotations
         run: python -m scripts.check_ean zxing-test-data/core/src/test/resources/blackbox
+      - name: Check 222 UPC-A and UPC-E photographs against their annotations
+        run: python -m scripts.check_upc zxing-test-data/core/src/test/resources/blackbox
+
+  autofocus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      OPENCV_FOR_THREADS_NUM: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng
+      - run: python -m pip install -r requirements.txt
+      - name: Check both ArteLab series with and without autofocus
+        run: |
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 240 \
+            https://artelab.dista.uninsubria.it/downloads/datasets/barcode/medium_barcode_1d/medium_barcode_1d.zip \
+            -o "$RUNNER_TEMP/artelab.zip"
+          python -m scripts.check_artelab "$RUNNER_TEMP/artelab.zip" --split all --check
 
   postgres:
     runs-on: ubuntu-latest
@@ -205,3 +240,19 @@ jobs:
         run: |
           docker rm -fv inv-app inv-db
           docker network rm inv-ci
+
+  vision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng
+      - run: python -m pip install -r requirements.txt
+      - name: Test two photos through Flask and a temporary Qwen3-VL server
+        run: bash scripts/check_vision.sh

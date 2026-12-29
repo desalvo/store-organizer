@@ -32,6 +32,12 @@ Per aggiungere articoli serve il ruolo Writer o Admin. Apri **Articoli → Nuovo
 
 Se il codice rimane vuoto, scegli una proposta solo dopo averla confrontata con l’etichetta. Il lettore cerca la targhetta chiara, ingrandisce il testo piccolo e confronta i codici con il seriale indicato da S/N. Se due codici non hanno una dicitura che li distingua, controlla il riferimento P/N o SKU e lascia il seriale nel lotto. Un modello normativo può identificare più varianti commerciali. Se manca una parte del modello, verifica il suffisso con un secondo scatto.
 
+Se compare **EAN recuperato da un’immagine poco nitida**, confronta tutte le cifre con l’etichetta. Il lettore cerca almeno tre sezioni concordanti e verifica la cifra di controllo. Se due codici di pari priorità sono in conflitto, il campo resta vuoto. Seleziona un’alternativa solo se riesci a verificarla oppure scatta un altro primo piano.
+
+Per alcune targhette sfocate senza simboli leggibili compare **OCR con nitidezza aumentata**. Seleziona un suggerimento solo dopo avere confrontato le lettere e le cifre, soprattutto nei campi SKU e modello.
+
+Con l’analisi facoltativa, apri **Modello visivo** per confrontare i suggerimenti con le foto. L’AI può scambiare indirizzi, riferimenti normativi e numeri di serie per dati del prodotto. Controlla il nome proposto. Per usare marca, modello, descrizione, codici, lotto o seriali indicati solo dall’AI, premi il suggerimento sotto il rispettivo campo. Prima di aggiungere un lotto controlla l’articolo trovato e la sua giacenza.
+
 I QR in formato JSON possono contenere nome, produttore, modello, codice articolo, lotto e seriale. Per i simboli GS1 supportati, verifica il GTIN a 14 cifre (01), il lotto (10) e il seriale (21). Il lettore riconosce questi campi nei codici GS1 DataMatrix e GS1-128 e nei percorsi QR Digital Link. Conserva gli zeri iniziali. In caso di foto sfocate o parziali, scatta un altro primo piano.
 
 Il codice interno conserva lettere e cifre. La descrizione riporta il codice originale quando contiene separatori rimossi e include il modello confermato. Nessuna foto viene conservata automaticamente sulla scheda. Puoi scegliere una sola immagine da salvare, convertita in JPEG. La lettura non visita gli indirizzi presenti nei QR.

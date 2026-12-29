@@ -42,6 +42,9 @@ def run(root):
         if sum(counts.values()) != expected_count:
             raise ValueError("Unexpected corpus size")
         print(series, *(f"{key}={counts[key]}" for key in ("correct", "wrong", "blank")), flush=True)
+        floor = 126 if series == "upca" else 46
+        if counts["wrong"] or counts["correct"] < floor:
+            raise SystemExit(f"{series} regression. Expected at least {floor} correct and zero wrong.")
 
 
 if __name__ == "__main__":

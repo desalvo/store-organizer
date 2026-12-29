@@ -186,6 +186,18 @@
       details.append(title, text);
       evidence.append(details);
     }
+    if (data.vision_status === 'ok') {
+      const details = document.createElement('details');
+      const title = document.createElement('summary');
+      title.textContent = 'Modello visivo · Confronta i suggerimenti con le foto';
+      const text = document.createElement('pre');
+      const names = {name: 'Nome', brand: 'Marca', model: 'Modello', barcode: 'Codice',
+        batch_code: 'Lotto', serial_numbers: 'Seriali', description: 'Descrizione'};
+      text.textContent = Object.entries(data.vision_proposals)
+        .map(([key, value]) => names[key] + ' · ' + value).join('\n');
+      details.append(title, text);
+      evidence.append(details);
+    }
     for (const [field, value] of Object.entries(data.fields)) {
       if (save.elements[field]) save.elements[field].value = value;
     }
@@ -222,7 +234,9 @@
     photos.forEach((p, i) => body.append('photos', p.blob, 'foto-' + i + '.jpg'));
     if (byId('use-vision')?.checked) body.append('vision', '1');
     lock(true);
-    status.textContent = 'Lettura in corso…';
+    status.textContent = body.has('vision')
+      ? 'Lettura locale e analisi visiva in corso. Il modello può richiedere qualche minuto…'
+      : 'Lettura in corso…';
     try { show(await submit('/api/articles/recognize', body)); }
     catch (error) { status.textContent = error.message; }
     finally { lock(false); }

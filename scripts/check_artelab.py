@@ -49,7 +49,10 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("--split", choices=("dev", "test", "all"), default="test")
     parser.add_argument("--jobs", type=int, choices=range(1, 9), default=2)
+    parser.add_argument("--check", action="store_true", help="Enforce full-corpus quality targets")
     args = parser.parse_args()
+    if args.check and args.split != "all":
+        parser.error("--check requires --split all")
     names = select(args.archive, args.split)
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         counts = Counter()
@@ -59,6 +62,11 @@ def main():
                 print(f"{i}/{len(names)}", flush=True)
     for group in ("Dataset1", "Dataset2"):
         print(group, *(f"{key}={counts[group, key]}" for key in ("correct", "wrong", "blank", "unlabelled")))
+
+    if args.check:
+        for group, floor in (("Dataset1", 195), ("Dataset2", 135)):
+            if counts[group, "correct"] < floor or counts[group, "wrong"]:
+                raise SystemExit(f"{group} regression. Expected at least {floor} correct and zero wrong.")
 
 
 if __name__ == "__main__":

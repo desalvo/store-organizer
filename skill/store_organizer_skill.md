@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.0-rc.1
-- Build: 2026122903
+- Versione corrente: 0.1.0
+- Build: 2026122904
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -298,3 +298,10 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 - RC1 tecnica sul ramo main. La CI verifica l’applicazione su SQLite e PostgreSQL 18, il browser, l’import da InvenTree 1.8.0 e il campione EAN di ZXing.
 - Le indicazioni incerte restano selezionabili. Il seriale letto insieme a S/N viene separato dai codici articolo. I risultati e i limiti delle prove su immagini pubbliche sono in docs/RC.md.
 - Il database temporaneo di InvenTree usa PostgreSQL 17 per compatibilità con pg_dump incluso nella sua immagine.
+
+## Build 2026122904
+
+- Preparazione di 0.1.0 su main. La cronologia operativa è in HANDOFF.md e .handoff/.
+- Recupero EAN-13 sfocati tramite confronto di più sezioni, verifica UPC-E e selezione delle letture discordanti.
+- Modello visivo facoltativo con conferma dei dati identificativi. Collaudo ripetibile con un servizio Qwen3-VL temporaneo in CI, senza immagini del magazzino.
+- Manuali utente e amministratore aggiornati, incluse le istruzioni per la prova locale. Vedi docs/RC.md per le misure e i limiti.

@@ -1,28 +1,54 @@
-# Store Organizer 0.1.0-rc.1 · RC1 tecnica
+# Store Organizer 0.1.0 · Verifiche prima della pubblicazione
 
-## Build 2026122903 del 29 dicembre 2026
+## Build 2026122904 del 29 dicembre 2026
 
-La RC1 tecnica prosegue il lavoro della build 2026122902, qualificata nei [quattro job della CI](https://github.com/desalvo/store-organizer/actions/runs/52600479795). Ora un quinto job verifica le letture EAN su fotografie pubbliche. Il risultato della RC1 si consulta nella [CI di main](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain). Per collaudare un aggiornamento dal 16 giugno si usa il commit fe43838, build 2026061605. La pipeline non crea tag e non pubblica immagini.
+Il riferimento precedente è la [RC1](https://github.com/desalvo/store-organizer/commit/6c1cee9f8bc72ea2b5da200bbecade61f715c124), con [cinque job superati](https://github.com/desalvo/store-organizer/actions/runs/52604984717). Il workflow ora esegue sette job. Le serie UPC affiancano quelle EAN. Due job dedicati controllano le fotografie con e senza autofocus e il servizio visivo reale. Verificare [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) sulla specifica revisione. Il push non pubblica immagini né esegue deploy.
 
 ## Prove di laboratorio
 
 | Area | Risultato e limiti |
 | --- | --- |
-| Suite applicativa | La suite comprende 101 test su SQLite e 102 su PostgreSQL con la copia di giugno. Le suite condividono la maggior parte dei casi. I due avvisi di deprecazione provengono da ldap3 e pyasn1. |
+| Suite applicativa | La suite comprende 113 test su SQLite e 114 su PostgreSQL con la copia di giugno. Le suite condividono la maggior parte dei casi. I due avvisi di deprecazione provengono da ldap3 e pyasn1. |
 | InvenTree 1.8.0 | Istanza locale da sorgente 73d4162 e container in CI. Il database del servizio InvenTree usa PostgreSQL 17 per il client pg_dump incluso. Store Organizer è collaudato su PostgreSQL 18. Importate via API 101 parti di prova su due pagine. La prima conferma crea 100 articoli e mantiene una scheda locale. La seconda aggiorna 101 schede. Restano 12 pezzi e la marca locale sulla scheda preesistente. Verifiche aggiuntive tramite Chromium a 390 × 844 con entrambe le modalità e i due manuali online. |
 | Fotografie | Chromium desktop e mobile verificano caricamento multiplo, rotazione, ingrandimento, salvataggio della foto, annullamento e conferma di un nuovo lotto sulla scheda riconosciuta. La quantità finale dei due percorsi è di 20 pezzi complessivi. Un secondo avvio applicativo sullo stesso schema PostgreSQL ha confermato 5 articoli, 20 pezzi e 2 lotti da etichetta. |
 | Lettura dei codici | 21 codici primari corretti su 21 immagini sintetiche. Tre test aggiuntivi leggono GTIN, lotto e seriale GS1 tramite DataMatrix, Code 128 e QR Digital Link. |
 | Accesso | LDAP su directory temporanea UnboundID con ricerca e bind. Provider OIDC di laboratorio con discovery, scambio HTTP del codice e firma RS256. Verificati utente disattivato, nonce errato, riuso della risposta e modifica delle credenziali del client. |
 | Recupero | Da ciascun database di giugno si confrontano 25 articoli, 50 lotti, 250 pezzi, due utenti, 25 foto JPEG e 25 documenti PDF dopo il ripristino in una nuova destinazione. I file vengono confrontati byte per byte. |
-| Modello visivo | Il test simula la risposta del servizio e la sua indisponibilità. La funzione è opzionale e disabilitata per impostazione iniziale. |
+| Modello visivo | Qwen3-VL su un server HTTP locale con due immagini nella stessa richiesta. Le prove isolate coprono anche errori, assenza di dati e modalità senza consenso. La funzione è facoltativa e disattivata all’origine. |
 
-La CI esegue Bandit e pip-audit. Validati il workflow con actionlint, la sintassi JavaScript e il rendering delle due configurazioni Kubernetes. Le verifiche locali non comportano un deploy.
+La CI esegue Bandit, pip-audit e il rendering delle due configurazioni Kubernetes. Per i risultati del singolo commit fanno fede i log dei job.
+
+## Foto sfocate e dati da confermare
+
+Se manca il codice commerciale, il lettore cerca le barre in entrambi gli orientamenti, compensa la rotazione e confronta i profili con i moduli EAN-13 sfocati. Occorrono almeno tre strisce concordanti su tredici, parità valida e cifra di controllo corretta. Non corregge cifre per far tornare il controllo. Una seconda lettura di un UPC-E piccolo sostituisce la prima soltanto se tre diversi ingrandimenti concordano sulla stessa zona. A parità di priorità, due codici diversi lasciano il campo vuoto. Le alternative restano disponibili per la scelta.
+
+Su targhette a basso dettaglio senza simboli decodificati, un secondo passaggio OCR aumenta la nitidezza a due scale. Propone solo dati accompagnati da una dicitura esplicita, senza precompilare campi. La prova sintetica con sfocatura gaussiana di 4,2 pixel ha recuperato SKU ZX457 e modello AX700. Non è una misura generale di accuratezza OCR.
+
+## Prova visiva reale
+
+Il servizio locale usa [llama.cpp b13805](https://github.com/ggml-org/llama.cpp/releases/tag/b13805) con [Qwen3-VL-2B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/tree/52d6c8ffea26cc873ac5ad116f8631268d7eb503), pesi Q4_K_M e proiettore Q8_0. Le tre impronte sono in [scripts/check_vision.sh](../scripts/check_vision.sh). Solo il banco di prova scarica questi file. L’applicazione usa l’endpoint autorizzato dall’amministratore e richiede il consenso dell’operatore per le immagini.
+
+- **Prova ripetibile**. Con login e CSRF, la route Flask riceve due etichette di prova prima in modalità locale, poi con consenso. Il controllo interroga il servizio HTTP sulla macchina di test e verifica separatamente la marca della prima foto e almeno un identificativo della seconda nella risposta del modello. Controlla anche il codice locale, la cache e l’assenza di scritture di articoli o foto. Tempo osservato su CPU condivisa con chiave temporanea, 79,6 secondi per la richiesta completa.
+- **Alimentatore HP**. Sulla foto Wikimedia citata sotto il modello ha proposto AC POWER ADAPTER, hp e 0957-2271 in 79,7 secondi. Ha anche indicato CM-1 come lotto senza una conferma sufficiente.
+- **Foto(716).jpg di ArteLab, Dataset2**. In 87,6 secondi il modello ha letto 8002330051617 con spazi. La lettura locale ha recuperato lo stesso EAN. Il modello ha attribuito parti dell’indirizzo a marca e modello e ha ripetuto una parte dell’EAN come lotto.
+- **Prove negative**. Il limite precedente di 18 secondi era insufficiente per questa CPU. Durante lo sviluppo una variante del prompt ha raggiunto il limite di generazione restituendo una risposta inutilizzabile. L’app ha mantenuto i dati locali. Con il prompt breve entrambe le immagini hanno prodotto dati leggibili.
+
+Queste due foto pubbliche sono prove qualitative di laboratorio. La CI ripete la prova con due etichette sintetiche. Nome e suggerimenti richiedono controllo. L’app esclude dalla precompilazione codici, seriali, lotto, marca, modello e descrizione ricavati solo dal servizio. Per ripetere la prova su Linux x86_64 eseguire `bash scripts/check_vision.sh` dalla radice dopo avere installato i requisiti e Tesseract. Servono circa 1,6 GB di download. Il processo ascolta su loopback e termina a fine prova.
 
 ## Prova del lettore su immagini pubbliche
 
 Per ogni fotografia il controllo valuta il **codice articolo precompilato**, prima di qualsiasi correzione. Un campo vuoto conta come astensione anche quando ci sono alternative selezionabili. Una lettura diversa da quella attesa conta come errore. Più fotografie possono mostrare lo stesso prodotto. Le percentuali descrivono questi campioni, senza stimare l’accuratezza su un magazzino diverso.
 
-In totale sono state usate 822 immagini pubbliche. Le tabelle della versione finale coprono 814 immagini con riferimento, con 544 proposte corrette, 3 errate e 267 astensioni. Restano fuori dal conteggio tre foto prive di codice atteso e cinque esempi di dispositivi. Le serie comprendono sia casi di sviluppo sia prove separate.
+Il confronto tra RC1 e 0.1.0 usa gli stessi **814 riferimenti** e la sola lettura locale. Tre immagini ArteLab senza annotazione e cinque esempi di dispositivi sono fuori dal totale. Le foto usate per la diagnosi sono comprese nel confronto.
+
+| Serie | Corrette RC1 | Corrette 0.1.0 | Errate RC1 | Errate 0.1.0 | Vuote 0.1.0 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ArteLab con autofocus | 192 | 198 | 1 | 0 | 16 |
+| ArteLab senza autofocus | 47 | 139 | 0 | 0 | 74 |
+| ZXing EAN | 137 | 137 | 0 | 0 | 28 |
+| ZXing UPC-A | 123 | 126 | 1 | 0 | 41 |
+| ZXing UPC-E | 45 | 46 | 1 | 0 | 9 |
+| **Totale** | **544** | **646** | **3** | **0** | **168** |
 
 ### ArteLab
 
@@ -30,25 +56,13 @@ Sono state elaborate tutte le 430 fotografie del [Medium Barcode 1D](https://art
 
 La prima prova sulle altre 344 immagini ha trovato tre annotazioni vuote, escluse dai conteggi di correttezza. Su 341 immagini valutabili ha prodotto **202 letture corrette, 5 errate e 134 astensioni**. Quattro errori riguardavano simboli letti su strisce sottili. Il quinto era una sequenza numerica ricavata dall’OCR in una riga con altre cifre. Ora il lettore scarta quei rilevamenti troppo stretti e lascia i frammenti numerici fra le alternative da verificare.
 
-La tabella riporta la **riprova sull’intero archivio** dopo la correzione. Include le immagini usate per diagnosticare gli errori.
-
-| Serie | Corrette | Errate | Astensioni | Senza riferimento |
-| --- | ---: | ---: | ---: | ---: |
-| Con autofocus | 192 | 1 | 21 | 1 |
-| Senza autofocus | 47 | 0 | 166 | 2 |
+Con la build 2026122904 il gruppo senza autofocus passa da 47/213 a 139/213. Il controllo completo usa `--split all --check` e richiede zero errori e almeno 195 e 135 letture corrette nei due gruppi rispettivamente. Le tre immagini prive di riferimento sono elaborate e riportate separatamente.
 
 Fonte e attribuzione per i dati ArteLab, licenza CC BY 3.0. Alessandro Zamberletti, Ignazio Gallo, Moreno Carullo ed Elisabetta Binaghi, *Neural Image Restoration For Decoding 1-D Barcodes Using Common Camera Phones*, Computer Vision, Imaging and Computer Graphics. Theory and Applications, Springer Berlin Heidelberg, 2011.
 
 ### ZXing
 
-Le [immagini e annotazioni ZXing](https://github.com/zxing/zxing/tree/9ffe6068c4d625d43d137f3dbac864336a472a02/core/src/test/resources/blackbox) provengono da una revisione fissata. Le sei serie EAN sono un controllo di regressione. Le nove serie UPC sono state prese dopo le correzioni, per una prova separata. Il confronto UPC usa la forma GTIN a 14 cifre ed espande UPC-E in UPC-A senza alterare la scheda.
-
-| Serie | Corrette | Errate | Astensioni |
-| --- | ---: | ---: | ---: |
-| EAN-13 ed EAN-8 prima degli interventi | 124 | 2 | 39 |
-| EAN-13 ed EAN-8 con la RC1 | 137 | 0 | 28 |
-| UPC-A | 123 | 1 | 43 |
-| UPC-E | 45 | 1 | 9 |
+Le [immagini e annotazioni ZXing](https://github.com/zxing/zxing/tree/9ffe6068c4d625d43d137f3dbac864336a472a02/core/src/test/resources/blackbox) provengono da una revisione fissata. Le sei serie EAN e le nove serie UPC sono controlli di regressione. Il confronto UPC usa la forma GTIN a 14 cifre ed espande UPC-E in UPC-A senza alterare la scheda. Gli script richiedono zero errori e almeno 137, 126 e 46 letture corrette rispettivamente per EAN, UPC-A e UPC-E.
 
 Nella serie ean13-5 tutte le 18 immagini restano senza proposta. La CI verifica tutte le 165 immagini EAN e blocca una regressione rispetto alla soglia riportata in scripts/check_ean.py.
 
@@ -69,12 +83,12 @@ Per un primo piano sfocato conviene scattare un’altra foto con autofocus e ill
 1. Installa Python 3.12, Tesseract italiano e inglese e i pacchetti dei due file requirements in un ambiente isolato. Esegui `python -m pytest -q --cov=app`. Per includere l’aggiornamento di giugno imposta `SO_LEGACY_ROOT` sulla copia del commit fe43838 estratta in una directory separata come nel workflow.
 2. Imposta `SO_TEST_POSTGRES_URL` su PostgreSQL 18 di laboratorio con driver psycopg e permessi per creare schemi. Ripeti il comando. Ogni test usa uno schema temporaneo.
 3. Per la lettura locale esegui `python -m scripts.check_labels`. Con una copia locale del corpus alla revisione indicata esegui `python -m scripts.check_ean /percorso/zxing/core/src/test/resources/blackbox`.
-4. Sulla stessa copia di ZXing esegui `python -m scripts.check_upc /percorso/zxing/core/src/test/resources/blackbox`. Per ArteLab scarica lo [ZIP originale](https://artelab.dista.uninsubria.it/downloads/datasets/barcode/medium_barcode_1d/medium_barcode_1d.zip) ed esegui `python -m scripts.check_artelab /percorso/medium_barcode_1d.zip --split all`. Il programma verifica l’impronta dell’archivio. I gruppi originari si selezionano con `--split dev` e `--split test`.
+4. Sulla stessa copia di ZXing esegui `python -m scripts.check_upc /percorso/zxing/core/src/test/resources/blackbox`. Per ArteLab scarica lo [ZIP originale](https://artelab.dista.uninsubria.it/downloads/datasets/barcode/medium_barcode_1d/medium_barcode_1d.zip) ed esegui `python -m scripts.check_artelab /percorso/medium_barcode_1d.zip --split all --check`. Il programma verifica l’impronta dell’archivio. I gruppi originari si selezionano con `--split dev` e `--split test`.
 5. Usa gli ambienti usa e getta descritti nel workflow per InvenTree, LDAP, OIDC e il browser. I programmi di prova scrivono dati di laboratorio. Non collegarli a istanze operative.
 6. Per il recupero segui il manuale amministratore. La verifica dello ZIP con `python -m app.restore_files backup.zip recupero` crea una nuova cartella. Per PostgreSQL ripristina anche le tabelle nello schema vuoto con `python -m app.restore_postgres backup.zip`.
 
-## Ambito della RC1
+## Ambito di 0.1.0
 
-La build è destinata al collaudo assistito. Serve la verifica dell’operatore prima di registrare una scheda o caricare un lotto. I risultati dei codici non misurano il riconoscimento del nome o dell’oggetto.
+Il flusso di inserimento è assistito. Serve la verifica dell’operatore prima di registrare una scheda o caricare un lotto. I risultati dei codici non misurano il riconoscimento del nome o dell’oggetto.
 
 Prima di adottarla in un magazzino operativo, provare gli smartphone, un campione di etichette del sito e una copia del proprio inventario. Verificare anche gli eventuali servizi esterni abilitati sul sito. La qualifica tecnica è separata da tag, pubblicazione e deploy.

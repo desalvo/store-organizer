@@ -1,15 +1,16 @@
 # Store Organizer
 
-Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La **RC1 tecnica di 0.1.0** corrisponde alla build **2026122903**. È destinata al collaudo con conferma delle letture.
+Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La build **2026122904** prepara la versione **0.1.0** sul ramo main. Il codice in questo ramo può precedere le immagini pubblicate. Per il collaudo usa la build locale e verifica le letture prima del salvataggio.
 
 ## Novità e documentazione
 
 - In **Articoli → Nuovo articolo → Leggi l’etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. La lettura distingue i seriali contrassegnati dal codice articolo e lascia le identificazioni incerte alla scelta dell’operatore. Ruota le foto, verifica GTIN, lotto e seriale GS1 oppure aggiungi un lotto a un articolo già presente. La foto della scheda si conserva solo su scelta esplicita.
-- Per l’analisi visiva facoltativa configura un servizio compatibile con Chat Completions multimodale. Per impostazione predefinita il server esegue soltanto la lettura locale.
+- Per le foto sfocate il lettore cerca lo stesso EAN-13 in più sezioni e controlla la cifra finale. Quando compare l’avviso di recupero, confronta tutte le cifre con l’etichetta. In caso di letture discordanti di pari priorità seleziona il codice.
+- Per l’analisi visiva facoltativa configura un servizio compatibile con Chat Completions multimodale. Per impostazione predefinita il server esegue soltanto la lettura locale. Il modello può proporre un nome. I codici, la marca, il modello, il lotto, i seriali e la descrizione ricavati solo dall’AI richiedono selezione esplicita.
 - **Admin → Import InvenTree** mostra una proposta con nuovi articoli, aggiornamenti e righe senza codice. Per impostazione iniziale la pagina aggiunge solo nuove schede. Puoi scegliere di aggiornare anche quelle presenti. La conferma ricontrolla i dati e conserva le quantità locali.
 - [Manuale utente](docs/user_guide.pdf) e [manuale amministratore](docs/admin_guide.pdf) includono la procedura InvenTree, la verifica delle etichette e i limiti dell’importazione. Il manuale amministratore descrive anche come ripristinare il database.
 - Per verificare ed estrarre un backup fidato in un percorso nuovo esegui `python -m app.restore_files backup.zip recupero`. Su PostgreSQL usa poi il comando dedicato descritto nel manuale.
-- [Verifiche per RC1](docs/RC.md) elenca i collaudi e i limiti del campione fotografico.
+- [Verifiche per 0.1.0](docs/RC.md) riporta i risultati sulle fotografie pubbliche e la procedura di prova con Qwen3-VL. Per riprendere lo sviluppo consulta [HANDOFF.md](HANDOFF.md).
 - Prima di aggiornare un’installazione PostgreSQL precedente esegui un dump nativo. Il vecchio backup ZIP non conteneva il database PostgreSQL completo.
 
 ## Funzionalità

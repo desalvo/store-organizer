@@ -1,0 +1,45 @@
+[
+  {
+    "id": "SO-001",
+    "title": "Recover defocused EAN-13 and offer an optional second OCR reading",
+    "status": "done",
+    "evidence": [
+      "app/blurred_ean.py",
+      "tests/test_labels.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-002",
+    "title": "Exercise a real multimodal server on loopback and require review of suggested identifiers",
+    "status": "done",
+    "evidence": [
+      "scripts/check_vision.sh",
+      "scripts/check_vision.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-003",
+    "title": "Maintain the photo and InvenTree instructions in both guides",
+    "status": "done",
+    "evidence": [
+      "docs/admin_guide.pdf",
+      "docs/user_guide.pdf"
+    ]
+  },
+  {
+    "id": "SO-004",
+    "title": "Check all seven jobs on the selected source SHA",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml"
+    ]
+  },
+  {
+    "id": "SO-005",
+    "title": "Trial on site phones and an isolated copy of the site inventory before operational adoption",
+    "status": "pending",
+    "evidence": []
+  }
+]

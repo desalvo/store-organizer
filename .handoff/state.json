@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "repository": "desalvo/store-organizer",
+  "work_branch": "main",
+  "baseline_source_commit": "6c1cee9f8bc72ea2b5da200bbecade61f715c124",
+  "status": "active",
+  "updated_at": "2026-12-29T21:57:58+01:00",
+  "last_agent": "Codex",
+  "summary": "Prepare 0.1.0 build 2026122904 with defocused label recovery, opt-in vision checks and seven CI jobs. No release or deployment.",
+  "progress_percent": null,
+  "progress_basis": "Assess the source revision with the seven checks and report operational trials separately.",
+  "ci_status": "RC1 passed 5/5. Check the push run for the commit containing this checkpoint.",
+  "evidence": [
+    "https://github.com/desalvo/store-organizer/actions/runs/52604984717",
+    "docs/RC.md",
+    ".github/workflows/ci.yml"
+  ],
+  "detail_paths": [
+    "HANDOFF.md",
+    "README.md",
+    "docs/RC.md",
+    "docs/admin_guide.md",
+    "docs/user_guide.md",
+    "skill/store_organizer_skill.md",
+    ".github/workflows/ci.yml"
+  ],
+  "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
+}

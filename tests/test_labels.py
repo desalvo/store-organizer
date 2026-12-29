@@ -97,6 +97,7 @@ def test_vision_opt_in_and_local_fallback(monkeypatch):
     mock.side_effect = requests.Timeout()
     data = labels.recognize([text_label()[0]], use_vision=True)
     assert data["fields"]["barcode"] == "ZX01" and data["warnings"]
+    assert data["vision_status"] == "unavailable" and not data["vision_proposals"]
 
 
 @pytest.mark.parametrize("value,code", [
@@ -283,3 +284,92 @@ def test_qr_url_product_fields_without_request(monkeypatch):
     url = "https://example.invalid/?product_name=Switch&part_number=X20&serial_number=001&lot=7"
     result = labels.recognize([symbol(url)[0]])
     assert result["fields"] == {"name": "Switch", "barcode": "X20", "serial_numbers": "001", "batch_code": "7"}
+
+
+@pytest.mark.parametrize("turns", range(4))
+def test_defocused_ean_from_multiple_profiles(monkeypatch, turns):
+    code = zxing.create_barcode("8000500310427", zxing.BarcodeFormat.EAN13)
+    bars = np.asarray(zxing.write_barcode_to_image(code, scale=5))
+    frame = cv2.copyMakeBorder(bars, 65, 65, 90, 90, cv2.BORDER_CONSTANT, value=240)
+    image = np.rot90(cv2.GaussianBlur(frame, (0, 0), 3.6), turns)
+    monkeypatch.setattr(labels, "_ocr", lambda *args, **kwargs: "")
+    result = labels.recognize([photo(image)[0]])
+    assert result["fields"]["barcode"] == "8000500310427"
+    assert "sezioni" in result["candidates"]["barcode"][0]["source"]
+    assert any("Verifica le cifre" in w for w in result["warnings"])
+
+
+def test_no_guess_from_noise_or_a_single_strip(monkeypatch):
+    from app import blurred_ean
+    assert not blurred_ean.recover(np.full((300, 500), 128, np.uint8))
+    assert not blurred_ean.recover(np.random.default_rng(42).integers(256, size=(320, 680), dtype=np.uint8))
+    rows = np.zeros((180, 640), np.uint8)
+    monkeypatch.setattr(blurred_ean, "_regions", lambda gray: [rows])
+    evidence = iter([["8000500310427"] * 3, ["8000500310427"]] + [[]] * 11)
+    monkeypatch.setattr(blurred_ean, "_profile", lambda values: next(evidence))
+    assert not blurred_ean.recover(rows)
+
+
+def test_two_different_retail_codes_require_selection(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda *args, **kwargs: "")
+    codes = ["8000500310427", "4006381333931"]
+    result = labels.recognize([symbol(s, zxing.BarcodeFormat.EAN13)[0] for s in codes])
+    assert "barcode" not in result["fields"]
+    assert {c["value"] for c in result["candidates"]["barcode"]} == set(codes)
+
+
+def test_model_identifiers_are_options_only(login, monkeypatch):
+    client, headers = login()
+    db.upsert_article(Article("AI123", "Originale"), quantity=3)
+    monkeypatch.setattr(labels, "vision_enabled", lambda: True)
+    monkeypatch.setattr(labels, "_ocr", lambda *args, **kwargs: "")
+    proposed = dict(brand="NOVA", model="PRO", barcode="AI123", description="Switch",
+                    batch_code="AX53", serial_numbers="007")
+    monkeypatch.setattr(labels, "_vision", lambda images: dict(proposed, name="Product", quantity="99"))
+    result = client.post("/api/articles/recognize", headers=headers, data={"photos": text_label(), "vision": "1"})
+    assert result.status_code == 200 and result.cache_control.no_store
+    data = result.json
+    assert data["vision_status"] == "ok" and data["vision_proposals"] == proposed
+    assert data["fields"] == {} and data["candidates"]["barcode"][0]["existing"] == "Originale"
+    assert db.get_article("AI123")["quantity"] == 3
+
+
+@pytest.mark.parametrize("timeout,seconds", [("invalid", 120), ("-30", 5), ("200", 180)])
+def test_empty_vision_and_bounded_timeout(monkeypatch, timeout, seconds):
+    monkeypatch.setenv("SO_LABEL_VISION_URL", "http://127.0.0.1:8080/v1/chat/completions")
+    monkeypatch.setenv("SO_LABEL_VISION_MODEL", "test")
+    monkeypatch.setenv("SO_LABEL_VISION_TIMEOUT", timeout)
+    mock = MagicMock(return_value=SimpleNamespace(status_code=200, json=lambda: {
+        "choices": [{"message": {"content": '{"name":"unknown","model":null,"barcode":"??","quantity":"1"}'}}]
+    }))
+    monkeypatch.setattr(requests, "post", mock)
+    monkeypatch.setattr(labels, "_ocr", lambda *args, **kwargs: "SKU: ZX01")
+    data = labels.recognize([text_label()[0]], use_vision=True)
+    assert data["vision_status"] == "empty" and not data["vision_proposals"]
+    assert data["fields"] == {"barcode": "ZX01"}
+    assert mock.call_args.kwargs["timeout"] == (3, seconds)
+    assert not mock.call_args.kwargs["allow_redirects"]
+
+
+def test_soft_text_second_reading_is_review_only(monkeypatch):
+    image = np.full((320, 940), 238, np.uint8)
+    for i, line in enumerate(["Product: ROUTER", "Brand: NOVA", "SKU: ZX457", "Model: AX700"]):
+        cv2.putText(image, line, (34, 75 + 70 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.35, 22, 3, cv2.LINE_AA)
+    image = cv2.GaussianBlur(image, (0, 0), 4.2)
+    assert "ZX457" in labels._sharpened_text(image).replace(" ", "").upper()
+    monkeypatch.setattr(labels, "_ocr", lambda *args, **kwargs: "")
+    monkeypatch.setattr(labels, "_sharpened_text", lambda gray: "SKU: ZX457\nModel: AX700\nBrand: NOVA")
+    result = labels.recognize([photo(image)[0]])
+    assert not result["fields"]
+    assert result["candidates"]["barcode"][0]["value"] == "ZX457"
+    assert result["candidates"]["model"][0]["value"] == "AX700"
+    assert "nitidezza" in result["candidates"]["brand"][0]["source"]
+
+
+def test_retail_codes_secondary_price_and_similar_strengths():
+    def ean(text, height):
+        return SimpleNamespace(text=text, format=zxing.BarcodeFormat.EAN13), (0, 0, 300, height)
+    book = ean("9784872348880", 50)
+    price = ean("1920081045006", 60)
+    assert labels._secondary_retail_code([price, book]) == price[0].text
+    assert labels._secondary_retail_code([book, ean("8000500310427", 50)]) is None
