@@ -62,6 +62,43 @@ def _resize(image, limit):
     return cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
 
 
+def _deskew(gray):
+    """Correct small rotations only when multiple text lines agree on the angle."""
+    import cv2
+    import numpy as np
+
+    sample = _resize(gray, 1400)
+    height, width = sample.shape
+    mask = cv2.threshold(sample, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+    if cv2.countNonZero(mask) > mask.size / 2:
+        mask = cv2.bitwise_not(mask)
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (max(12, width // 30), 3))
+    words = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    contours = cv2.findContours(words, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
+    angles = []
+    for contour in contours:
+        if len(contour) < 4:
+            continue
+        _, (a, b), angle = cv2.minAreaRect(contour)
+        if a < b:
+            a, b = b, a
+            angle += 90
+        angle = (angle + 90) % 180 - 90
+        if a > max(width * .12, 3 * b) and 6 < b < height * .32 and abs(angle) < 16:
+            angles.append(angle)
+    if len(angles) < 2:
+        return gray
+    angle = float(np.median(angles))
+    if abs(angle) < 1.0 or sum(abs(x-angle) < 2.0 for x in angles) <= len(angles) / 2:
+        return gray
+    h, w = gray.shape
+    matrix = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1)
+    c, s = abs(matrix[0, 0]), abs(matrix[0, 1])
+    out_w, out_h = int(w * c + h * s), int(h * c + w * s)
+    matrix[:, 2] += ((out_w - w) / 2, (out_h - h) / 2)
+    return cv2.warpAffine(gray, matrix, (out_w, out_h), borderMode=cv2.BORDER_REPLICATE)
+
+
 def _ocr(gray, *, language=None):
     import cv2
 
@@ -221,6 +258,7 @@ def recognize(files, *, use_vision=False):
             corners = [pos.top_left, pos.top_right, pos.bottom_right, pos.bottom_left]
             xs, ys = [p.x for p in corners], [p.y for p in corners]
             cv2.rectangle(gray, (min(xs), min(ys)), (max(xs), max(ys)), 255, -1)
+        gray = _deskew(gray)
         try:
             text = _ocr(gray)
         except (OSError, RuntimeError, subprocess.SubprocessError):

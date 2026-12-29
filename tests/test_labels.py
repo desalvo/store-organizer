@@ -125,3 +125,16 @@ def test_ambiguous_identifier_keeps_both_readings(monkeypatch):
     ocr.side_effect = ["Prodotto: Caffè\nModello: Alfa6"]
     assert labels.recognize([text_label()[0]])["fields"]["model"] == "Alfa6"
     assert ocr.call_count == 1
+
+
+@pytest.mark.parametrize("degrees", [-5, 7])
+def test_skewed_label_is_straightened_before_ocr(degrees):
+    raw = np.frombuffer(text_label()[0].read(), dtype=np.uint8)
+    gray = cv2.imdecode(raw, cv2.IMREAD_GRAYSCALE)
+    h, w = gray.shape
+    matrix = cv2.getRotationMatrix2D((w / 2, h / 2), degrees, .85)
+    skewed = cv2.warpAffine(gray, matrix, (w, h), borderValue=255)
+    corrected = labels._deskew(skewed)
+    assert corrected is not skewed
+    assert labels._deskew(corrected) is corrected
+    assert labels._deskew(gray) is gray

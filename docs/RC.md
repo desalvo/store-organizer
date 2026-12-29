@@ -18,3 +18,9 @@ La versione rimane in sviluppo. La baseline Git è fe43838 del 16 giugno 2026. L
 - Verificare anteprima, conferma e reimportazione con un’istanza InvenTree di prova. Controllare la corrispondenza tra identificatori e codici già presenti.
 - Eseguire i collaudi delle integrazioni abilitate nell’ambiente destinatario. LDAP, SSO e modello visivo sono coperti nei test con risposte simulate. Il modello visivo è facoltativo.
 - Valutare risultati e regressioni e scegliere il commit candidato. La creazione di un tag o la pubblicazione sono operazioni separate.
+
+## Prove di laboratorio del 29 dicembre 2026
+
+- Nel passaggio dalla build di giugno alla nuova versione e nel successivo ripristino sono state confrontate le schede di 25 articoli, con 50 batch, 250 pezzi, 25 allegati di prova e 2 utenti su ciascun database.
+- Per ripetere la lettura locale esegui `python -m scripts.check_labels` con i dati linguistici italiani e inglesi di Tesseract. Il campione comprende tre etichette con tre inclinazioni ciascuna e quattro tipi di codice con tre orientamenti. Si controlla il codice primario dopo normalizzazione. Il risultato su immagini sintetiche non rappresenta una misura di accuratezza su fotografie reali.
+- La prova web dell’import usa un servizio HTTP simulato con due pagine. L’anteprima distingue due parti importabili e una senza codice. Dopo la conferma, il secondo controllo propone due aggiornamenti e nessun nuovo articolo.
