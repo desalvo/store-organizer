@@ -150,8 +150,9 @@ jobs:
           echo "::add-mask::$INVENTREE_DB_PASSWORD"
           echo "INVENTREE_ADMIN_PASSWORD=$INVENTREE_ADMIN_PASSWORD" >> "$GITHUB_ENV"
           docker network create inv-ci
+          # InvenTree 1.8.0 runs its bundled pg_dump 17 before migrations.
           docker run -d --name inv-db --network inv-ci -e POSTGRES_DB=inventree -e POSTGRES_USER=inventree \
-            -e POSTGRES_PASSWORD="$INVENTREE_DB_PASSWORD" postgres:18-alpine
+            -e POSTGRES_PASSWORD="$INVENTREE_DB_PASSWORD" postgres:17-alpine
           docker run -d --name inv-app --network inv-ci -p 127.0.0.1:18080:8000 \
             -e INVENTREE_SITE_URL -e INVENTREE_AUTH_METHODS -e INVENTREE_ADMIN_USER -e INVENTREE_ADMIN_EMAIL -e INVENTREE_ADMIN_PASSWORD \
             -e INVENTREE_GUNICORN_WORKERS -e INVENTREE_PLUGINS_ENABLED -e INVENTREE_DB_ENGINE -e INVENTREE_DB_HOST \
