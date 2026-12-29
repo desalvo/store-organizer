@@ -62,24 +62,50 @@ def _resize(image, limit):
     return cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
 
 
-def _ocr(gray):
+def _ocr(gray, *, language=None):
     import cv2
 
     executable = shutil.which("tesseract")
     if not executable:
         raise RuntimeError("Tesseract non installato")
-    lang = os.getenv("SO_OCR_LANG", "ita+eng")
+    lang = language or os.getenv("SO_OCR_LANG", "ita+eng")
     if not re.fullmatch(r"[a-zA-Z_]+(?:\+[a-zA-Z_]+)*", lang):
         raise RuntimeError("Lingua OCR non valida")
     data = cv2.imencode(".png", gray)[1].tobytes()
     # All arguments come from this module or trusted server settings.
     run = subprocess.run(  # nosec B603
         [executable, "stdin", "stdout", "-l", lang, "--psm", "6"],
-        input=data, capture_output=True, timeout=6, check=True,
+        input=data, capture_output=True, timeout=2 if language else 6, check=True,
         env={k: v for k, v in os.environ.items() if k in {"PATH", "TESSDATA_PREFIX", "LANG", "LD_LIBRARY_PATH"}}
         | {"OMP_THREAD_LIMIT": "1"},
     )
     return run.stdout.decode("utf-8", errors="replace").strip()[:4096]
+
+
+def _review_identifiers(gray, first_text, number, add):
+    """Offer a second reading of ambiguous product identifiers, preserving the original."""
+    languages = os.getenv("SO_OCR_LANG", "ita+eng").split("+")
+    if len(languages) < 2 or "eng" not in languages:
+        return
+    suspect = set()
+
+    def find_suspect(field, value, source, rank):
+        if field in {"barcode", "model", "batch_code", "serial_numbers"} and not value.isascii():
+            suspect.add(field)
+
+    _extract(first_text, find_suspect, "")
+    if not suspect:
+        return
+    try:
+        retry = _ocr(gray, language="eng")
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return
+
+    def offer(field, value, source, rank):
+        if field in suspect and value.isascii() and any(c.isdigit() for c in value):
+            add(field, value, source, 2)
+
+    _extract(retry, offer, f"Foto {number} · OCR inglese")
 
 
 def _vision(images):
@@ -201,6 +227,7 @@ def recognize(files, *, use_vision=False):
             text = ""
             notes.append(f"Foto {number} · OCR non disponibile. Controlla i codici letti.")
         _extract(text, add, f"Foto {number} · OCR")
+        _review_identifiers(gray, text, number, add)
         photos.append({"number": number, "text": text, "codes": codes})
         if use_vision:
             jpeg = cv2.imencode(".jpg", _resize(image, 1200), [cv2.IMWRITE_JPEG_QUALITY, 85])[1]

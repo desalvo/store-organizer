@@ -178,3 +178,13 @@ def test_inventree_preview_requires_same_plan_and_preserves_stock(login, monkeyp
     assert db.get_article("0012")["quantity"] == 0
     parts.append({"IPN": "P44"})
     assert client.post(path, headers=headers, data=form).status_code == 400
+
+
+def test_both_manuals_cover_review_and_inventree(login):
+    client, _ = login()
+    for slug in ("user_guide", "admin_guide"):
+        page = client.get("/docs/" + slug).get_data(as_text=True)
+        for phrase in ("Access Tokens", "Mostra anteprima", "Conferma importazione", "Leggi foto"):
+            assert phrase in page
+        pdf = client.get("/docs/" + slug + ".pdf")
+        assert pdf.status_code == 200 and pdf.data.startswith(b"%PDF")

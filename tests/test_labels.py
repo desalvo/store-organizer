@@ -110,3 +110,18 @@ def test_qr_contents_without_ocr(monkeypatch, value, code):
     result = labels.recognize([symbol(value)[0]])
     assert result["fields"]["barcode"] == code
     assert result["warnings"]
+
+
+def test_ambiguous_identifier_keeps_both_readings(monkeypatch):
+    monkeypatch.setenv("SO_OCR_LANG", "ita+eng")
+    ocr = MagicMock(side_effect=["Prodotto: Caffè\nModello: Caté", "Product: Coffee\nModel: Cat6"])
+    monkeypatch.setattr(labels, "_ocr", ocr)
+    data = labels.recognize([text_label()[0]])
+    assert data["fields"]["name"] == "Caffè"
+    assert data["fields"]["model"] == "Cat6"
+    assert [item["value"] for item in data["candidates"]["model"]] == ["Cat6", "Caté"]
+    assert ocr.call_args.kwargs["language"] == "eng"
+    ocr.reset_mock()
+    ocr.side_effect = ["Prodotto: Caffè\nModello: Alfa6"]
+    assert labels.recognize([text_label()[0]])["fields"]["model"] == "Alfa6"
+    assert ocr.call_count == 1
