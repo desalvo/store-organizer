@@ -245,3 +245,5 @@ textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: i
 #label-save :is(input,textarea,select) { width: 100%; margin-top: 6px; }
 #label-save .suggestion { display: inline-block; margin: 5px 5px 0 0; padding: 5px 8px; font-size: .79rem; white-space: normal; text-align: left; }
 #label-match:empty { display: none; }
+/* A button's display rule must never reveal an unconfirmed action. */
+[hidden] { display: none !important; }

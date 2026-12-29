@@ -55,6 +55,8 @@ def exercise(browser, width, height):
     photo = {"name": "label.png", "mimeType": "image/png", "buffer": base64.b64decode(encoded)}
     page.set_input_files("#pick-photo", [photo, photo])
     expect(page.locator("#photo-count")).to_have_text("2 / 4")
+    page.get_by_role("button", name="Ruota foto 2 di 90 gradi").click()
+    expect(page.locator("#photo-list img").last).to_have_js_property("naturalWidth", 350)
     page.click("#analyze")
     expect(page.locator("#photo-review")).to_be_visible(timeout=30000)
     expect(page.locator("#label-save input[name=name]")).to_have_value("Gigabit Switch")
@@ -64,6 +66,39 @@ def exercise(browser, width, height):
     page.click("#label-save button[type=submit]")
     expect(page).to_have_url("http://127.0.0.1:8000/articles/" + code + "A", timeout=10000)
     expect(page.locator("img[src*='/uploads/article-images/']").first).to_be_visible()
+    # Re-read a known label. The separate stock action must leave the saved name and JPEG intact.
+    page.goto("/articles/new")
+    existing = page.evaluate("""() => {
+      const c = document.createElement('canvas');
+      c.width = 1200; c.height = 350;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'white'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = 'black'; ctx.font = '56px sans-serif';
+      ctx.fillText('SKU: LAB-457', 40, 100);
+      ctx.fillText('LOT: B314', 40, 200);
+      return c.toDataURL('image/png').split(',')[1];
+    }""")
+    if width == 1440:
+        response = context.request.post("/api/articles/manual", headers={"X-CSRFToken": token},
+                                        data={"barcode": "LAB457", "name": "Prodotto locale", "quantity": 0})
+        assert response.ok
+    page.set_input_files("#pick-photo", {"name": "lot.png", "mimeType": "image/png",
+                                          "buffer": base64.b64decode(existing)})
+    page.click("#analyze")
+    expect(page.locator("#add-label-batch")).to_be_visible(timeout=30000)
+    expect(page.locator("#create-label")).to_be_hidden()
+    expect(page.locator("#label-match")).to_contain_text("Prodotto locale")
+    page.fill("#label-save input[name=quantity]", "2")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.click("#add-label-batch")
+    expect(page.locator("#add-label-batch")).to_be_visible()
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#add-label-batch")
+    expect(page).to_have_url("http://127.0.0.1:8000/articles/LAB457")
+    expect(page.locator("body")).to_contain_text("Prodotto locale")
+    page.goto("/admin/import/inventree")
+    expect(page.locator("#import-confirm")).to_be_hidden()
+    expect(page.locator("#import-mode")).to_have_value("new")
     page.get_by_role("button", name="Logout").click()
     expect(page.locator("h1")).to_have_text("Accesso")
     assert not errors, errors

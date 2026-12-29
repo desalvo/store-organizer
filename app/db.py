@@ -279,6 +279,7 @@ def _seed_default_configs() -> None:
         "auth.sso.provider_name": ("OIDC", "authentication", 0),
         "auth.sso.client_id": ("", "authentication", 0),
         "auth.sso.client_secret": ("", "authentication", 1),
+        "auth.sso.issuer": ("", "authentication", 0),
         "auth.sso.authorize_url": ("", "authentication", 0),
         "auth.sso.token_url": ("", "authentication", 0),
         "auth.sso.userinfo_endpoint": ("", "authentication", 0),
@@ -722,6 +723,17 @@ def delete_article(barcode: str) -> bool:
     execute("DELETE FROM article_categories WHERE article_barcode = :barcode", {"barcode": normalized})
     result = execute("DELETE FROM articles WHERE barcode = :barcode", {"barcode": normalized})
     return bool(getattr(result, "rowcount", 0))
+
+
+def label_stock(barcode, *, lock=False):
+    """Compare the reviewed article with the current stock under the writer lock."""
+    if lock:
+        _lock_stock(barcode)
+    return fetchone("""
+        SELECT name, quantity, COALESCE((SELECT MAX(id) FROM article_batches
+          WHERE article_barcode = a.barcode), 0) AS last_batch
+        FROM articles a WHERE barcode = :barcode
+    """, {"barcode": barcode})
 
 
 @transaction()

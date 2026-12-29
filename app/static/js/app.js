@@ -386,7 +386,10 @@ if (inventreeForm) {
   const confirmImport = document.querySelector('#import-confirm');
   let revision = '';
   const invalidate = () => { revision = ''; confirmImport.hidden = true; };
-  inventreeForm.addEventListener('input', invalidate);
+  inventreeForm.addEventListener('input', () => {
+    invalidate();
+    importResult.textContent = 'Premi Mostra anteprima per verificare la selezione.';
+  });
   inventreeForm.addEventListener('submit', async event => {
     event.preventDefault();
     const commit = event.submitter === confirmImport && revision;
@@ -403,13 +406,15 @@ if (inventreeForm) {
       if (!response.ok || data.status !== 'ok') throw new Error(data.error || 'Import fallito');
       importResult.className = 'result';
       importResult.textContent = (commit ? 'Importazione completata. ' : 'Anteprima. ') +
-        'Nuovi ' + data.created + ' · Aggiornati ' + data.updated + ' · Senza codice ' + data.skipped;
+        'Nuovi ' + data.created + ' · Aggiornati ' + data.updated + ' · Senza codice ' + data.skipped +
+        ' · Mantenuti ' + data.preserved + ' · Pagine ' + data.pages;
       if (commit) inventreeForm.querySelector('#inventree-token').value = '';
       else if (data.sample.length) {
         const list = document.createElement('ul');
         data.sample.forEach(item => {
           const line = document.createElement('li');
-          line.textContent = (item.update ? 'Aggiorna' : 'Crea') + ' · ' + item.code + ' · ' + item.name;
+          line.textContent = (item.update ? 'Aggiorna' : 'Crea') + ' · ' + item.code + ' · ' +
+            (item.update && item.previous !== item.name ? item.previous + ' → ' : '') + item.name;
           list.append(line);
         });
         importResult.append(list);

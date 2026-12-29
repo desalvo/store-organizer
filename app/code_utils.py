@@ -10,7 +10,7 @@ GTIN_RE = re.compile(r"\b(\d{8}|\d{12,14})\b")
 
 def is_valid_gtin(value: str) -> bool:
     code = normalize_barcode(value)
-    if not code.isdigit() or len(code) not in {8, 12, 13, 14}:
+    if not code.isascii() or not code.isdigit() or len(code) not in {8, 12, 13, 14}:
         return False
     digits = [int(ch) for ch in code]
     check_digit = digits[-1]

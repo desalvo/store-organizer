@@ -1,6 +1,7 @@
 """Administrative archive, with a consistent database snapshot for both backends."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -64,7 +65,7 @@ def _write_sqlite(zf, conn):
         zf.write(snapshot, "database/store_organizer.sqlite3")
 
 
-def _add_files(zf, directory, prefix, excluded):
+def _add_files(zf, directory, prefix, excluded, hashes):
     if not directory.is_dir() or directory.is_symlink():
         return
     for path in directory.rglob("*"):
@@ -72,7 +73,13 @@ def _add_files(zf, directory, prefix, excluded):
             continue
         if prefix == "data" and path.name.lower().endswith((".sqlite3", ".sqlite", ".db", "-wal", "-shm", "-journal")):
             continue
-        zf.write(path, f"{prefix}/{path.relative_to(directory).as_posix()}")
+        name = f"{prefix}/{path.relative_to(directory).as_posix()}"
+        digest = hashlib.sha256()
+        with path.open("rb") as source, zf.open(name, "w", force_zip64=True) as dest:
+            while chunk := source.read(1024 * 1024):
+                dest.write(chunk)
+                digest.update(chunk)
+        hashes[name] = digest.hexdigest()
 
 
 def build_full_backup():
@@ -104,8 +111,9 @@ def build_full_backup():
                         excluded.add(Path(conn.engine.url.database).resolve())
             data = project_path(os.getenv("STORE_ORGANIZER_DATA_DIR", "data"))
             uploads = project_path(os.getenv("SO_UPLOAD_DIR", "uploads"))
-            _add_files(zf, data, "data", excluded)
-            _add_files(zf, uploads, "uploads", excluded)
+            manifest["file_sha256"] = {}
+            _add_files(zf, data, "data", excluded, manifest["file_sha256"])
+            _add_files(zf, uploads, "uploads", excluded, manifest["file_sha256"])
             zf.writestr("manifest.json", _json(manifest))
         buffer.seek(0)
         return buffer

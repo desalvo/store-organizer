@@ -28,16 +28,17 @@
         <label>Produttore<input name="brand"></label>
         <label>Modello<input name="model"></label>
         <label>Categoria<input name="category" list="category-options" placeholder="Senza categoria"></label>
-        <label>Quantità iniziale<input name="quantity" type="number" min="0" value="1" required></label>
+        <label>Quantità da aggiungere<input name="quantity" type="number" min="0" value="1" required></label>
         <label>Data del lotto<input name="quantity_date" type="date"></label>
         <label>Lotto<input name="batch_code"></label>
       </div>
-      <label>Seriali<textarea name="serial_numbers" rows="2"></textarea></label>
+      <label>Seriali (uno per riga)<textarea name="serial_numbers" rows="2"></textarea></label>
       <label>Descrizione<textarea name="description" rows="3"></textarea></label>
       <label>Foto da conservare sulla scheda<select id="photo-cover"></select></label>
       <div id="label-match" role="status"></div>
       <div class="photo-tools">
-        <button type="submit">Conferma e salva articolo</button>
+        <button type="submit" id="create-label">Conferma e salva articolo</button>
+        <button type="button" id="add-label-batch" hidden>Carica nuovo lotto</button>
         <button type="button" class="secondary" id="clear-photos">Annulla</button>
       </div>
     </form>

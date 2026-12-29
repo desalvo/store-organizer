@@ -37,6 +37,7 @@ from .db import (
     get_brand_summary,
     upsert_brand,
     import_articles,
+    label_stock,
     list_articles,
     list_articles_by_category,
     list_categories,
@@ -406,7 +407,11 @@ def sso_login():
     if not sso_enabled():
         flash("SSO non configurato.", "error")
         return redirect(url_for("store_organizer.login"))
-    return sso_login_redirect()
+    response = sso_login_redirect()
+    if response is None:
+        flash("Impossibile avviare SSO. Verifica le impostazioni del provider.", "error")
+        return redirect(url_for("store_organizer.login"))
+    return response
 
 
 @bp.get("/auth/sso/callback")
@@ -512,6 +517,7 @@ def _auth_config_groups() -> list[dict]:
                 field("auth.sso.provider_name", "Nome provider", "Nome visualizzato nella schermata di login."),
                 field("auth.sso.client_id", "Client ID", "Client ID rilasciato dal provider OIDC."),
                 field("auth.sso.client_secret", "Client secret", "Client secret rilasciato dal provider OIDC.", secret=True),
+                field("auth.sso.issuer", "Issuer OIDC", "URL esatto dell’issuer. Se presente, gli endpoint vengono rilevati automaticamente e sostituiscono quelli manuali."),
                 field("auth.sso.authorize_url", "Authorize URL", "Endpoint di autorizzazione."),
                 field("auth.sso.token_url", "Token URL", "Endpoint token."),
                 field("auth.sso.userinfo_endpoint", "UserInfo endpoint", "Endpoint UserInfo OIDC."),
@@ -1566,12 +1572,45 @@ def recognize_article():
     for option in result["candidates"].get("barcode", []):
         code = normalize_barcode(option["value"])
         option["normalized"] = code
-        match = fetchone("SELECT name FROM articles WHERE barcode=:code", {"code": code})
+        match = label_stock(code)
         if match:
-            option["existing"] = match["name"]
+            option.update(existing=match["name"], quantity=match["quantity"], last_batch=match["last_batch"])
     response = jsonify(result)
     response.cache_control.no_store = True
     return response
+
+
+@bp.post("/api/articles/from-label/batch")
+@login_required
+@require_writer
+def add_label_batch():
+    data = request.form
+    barcode = normalize_barcode(data.get("barcode", ""))
+    quantity = _quantity(data.get("quantity"))
+    serials = data.get("serial_numbers", "").strip()
+    if not quantity or not barcode:
+        return jsonify(error="Per caricare un lotto serve una quantità positiva."), 400
+    with transaction():
+        stock = label_stock(barcode, lock=True)
+        if (not stock or stock["name"] != data.get("existing")
+                or str(stock["quantity"]) != data.get("previous")
+                or str(stock["last_batch"]) != data.get("last_batch")):
+            return jsonify(error="Scheda o giacenza cambiata. Ripeti la lettura prima di caricare il lotto.",
+                           barcode=barcode), 409
+        if stock["quantity"] + quantity > 2147483647:
+            return jsonify(error="La quantità totale supera il limite consentito."), 400
+        if serials:
+            submitted = [part.strip().casefold() for part in serials.splitlines() if part.strip()]
+            rows = fetchall("SELECT serial_numbers FROM article_batches WHERE article_barcode=:barcode",
+                            {"barcode": barcode})
+            used = {part.strip().casefold() for row in rows
+                    for part in (row["serial_numbers"] or "").splitlines() if part.strip()}
+            if len(set(submitted)) != len(submitted) or used.intersection(submitted):
+                return jsonify(error="Seriale già presente. Verifica i lotti dell’articolo.", barcode=barcode), 409
+        batch = create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials,
+                                     batch_code=data.get("batch_code", "").strip())
+        _audit("batch_label_create", str(batch["id"]), barcode)
+    return jsonify(barcode=barcode, url=url_for("store_organizer.article_detail", barcode=barcode)), 201
 
 
 @bp.post("/api/articles/from-label")
@@ -1694,14 +1733,24 @@ def import_inventree():
         return jsonify({"status": "error", "error": str(exc)}), 400
     except requests.RequestException:
         return jsonify(error="Connessione a InvenTree non riuscita."), 502
-    with transaction():
-        existing = {row["barcode"] for row in fetchall("SELECT barcode FROM articles")}
-        summary = plan.summary(existing)
-        if str(payload.get("preview", "0")) == "1":
+    mode = payload.get("mode", "update")
+    if mode not in ("new", "update"):
+        return jsonify(error="Modalità di importazione non valida."), 400
+    preview = str(payload.get("preview", "0")) == "1"
+    with transaction(snapshot=preview) as conn:
+        if not preview and conn.dialect.name == "postgresql":
+            # Prevent concurrent inserts of previously absent codes until the write commits.
+            conn.exec_driver_sql("LOCK TABLE articles IN EXCLUSIVE MODE")
+        codes = {part.barcode for part in plan.articles}
+        existing = {row["barcode"]: row for row in fetchall(
+            "SELECT barcode, name, brand, category, price, currency, description, image_url, "
+            "brand_image_url, provenance, source FROM articles") if row["barcode"] in codes}
+        changes, summary = plan.prepare(existing, mode, base_url)
+        if preview:
             return jsonify(status="ok", preview=True, **summary)
         if "revision" in payload and payload["revision"] != summary["revision"]:
-            return jsonify(error="I dati sono cambiati. Genera una nuova anteprima."), 409
-        count = import_articles(plan.articles, source="InvenTree")
+            return jsonify(error="Le parti o le schede locali sono cambiate. Genera una nuova anteprima."), 409
+        count = import_articles(changes, source="InvenTree")
         _audit("inventree_import", str(count), f"skipped={plan.skipped}")
     return jsonify(status="ok", imported=count, **summary)
 

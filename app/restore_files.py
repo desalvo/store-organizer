@@ -1,0 +1,104 @@
+"""Verify and stage a trusted Store Organizer backup outside live storage."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import sqlite3
+import zipfile
+from contextlib import closing
+from pathlib import Path, PurePosixPath
+
+from .backup import PG_FORMAT, TABLES
+from .metadata import APP_NAME
+
+SQLITE_FILE = "database/store_organizer.sqlite3"
+
+
+def _verify_sqlite(path, articles):
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as conn:
+        if conn.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise ValueError("Database SQLite danneggiato.")
+        actual = dict(conn.execute("SELECT barcode, quantity FROM articles"))
+        if len(articles) != len(actual) or actual != {item["barcode"]: item["quantity"] for item in articles}:
+            raise ValueError("Le giacenze SQLite non corrispondono all’esportazione.")
+
+
+def _members(zf):
+    names = set()
+    for entry in zf.infolist():
+        name = entry.filename
+        path = PurePosixPath(name)
+        if (not path.parts or path.is_absolute() or ".." in path.parts or str(path) != name
+                or "\\" in name or ":" in name or name in names):
+            raise ValueError("Percorso non valido o duplicato nel backup.")
+        names.add(name)
+    return names
+
+
+def _check_references(zf, files, articles):
+    for article in articles:
+        for batch in article["batches"]:
+            for doc in batch["documents"]:
+                name = f"uploads/batches/{batch['id']}/{doc['stored_filename']}"
+                if name not in files or zf.getinfo(name).file_size != doc["size_bytes"]:
+                    raise ValueError(f"Allegato assente o incompleto per il lotto {batch['id']}.")
+        image = article.get("image_url") or ""
+        if image.startswith("/uploads/article-images/"):
+            name = "uploads/article_images/" + image.rsplit("/", 1)[-1]
+            if name not in files:
+                raise ValueError(f"Foto mancante per {article['barcode']}.")
+
+
+def stage_backup(archive, destination):
+    """Write only into a newly created directory, leaving configured stores untouched."""
+    target = Path(destination).absolute()
+    with zipfile.ZipFile(archive) as zf:
+        names = _members(zf)
+        manifest = json.loads(zf.read("manifest.json"))
+        if manifest.get("application") != APP_NAME:
+            raise ValueError("Backup di un’altra applicazione.")
+        backend = manifest.get("database_backend")
+        if backend == "postgresql" and manifest.get("database_format") == PG_FORMAT:
+            required = {f"database/postgresql/{table}.csv" for table in TABLES}
+        elif backend == "sqlite" and manifest.get("database_format") == "sqlite3":
+            required = {SQLITE_FILE}
+        else:
+            raise ValueError("Formato database non supportato.")
+        if not required <= names or zf.testzip() is not None:
+            raise ValueError("Backup incompleto o danneggiato.")
+        articles = json.loads(zf.read("exports/articles.json"))
+        files = {name for name in names if name.startswith(("uploads/", "data/"))}
+        hashes = manifest.get("file_sha256")
+        if hashes is not None and set(hashes) != files:
+            raise ValueError("Inventario dei file incompleto.")
+        _check_references(zf, files, articles)
+        target.mkdir(mode=0o700)
+        try:
+            for folder in ("data", "uploads"):
+                (target / folder).mkdir()
+            for name in sorted(files | ({SQLITE_FILE} if backend == "sqlite" else set())):
+                out = target / name
+                out.parent.mkdir(parents=True, exist_ok=True)
+                digest = hashlib.sha256()
+                with zf.open(name) as source, out.open("xb") as dest:
+                    while chunk := source.read(1024 * 1024):
+                        dest.write(chunk)
+                        digest.update(chunk)
+                if hashes is not None and name in files and digest.hexdigest() != hashes[name]:
+                    raise ValueError("Verifica SHA-256 dei file fallita.")
+            if backend == "sqlite":
+                _verify_sqlite(target / SQLITE_FILE, articles)
+        except BaseException:
+            shutil.rmtree(target)
+            raise
+    return dict(backend=backend, articles=len(articles), files=len(files), sha256=hashes is not None)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive")
+    parser.add_argument("destination")
+    options = parser.parse_args()
+    print(stage_backup(options.archive, options.destination))

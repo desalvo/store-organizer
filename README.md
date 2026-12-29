@@ -1,13 +1,15 @@
 # Store Organizer
 
-Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La build **0.1.0 / 2026122901** è in sviluppo verso la prima RC.
+Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La build **0.1.0 / 2026122902** è in sviluppo verso la prima RC.
 
 ## Novità e documentazione
 
-- In **Articoli → Nuovo articolo → Leggi l’etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. La foto della scheda si conserva solo su scelta esplicita.
+- In **Articoli → Nuovo articolo → Leggi l’etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. Ruota le foto, verifica GTIN, lotto e seriale GS1 oppure aggiungi un lotto a un articolo già presente. La foto della scheda si conserva solo su scelta esplicita.
 - Per l’analisi visiva facoltativa configura un servizio compatibile con Chat Completions multimodale. Per impostazione predefinita il server esegue soltanto la lettura locale.
-- **Admin → Import InvenTree** mostra una proposta con nuovi articoli, aggiornamenti e righe senza codice. Rilegge le parti alla conferma. Le quantità locali vengono conservate.
+- **Admin → Import InvenTree** mostra una proposta con nuovi articoli, aggiornamenti e righe senza codice. Per impostazione iniziale la pagina aggiunge solo nuove schede. Puoi scegliere di aggiornare anche quelle presenti. La conferma ricontrolla i dati e conserva le quantità locali.
 - [Manuale utente](docs/user_guide.pdf) e [manuale amministratore](docs/admin_guide.pdf) includono la procedura InvenTree, la verifica delle etichette e i limiti dell’importazione. Il manuale amministratore descrive anche come ripristinare il database.
+- Per verificare ed estrarre un backup fidato in un percorso nuovo esegui `python -m app.restore_files backup.zip recupero`. Su PostgreSQL usa poi il comando dedicato descritto nel manuale.
+- [Verifiche per RC1](docs/RC.md) elenca i collaudi e i limiti del campione fotografico.
 - Prima di aggiornare un’installazione PostgreSQL precedente esegui un dump nativo. Il vecchio backup ZIP non conteneva il database PostgreSQL completo.
 
 ## Funzionalità
@@ -69,7 +71,7 @@ Gli endpoint applicativi richiedono la sessione. Per le scritture usa il token C
 - GET /ready verifica l’accesso al database.
 - POST /api/articles/recognize accetta il campo multipart photos ripetuto e, facoltativamente, vision=1.
 - POST /api/articles/from-label crea una scheda verificata. Un codice esistente restituisce HTTP 409.
-- POST /api/import/inventree accetta base_url, token e preview=1. Alla conferma invia revision ricevuta nell’anteprima al posto di preview. L’API mantiene la possibilità di import diretto per i client esistenti.
+- POST /api/import/inventree accetta base_url, token e preview=1. Alla conferma invia revision ricevuta nell’anteprima al posto di preview. Usa lo stesso mode in entrambe le richieste. Con mode=new vengono create solo le schede nuove. I client esistenti conservano la modalità update e la possibilità di import diretto.
 - Un aggiornamento della quantità su un articolo con più batch restituisce HTTP 409. Aggiorna il singolo lotto.
 
 

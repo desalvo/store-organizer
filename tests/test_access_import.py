@@ -91,6 +91,7 @@ def test_ldap_directory_and_sso_callback(app, monkeypatch):
     db.set_config("auth.sso.client_secret", secrets.token_hex(16))
     oauth = MagicMock()
     monkeypatch.setattr(auth, "oauth", oauth)
+    oauth.register.return_value = oauth.store_sso
     oauth.store_sso.authorize_access_token.return_value = {"userinfo": {"sub": "u1", "preferred_username": "person"}}
     assert auth.handle_sso_callback().role == "reader"
     oauth.store_sso.authorize_access_token.return_value = {"userinfo": {"sub": "u2", "preferred_username": "person"}}
@@ -144,7 +145,7 @@ def test_writer_csv_and_paginated_inventree(login, monkeypatch):
     assert response.json["imported"] == 2 and db.get_article("002")["name"] == "Second"
 
 
-@pytest.mark.parametrize("next_page", ["https://other.invalid/api/part/", "/api/part/"])
+@pytest.mark.parametrize("next_page", ["https://other.invalid/api/part/", "/api/part/?limit=100", "/other/"])
 def test_import_rejects_bad_pagination_before_persisting(login, monkeypatch, next_page):
     client, headers = login()
     data = {"results": [{"IPN": "A1"}], "next": next_page}
@@ -188,3 +189,47 @@ def test_both_manuals_cover_review_and_inventree(login):
             assert phrase in page
         pdf = client.get("/docs/" + slug + ".pdf")
         assert pdf.status_code == 200 and pdf.data.startswith(b"%PDF")
+
+
+def test_import_mode_local_changes_and_partial_metadata(login, monkeypatch):
+    client, headers = login()
+    db.upsert_article(Article("P44", "Originale", brand="Local", price="3.01", currency="CHF",
+                              description="Note", image_url="/uploads/article-images/local.jpg"), quantity=8)
+    parts = [{"IPN": "P-44", "name": "New", "thumbnail": "/media/thumb.png"},
+             {"IPN": "P45", "name": "Cable", "category_detail": {"name": "Rete"}, "image": "/media/a.png"}]
+    mock = SimpleNamespace(status_code=200, json=lambda: parts, raise_for_status=lambda: None)
+    monkeypatch.setattr(requests, "get", MagicMock(return_value=mock))
+
+    def run(**options):
+        return client.post("/api/import/inventree", headers=headers,
+                           json=dict(base_url="https://inventree.invalid", token="test", **options))
+
+    preview = run(mode="new", preview=1).json
+    assert (preview["preserved"], preview["created"], preview["updated"]) == (1, 1, 0)
+    assert run(mode="update", revision=preview["revision"]).status_code == 409
+    assert run(mode="new", revision=preview["revision"]).json["imported"] == 1
+    assert db.get_article("P44")["name"] == "Originale"
+    assert db.get_article("P45")["image_url"] == "https://inventree.invalid/media/a.png"
+    assert db.get_article("P45")["category"] == "Rete"
+    revision = run(preview=1).json["revision"]
+    db.update_article_details("P44", "Locale", "Nuove note", "/uploads/article-images/local.jpg")
+    assert run(revision=revision).status_code == 409
+    assert db.get_article("P44")["name"] == "Locale"
+    assert run(revision=run(preview=1).json["revision"]).json["imported"] == 2
+    article = db.get_article("P44")
+    assert (article["name"], article["brand"], article["quantity"], article["description"]) == (
+        "New", "Local", 8, "Nuove note")
+    assert article["image_url"] == "/uploads/article-images/local.jpg"
+    assert article["price"] == "3.01" and article["currency"] == "CHF"
+
+
+@pytest.mark.parametrize("count", [0, 2, "x"])
+def test_incomplete_inventree_page_rolls_back(login, monkeypatch, count):
+    client, headers = login()
+    page = {"count": count, "results": [{"IPN": "A1", "name": "First"}]}
+    mock = SimpleNamespace(status_code=200, json=lambda: page, raise_for_status=lambda: None)
+    monkeypatch.setattr(requests, "get", MagicMock(return_value=mock))
+    response = client.post("/api/import/inventree", headers=headers,
+                           json={"base_url": "https://inventree.invalid", "token": "test"})
+    assert response.status_code == 400
+    assert db.get_article("A1") is None

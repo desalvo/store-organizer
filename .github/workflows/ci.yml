@@ -19,6 +19,13 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Extract the June compatibility fixture
+        run: |
+          mkdir -p "$RUNNER_TEMP/so-legacy"
+          git archive fe438381de0d7ab1922440f4a0ea7e3a0e59f19d | tar -xf - -C "$RUNNER_TEMP/so-legacy"
+          echo "SO_LEGACY_ROOT=$RUNNER_TEMP/so-legacy" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -29,6 +36,13 @@ jobs:
       - run: python -m compileall -q app tests scripts wsgi.py docker-entrypoint.py
       - run: node --check app/static/js/app.js && node --check app/static/js/labels.js
       - run: python -m pytest -q --cov=app --cov-report=term-missing
+      - name: Verify the label reader with 21 generated fixtures
+        run: python -m scripts.check_labels
+      - name: Test LDAP and signed OIDC on loopback
+        run: |
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/com/unboundid/unboundid-ldapsdk/7.0.3/unboundid-ldapsdk-7.0.3.jar -o "$RUNNER_TEMP/ldap.jar"
+          echo "7f1b9141f2c955d3a03b3f5da2c450bd616826e921a87fc19264a3f22b35e2fb  $RUNNER_TEMP/ldap.jar" | sha256sum -c -
+          python -m scripts.check_identity "$RUNNER_TEMP/ldap.jar"
       - run: python -m bandit -q -r app docker-entrypoint.py wsgi.py
       - run: python -m pip_audit -r requirements.txt -r requirements-dev.txt --progress-spinner off
 
@@ -48,6 +62,13 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Extract the June compatibility fixture
+        run: |
+          mkdir -p "$RUNNER_TEMP/so-legacy"
+          git archive fe438381de0d7ab1922440f4a0ea7e3a0e59f19d | tar -xf - -C "$RUNNER_TEMP/so-legacy"
+          echo "SO_LEGACY_ROOT=$RUNNER_TEMP/so-legacy" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -92,8 +113,60 @@ jobs:
         run: |
           docker compose restart store-organizer
           curl -fsS --retry 12 --retry-all-errors --retry-delay 3 http://127.0.0.1:8000/ready
-          test "$(docker compose exec -T postgres psql -U store_organizer -d store_organizer -Atc 'SELECT SUM(quantity) FROM articles')" = "16"
+          test "$(docker compose exec -T postgres psql -U store_organizer -d store_organizer -Atc 'SELECT SUM(quantity) FROM articles')" = "20"
       - if: failure()
         run: docker compose logs --tail 100
       - if: always()
         run: docker compose down -v
+
+  inventree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      INVENTREE_SITE_URL: http://127.0.0.1:18080
+      # Only the disposable loopback fixture mints a test token with its generated credentials.
+      INVENTREE_AUTH_METHODS: '{"basic":true}'
+      INVENTREE_ADMIN_USER: store_ci
+      INVENTREE_ADMIN_EMAIL: store_ci@example.org
+      INVENTREE_GUNICORN_WORKERS: "1"
+      INVENTREE_PLUGINS_ENABLED: "False"
+      INVENTREE_DB_ENGINE: postgresql
+      INVENTREE_DB_HOST: inv-db
+      INVENTREE_DB_PORT: "5432"
+      INVENTREE_DB_USER: inventree
+      INVENTREE_DB_NAME: inventree
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Initialise an empty InvenTree 1.8.0 server on a disposable network
+        run: |
+          export INVENTREE_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+          export INVENTREE_DB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$INVENTREE_ADMIN_PASSWORD"
+          echo "::add-mask::$INVENTREE_DB_PASSWORD"
+          echo "INVENTREE_ADMIN_PASSWORD=$INVENTREE_ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          docker network create inv-ci
+          docker run -d --name inv-db --network inv-ci -e POSTGRES_DB=inventree -e POSTGRES_USER=inventree \
+            -e POSTGRES_PASSWORD="$INVENTREE_DB_PASSWORD" postgres:18-alpine
+          docker run -d --name inv-app --network inv-ci -p 127.0.0.1:18080:8000 \
+            -e INVENTREE_SITE_URL -e INVENTREE_AUTH_METHODS -e INVENTREE_ADMIN_USER -e INVENTREE_ADMIN_EMAIL -e INVENTREE_ADMIN_PASSWORD \
+            -e INVENTREE_GUNICORN_WORKERS -e INVENTREE_PLUGINS_ENABLED -e INVENTREE_DB_ENGINE -e INVENTREE_DB_HOST \
+            -e INVENTREE_DB_PORT -e INVENTREE_DB_USER -e INVENTREE_DB_NAME -e INVENTREE_DB_PASSWORD \
+            inventree/inventree:1.8.0 sh -ec 'invoke update && exec gunicorn -c ./gunicorn.conf.py InvenTree.wsgi -b 0.0.0.0:8000 --chdir "$INVENTREE_BACKEND_DIR/InvenTree"'
+          for i in {1..120}; do
+            if curl -fs http://127.0.0.1:18080/api/ >/dev/null; then exit 0; fi
+            test "$(docker inspect -f '{{.State.Running}}' inv-app)" = true
+            sleep 2
+          done
+          exit 1
+      - run: python -m scripts.check_inventree
+      - if: failure()
+        run: docker logs --tail 60 inv-app
+      - if: always()
+        run: |
+          docker rm -fv inv-app inv-db
+          docker network rm inv-ci

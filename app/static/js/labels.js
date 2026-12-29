@@ -5,6 +5,7 @@
   const status = byId('photo-status');
   const cover = byId('photo-cover');
   const match = byId('label-match');
+  const addBatch = byId('add-label-batch');
   const photos = [];
   let candidates = [];
   let busy = false;
@@ -36,14 +37,28 @@
         draw();
         status.textContent = '';
       };
-      caption.append(remove);
+      const rotate = document.createElement('button');
+      rotate.type = 'button';
+      rotate.className = 'secondary';
+      rotate.textContent = '↻';
+      rotate.setAttribute('aria-label', 'Ruota foto ' + (index + 1) + ' di 90 gradi');
+      rotate.onclick = async () => {
+        if (busy) return;
+        lock(true);
+        try {
+          photos[index] = await prepare(photo.original, (photo.turns + 1) % 4);
+          status.textContent = '';
+        } catch { status.textContent = 'Rotazione non riuscita.'; }
+        finally { draw(); }
+      };
+      caption.append(rotate, remove);
       figure.append(photo.preview, caption);
       list.append(figure);
     });
     lock(false);
   }
 
-  async function prepare(file) {
+  async function prepare(file, turns = 0) {
     const image = new Image();
     const reader = new FileReader();
     image.src = await new Promise((resolve, reject) => {
@@ -54,18 +69,22 @@
     await image.decode();
     const scale = Math.min(1, 2200 / Math.max(image.naturalWidth, image.naturalHeight));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(image.naturalWidth * scale);
-    canvas.height = Math.round(image.naturalHeight * scale);
+    const width = Math.round(image.naturalWidth * scale);
+    const height = Math.round(image.naturalHeight * scale);
+    canvas.width = turns % 2 ? height : width;
+    canvas.height = turns % 2 ? width : height;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(turns * Math.PI / 2);
+    ctx.drawImage(image, -width / 2, -height / 2, width, height);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
     if (!blob || blob.size > 3800000) throw new Error('size');
     const preview = new Image();
     preview.alt = 'Anteprima etichetta';
     preview.src = canvas.toDataURL('image/jpeg', 0.5);
-    return {blob, preview};
+    return {blob, preview, original: file, turns};
   }
 
   for (const id of ['take-photo', 'pick-photo']) {
@@ -100,8 +119,18 @@
   function checkCode() {
     const code = save.elements.barcode.value.replace(/[^\p{L}\p{N}]/gu, '');
     const found = candidates.find(row => row.normalized === code && row.existing);
-    if (found) existing('Già presente · ' + found.existing, code);
+    addBatch.hidden = !found;
+    byId('create-label').hidden = Boolean(found);
+    for (const field of ['name', 'brand', 'model', 'category', 'description']) {
+      save.elements[field].parentElement.hidden = Boolean(found);
+    }
+    cover.parentElement.hidden = Boolean(found);
+    save.elements.name.required = !found;
+    save.elements.quantity.min = found ? '1' : '0';
+    if (found) existing(found.existing + ' · Giacenza ' + found.quantity +
+      '. Verrà aggiunto solo un lotto. La scheda non cambia.', code);
     else match.replaceChildren();
+    return found;
   }
   save.elements.barcode.addEventListener('input', checkCode);
 
@@ -174,9 +203,28 @@
     status.textContent = '';
     draw();
   };
+  addBatch.onclick = async () => {
+    if (busy) return;
+    const found = checkCode();
+    if (!found || !save.reportValidity()) return;
+    const quantity = save.elements.quantity.value;
+    if (!window.confirm('Aggiungere ' + quantity + ' unità a ' + found.existing + ' (' + found.normalized +
+      ')? Giacenza ' + found.quantity + ' → ' + (found.quantity + Number(quantity)))) return;
+    const body = new FormData();
+    for (const field of ['barcode', 'quantity', 'quantity_date', 'batch_code', 'serial_numbers']) {
+      body.set(field, save.elements[field].value);
+    }
+    body.set('existing', found.existing);
+    body.set('previous', found.quantity);
+    body.set('last_batch', found.last_batch);
+    lock(true);
+    try { location.assign((await submit('/api/articles/from-label/batch', body)).url); }
+    catch (error) { existing(error.message, found.normalized); }
+    finally { lock(false); }
+  };
   save.onsubmit = async event => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || checkCode()) return;
     const body = new FormData(save);
     if (cover.value !== '') body.set('image_file', photos[Number(cover.value)].blob, 'article.jpg');
     lock(true);

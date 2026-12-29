@@ -138,3 +138,47 @@ def test_skewed_label_is_straightened_before_ocr(degrees):
     assert corrected is not skewed
     assert labels._deskew(corrected) is corrected
     assert labels._deskew(gray) is gray
+
+
+@pytest.mark.parametrize("kind", [zxing.BarcodeFormat.DataMatrix, zxing.BarcodeFormat.Code128,
+                                  zxing.BarcodeFormat.QRCode])
+def test_gs1_preserves_gtin_lot_and_serial(kind, monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "")
+    if kind == zxing.BarcodeFormat.QRCode:
+        payload = "https://example.invalid/01/09521234000006/22/CD/10/LOT%2F9/21/00453?17=280131"
+        file = symbol(payload)[0]
+    else:
+        code = zxing.create_barcode("(01)09521234000006(17)280131(10)LOT/9(21)00453", kind, gs1=True)
+        file = photo(np.asarray(zxing.write_barcode_to_image(code, scale=4)))[0]
+    assert labels.recognize([file])["fields"] == {
+        "barcode": "09521234000006", "batch_code": "LOT/9", "serial_numbers": "00453"}
+
+
+def test_gs1_invalid_key_and_serial_do_not_become_product_codes(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "(10)LOT-1 (21)8000500310427")
+    file = symbol("https://example.invalid/01/09521234000005/21/8000500310427")[0]
+    assert labels.recognize([file])["fields"] == {"batch_code": "LOT-1", "serial_numbers": "8000500310427"}
+
+
+def test_reviewed_batch_only_once_and_no_overwrite(login, monkeypatch):
+    client, headers = login()
+    db.upsert_article(Article("LAB55", "Alimentatore", brand="Lab"), quantity=3)
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "SKU: LAB-55\nLot: L77\nS/N: SR11")
+    response = client.post("/api/articles/recognize", headers=headers, data={"photos": text_label()})
+    match = response.json["candidates"]["barcode"][0]
+    assert (match["existing"], match["quantity"]) == ("Alimentatore", 3)
+    payload = dict(response.json["fields"], name="Altro", quantity=2, previous=3, existing=match["existing"],
+                   last_batch=match["last_batch"])
+    url = "/api/articles/from-label/batch"
+    assert client.post(url, headers=headers, data=dict(payload, quantity=0)).status_code == 400
+    assert client.post(url, headers=headers, data=payload).status_code == 201
+    assert client.post(url, headers=headers, data=payload).status_code == 409
+    item = db.get_article("LAB55")
+    assert item["quantity"] == 5 and item["name"] == "Alimentatore" and item["brand"] == "Lab"
+    assert item["batches"][0]["batch_code"] == "L77" and item["batches"][0]["serial_numbers"] == "SR11"
+    payload.update(last_batch=item["batches"][0]["id"], previous=5)
+    assert "Seriale" in client.post(url, headers=headers, data=payload).json["error"]
+    assert db.get_article("LAB55")["quantity"] == 5
+    db.upsert_user("reader", "Reader", "", "local", "sample")
+    reader, rh = login("reader", "sample")
+    assert reader.post(url, headers=rh, data=payload).status_code == 403

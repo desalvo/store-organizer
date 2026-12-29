@@ -30,7 +30,11 @@ La voce `Admin -> Autenticazione` contiene parametri per:
 - LDAP;
 - SSO/OIDC.
 
-Per LDAP configurare server URI, bind DN, bind password, base DN utenti e filtro utente. Per SSO configurare client ID, client secret, authorize URL, token URL, userinfo endpoint e scope.
+Per LDAP inserisci URI, bind DN, password, base DN utenti e filtro. Con LDAPS il server verifica il certificato tramite le autorità attendibili del sistema. Per una CA interna installa la catena di fiducia anche nel container.
+
+Per OpenID Connect registra il percorso di ritorno pubblico `/auth/sso/callback` sul provider. Inserisci client ID, segreto, scope `openid email profile` e l’URL esatto in **Issuer OIDC**. L’app usa i metadati del provider e valida il token firmato. Lasciando vuoto l’issuer rimangono in uso gli endpoint manuali di autorizzazione, token e UserInfo.
+
+Prima di passare dagli endpoint manuali alla modalità issuer conserva un accesso amministrativo locale. Per gli account SSO esistenti verifica con il provider il valore del soggetto e aggiorna **External ID / DN** da `sub` a `issuer|sub`. Riporta il ruolo e lo stato attivo corretti nel modulo utente. Prova il login con un account Reader prima di estendere il cambiamento.
 
 ## Gestione utenti
 
@@ -47,11 +51,14 @@ Ogni plugin espone un campo `Stato` o una voce di abilitazione dedicata. Per dis
 Per aggiungere articoli serve il ruolo Writer o Admin. Apri **Articoli → Nuovo articolo → Leggi l’etichetta**.
 
 1. Premi **Scatta foto** su uno smartphone oppure **Scegli foto** per usare la galleria o un file. Puoi aggiungere fino a quattro foto dello stesso articolo. Una foto frontale e un primo piano nitido della targhetta sono un buon punto di partenza.
-2. Inquadra il testo diritto, riduci i riflessi e lascia un bordo libero attorno ai codici. Se il browser non apre il formato originale, esporta in JPEG o PNG.
+2. Inquadra il testo diritto, riduci i riflessi e lascia un bordo libero attorno ai codici. Se la foto è di lato, premi la freccia curva sotto la miniatura per ruotarla di 90 gradi. Se il formato non si apre, usa JPEG o PNG.
 3. Premi **Leggi foto**. Il server combina il testo OCR con i barcode e i codici QR. Se l’amministratore ha configurato un modello visivo, la casella facoltativa consente di inviare al servizio copie ridotte delle foto per riconoscere anche l’oggetto. Lasciala vuota per usare soltanto il riconoscimento locale.
 4. Apri **Testo e codici letti** per risalire alla foto di origine. Verifica le proposte per nome, marca, modello, codice articolo, lotto e seriali. Per scegliere una lettura alternativa premi il suggerimento sotto il campo. Correggi a mano cifre ambigue e caratteri simili, per esempio O e 0.
 5. Controlla la quantità iniziale proposta di una unità. Per registrare un lotto o un seriale serve una quantità positiva. Il codice del prodotto identifica la scheda, il seriale identifica l’esemplare. Per esempio, un prodotto con SKU ZX-457 e seriale S001 avrà codice interno ZX457 e seriale S001 nel lotto.
-6. Se il codice esiste, usa **Apri articolo** e aggiungi un batch. Il salvataggio da foto rifiuta i duplicati. Se il prodotto è nuovo, scegli eventualmente una foto da conservare e premi **Conferma e salva articolo**. Con **Annulla** scarti la proposta.
+6. Se il codice letto è già presente, controlla il nome e la giacenza. Correggi quantità, data, lotto e seriali, uno per riga. Premi **Carica nuovo lotto** e controlla il totale prima di confermare. La scheda e la foto restano invariate. Se la giacenza è cambiata, ripeti la lettura. Se un seriale è già registrato, verifica i lotti con **Apri articolo**.
+7. Per un nuovo articolo scegli eventualmente una foto da conservare e premi **Conferma e salva articolo**. Con **Annulla** scarti la proposta. Se correggi a mano un codice e scopri un duplicato al salvataggio, usa **Apri articolo**.
+
+Per i simboli GS1 supportati, verifica il GTIN a 14 cifre (01), il lotto (10) e il seriale (21). Il lettore riconosce questi campi nei codici GS1 DataMatrix e GS1-128 e nei percorsi QR Digital Link. Conserva gli zeri iniziali. In caso di foto sfocate o parziali, scatta un altro primo piano.
 
 Il codice interno conserva lettere e cifre. La descrizione riporta il codice originale quando contiene separatori rimossi e include il modello confermato. Nessuna foto viene conservata automaticamente sulla scheda. Puoi scegliere una sola immagine da salvare, convertita in JPEG. La lettura non visita gli indirizzi presenti nei QR.
 
@@ -63,9 +70,10 @@ L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono 
 2. In InvenTree accedi con un utente autorizzato a leggere le parti. Apri le impostazioni utente, quindi **Security → Access Tokens**. Crea un token dedicato, con una scadenza adatta all’importazione. Copialo in un luogo protetto.
 3. In Store Organizer apri **Admin → Pannello Admin → Provider e plugin**. In **Plugin import** abilita **Import InvenTree** e salva. Se la voce manca nel menu, verifica ruolo e stato del plugin.
 4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
-5. Premi **Mostra anteprima**. Controlla i conteggi di articoli nuovi, aggiornati e senza codice, poi confronta le prime dieci schede con InvenTree. L’anteprima non scrive nel catalogo. Se un codice identifica già una scheda, i dati descrittivi possono essere sostituiti.
-6. Premi **Conferma importazione**. Il server rilegge le pagine e verifica che le parti e la distinzione tra articoli nuovi ed esistenti corrispondano all’anteprima. Se il confronto fallisce, ripeti l’anteprima. Le modifiche al catalogo avvengono in un’unica transazione.
-7. Apri **Home → Articoli**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
+5. Scegli come trattare i codici esistenti. Per impostazione iniziale **Mantieni le schede locali e crea solo i nuovi articoli** lascia intatte le schede già presenti. Con **Aggiorna anche le schede esistenti** i dati descrittivi importati possono sostituire quelli locali. I campi vuoti non cancellano i valori locali e la foto caricata in Store Organizer resta associata all’articolo.
+6. Premi **Mostra anteprima**. Verifica quanti articoli saranno creati, aggiornati, mantenuti o scartati per codice mancante. Controlla i primi dieci articoli interessati e le eventuali modifiche ai nomi. Se non ci sono modifiche da applicare, il pulsante di conferma resta nascosto.
+7. Premi **Conferma importazione**. Il server verifica le parti, i conteggi disponibili, la modalità scelta e i dati descrittivi delle schede locali interessate. Se il confronto fallisce, ripeti l’anteprima. Le modifiche al catalogo avvengono in un’unica transazione.
+8. Apri **Home → Articoli**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
 
 **Come interpretare i codici.** L’importatore usa il primo identificatore disponibile tra barcode, EAN, UPC, GTIN o ISBN della parte, gli stessi campi nei metadati, quindi IPN, MPN, SKU e infine `barcode_hash`. Quest’ultimo è un identificatore tecnico e può differire dal valore stampato. I codici conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
 
@@ -86,6 +94,14 @@ Usa un servizio autorizzato a trattare etichette e seriali. La funzione è disat
 ## Backup e ripristino
 
 **Admin → Backup completo** produce uno ZIP riservato. Contiene configurazioni, hash delle password, credenziali applicative e file caricati. Proteggilo con cifratura e accessi limitati. Sospendi le modifiche a file e allegati durante la copia per mantenerli allineati allo snapshot del database. Conserva separatamente le variabili d’ambiente e i Secret del deployment.
+
+Per verificare lo ZIP prima del ripristino usa una directory nuova, con spazio sufficiente per i file estratti. Dalla radice del progetto esegui il comando seguente su una copia fidata del backup.
+
+```bash
+python -m app.restore_files backup.zip recupero
+```
+
+La procedura verifica archivio, fotografie degli articoli, allegati dei lotti e impronte SHA-256 dei file presenti dalla build 2026122902. Estrae `data` e `uploads` nella cartella richiesta. Se la destinazione esiste, si ferma. Per SQLite estrae e controlla anche il database. Per PostgreSQL prosegui con il secondo comando indicato sotto. L’inventario interno rileva danni accidentali e non certifica l’origine del backup.
 
 - **SQLite**. A servizio fermo, ripristina `database/store_organizer.sqlite3` su un nuovo percorso configurato con `SO_DB_PATH`. La copia online comprende anche le pagine WAL già confermate. Usa una cartella vuota per evitare file WAL di installazioni precedenti.
 - **PostgreSQL 18**. Predisponi un nuovo database con schema vuoto. Prima di avviare il server web, configura `SO_DATABASE_URL` per questa destinazione ed esegui `python -m app.restore_postgres backup.zip` dalla radice della stessa versione del progetto. Il comando usa i CSV in `database/postgresql/`, verifica intestazioni e conteggi e riallinea le sequenze. Rifiuta uno schema che contiene tabelle. Usa solo archivi fidati. Per ruoli, estensioni e oggetti estranei all’applicazione mantieni anche i backup nativi PostgreSQL.

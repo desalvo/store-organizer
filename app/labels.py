@@ -8,7 +8,7 @@ import re
 import shutil
 # Tesseract receives image bytes via stdin without an intermediate file or shell.
 import subprocess  # nosec B404
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import requests
 
@@ -177,6 +177,34 @@ def _vision(images):
     return result
 
 
+def _gs1(pairs, add, source):
+    """Read only the supported application identifiers, never guess variable boundaries."""
+    seen = set()
+    for key, raw in pairs:
+        value = raw.strip()
+        if key in seen or not value:
+            continue
+        if key == "01" and re.fullmatch(r"[0-9]{14}", value) and is_valid_gtin(value):
+            add("barcode", value, source, 0)
+        elif key in ("10", "21") and len(value) <= 20 and value.isprintable():
+            add("batch_code" if key == "10" else "serial_numbers", value, source, 1)
+        else:
+            continue
+        seen.add(key)
+
+
+def _digital_link(path, add, source):
+    segments = path.strip("/").split("/")
+    for index, key in enumerate(segments[:-1]):
+        if key == "01" and re.fullmatch(r"[0-9]{14}", segments[index + 1]):
+            # GTIN, optional variant, batch and serial, in path order.
+            pairs = [(segments[i], unquote(segments[i + 1])) for i in range(index, len(segments) - 1, 2)]
+            if is_valid_gtin(segments[index + 1]):
+                _gs1(pairs, add, source)
+            return True
+    return False
+
+
 def _extract(text, add, source, *, symbol=False):
     """Treat scanned text strictly as data. Never follow QR URLs."""
     text = text.strip()[:4096]
@@ -196,6 +224,8 @@ def _extract(text, add, source, *, symbol=False):
             pairs = parse_qs(url.query, max_num_fields=40)
         except ValueError:
             return
+        if _digital_link(url.path, add, source):
+            return
         for key, values in pairs.items():
             if key.lower() in {"sku", "ean", "gtin", "upc", "isbn", "barcode", "mpn", "ipn", "code"}:
                 add("barcode", values[0], source, 2)
@@ -204,6 +234,11 @@ def _extract(text, add, source, *, symbol=False):
         return
     for line in text.splitlines()[:60]:
         line = " ".join(line.split())
+        if re.match(r"^\((?:01|10|21|17)\)", line):
+            # ZXing emits GS1-128 and GS1 DataMatrix in human-readable form.
+            parts = re.split(r"\(([0-9]{2,4})\)", line)
+            _gs1(zip(parts[1::2], parts[2::2]), add, source)
+            continue
         for field, regex in PATTERNS:
             match = regex.match(line)
             if match:
@@ -222,9 +257,57 @@ def _extract(text, add, source, *, symbol=False):
                 add("name", line, source, 8)
 
 
+def _symbols(gray):
+    """Retry low-resolution EANs with contrast correction and limited upscaling."""
+    import cv2
+    import zxingcpp as zx
+
+    ean = (zx.BarcodeFormat.EAN8, zx.BarcodeFormat.EAN13)
+
+    def decode(image, scale=1, formats=None):
+        for symbol in zx.read_barcodes(image, **({"formats": formats} if formats else {}))[:16]:
+            pos = symbol.position
+            corners = [pos.top_left, pos.top_right, pos.bottom_right, pos.bottom_left]
+            xs, ys = [p.x // scale for p in corners], [p.y // scale for p in corners]
+            rect = min(xs), min(ys), max(xs), max(ys)
+            # Ignore a thin partial scan at the edge when framing cuts off the label.
+            span = min(rect[2] - rect[0], rect[3] - rect[1])
+            margin = min(rect[0], rect[1], gray.shape[1] - rect[2], gray.shape[0] - rect[3])
+            if symbol.format in ean and span < 0.025 * min(gray.shape) and margin < 0.06 * min(gray.shape):
+                continue
+            yield symbol, rect
+
+    first = list(decode(gray))
+    if first:
+        # Prefer an EAN read across more scanlines to a conflicting narrow strip.
+        def span(pair):
+            _, (x1, y1, x2, y2) = pair
+            margin = min(x1, y1, gray.shape[1] - x2, gray.shape[0] - y2)
+            return (margin > 2, min(x2 - x1, y2 - y1))
+        if all(code.format in ean for code, _ in first):
+            first.sort(key=span, reverse=True)
+        return first
+    if max(gray.shape) > 1024 or gray.std() < 5:
+        return []
+    # Only use a recovered code after two independent preprocessing passes agree.
+    enhanced = cv2.createCLAHE(clipLimit=6, tileGridSize=(8, 8)).apply(gray)
+    high = cv2.addWeighted(gray, 3, cv2.GaussianBlur(gray, (0, 0), 1.4), -2, 0)
+    votes, best = {}, {}
+    for image, scale in ((gray, 2), (high, 2), (enhanced, 1), (high, 1), (enhanced, 2)):
+        if scale == 2:
+            image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        seen = set()
+        for code, rect in decode(image, scale, ean):
+            if code.text in seen:
+                continue
+            seen.add(code.text)
+            votes[code.text] = votes.get(code.text, 0) + 1
+            best[code.text] = (code, rect)
+    return [best[value] for value in sorted(votes, key=votes.get, reverse=True) if votes[value] >= 2]
+
+
 def recognize(files, *, use_vision=False):
     import cv2
-    import zxingcpp
 
     if not 1 <= len(files) <= MAX_PHOTOS:
         raise ValueError("Seleziona da 1 a 4 foto dello stesso articolo.")
@@ -249,15 +332,12 @@ def recognize(files, *, use_vision=False):
         image = _resize(_decode(file.read(MAX_BYTES + 1)), 2400)
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         codes = []
-        for symbol in zxingcpp.read_barcodes(gray)[:16]:
+        for symbol, (x1, y1, x2, y2) in _symbols(gray):
             value = symbol.text[:1024]
             codes.append({"format": str(symbol.format), "text": value})
             _extract(value, add, f"Foto {number} · {symbol.format}", symbol=True)
             # Do not let the OCR engine interpret the QR modules as lettering.
-            pos = symbol.position
-            corners = [pos.top_left, pos.top_right, pos.bottom_right, pos.bottom_left]
-            xs, ys = [p.x for p in corners], [p.y for p in corners]
-            cv2.rectangle(gray, (min(xs), min(ys)), (max(xs), max(ys)), 255, -1)
+            cv2.rectangle(gray, (x1, y1), (x2, y2), 255, -1)
         gray = _deskew(gray)
         try:
             text = _ocr(gray)

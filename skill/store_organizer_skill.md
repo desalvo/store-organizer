@@ -4,7 +4,7 @@
 
 - Nome applicazione: Store Organizer
 - Versione corrente: 0.1.0
-- Build: 2026122901
+- Build: 2026122902
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -284,3 +284,11 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 - Solo Admin può importare da InvenTree via REST. I manuali utente e amministratore descrivono anteprima, conferma e verifiche.
 - SQLite e PostgreSQL 18 hanno prove separate di backup e ripristino. La procedura PostgreSQL è in app/restore_postgres.py.
 - I controlli di CI includono test sui due database e avvio Compose con browser desktop e mobile. La CI non pubblica immagini.
+
+
+## Build 2026122902
+
+- Il lettore GS1 distingue GTIN, lotto e seriale. Il carico da etichetta su una scheda esistente richiede una conferma separata e verifica giacenza e seriali.
+- La pagina InvenTree propone la sola creazione. L’aggiornamento delle schede esistenti è selezionabile. Per compatibilità il client REST senza mode mantiene il comportamento precedente.
+- L’issuer OIDC abilita il rilevamento dei metadati. Verificare il formato dell’identità esterna nel manuale prima di migrare utenti SSO.
+- Il ripristino in una directory nuova si esegue con app.restore_files. I dati PostgreSQL richiedono anche app.restore_postgres. Prove e limiti sono in docs/RC.md.
