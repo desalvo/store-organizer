@@ -17,6 +17,8 @@ metadata:
   namespace: store-organizer
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: store-organizer-postgres
@@ -40,7 +42,7 @@ spec:
                 secretKeyRef:
                   name: store-organizer-secret
                   key: POSTGRES_PASSWORD
-                  optional: true
+                  optional: false
             - name: PGDATA
               value: /var/lib/postgresql/18/docker
           volumeMounts:

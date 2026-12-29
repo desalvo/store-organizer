@@ -20,13 +20,16 @@
   <form id="inventree-form" class="stacked-form" autocomplete="off">
     {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
     <label for="inventree-url">URL InvenTree</label>
-    <input id="inventree-url" name="base_url" type="url" placeholder="https://inventree.example.org">
+    <input id="inventree-url" name="base_url" type="url" required placeholder="https://inventree.example.org">
     <label for="inventree-token">API token InvenTree</label>
-    <input id="inventree-token" name="token" type="password" placeholder="Token API">
-    <button type="submit">Importa da InvenTree</button>
+    <input id="inventree-token" name="token" type="password" required placeholder="Token API">
+    <button type="submit" id="import-preview">Mostra anteprima</button>
+    <div id="import-result" class="result empty" role="status">Nessun import eseguito.</div>
+    <button type="submit" id="import-confirm" hidden>Conferma importazione</button>
     <p class="hint">L’import recupera gli articoli disponibili dall’endpoint REST configurato e li salva/aggiorna nel database locale.</p>
   </form>
-  <div id="import-result" class="result empty">Nessun import eseguito.</div>
+  <p>Inserisci l’URL base, senza /api/part/. L’import aggiorna le schede e conserva le giacenze locali.
+  <a href="{{ url_for('store_organizer.docs_view', slug='admin_guide', q='InvenTree') }}">Procedura completa</a></p>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}

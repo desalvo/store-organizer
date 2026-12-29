@@ -13,8 +13,8 @@ class InvenTreeImportPlugin:
     def enabled(self) -> bool:
         return get_config("plugin.import.inventree.enabled", "1") == "1"
 
-    def import_items(self, **kwargs) -> list[Article]:
-        return import_from_inventree_api(kwargs["base_url"], kwargs["token"])
+    def import_items(self, **kwargs):
+        return import_from_inventree_api(kwargs["base_url"], kwargs["token"], plan=kwargs.get("plan", False))
 
 
 class CsvImportPlugin:

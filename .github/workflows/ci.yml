@@ -1,0 +1,99 @@
+name: Store Organizer CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-organizer-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pip check
+      - run: python -m compileall -q app tests scripts wsgi.py docker-entrypoint.py
+      - run: node --check app/static/js/app.js && node --check app/static/js/labels.js
+      - run: python -m pytest -q --cov=app --cov-report=term-missing
+      - run: python -m bandit -q -r app docker-entrypoint.py wsgi.py
+      - run: python -m pip_audit -r requirements.txt -r requirements-dev.txt --progress-spinner off
+
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: local-${{ github.run_id }}
+          POSTGRES_DB: test_store
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d test_store"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: Test full suite on isolated schemas in PostgreSQL 18
+        env:
+          SO_TEST_POSTGRES_URL: postgresql+psycopg://postgres:local-${{ github.run_id }}@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/test_store
+        run: python -m pytest -q --cov=app --cov-report=term-missing
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml
+      STORE_ORGANIZER_IMAGE: store-organizer:ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Compose and render both Kubernetes configurations
+        run: |
+          docker compose config --quiet
+          kubectl kustomize k8s > /dev/null
+          kubectl kustomize k8s/overlays/local-build > /dev/null
+      - name: Create temporary settings for the isolated runner
+        run: |
+          for name in SECRET_KEY POSTGRES_PASSWORD ADMIN_INITIAL_PASSWORD; do
+            echo "$name=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          done
+      - name: Build and start disposable stack
+        run: docker compose up --build --wait --wait-timeout 180
+      - name: Test browser workflows on desktop and mobile
+        run: |
+          curl -fsS http://127.0.0.1:8000/ready
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps --only-shell chromium
+          python scripts/browser_smoke.py
+      - name: Restart and verify inventory persistence
+        run: |
+          docker compose restart store-organizer
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 3 http://127.0.0.1:8000/ready
+          test "$(docker compose exec -T postgres psql -U store_organizer -d store_organizer -Atc 'SELECT SUM(quantity) FROM articles')" = "16"
+      - if: failure()
+        run: docker compose logs --tail 100
+      - if: always()
+        run: docker compose down -v

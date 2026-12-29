@@ -33,7 +33,8 @@
           <option value="0" {% if field.value != '1' %}selected{% endif %}>Disabilitato</option>
         </select>
         {% elif field.secret %}
-        <input id="{{ field.key }}" name="{{ field.key }}" type="password" value="{{ field.value }}" autocomplete="off">
+        <input id="{{ field.key }}" name="{{ field.key }}" type="password" autocomplete="new-password" placeholder="Lascia vuoto per mantenere il valore">
+        {% if field.value %}<label><input type="checkbox" name="clear.{{ field.key }}" value="1"> Rimuovi credenziale salvata</label>{% endif %}
         {% else %}
         <input id="{{ field.key }}" name="{{ field.key }}" value="{{ field.value }}">
         {% endif %}

@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from urllib.parse import urljoin
+from ldap3.core.exceptions import LDAPException
+from ldap3.utils.conv import escape_filter_chars
 
 from authlib.integrations.flask_client import OAuth
-from flask import Flask, redirect, request, session, url_for
+from flask import Flask, url_for
 from flask_login import LoginManager, UserMixin, current_user
 from ldap3 import ALL, Connection, Server
 from werkzeug.security import check_password_hash
 
-from .db import get_config, get_user_by_id, get_user_by_username, upsert_user
+from .database import execute, transaction
+from .db import get_config, get_user_by_id, get_user_by_username
 
 login_manager = LoginManager()
 login_manager.login_view = "store_organizer.login"
@@ -45,7 +47,7 @@ class AppUser(UserMixin):
 
 
 def user_from_row(row: dict | None) -> AppUser | None:
-    if not row:
+    if not row or not row.get("is_active", 1):
         return None
     return AppUser(
         id=str(row["id"]),
@@ -73,6 +75,8 @@ def init_auth(app: Flask) -> None:
 
 
 def authenticate_local(username: str, password: str) -> AppUser | None:
+    if not username or not password or get_config("auth.local.enabled", "1") != "1":
+        return None
     row = get_user_by_username(username)
     if not row or row.get("auth_type") != "local" or not row.get("is_active"):
         return None
@@ -81,30 +85,59 @@ def authenticate_local(username: str, password: str) -> AppUser | None:
     return None
 
 
+@transaction()
+def _external_user(username, display_name, email, provider, subject):
+    """Match both the configured login type and the bound directory identity."""
+    if not username or not subject:
+        return None
+    params = {"username": username, "name": display_name, "email": email,
+              "provider": provider, "subject": subject}
+    execute("""
+        INSERT INTO users (username, display_name, email, auth_type, external_id, role)
+        VALUES (:username, :name, :email, :provider, :subject, 'reader')
+        ON CONFLICT(username) DO NOTHING
+    """, params)
+    execute("""
+        UPDATE users SET external_id=:subject WHERE username=:username AND auth_type=:provider
+        AND is_active=1 AND COALESCE(external_id,'')=''
+    """, params)
+    row = get_user_by_username(username)
+    if not row or row["auth_type"] != provider or row["external_id"] != subject:
+        return None
+    return user_from_row(row)
+
+
 def authenticate_ldap(username: str, password: str) -> AppUser | None:
+    if not username or not password:
+        return None
+    try:
+        return _ldap_bind(username, password)
+    except (LDAPException, OSError):
+        return None
+
+
+def _ldap_bind(username, password):
     if get_config("auth.ldap.enabled") != "1":
         return None
     server_uri = get_config("auth.ldap.server_uri")
     user_base_dn = get_config("auth.ldap.user_base_dn")
-    user_filter = get_config("auth.ldap.user_filter", "(uid={username})").replace("{username}", username)
+    user_filter = get_config("auth.ldap.user_filter", "(uid={username})").replace("{username}", escape_filter_chars(username))
     bind_dn = get_config("auth.ldap.bind_dn")
     bind_password = get_config("auth.ldap.bind_password")
     if not server_uri or not user_base_dn:
         return None
-    server = Server(server_uri, get_info=ALL)
+    server = Server(server_uri, get_info=ALL, connect_timeout=8)
     with Connection(server, user=bind_dn or None, password=bind_password or None, auto_bind=True) as conn:
         if not conn.search(user_base_dn, user_filter, attributes=["cn", "mail", "uid"]):
+            return None
+        if len(conn.entries) != 1:
             return None
         entry = conn.entries[0]
         user_dn = entry.entry_dn
     with Connection(server, user=user_dn, password=password, auto_bind=True):
         display_name = str(getattr(entry, "cn", username))
         email = str(getattr(entry, "mail", ""))
-        local = get_user_by_username(username)
-        # LDAP users are preconfigurable, but first valid login can also create a non-admin record.
-        if not local:
-            upsert_user(username, display_name, email, "ldap", external_id=user_dn, role="reader", is_active=True)
-        return user_from_row(get_user_by_username(username))
+        return _external_user(username, display_name, email, "ldap", user_dn)
 
 
 def sso_enabled() -> bool:
@@ -135,21 +168,21 @@ def sso_login_redirect():
 
 
 def handle_sso_callback() -> AppUser | None:
+    if not sso_enabled():
+        return None
     register_sso_client()
     token = oauth.store_sso.authorize_access_token()
     userinfo = token.get("userinfo")
     if not userinfo:
-        userinfo = oauth.store_sso.get(get_config("auth.sso.userinfo_endpoint")).json()
+        response = oauth.store_sso.get(get_config("auth.sso.userinfo_endpoint"), token=token)
+        response.raise_for_status()
+        userinfo = response.json()
     username = userinfo.get("preferred_username") or userinfo.get("email") or userinfo.get("sub")
     if not username:
         return None
     display_name = userinfo.get("name") or username
     email = userinfo.get("email") or ""
-    external_id = userinfo.get("sub") or username
-    local = get_user_by_username(username)
-    if not local:
-        upsert_user(username, display_name, email, "sso", external_id=external_id, role="reader", is_active=True)
-    return user_from_row(get_user_by_username(username))
+    return _external_user(username, display_name, email, "sso", userinfo.get("sub"))
 
 
 def admin_required():

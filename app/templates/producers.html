@@ -46,7 +46,7 @@
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="compact">Aggiorna da web</button>
             </form>
-            <form method="post" action="{{ url_for('store_organizer.delete_producer', name=producer.name) }}" class="inline-batch-quantity-form" onsubmit="return confirm('Eliminare il produttore?');">
+            <form method="post" action="{{ url_for('store_organizer.delete_producer', name=producer.name) }}" class="inline-batch-quantity-form" data-confirm="Eliminare il produttore?">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="danger compact" {% if producer.article_count %}disabled title="Produttore associato ad articoli"{% endif %}>Elimina</button>
             </form>

@@ -34,6 +34,14 @@ spec:
         - name: store-organizer
           image: desalvo/store-organizer:latest
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 8000
           envFrom:
@@ -41,10 +49,10 @@ spec:
                 name: store-organizer-config
             - secretRef:
                 name: store-organizer-secret
-                optional: true
+                optional: false
           readinessProbe:
             httpGet:
-              path: /health
+              path: /ready
               port: 8000
             initialDelaySeconds: 5
             periodSeconds: 10
@@ -59,7 +67,11 @@ spec:
               mountPath: /app/data
             - name: uploads
               mountPath: /app/uploads
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: data
           persistentVolumeClaim:
             claimName: store-organizer-data

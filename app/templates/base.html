@@ -19,7 +19,10 @@
       <a href="{{ url_for('store_organizer.app_info') }}">Informazioni</a>
       <span class="spacer"></span>
       <span class="muted">{{ current_user.display_name }} · {{ current_user.role }}</span>
-      <a href="{{ url_for('store_organizer.logout') }}">Logout</a>
+      <form method="post" action="{{ url_for('store_organizer.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="secondary">Logout</button>
+      </form>
     {% endif %}
   </nav>
   <main class="page">

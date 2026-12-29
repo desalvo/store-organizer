@@ -1,0 +1,112 @@
+import io
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import cv2
+import numpy as np
+import pytest
+import requests
+import zxingcpp as zxing
+
+from app import db, labels
+from app.catalog import Article
+
+
+def photo(image):
+    return io.BytesIO(cv2.imencode(".png", image)[1].tobytes()), "label.png"
+
+
+def text_label():
+    image = np.full((420, 1250), 255, np.uint8)
+    for i, line in enumerate(("Product: Gigabit Switch", "Brand: ACME", "SKU: ZX-457", "LOT: B314")):
+        cv2.putText(image, line, (35, 80 + i * 95), cv2.FONT_HERSHEY_SIMPLEX, 1.8, 0, 3, cv2.LINE_AA)
+    return photo(image)
+
+
+def symbol(value, kind=zxing.BarcodeFormat.QRCode):
+    code = zxing.create_barcode(value, kind)
+    return photo(np.asarray(zxing.write_barcode_to_image(code, scale=8)))
+
+
+def test_real_ocr_qr_ean_and_confirmed_photo(login, tmp_path, monkeypatch):
+    client, headers = login()
+    monkeypatch.setenv("SO_OCR_LANG", "eng")
+    files = [text_label(), symbol("SKU: ZX-457"), symbol("8000500310427", zxing.BarcodeFormat.EAN13)]
+    result = client.post("/api/articles/recognize", headers=headers, data={"photos": files})
+    assert result.status_code == 200 and result.cache_control.no_store
+    data = result.json
+    assert len(data["photos"]) == 3
+    assert data["fields"]["name"] == "Gigabit Switch"
+    assert data["fields"]["brand"] == "ACME"
+    assert data["fields"]["batch_code"] == "B314"
+    assert data["fields"]["barcode"] == "8000500310427"
+    assert any(o["value"] == "ZX-457" and "QR" in o["source"] for o in data["candidates"]["barcode"])
+    assert data["warnings"] and not db.list_articles()
+    assert not (tmp_path / "uploads").exists()
+    save = dict(data["fields"], name="Nome corretto", barcode="ZX-457", model="PRO",
+                serial_numbers="S001", quantity=2, image_file=text_label())
+    response = client.post("/api/articles/from-label", headers=headers, data=save)
+    assert response.status_code == 201
+    saved = db.get_article("ZX457")
+    assert saved["name"] == "Nome corretto" and "ZX-457" in saved["description"]
+    assert saved["quantity"] == 2 and saved["batches"][0]["serial_numbers"] == "S001"
+    assert client.get(saved["image_url"]).data.startswith(b"\xff\xd8")
+    assert len(list((tmp_path / "uploads" / "article_images").iterdir())) == 1
+
+
+def test_photo_access_limits_and_bad_images(login):
+    client, headers = login()
+    path = "/api/articles/recognize"
+    assert client.post(path).status_code == 400
+    assert client.post(path, headers=headers).status_code == 400
+    invalid = {"photos": (io.BytesIO(b"bad"), "photo.png")}
+    assert client.post(path, headers=headers, data=invalid).status_code == 400
+    assert client.post(path, headers=headers, data={"photos": [text_label() for _ in range(5)]}).status_code == 400
+    db.upsert_user("reader", "Reader", "", "local", "sample")
+    reader, rh = login("reader", "sample")
+    assert reader.post(path, headers=rh).status_code == 403
+    assert reader.post("/api/articles/from-label", headers=rh).status_code == 403
+
+
+def test_duplicate_is_read_only_even_after_manual_correction(login, monkeypatch):
+    client, headers = login()
+    db.upsert_article(Article("ZX457", "Originale"), quantity=3)
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "SKU: ZX-457")
+    response = client.post("/api/articles/recognize", headers=headers, data={"photos": text_label()})
+    assert response.json["candidates"]["barcode"][0]["existing"] == "Originale"
+    payload = {"barcode": "ZX-457", "name": "Modifica", "quantity": 9}
+    assert client.post("/api/articles/from-label", headers=headers, data=payload).status_code == 409
+    assert db.get_article("ZX457")["quantity"] == 3
+    assert db.get_article("ZX457")["name"] == "Originale"
+
+
+def test_vision_opt_in_and_local_fallback(monkeypatch):
+    monkeypatch.setenv("SO_LABEL_VISION_URL", "https://vision.invalid/v1/chat/completions")
+    monkeypatch.setenv("SO_LABEL_VISION_MODEL", "test-vision")
+    mock = MagicMock(return_value=SimpleNamespace(status_code=200, json=lambda: {
+        "choices": [{"message": {"content": '{"name":"Alimentatore","brand":"ABC","barcode":"ZX02"}'}}]
+    }))
+    monkeypatch.setattr(requests, "post", mock)
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "SKU: ZX01\nS/N: A007\nModel: ALPHA")
+    assert labels.recognize([text_label()[0]])["fields"]["serial_numbers"] == "A007"
+    mock.assert_not_called()
+    data = labels.recognize([text_label()[0], text_label()[0]], use_vision=True)
+    assert data["fields"]["name"] == "Alimentatore"
+    assert data["fields"]["barcode"] == "ZX01"
+    assert len(mock.call_args.kwargs["json"]["messages"][0]["content"]) == 3
+    mock.side_effect = requests.Timeout()
+    data = labels.recognize([text_label()[0]], use_vision=True)
+    assert data["fields"]["barcode"] == "ZX01" and data["warnings"]
+
+
+@pytest.mark.parametrize("value,code", [
+    ("https://example.invalid/part?sku=ACM-220", "ACM-220"),
+    ('{"sku":"ZP44","brand":"ACME"}', "ZP44"),
+    ("SKU-48032", "SKU-48032"),
+    ("AB42F", "AB42F"),
+])
+def test_qr_contents_without_ocr(monkeypatch, value, code):
+    monkeypatch.setattr(labels, "_ocr", MagicMock(side_effect=RuntimeError()))
+    result = labels.recognize([symbol(value)[0]])
+    assert result["fields"]["barcode"] == code
+    assert result["warnings"]

@@ -28,8 +28,11 @@
   <div id="result" class="result empty">Nessuna ricerca effettuata.</div>
 </section>
 
+{% include "label_reader.html" %}
+
 <datalist id="category-options">
   {% for category in categories %}<option value="{{ category.name }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
 </datalist>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/labels.js') }}"></script>{% endblock %}

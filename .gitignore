@@ -11,3 +11,5 @@ htmlcov/
 uploads/
 compliance/
 *.zip
+k8s/secret.yaml
+.venv/

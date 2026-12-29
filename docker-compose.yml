@@ -13,11 +13,18 @@ services:
       SO_SESSION_COOKIE_SECURE: ${SO_SESSION_COOKIE_SECURE:-0}
       SO_DATABASE_BACKEND: ${SO_DATABASE_BACKEND:-postgresql}
       SO_DATABASE_URL: ${SO_DATABASE_URL:-}
-      SO_POSTGRES_URL: postgresql+psycopg://store_organizer:${POSTGRES_PASSWORD:-store_organizer}@postgres:5432/store_organizer
+      SO_POSTGRES_URL: ${SO_POSTGRES_URL:-}
+      POSTGRES_HOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-store_organizer}
+      SO_SESSION_MINUTES: ${SO_SESSION_MINUTES:-120}
       SO_DB_PATH: /app/data/store_organizer.sqlite3
       SO_CATALOG_PATH: /app/data/articles.json
       SO_UPLOAD_DIR: /app/uploads
       SO_LOOKUP_TIMEOUT: 5
+      SO_OCR_LANG: ${SO_OCR_LANG:-ita+eng}
+      SO_LABEL_VISION_URL: ${SO_LABEL_VISION_URL:-}
+      SO_LABEL_VISION_MODEL: ${SO_LABEL_VISION_MODEL:-}
+      SO_LABEL_VISION_API_KEY: ${SO_LABEL_VISION_API_KEY:-}
       SO_USER_AGENT: StoreOrganizer/1.0 (local demo)
     volumes:
       - store-organizer-data:/app/data

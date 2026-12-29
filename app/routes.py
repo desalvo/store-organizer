@@ -8,13 +8,16 @@ from defusedxml import ElementTree as ET
 from pathlib import Path
 from urllib.parse import quote_plus, unquote, urljoin, urlparse, parse_qs
 
-from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, url_for, abort, Response
+from flask import Blueprint, session, current_app, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, url_for, abort, Response
 from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.utils import secure_filename
 import requests
 
 from .auth import admin_required, authenticate_ldap, authenticate_local, handle_sso_callback, sso_enabled, sso_login_redirect
 from .backup import build_full_backup
+from . import labels
+from .database import fetchall, fetchone, transaction
+from sqlalchemy.exc import SQLAlchemyError
 from .catalog import Catalog, Article, normalize_barcode
 from .code_utils import extract_gtins, parse_code_payload
 from .db import (
@@ -34,7 +37,6 @@ from .db import (
     get_brand_summary,
     upsert_brand,
     import_articles,
-    init_db,
     list_articles,
     list_articles_by_category,
     list_categories,
@@ -59,13 +61,14 @@ from .metadata import APP_BUILD, APP_CREATOR, APP_LICENSE, APP_NAME, APP_VERSION
 bp = Blueprint("store_organizer", __name__)
 catalog = Catalog()
 plugin_manager = PluginManager()
-init_db()
 
 
 def require_admin(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if not admin_required():
+            if request.path.startswith("/api/"):
+                return jsonify(error="Ruolo Admin richiesto."), 403
             flash("Accesso amministrativo richiesto.", "error")
             return redirect(url_for("store_organizer.index"))
         return view(*args, **kwargs)
@@ -76,6 +79,8 @@ def require_writer(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if not current_user.is_authenticated or not getattr(current_user, "can_write", False):
+            if request.path.startswith("/api/"):
+                return jsonify(error="Ruolo Writer o Admin richiesto."), 403
             flash("Ruolo Writer o Admin richiesto per modificare il magazzino.", "error")
             return redirect(url_for("store_organizer.index"))
         return view(*args, **kwargs)
@@ -92,7 +97,6 @@ def _seed_local_catalog() -> None:
         upsert_article(article, source="catalogo locale")
 
 
-_seed_local_catalog()
 
 def _is_plugin_enabled(name: str, plugin_type: str | None = None) -> bool:
     for plugin in plugin_manager.list_plugins():
@@ -243,6 +247,8 @@ def _lookup_and_persist_barcode(barcode: str) -> tuple[dict | None, list[dict], 
     first_match = next((result for result in external_results if result.found and result.article), None)
     if first_match is None:
         return None, [result.to_dict() for result in external_results], ""
+    if request.method != "POST":
+        return first_match.article.__dict__, [result.to_dict() for result in external_results], first_match.source
     article_to_save = _localize_article_image_for_article(first_match.article)
     upsert_article(article_to_save, source=first_match.source, raw_payload=first_match.raw_payload)
     saved = db_get_article(article_to_save.barcode) or article_to_save.__dict__
@@ -356,7 +362,7 @@ def index():
 @login_required
 @require_writer
 def article_lookup_page():
-    return render_template("article_lookup.html", categories=list_categories())
+    return render_template("article_lookup.html", categories=list_categories(), vision_enabled=labels.vision_enabled())
 
 
 @bp.get("/classifications")
@@ -377,6 +383,8 @@ def login():
         password = request.form.get("password", "")
         user = authenticate_local(username, password) or authenticate_ldap(username, password)
         if user:
+            session.clear()
+            session.permanent = True
             login_user(user)
             _audit("login_success", username)
             return redirect(url_for("store_organizer.index"))
@@ -385,10 +393,11 @@ def login():
     return render_template("login.html", error=error, sso_enabled=sso_enabled())
 
 
-@bp.get("/logout")
+@bp.post("/logout")
 @login_required
 def logout():
     logout_user()
+    session.clear()
     return redirect(url_for("store_organizer.login"))
 
 
@@ -404,6 +413,8 @@ def sso_login():
 def sso_callback():
     user = handle_sso_callback()
     if user:
+        session.clear()
+        session.permanent = True
         login_user(user)
         return redirect(url_for("store_organizer.index"))
     flash("Login SSO non riuscito.", "error")
@@ -413,6 +424,26 @@ def sso_callback():
 @bp.get("/health")
 def health():
     return jsonify({"status": "ok", "service": "Store Organizer"})
+
+
+@bp.get("/ready")
+def ready():
+    try:
+        fetchone("SELECT version FROM app_schema_migrations LIMIT 1")
+    except SQLAlchemyError:
+        return jsonify(status="unavailable"), 503
+    return jsonify(status="ok")
+
+
+@transaction()
+def _save_fields(groups):
+    for group in groups:
+        for field in group["fields"]:
+            key = field["key"]
+            if field["secret"] and request.form.get("clear." + key) == "1":
+                set_config(key, "")
+            elif key in request.form and (not field["secret"] or request.form[key]):
+                set_config(key, request.form[key])
 
 
 @bp.get("/admin")
@@ -427,10 +458,8 @@ def admin_home():
 @require_admin
 def admin_auth_config():
     groups = _auth_config_groups()
-    keys = [field["key"] for group in groups for field in group["fields"]]
     if request.method == "POST":
-        for key in keys:
-            set_config(key, request.form.get(key, ""))
+        _save_fields(groups)
         _audit("config_update", "authentication")
         flash("Configurazione autenticazione salvata.", "ok")
         return redirect(url_for("store_organizer.admin_auth_config"))
@@ -441,7 +470,7 @@ def _auth_config_groups() -> list[dict]:
     values = {row["key"]: row for row in list_config("authentication")}
 
     def field(key: str, label: str, help_text: str, boolean: bool = False, secret: bool = False) -> dict:
-        row = values.get(key, {"value": "", "is_secret": 0})
+        row = values.get(key, {})
         return {
             "key": key,
             "label": label,
@@ -497,10 +526,8 @@ def _auth_config_groups() -> list[dict]:
 @require_admin
 def admin_providers_config():
     groups = _provider_config_groups()
-    keys = [field["key"] for group in groups for field in group["fields"]]
     if request.method == "POST":
-        for key in keys:
-            set_config(key, request.form.get(key, ""))
+        _save_fields(groups)
         _audit("config_update", "providers")
         flash("Configurazione provider salvata.", "ok")
         return redirect(url_for("store_organizer.admin_providers_config"))
@@ -511,7 +538,7 @@ def _provider_config_groups() -> list[dict]:
     values = {row["key"]: row for row in list_config("providers")}
 
     def field(key: str, label: str, help_text: str, boolean: bool = False, secret: bool = False) -> dict:
-        row = values.get(key, {"value": "", "is_secret": 0})
+        row = values.get(key, {})
         return {
             "key": key,
             "label": label,
@@ -673,7 +700,7 @@ def _provider_config_groups() -> list[dict]:
         {
             "title": "Plugin import",
             "kind": "Import dati",
-            "description": "Abilita o disabilita le facility di importazione. Quando InvenTree è attivo, compare una voce di menu dedicata per gli utenti Writer e Admin.",
+            "description": "Abilita o disabilita le facility di importazione. Quando InvenTree è attivo, compare una voce di menu dedicata per gli amministratori.",
             "badge": "plugin",
             "free": True,
             "fields": [
@@ -1119,15 +1146,18 @@ def update_article_details_route(barcode: str):
     return redirect(url_for("store_organizer.article_detail", barcode=barcode))
 
 
+def _quantity(value):
+    raw = str(value).strip()
+    if not re.fullmatch(r"[0-9]{1,10}", raw) or int(raw) > 2147483647:
+        abort(400, description="La quantità deve essere un intero non negativo.")
+    return int(raw)
+
+
 @bp.post("/articles/<path:barcode>/batches")
 @login_required
 @require_writer
 def create_batch(barcode: str):
-    quantity_raw = request.form.get("quantity", "0")
-    try:
-        quantity = int(quantity_raw)
-    except (TypeError, ValueError):
-        quantity = 0
+    quantity = _quantity(request.form.get("quantity"))
     batch = create_article_batch(
         barcode,
         quantity,
@@ -1154,7 +1184,7 @@ def update_batch(batch_id: int):
         abort(404)
     batch = update_article_batch(
         batch_id,
-        int(request.form.get("quantity", existing.get("quantity") or 0)),
+        _quantity(request.form.get("quantity", existing.get("quantity") or 0)),
         request.form.get("batch_date", existing.get("batch_date") or ""),
         request.form.get("serial_numbers", existing.get("serial_numbers") or ""),
         request.form.get("notes", existing.get("notes") or ""),
@@ -1191,7 +1221,7 @@ def update_batch_quantity(batch_id: int):
         abort(404)
     batch = update_article_batch(
         batch_id,
-        int(request.form.get("quantity", existing.get("quantity") or 0)),
+        _quantity(request.form.get("quantity", existing.get("quantity") or 0)),
         existing.get("batch_date") or "",
         existing.get("serial_numbers") or "",
         existing.get("notes") or "",
@@ -1212,7 +1242,7 @@ def api_update_batch(batch_id: int):
     payload = request.get_json(silent=True) or request.form
     batch = update_article_batch(
         batch_id,
-        int(payload.get("quantity", existing.get("quantity") or 0)),
+        _quantity(payload.get("quantity", existing.get("quantity") or 0)),
         payload.get("batch_date", existing.get("batch_date") or ""),
         payload.get("serial_numbers", existing.get("serial_numbers") or ""),
         payload.get("notes", existing.get("notes") or ""),
@@ -1344,7 +1374,7 @@ def api_brand_confirm():
     return jsonify({"status": "ok", "brand": brand})
 
 
-@bp.get("/api/google/name-lookup")
+@bp.route("/api/google/name-lookup", methods=["GET", "POST"])
 @login_required
 def google_name_lookup():
     name = (request.args.get("q") or request.args.get("name") or "").strip()
@@ -1370,7 +1400,7 @@ def google_name_lookup():
                 "source": source,
                 "article": article,
                 "lookups": lookup_attempts,
-                "persisted": source != "database locale",
+                "persisted": request.method == "POST" and source != "database locale",
                 "parsed": {"type": "barcode", "value": candidate["code"], "raw": name},
                 "google": link,
                 "search_links": search_links,
@@ -1400,7 +1430,7 @@ def google_name_lookup():
     })
 
 
-@bp.get("/api/articles/<path:code>")
+@bp.route("/api/articles/<path:code>", methods=["GET", "POST"])
 @login_required
 def get_article(code: str):
     parsed = parse_code_payload(code)
@@ -1423,6 +1453,9 @@ def get_article(code: str):
     parsed, external_results = plugin_manager.lookup(code)
     first_match = next((result for result in external_results if result.found and result.article), None)
     if first_match is not None:
+        if request.method != "POST":
+            return jsonify(found=True, persisted=False, source=first_match.source, parsed=parsed,
+                           article=first_match.article.__dict__, lookups=[r.to_dict() for r in external_results])
         article_to_save = _localize_article_image_for_article(first_match.article)
         upsert_article(article_to_save, source=first_match.source, raw_payload=first_match.raw_payload)
         saved = db_get_article(article_to_save.barcode) or article_to_save.__dict__
@@ -1450,11 +1483,16 @@ def get_article(code: str):
 @require_writer
 def set_quantity(barcode: str):
     payload = request.get_json(silent=True) or request.form
-    quantity = int(payload.get("quantity", 0))
+    quantity = _quantity(payload.get("quantity"))
     raw_quantity_date = payload.get("quantity_date") if hasattr(payload, "get") else None
     quantity_date = raw_quantity_date.strip() if isinstance(raw_quantity_date, str) else None
-    update_article_quantity(barcode, quantity, quantity_date)
-    return jsonify({"status": "ok", "barcode": barcode, "quantity": quantity, "quantity_date": quantity_date})
+    try:
+        saved = update_article_quantity(barcode, quantity, quantity_date)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 409
+    if not saved:
+        return jsonify(error="Articolo non trovato."), 404
+    return jsonify(status="ok", barcode=barcode, quantity=saved["quantity"], quantity_date=saved["quantity_date"])
 
 
 @bp.delete("/api/articles/<path:barcode>")
@@ -1517,6 +1555,73 @@ def api_delete_category(category_id: int):
     return jsonify({"status": "ok" if ok else "error", "error": None if ok else message, "message": message}), (200 if ok else 409)
 
 
+@bp.post("/api/articles/recognize")
+@login_required
+@require_writer
+def recognize_article():
+    try:
+        result = labels.recognize(request.files.getlist("photos"), use_vision=request.form.get("vision") == "1")
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    for option in result["candidates"].get("barcode", []):
+        code = normalize_barcode(option["value"])
+        option["normalized"] = code
+        match = fetchone("SELECT name FROM articles WHERE barcode=:code", {"code": code})
+        if match:
+            option["existing"] = match["name"]
+    response = jsonify(result)
+    response.cache_control.no_store = True
+    return response
+
+
+@bp.post("/api/articles/from-label")
+@login_required
+@require_writer
+def save_label_article():
+    # The operator submits reviewed fields. No raw OCR or QR payload is persisted.
+    data = request.form
+    barcode = normalize_barcode(data.get("barcode", ""))
+    name = data.get("name", "").strip()
+    if not barcode or not name:
+        return jsonify(error="Compila il codice e il nome articolo."), 400
+    quantity = _quantity(data.get("quantity", 0))
+    serials = data.get("serial_numbers", "").strip()
+    lot = data.get("batch_code", "").strip()
+    if not quantity and (lot or serials):
+        return jsonify(error="Indica la quantità per salvare lotto e seriali."), 400
+    description = data.get("description", "").strip()
+    model = data.get("model", "").strip()
+    raw_code = data.get("barcode", "").strip()
+    lines = [description]
+    if model:
+        lines.append("Modello: " + model)
+    if raw_code != barcode:
+        lines.append("Codice etichetta: " + raw_code)
+    with transaction():
+        inserted = fetchone("INSERT INTO articles (barcode, name) VALUES (:code, :name) "
+                            "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",
+                            {"code": barcode, "name": name})
+        if not inserted:
+            return jsonify(error="Codice già presente. Apri la scheda per aggiungere un lotto.", barcode=barcode), 409
+        image_url = ""
+        file = request.files.get("image_file")
+        if file and file.filename:
+            try:
+                jpeg = labels.product_image(file)
+            except ValueError as exc:
+                abort(400, description=str(exc))
+            image_url = _store_article_image_bytes(jpeg, name, ".jpg")
+        article = Article(barcode, name, brand=data.get("brand", "").strip(),
+                          category=data.get("category", "").strip() or "Senza categoria",
+                          description="\n".join(filter(None, lines)), image_url=image_url,
+                          provenance="Etichetta verificata")
+        upsert_article(article, source="Etichetta verificata")
+        if quantity:
+            create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials, batch_code=lot)
+        _audit("article_label_create", barcode)
+    return jsonify(barcode=barcode, url=url_for("store_organizer.article_detail", barcode=barcode)), 201
+
+
 @bp.post("/api/articles/manual")
 @login_required
 @require_writer
@@ -1526,6 +1631,7 @@ def api_create_manual_article():
     name = (payload.get("name") or "").strip()
     if not barcode or not name:
         return jsonify({"status": "error", "error": "Codice/SKU e nome articolo sono obbligatori."}), 400
+    quantity = _quantity(payload.get("quantity", 0))
     image_url = (payload.get("image_url") or "").strip()
     image_file = request.files.get("image_file")
     try:
@@ -1547,11 +1653,6 @@ def api_create_manual_article():
         image_url=image_url,
         brand_image_url=(payload.get("brand_image_url") or "").strip(),
     )
-    quantity_raw = payload.get("quantity") or 0
-    try:
-        quantity = int(quantity_raw)
-    except (TypeError, ValueError):
-        quantity = 0
     upsert_article(article, source="Inserimento manuale", raw_payload={"manual": True}, quantity=0)
     quantity_date = (payload.get("quantity_date") or "").strip()
     if article.brand:
@@ -1588,11 +1689,21 @@ def import_inventree():
     if not base_url or not token:
         return jsonify({"status": "error", "error": "base_url e token sono obbligatori"}), 400
     try:
-        articles = plugin_manager.import_items("inventree", base_url=base_url, token=token)
+        plan = plugin_manager.import_items("inventree", base_url=base_url, token=token, plan=True)
     except ValueError as exc:
         return jsonify({"status": "error", "error": str(exc)}), 400
-    count = import_articles(articles, source="InvenTree")
-    return jsonify({"status": "ok", "imported": count})
+    except requests.RequestException:
+        return jsonify(error="Connessione a InvenTree non riuscita."), 502
+    with transaction():
+        existing = {row["barcode"] for row in fetchall("SELECT barcode FROM articles")}
+        summary = plan.summary(existing)
+        if str(payload.get("preview", "0")) == "1":
+            return jsonify(status="ok", preview=True, **summary)
+        if "revision" in payload and payload["revision"] != summary["revision"]:
+            return jsonify(error="I dati sono cambiati. Genera una nuova anteprima."), 409
+        count = import_articles(plan.articles, source="InvenTree")
+        _audit("inventree_import", str(count), f"skipped={plan.skipped}")
+    return jsonify(status="ok", imported=count, **summary)
 
 
 @bp.post("/api/import/csv")

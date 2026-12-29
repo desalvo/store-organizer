@@ -12,3 +12,7 @@ uploads/
 data/*.sqlite3
 compliance/
 *.zip
+k8s/secret.yaml
+.venv/
+.coverage*
+htmlcov/

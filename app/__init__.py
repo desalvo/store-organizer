@@ -5,7 +5,7 @@ import os
 from flask import Flask
 
 from .auth import init_auth
-from .routes import bp
+from .routes import bp, _seed_local_catalog
 from .security import init_security
 from .db import init_db
 
@@ -17,5 +17,6 @@ def create_app() -> Flask:
     init_security(app)
     init_auth(app)
     init_db()
+    _seed_local_catalog()
     app.register_blueprint(bp)
     return app

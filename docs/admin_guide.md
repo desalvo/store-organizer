@@ -38,37 +38,72 @@ La voce `Admin -> Utenti` consente di creare utenti locali e preconfigurare iden
 
 ## Configurazione provider e plugin
 
-La voce `Admin -> Provider lookup` consente di configurare in modo organizzato i provider pubblici/free, i provider opzionali con chiave e i plugin di import. La pagina è divisa in sezioni indipendenti per utilizzo: provider liberi, provider con credenziali, Google Web Search senza CSE, Barcode Lookup API e plugin di import. Le credenziali sono salvate nel database locale dell'applicazione.
+La voce `Admin -> Provider lookup` consente di configurare in modo organizzato i provider pubblici/free, i provider opzionali con chiave e i plugin di import. La pagina è divisa in sezioni indipendenti per utilizzo: provider liberi, provider con credenziali, Google Web Search senza CSE, Barcode Lookup API e plugin di import. I campi segreti salvati nel database restano vuoti nel modulo. Per cancellarli seleziona la casella di rimozione. Il token temporaneo per InvenTree viene usato solo per la richiesta corrente.
 
 Ogni plugin espone un campo `Stato` o una voce di abilitazione dedicata. Per disattivare un plugin, impostarlo a `Disabilitato` e salvare. Le modifiche hanno effetto sulle ricerche successive senza dover ricostruire l'immagine Docker.
 
-Quando il plugin `Import InvenTree` è abilitato, gli utenti Writer e Admin vedono nel menu principale la voce dedicata `Import InvenTree`. Se il plugin viene disabilitato, la voce di menu scompare e l'endpoint di import restituisce errore controllato.
+## Inserire un articolo da una o più foto
 
-## Backup completo
+Per aggiungere articoli serve il ruolo Writer o Admin. Apri **Articoli → Nuovo articolo → Leggi l’etichetta**.
 
-La voce `Admin -> Backup completo` genera un archivio ZIP contenente:
+1. Premi **Scatta foto** su uno smartphone oppure **Scegli foto** per usare la galleria o un file. Puoi aggiungere fino a quattro foto dello stesso articolo. Una foto frontale e un primo piano nitido della targhetta sono un buon punto di partenza.
+2. Inquadra il testo diritto, riduci i riflessi e lascia un bordo libero attorno ai codici. Se il browser non apre il formato originale, esporta in JPEG o PNG.
+3. Premi **Leggi foto**. Il server combina il testo OCR con i barcode e i codici QR. Se l’amministratore ha configurato un modello visivo, la casella facoltativa consente di inviare al servizio copie ridotte delle foto per riconoscere anche l’oggetto. Lasciala vuota per usare soltanto il riconoscimento locale.
+4. Apri **Testo e codici letti** per risalire alla foto di origine. Verifica le proposte per nome, marca, modello, codice articolo, lotto e seriali. Per scegliere una lettura alternativa premi il suggerimento sotto il campo. Correggi a mano cifre ambigue e caratteri simili, per esempio O e 0.
+5. Controlla la quantità iniziale proposta di una unità. Per registrare un lotto o un seriale serve una quantità positiva. Il codice del prodotto identifica la scheda, il seriale identifica l’esemplare. Per esempio, un prodotto con SKU ZX-457 e seriale S001 avrà codice interno ZX457 e seriale S001 nel lotto.
+6. Se il codice esiste, usa **Apri articolo** e aggiungi un batch. Il salvataggio da foto rifiuta i duplicati. Se il prodotto è nuovo, scegli eventualmente una foto da conservare e premi **Conferma e salva articolo**. Con **Annulla** scarti la proposta.
 
-- database SQLite;
-- directory dati applicativa;
-- manifest del backup;
-- esportazioni JSON di articoli, utenti e configurazione.
+Il codice interno conserva lettere e cifre. La descrizione riporta il codice originale quando contiene separatori rimossi e include il modello confermato. Nessuna foto viene conservata automaticamente sulla scheda. Puoi scegliere una sola immagine da salvare, convertita in JPEG. La lettura non visita gli indirizzi presenti nei QR.
 
-Il backup è accessibile solo agli utenti Admin ed è pensato per ripristino o restart successivo dell'applicazione.
+## Importare le parti da InvenTree
 
-## Docker Compose
+L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. L’operazione legge le parti di InvenTree e aggiorna le anagrafiche locali. Non trasferisce movimenti, ubicazioni, batch, seriali, allegati o quantità di magazzino.
 
-Configurare `SECRET_KEY`, `ADMIN_USERNAME` e `ADMIN_INITIAL_PASSWORD` in `docker-compose.yml` prima dell'avvio.
+1. Prima di aggiornare un catalogo esistente, scarica un backup da **Admin → Pannello Admin → Backup completo**. Per la prima prova usa un ambiente di collaudo.
+2. In InvenTree accedi con un utente autorizzato a leggere le parti. Apri le impostazioni utente, quindi **Security → Access Tokens**. Crea un token dedicato, con una scadenza adatta all’importazione. Copialo in un luogo protetto.
+3. In Store Organizer apri **Admin → Pannello Admin → Provider e plugin**. In **Plugin import** abilita **Import InvenTree** e salva. Se la voce manca nel menu, verifica ruolo e stato del plugin.
+4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
+5. Premi **Mostra anteprima**. Controlla i conteggi di articoli nuovi, aggiornati e senza codice, poi confronta le prime dieci schede con InvenTree. L’anteprima non scrive nel catalogo. Se un codice identifica già una scheda, i dati descrittivi possono essere sostituiti.
+6. Premi **Conferma importazione**. Il server rilegge le pagine e verifica che le parti e la distinzione tra articoli nuovi ed esistenti corrispondano all’anteprima. Se il confronto fallisce, ripeti l’anteprima. Le modifiche al catalogo avvengono in un’unica transazione.
+7. Apri **Home → Articoli**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
+
+**Come interpretare i codici.** L’importatore usa il primo identificatore disponibile tra barcode, EAN, UPC, GTIN o ISBN della parte, gli stessi campi nei metadati, quindi IPN, MPN, SKU e infine `barcode_hash`. Quest’ultimo è un identificatore tecnico e può differire dal valore stampato. I codici conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
+
+**Problemi frequenti.** Per accesso negato controlla scadenza, permessi ed eventuale MFA richiesta da InvenTree. Per endpoint non trovato verifica l’URL base. In caso di reindirizzamento usa l’URL finale HTTPS. Per una connessione fallita verifica DNS, certificato TLS e raggiungibilità dal container. La paginazione deve restare sulla stessa origine e terminare entro 1000 pagine.
+
+Riferimenti ufficiali per [autenticazione e token](https://docs.inventree.org/en/stable/api/) e [API delle parti](https://docs.inventree.org/en/latest/api/schema/part/).
+
+## Configurare il riconoscimento delle etichette
+
+L’immagine Docker costruita da questa versione include Tesseract con italiano e inglese. In un ambiente Python locale installa anche `tesseract-ocr`, `tesseract-ocr-ita` e `tesseract-ocr-eng` con il gestore pacchetti del sistema. Verifica le lingue con `tesseract --list-langs`. La variabile `SO_OCR_LANG` vale `ita+eng` per impostazione predefinita. Il lettore locale di codici rimane disponibile se l’OCR fallisce.
+
+Il browser ridimensiona le foto fino a 2200 pixel sul lato lungo. Per le richieste API il limite è di quattro foto JPEG, PNG o WebP, massimo 5 MiB e 20 megapixel per foto. Il limite complessivo predefinito della richiesta è 16 MiB, inclusa la codifica multipart. In un reverse proxy adegua il limite del corpo richiesta e il timeout.
+
+Per abilitare l’analisi visiva facoltativa imposta `SO_LABEL_VISION_URL` con l’URL completo di un servizio compatibile con Chat Completions multimodale, ad esempio `https://vision.example.org/v1/chat/completions`. In `SO_LABEL_VISION_MODEL` inserisci l’identificativo del modello visivo disponibile. Se necessario, fornisci `SO_LABEL_VISION_API_KEY` tramite una variabile protetta o un Secret. Riavvia l’applicazione. Il modello deve accettare più immagini JPEG in formato data URL e restituire testo JSON.
+
+Usa un servizio autorizzato a trattare etichette e seriali. La funzione è disattivata finché mancano URL o modello e richiede la selezione esplicita dell’operatore per inviare le immagini. Se il servizio non risponde, restano disponibili i risultati locali. Verifica conservazione e registri del servizio prima di abilitarlo.
+
+## Backup e ripristino
+
+**Admin → Backup completo** produce uno ZIP riservato. Contiene configurazioni, hash delle password, credenziali applicative e file caricati. Proteggilo con cifratura e accessi limitati. Sospendi le modifiche a file e allegati durante la copia per mantenerli allineati allo snapshot del database. Conserva separatamente le variabili d’ambiente e i Secret del deployment.
+
+- **SQLite**. A servizio fermo, ripristina `database/store_organizer.sqlite3` su un nuovo percorso configurato con `SO_DB_PATH`. La copia online comprende anche le pagine WAL già confermate. Usa una cartella vuota per evitare file WAL di installazioni precedenti.
+- **PostgreSQL 18**. Predisponi un nuovo database con schema vuoto. Prima di avviare il server web, configura `SO_DATABASE_URL` per questa destinazione ed esegui `python -m app.restore_postgres backup.zip` dalla radice della stessa versione del progetto. Il comando usa i CSV in `database/postgresql/`, verifica intestazioni e conteggi e riallinea le sequenze. Rifiuta uno schema che contiene tabelle. Usa solo archivi fidati. Per ruoli, estensioni e oggetti estranei all’applicazione mantieni anche i backup nativi PostgreSQL.
+- **File**. Ripristina il contenuto delle cartelle `data/` e `uploads/` nei volumi corrispondenti. Verifica permessi e proprietario. Avvia il servizio, controlla `/ready` e prova accesso, ricerca, batch e allegati prima di riaprire le scritture.
+
+Gli ZIP PostgreSQL precedenti alla build 2026122901 non contengono le dieci tabelle complete. Prima di aggiornare da una versione precedente effettua un dump nativo PostgreSQL.
+
+## Docker Compose e Kubernetes
+
+Per collaudare il codice corrente configura le variabili in `.env`, poi esegui il comando seguente dalla radice del progetto.
 
 ```bash
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
 ```
 
-## Kubernetes
+Il solo file di base utilizza l’immagine di registro. In produzione usa una versione verificata, HTTPS, cookie Secure e CSRF. Configura segreti reali al posto degli esempi. La password iniziale non aggiorna un account già esistente.
 
-Usare i manifest nella directory `k8s/`. Copiare `secret.example.yaml` in `secret.yaml`, modificare le credenziali e applicare i manifest.
-
-
-
+Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire da `k8s/secret.example.yaml`. Applica il Secret prima di avviare i pod. App e database leggono la stessa variabile `POSTGRES_PASSWORD`. Cambiare il Secret non modifica la password di un database esistente. Configura l’immagine da eseguire in Kustomize, poi applica `kubectl apply -k k8s`. Verifica la disponibilità del database su `/ready`. `/health` controlla solo il processo web.
 
 ### Plugin DuckDuckGo Instant Answer
 
@@ -151,13 +186,7 @@ SO_DATABASE_BACKEND=postgresql
 SO_POSTGRES_URL=postgresql+psycopg://store_organizer:password@postgres:5432/store_organizer
 ```
 
-In Docker Compose PostgreSQL è incluso come servizio `postgres` ed è attivabile con il profilo `postgres`:
-
-```bash
-SO_DATABASE_BACKEND=postgresql docker compose --profile postgres up --build
-```
-
-In Kubernetes è disponibile `k8s/postgres.yaml`. Per usare PostgreSQL, applicare anche tale manifest e usare la configurazione di esempio `configmap-postgresql.example.yaml` adattata all'ambiente.
+PostgreSQL è incluso in Compose e nei manifest Kubernetes. La configurazione predefinita usa la password del servizio separata dall’host. Un URL esplicito in SO_DATABASE_URL ha precedenza.
 
 ### Note SQLite in container
 

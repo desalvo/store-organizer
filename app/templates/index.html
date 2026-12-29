@@ -105,7 +105,7 @@
                       <input class="small-number" name="quantity" type="number" min="0" value="{{ batch.quantity }}" aria-label="Quantità batch {{ batch.id }}">
                       <button type="submit" class="compact">Salva</button>
                     </form>
-                    <form method="post" action="{{ url_for('store_organizer.delete_batch_route', batch_id=batch.id) }}" class="inline-batch-quantity-form preserve-scroll-form preserve-open-category" onsubmit="return confirm('Eliminare questo batch?');">
+                    <form method="post" action="{{ url_for('store_organizer.delete_batch_route', batch_id=batch.id) }}" class="inline-batch-quantity-form preserve-scroll-form preserve-open-category" data-confirm="Eliminare questo batch?">
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="hidden" name="return_to" value="{{ request.full_path }}">
                       <button type="submit" class="danger compact">Elimina</button>

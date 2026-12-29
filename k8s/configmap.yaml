@@ -9,7 +9,7 @@ data:
   SO_SESSION_COOKIE_SECURE: "1"
   # PostgreSQL is the default backend. Use SQLite only for small local tests.
   SO_DATABASE_BACKEND: postgresql
-  SO_POSTGRES_URL: postgresql+psycopg://store_organizer:store_organizer@store-organizer-postgres:5432/store_organizer
+  POSTGRES_HOST: store-organizer-postgres
   SO_DB_PATH: /app/data/store_organizer.sqlite3
   SO_CATALOG_PATH: /app/data/articles.json
   SO_UPLOAD_DIR: /app/uploads

@@ -1,50 +1,114 @@
+"""Administrative archive, with a consistent database snapshot for both backends."""
 from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import zipfile
+from contextlib import closing
 from datetime import datetime, timezone
-from io import BytesIO
 from pathlib import Path
+from tempfile import SpooledTemporaryFile, TemporaryDirectory
 
-from .database import database_backend
-from .db import DB_PATH, list_articles, list_categories, list_config, list_migrations, list_users
-from .paths import project_path
+from psycopg import sql
+from sqlalchemy import inspect
+
+from .database import database_backend, transaction
+from .db import list_articles, list_categories, list_config, list_migrations, list_users
 from .metadata import APP_BUILD, APP_CREATOR, APP_LICENSE, APP_NAME, APP_VERSION
+from .paths import project_path
+
+TABLES = (
+    "articles", "categories", "brands", "article_categories", "article_batches",
+    "batch_documents", "users", "app_config", "app_schema_migrations", "audit_log",
+)
+PG_FORMAT = "store-organizer-pg-csv-v1"
 
 
-def build_full_backup() -> BytesIO:
-    """Create a full application backup zip in memory."""
-    buffer = BytesIO()
+def _json(data):
+    def serialize(value):
+        if isinstance(value, datetime):
+            return value.isoformat()
+        raise TypeError(type(value).__name__)
+    return json.dumps(data, ensure_ascii=False, indent=2, default=serialize)
+
+
+def pg_columns(conn, table):
+    # Old installations may have added columns in a different order.
+    return sorted(col["name"] for col in inspect(conn).get_columns(table))
+
+
+def _write_postgres(zf, conn):
+    counts = {}
+    with conn.connection.driver_connection.cursor() as cur:
+        for table in TABLES:
+            statement = sql.SQL("COPY {} ({}) TO STDOUT WITH (FORMAT CSV, HEADER, ENCODING 'UTF8')").format(
+                sql.Identifier(table), sql.SQL(", ").join(map(sql.Identifier, pg_columns(conn, table)))
+            )
+            with zf.open(f"database/postgresql/{table}.csv", "w", force_zip64=True) as out:
+                with cur.copy(statement) as stream:
+                    for chunk in stream:
+                        out.write(chunk)
+            counts[table] = cur.rowcount
+    return counts
+
+
+def _write_sqlite(zf, conn):
+    # The online API includes committed WAL pages and uses the actual engine path.
+    with TemporaryDirectory() as work:
+        snapshot = Path(work) / "store_organizer.sqlite3"
+        with closing(sqlite3.connect(snapshot)) as target:
+            conn.connection.driver_connection.backup(target)
+            if target.execute("PRAGMA quick_check").fetchone() != ("ok",):
+                raise RuntimeError("Verifica del backup SQLite fallita.")
+        zf.write(snapshot, "database/store_organizer.sqlite3")
+
+
+def _add_files(zf, directory, prefix, excluded):
+    if not directory.is_dir() or directory.is_symlink():
+        return
+    for path in directory.rglob("*"):
+        if path.is_symlink() or not path.is_file() or path.resolve() in excluded:
+            continue
+        if prefix == "data" and path.name.lower().endswith((".sqlite3", ".sqlite", ".db", "-wal", "-shm", "-journal")):
+            continue
+        zf.write(path, f"{prefix}/{path.relative_to(directory).as_posix()}")
+
+
+def build_full_backup():
+    backend = database_backend()
     manifest = {
-        "application": APP_NAME,
-        "version": APP_VERSION,
-        "build": APP_BUILD,
-        "creator": APP_CREATOR,
-        "license": APP_LICENSE,
+        "application": APP_NAME, "version": APP_VERSION, "build": APP_BUILD,
+        "creator": APP_CREATOR, "license": APP_LICENSE,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "database_backend": database_backend(),
-        "contents": ["database", "data", "uploads", "configuration-export", "users-export", "articles-export", "categories-export", "schema-migrations"],
+        "database_backend": backend,
+        "database_format": PG_FORMAT if backend == "postgresql" else "sqlite3",
+        "contents": ["database", "data", "uploads", "configuration-export", "users-export",
+                     "articles-export", "categories-export", "schema-migrations"],
     }
-    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
-        zf.writestr("exports/articles.json", json.dumps(list_articles(), ensure_ascii=False, indent=2))
-        zf.writestr("exports/categories.json", json.dumps(list_categories(), ensure_ascii=False, indent=2))
-        zf.writestr("exports/configuration.json", json.dumps(list_config(), ensure_ascii=False, indent=2))
-        zf.writestr("exports/users.json", json.dumps(list_users(), ensure_ascii=False, indent=2))
-        zf.writestr("exports/schema_migrations.json", json.dumps(list_migrations(), ensure_ascii=False, indent=2))
-        zf.writestr("database/backend.txt", database_backend())
-        if DB_PATH.exists():
-            zf.write(DB_PATH, "database/store_organizer.sqlite3")
-        data_dir = DB_PATH.parent
-        if data_dir.exists():
-            for path in data_dir.rglob("*"):
-                if path.is_file() and path.resolve() != DB_PATH.resolve():
-                    zf.write(path, f"data/{path.relative_to(data_dir)}")
-        upload_dir = project_path(os.getenv("SO_UPLOAD_DIR", "uploads"))
-        if upload_dir.exists():
-            for path in upload_dir.rglob("*"):
-                if path.is_file():
-                    zf.write(path, f"uploads/{path.relative_to(upload_dir)}")
-    buffer.seek(0)
-    return buffer
+    buffer = SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b")
+    excluded = set()
+    try:
+        with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("database/backend.txt", backend)
+            with transaction(snapshot=True) as conn:
+                for name, export in (("articles", list_articles), ("categories", list_categories),
+                                     ("configuration", list_config), ("users", list_users),
+                                     ("schema_migrations", list_migrations)):
+                    zf.writestr(f"exports/{name}.json", _json(export()))
+                if backend == "postgresql":
+                    manifest["row_counts"] = _write_postgres(zf, conn)
+                else:
+                    _write_sqlite(zf, conn)
+                    if conn.engine.url.database:
+                        excluded.add(Path(conn.engine.url.database).resolve())
+            data = project_path(os.getenv("STORE_ORGANIZER_DATA_DIR", "data"))
+            uploads = project_path(os.getenv("SO_UPLOAD_DIR", "uploads"))
+            _add_files(zf, data, "data", excluded)
+            _add_files(zf, uploads, "uploads", excluded)
+            zf.writestr("manifest.json", _json(manifest))
+        buffer.seek(0)
+        return buffer
+    except Exception:
+        buffer.close()
+        raise

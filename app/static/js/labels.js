@@ -1,0 +1,187 @@
+(() => {
+  const byId = id => document.getElementById(id);
+  const review = byId('photo-review');
+  const save = byId('label-save');
+  const status = byId('photo-status');
+  const cover = byId('photo-cover');
+  const match = byId('label-match');
+  const photos = [];
+  let candidates = [];
+  let busy = false;
+
+  function lock(value) {
+    busy = value;
+    document.querySelectorAll('.label-reader button, .label-reader input, .label-reader select, .label-reader textarea')
+      .forEach(control => { control.disabled = value; });
+    byId('analyze').disabled = value || !photos.length;
+    byId('take-photo').disabled = byId('pick-photo').disabled = value || photos.length >= 4;
+  }
+
+  function draw() {
+    review.hidden = true;
+    const list = byId('photo-list');
+    list.replaceChildren();
+    byId('photo-count').textContent = photos.length + ' / 4';
+    photos.forEach((photo, index) => {
+      const figure = document.createElement('figure');
+      const caption = document.createElement('figcaption');
+      caption.textContent = 'Foto ' + (index + 1);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'secondary';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Rimuovi foto ' + (index + 1));
+      remove.onclick = () => {
+        photos.splice(index, 1);
+        draw();
+        status.textContent = '';
+      };
+      caption.append(remove);
+      figure.append(photo.preview, caption);
+      list.append(figure);
+    });
+    lock(false);
+  }
+
+  async function prepare(file) {
+    const image = new Image();
+    const reader = new FileReader();
+    image.src = await new Promise((resolve, reject) => {
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    await image.decode();
+    const scale = Math.min(1, 2200 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    if (!blob || blob.size > 3800000) throw new Error('size');
+    const preview = new Image();
+    preview.alt = 'Anteprima etichetta';
+    preview.src = canvas.toDataURL('image/jpeg', 0.5);
+    return {blob, preview};
+  }
+
+  for (const id of ['take-photo', 'pick-photo']) {
+    byId(id).onchange = async event => {
+      const files = Array.from(event.target.files);
+      event.target.value = '';
+      if (!files.length || busy) return;
+      if (files.length + photos.length > 4) {
+        status.textContent = 'Puoi aggiungere fino a quattro foto.';
+        return;
+      }
+      lock(true);
+      status.textContent = 'Preparo le foto…';
+      try {
+        for (const file of files) photos.push(await prepare(file));
+        status.textContent = '';
+      } catch {
+        status.textContent = 'Foto non leggibile. Prova con un JPEG o PNG più piccolo.';
+      } finally { draw(); }
+    };
+  }
+
+  function existing(message, code) {
+    match.textContent = message + ' ';
+    if (!code) return;
+    const link = document.createElement('a');
+    link.href = '/articles/' + encodeURIComponent(code);
+    link.textContent = 'Apri articolo';
+    match.append(link);
+  }
+
+  function checkCode() {
+    const code = save.elements.barcode.value.replace(/[^\p{L}\p{N}]/gu, '');
+    const found = candidates.find(row => row.normalized === code && row.existing);
+    if (found) existing('Già presente · ' + found.existing, code);
+    else match.replaceChildren();
+  }
+  save.elements.barcode.addEventListener('input', checkCode);
+
+  function show(data) {
+    save.reset();
+    candidates = data.candidates.barcode || [];
+    save.querySelectorAll('.suggestion').forEach(button => button.remove());
+    cover.replaceChildren(new Option('Nessuna foto', ''));
+    const evidence = byId('label-evidence');
+    evidence.replaceChildren();
+    for (const item of data.photos) {
+      cover.add(new Option('Foto ' + item.number, String(item.number - 1)));
+      const details = document.createElement('details');
+      const title = document.createElement('summary');
+      title.textContent = 'Foto ' + item.number + ' · Testo e codici letti';
+      const text = document.createElement('pre');
+      text.textContent = [...item.codes.map(c => c.format + ' · ' + c.text), item.text].join('\n') || 'Nessun dato letto';
+      details.append(title, text);
+      evidence.append(details);
+    }
+    for (const [field, value] of Object.entries(data.fields)) {
+      if (save.elements[field]) save.elements[field].value = value;
+    }
+    for (const [field, values] of Object.entries(data.candidates)) {
+      const input = save.elements[field];
+      if (!input) continue;
+      for (const entry of values) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary suggestion';
+        button.textContent = entry.value + ' · ' + entry.source;
+        button.onclick = () => { input.value = entry.value; checkCode(); };
+        input.parentElement.append(button);
+      }
+    }
+    checkCode();
+    status.textContent = data.warnings.join(' ') || 'Lettura completata.';
+    review.hidden = false;
+    review.scrollIntoView({block: 'nearest'});
+  }
+
+  async function submit(path, body) {
+    const response = await fetch(path, {method: 'POST', headers: csrfHeaders(), body});
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 409) existing(result.error, result.barcode);
+    if (!response.ok || response.redirected) throw new Error(result.error || 'Controlla i dati e la sessione, poi riprova.');
+    return result;
+  }
+
+  byId('photo-form').onsubmit = async event => {
+    event.preventDefault();
+    if (busy || !photos.length) return;
+    const body = new FormData();
+    photos.forEach((p, i) => body.append('photos', p.blob, 'foto-' + i + '.jpg'));
+    if (byId('use-vision')?.checked) body.append('vision', '1');
+    lock(true);
+    status.textContent = 'Lettura in corso…';
+    try { show(await submit('/api/articles/recognize', body)); }
+    catch (error) { status.textContent = error.message; }
+    finally { lock(false); }
+  };
+  byId('clear-photos').onclick = () => {
+    photos.length = 0;
+    save.reset();
+    byId('photo-form').reset();
+    byId('label-evidence').replaceChildren();
+    save.querySelectorAll('.suggestion').forEach(button => button.remove());
+    match.replaceChildren();
+    candidates = [];
+    status.textContent = '';
+    draw();
+  };
+  save.onsubmit = async event => {
+    event.preventDefault();
+    if (busy) return;
+    const body = new FormData(save);
+    if (cover.value !== '') body.set('image_file', photos[Number(cover.value)].blob, 'article.jpg');
+    lock(true);
+    try { location.assign((await submit('/api/articles/from-label', body)).url); }
+    catch (error) { if (!match.querySelector('a')) match.textContent = error.message; }
+    finally { lock(false); }
+  };
+})();

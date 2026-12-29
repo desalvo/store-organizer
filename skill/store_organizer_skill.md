@@ -4,7 +4,7 @@
 
 - Nome applicazione: Store Organizer
 - Versione corrente: 0.1.0
-- Build: 2026061401
+- Build: 2026122901
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -34,7 +34,7 @@ Store Organizer è una web application Flask + gunicorn per organizzare articoli
 ## Ruoli
 
 - Reader: sola lettura degli elementi del magazzino.
-- Writer: lettura e scrittura degli elementi del magazzino; può aggiornare quantità, importare articoli e registrare lookup web.
+- Writer: lettura e scrittura degli elementi del magazzino; può aggiornare quantità, importare CSV e registrare lookup web o schede da foto.
 - Admin: amministrazione completa; può gestire utenti, configurazioni, credenziali e backup.
 
 ## Requisiti funzionali già implementati
@@ -276,3 +276,11 @@ Il campo precedentemente usato come identificativo opzionale del batch è ora de
 Quando la ricerca di un articolo tramite nome non produce dati principali sufficienti, l'interfaccia mostra sempre anche il link alla ricerca web proposta, oltre alla form di inserimento manuale. In questo modo l'operatore può verificare manualmente se dai risultati web si ricavano informazioni utili prima di completare la scheda.
 
 Quando un articolo viene registrato nel database locale, l'immagine prodotto indicata tramite URL viene scaricata nello storage dell'applicazione (`uploads/article_images`) e l'articolo punta alla copia locale. L'inserimento manuale permette anche di caricare direttamente un file immagine prodotto; anche in questo caso il file viene salvato nello storage applicativo.
+
+
+## Build 2026122901
+
+- La lettura di foto è disponibile ai ruoli Writer e Admin. Le proposte OCR, barcode, QR e del modello visivo facoltativo restano in attesa di conferma.
+- Solo Admin può importare da InvenTree via REST. I manuali utente e amministratore descrivono anteprima, conferma e verifiche.
+- SQLite e PostgreSQL 18 hanno prove separate di backup e ripristino. La procedura PostgreSQL è in app/restore_postgres.py.
+- I controlli di CI includono test sui due database e avvio Compose con browser desktop e mobile. La CI non pubblica immagini.

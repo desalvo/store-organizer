@@ -10,7 +10,7 @@ APP_UID = int(os.getenv("APP_UID", "10001"))
 APP_GID = int(os.getenv("APP_GID", "10001"))
 DATA_DIR = Path(os.getenv("STORE_ORGANIZER_DATA_DIR", "/app/data"))
 SEED_DIR = Path(os.getenv("STORE_ORGANIZER_SEED_DIR", "/app/data.seed"))
-UPLOAD_DIR = Path(os.getenv("STORE_ORGANIZER_UPLOAD_DIR", "/app/uploads"))
+UPLOAD_DIR = Path(os.getenv("SO_UPLOAD_DIR", os.getenv("STORE_ORGANIZER_UPLOAD_DIR", "/app/uploads")))
 DB_PATH = Path(os.getenv("SO_DB_PATH", str(DATA_DIR / "store_organizer.sqlite3")))
 CATALOG_PATH = Path(os.getenv("SO_CATALOG_PATH", str(DATA_DIR / "articles.json")))
 
@@ -18,15 +18,15 @@ CATALOG_PATH = Path(os.getenv("SO_CATALOG_PATH", str(DATA_DIR / "articles.json")
 def _safe_chown(path: Path) -> None:
     if os.geteuid() == 0:
         try:
-            os.chown(path, APP_UID, APP_GID)
+            os.chown(path, APP_UID, APP_GID, follow_symlinks=False)
         except PermissionError:
             print(f"WARNING: cannot chown {path}; check volume ownership", file=sys.stderr)
 
 
 def _safe_chmod(path: Path, mode: int) -> None:
     try:
-        current = path.stat().st_mode & 0o777
-        os.chmod(path, current | mode)
+        if not path.is_symlink():
+            os.chmod(path, mode)
     except PermissionError:
         print(f"WARNING: cannot chmod {path}; check volume permissions", file=sys.stderr)
     except FileNotFoundError:
@@ -91,6 +91,7 @@ def prepare_persistent_paths() -> None:
 def drop_privileges() -> None:
     if os.geteuid() != 0:
         return
+    os.setgroups([])
     os.setgid(APP_GID)
     os.setuid(APP_UID)
     os.environ.setdefault("HOME", pwd.getpwuid(APP_UID).pw_dir)
@@ -111,6 +112,7 @@ def main() -> None:
     if len(sys.argv) < 2:
         print("No command provided", file=sys.stderr)
         sys.exit(1)
+    os.umask(0o077)
     seed_data_dir()
     prepare_persistent_paths()
     drop_privileges()

@@ -18,6 +18,37 @@ Aprire l'applicazione e autenticarsi con le credenziali assegnate. I metodi supp
 - **Writer**: può leggere e modificare gli elementi del magazzino, aggiornare quantità e registrare articoli recuperati da provider esterni.
 - **Admin**: ha amministrazione completa dell'applicazione.
 
+## Inserire un articolo da una o più foto
+
+Per aggiungere articoli serve il ruolo Writer o Admin. Apri **Articoli → Nuovo articolo → Leggi l’etichetta**.
+
+1. Premi **Scatta foto** su uno smartphone oppure **Scegli foto** per usare la galleria o un file. Puoi aggiungere fino a quattro foto dello stesso articolo. Una foto frontale e un primo piano nitido della targhetta sono un buon punto di partenza.
+2. Inquadra il testo diritto, riduci i riflessi e lascia un bordo libero attorno ai codici. Se il browser non apre il formato originale, esporta in JPEG o PNG.
+3. Premi **Leggi foto**. Il server combina il testo OCR con i barcode e i codici QR. Se l’amministratore ha configurato un modello visivo, la casella facoltativa consente di inviare al servizio copie ridotte delle foto per riconoscere anche l’oggetto. Lasciala vuota per usare soltanto il riconoscimento locale.
+4. Apri **Testo e codici letti** per risalire alla foto di origine. Verifica le proposte per nome, marca, modello, codice articolo, lotto e seriali. Per scegliere una lettura alternativa premi il suggerimento sotto il campo. Correggi a mano cifre ambigue e caratteri simili, per esempio O e 0.
+5. Controlla la quantità iniziale proposta di una unità. Per registrare un lotto o un seriale serve una quantità positiva. Il codice del prodotto identifica la scheda, il seriale identifica l’esemplare. Per esempio, un prodotto con SKU ZX-457 e seriale S001 avrà codice interno ZX457 e seriale S001 nel lotto.
+6. Se il codice esiste, usa **Apri articolo** e aggiungi un batch. Il salvataggio da foto rifiuta i duplicati. Se il prodotto è nuovo, scegli eventualmente una foto da conservare e premi **Conferma e salva articolo**. Con **Annulla** scarti la proposta.
+
+Il codice interno conserva lettere e cifre. La descrizione riporta il codice originale quando contiene separatori rimossi e include il modello confermato. Nessuna foto viene conservata automaticamente sulla scheda. Puoi scegliere una sola immagine da salvare, convertita in JPEG. La lettura non visita gli indirizzi presenti nei QR.
+
+## Importare le parti da InvenTree
+
+L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. L’operazione legge le parti di InvenTree e aggiorna le anagrafiche locali. Non trasferisce movimenti, ubicazioni, batch, seriali, allegati o quantità di magazzino.
+
+1. Prima di aggiornare un catalogo esistente, scarica un backup da **Admin → Pannello Admin → Backup completo**. Per la prima prova usa un ambiente di collaudo.
+2. In InvenTree accedi con un utente autorizzato a leggere le parti. Apri le impostazioni utente, quindi **Security → Access Tokens**. Crea un token dedicato, con una scadenza adatta all’importazione. Copialo in un luogo protetto.
+3. In Store Organizer apri **Admin → Pannello Admin → Provider e plugin**. In **Plugin import** abilita **Import InvenTree** e salva. Se la voce manca nel menu, verifica ruolo e stato del plugin.
+4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
+5. Premi **Mostra anteprima**. Controlla i conteggi di articoli nuovi, aggiornati e senza codice, poi confronta le prime dieci schede con InvenTree. L’anteprima non scrive nel catalogo. Se un codice identifica già una scheda, i dati descrittivi possono essere sostituiti.
+6. Premi **Conferma importazione**. Il server rilegge le pagine e verifica che le parti e la distinzione tra articoli nuovi ed esistenti corrispondano all’anteprima. Se il confronto fallisce, ripeti l’anteprima. Le modifiche al catalogo avvengono in un’unica transazione.
+7. Apri **Home → Articoli**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
+
+**Come interpretare i codici.** L’importatore usa il primo identificatore disponibile tra barcode, EAN, UPC, GTIN o ISBN della parte, gli stessi campi nei metadati, quindi IPN, MPN, SKU e infine `barcode_hash`. Quest’ultimo è un identificatore tecnico e può differire dal valore stampato. I codici conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
+
+**Problemi frequenti.** Per accesso negato controlla scadenza, permessi ed eventuale MFA richiesta da InvenTree. Per endpoint non trovato verifica l’URL base. In caso di reindirizzamento usa l’URL finale HTTPS. Per una connessione fallita verifica DNS, certificato TLS e raggiungibilità dal container. La paginazione deve restare sulla stessa origine e terminare entro 1000 pagine.
+
+Riferimenti ufficiali per [autenticazione e token](https://docs.inventree.org/en/stable/api/) e [API delle parti](https://docs.inventree.org/en/latest/api/schema/part/).
+
 ## Ricerca articoli
 
 Dalla pagina principale è possibile cercare articoli per:

@@ -9,14 +9,26 @@ from typing import Iterable, Optional
 from werkzeug.security import generate_password_hash
 
 from .catalog import Article, normalize_barcode
-from .database import SQLITE_PATH as DB_PATH, database_backend, execute, fetchall, fetchone, get_engine
+from .database import database_backend, execute, fetchall, fetchone, transaction
 
 
 def _bool(value: bool) -> int:
     return 1 if value else 0
 
 
+@transaction()
 def init_db() -> None:
+    if database_backend() == "postgresql":
+        # Serialise schema bootstrap across Gunicorn workers.
+        execute("SELECT pg_advisory_xact_lock(1483310961)")
+    create_schema()
+    _seed_default_configs()
+    _seed_initial_admin()
+    _apply_migrations()
+    _backfill_categories_from_legacy_field()
+
+
+def create_schema() -> None:
     execute(
         """
         CREATE TABLE IF NOT EXISTS articles (
@@ -162,10 +174,6 @@ def init_db() -> None:
         """
     )
     _ensure_schema_columns()
-    _seed_default_configs()
-    _seed_initial_admin()
-    _apply_migrations()
-    _backfill_categories_from_legacy_field()
 
 
 def _ensure_schema_columns() -> None:
@@ -356,13 +364,20 @@ def list_config(section: str | None = None) -> list[dict]:
     return fetchall("SELECT * FROM app_config ORDER BY section, key")
 
 
+@transaction()
 def upsert_article(article: Article, source: str = "local", raw_payload: object | None = None, quantity: int | None = None) -> None:
     payload = json.dumps(raw_payload or {}, ensure_ascii=False) if not isinstance(raw_payload, str) else raw_payload
     data = asdict(article)
     data.setdefault("provenance", "")
     data.setdefault("brand_image_url", "")
     data.setdefault("quantity_date", "")
-    current = fetchone("SELECT quantity FROM articles WHERE barcode = :barcode", {"barcode": article.barcode})
+    data["barcode"] = normalize_barcode(article.barcode)
+    if not data["barcode"]:
+        raise ValueError("Codice articolo mancante.")
+    current = _lock_stock(data["barcode"])
+    if current:
+        data["quantity_date"] = current["quantity_date"]
+        quantity = current["quantity"]
     data["quantity"] = int(quantity if quantity is not None else (current["quantity"] if current else 0) or 0)
     data["source"] = source
     data["raw_payload"] = payload
@@ -390,7 +405,9 @@ def upsert_article(article: Article, source: str = "local", raw_payload: object 
     )
     existing = get_article_category_ids(article.barcode)
     if not existing:
-        category_id = upsert_category(article.category.strip()) if article.category else ensure_default_category()
+        category_name = article.category.strip()
+        found = fetchone("SELECT id FROM categories WHERE name = :name", {"name": category_name})
+        category_id = found["id"] if found else (upsert_category(category_name) if category_name else ensure_default_category())
         if category_id:
             assign_article_categories(article.barcode, [category_id])
     if data["quantity"] > 0 and not fetchall("SELECT id FROM article_batches WHERE article_barcode = :barcode", {"barcode": normalize_barcode(article.barcode)}):
@@ -412,28 +429,35 @@ def update_article_details(barcode: str, name: str, description: str = "", image
     return get_article(normalized)
 
 
-def update_article_quantity(barcode: str, quantity: int, quantity_date: str | None = None) -> None:
+def _lock_stock(barcode: str) -> dict | None:
+    query = "SELECT quantity, quantity_date FROM articles WHERE barcode = :barcode"
+    if database_backend() == "postgresql":
+        query += " FOR UPDATE"
+    return fetchone(query, {"barcode": normalize_barcode(barcode)})
+
+
+@transaction()
+def update_article_quantity(barcode: str, quantity: int, quantity_date: str | None = None) -> dict | None:
     normalized = normalize_barcode(barcode)
-    batch = fetchone("SELECT id FROM article_batches WHERE article_barcode = :barcode ORDER BY id DESC", {"barcode": normalized})
-    if batch:
+    current = _lock_stock(normalized)
+    if not current:
+        return None
+    batches = list_article_batches(normalized)
+    if len(batches) > 1:
+        raise ValueError("Articolo con più batch. Aggiornare la quantità del singolo batch.")
+    date = current["quantity_date"] if quantity_date is None else quantity_date[:10]
+    if batches:
         execute(
-            "UPDATE article_batches SET quantity = :quantity, batch_date = :batch_date, updated_at=CURRENT_TIMESTAMP WHERE id = :id",
-            {"quantity": int(quantity), "batch_date": (quantity_date or "")[:10] if quantity_date is not None else "", "id": batch["id"]},
+            "UPDATE article_batches SET quantity=:quantity, batch_date=:date, updated_at=CURRENT_TIMESTAMP WHERE id=:id",
+            {"id": batches[0]["id"], "quantity": quantity, "date": date},
         )
         _sync_article_quantity_from_batches(normalized)
-        return
-    if quantity_date is None:
-        execute(
-            "UPDATE articles SET quantity = :quantity, updated_at=CURRENT_TIMESTAMP WHERE barcode = :barcode",
-            {"quantity": int(quantity), "barcode": normalized},
-        )
+    elif quantity:
+        create_article_batch(normalized, quantity, date, notes="Batch creato da aggiornamento quantità")
     else:
-        execute(
-            "UPDATE articles SET quantity = :quantity, quantity_date = :quantity_date, updated_at=CURRENT_TIMESTAMP WHERE barcode = :barcode",
-            {"quantity": int(quantity), "quantity_date": (quantity_date or "")[:10], "barcode": normalized},
-        )
-    if int(quantity or 0) > 0:
-        create_article_batch(normalized, int(quantity), (quantity_date or "") if quantity_date is not None else "", "", "Batch creato da aggiornamento quantità")
+        execute("UPDATE articles SET quantity=0, quantity_date=:date, updated_at=CURRENT_TIMESTAMP WHERE barcode=:barcode",
+                {"barcode": normalized, "date": date})
+    return get_article(normalized)
 
 
 def get_article(barcode: str) -> Optional[dict]:
@@ -472,11 +496,13 @@ def list_articles(query: str = "", min_quantity: int | None = None) -> list[dict
 
     where_sql = " WHERE " + " AND ".join(conditions) if conditions else ""
     order_sql = "a.name COLLATE NOCASE" if backend == "sqlite" else "lower(a.name)"
+    # Conditions and ordering above are constants. Search terms use bind variables.
     sql = "SELECT a.* FROM articles a\n" + where_sql + "\nORDER BY " + order_sql  # nosec B608
     rows = fetchall(sql, params)
     return [_hydrate_article_categories(row) for row in rows]
 
 
+@transaction()
 def import_articles(articles: Iterable[Article], source: str) -> int:
     count = 0
     for article in articles:
@@ -614,6 +640,7 @@ def get_article_category_ids(barcode: str) -> list[int]:
     return [int(row["category_id"]) for row in rows]
 
 
+@transaction()
 def assign_article_categories(barcode: str, category_ids: Iterable[int], require_at_least_one: bool = True) -> None:
     normalized = normalize_barcode(barcode)
     ids = []
@@ -664,6 +691,7 @@ def _ensure_articles_have_category(barcodes: list[str]) -> None:
             )
 
 
+@transaction()
 def delete_category(category_id: int) -> tuple[bool, str]:
     category_id = int(category_id)
     if not fetchone("SELECT id FROM categories WHERE id = :id", {"id": category_id}):
@@ -683,8 +711,10 @@ def delete_category(category_id: int) -> tuple[bool, str]:
     return True, f"Categoria eliminata. Sottocategorie eliminate: {child_count}."
 
 
+@transaction()
 def delete_article(barcode: str) -> bool:
     normalized = normalize_barcode(barcode)
+    _lock_stock(normalized)
     batch_rows = fetchall("SELECT id FROM article_batches WHERE article_barcode = :barcode", {"barcode": normalized})
     for row in batch_rows:
         execute("DELETE FROM batch_documents WHERE batch_id = :id", {"id": row["id"]})
@@ -694,37 +724,41 @@ def delete_article(barcode: str) -> bool:
     return bool(getattr(result, "rowcount", 0))
 
 
+@transaction()
 def create_article_batch(barcode: str, quantity: int, batch_date: str = "", serial_numbers: str = "", notes: str = "", batch_code: str = "", purchase_unit_price: str = "") -> dict | None:
     normalized = normalize_barcode(barcode)
-    if not fetchone("SELECT barcode FROM articles WHERE barcode = :barcode", {"barcode": normalized}):
+    if not _lock_stock(normalized):
         return None
-    execute(
+    row = fetchone(
         """
         INSERT INTO article_batches (article_barcode, batch_date, batch_code, quantity, purchase_unit_price, serial_numbers, notes)
-        VALUES (:barcode, :batch_date, :batch_code, :quantity, :purchase_unit_price, :serial_numbers, :notes)
+        VALUES (:barcode, :batch_date, :batch_code, :quantity, :purchase_unit_price, :serial_numbers, :notes) RETURNING id
         """,
         {"barcode": normalized, "batch_date": (batch_date or "")[:10], "batch_code": (batch_code or "").strip(), "quantity": int(quantity or 0), "purchase_unit_price": (purchase_unit_price or "").strip(), "serial_numbers": serial_numbers or "", "notes": notes or ""},
     )
-    row = fetchone("SELECT id FROM article_batches WHERE article_barcode = :barcode ORDER BY id DESC", {"barcode": normalized})
     _sync_article_quantity_from_batches(normalized)
     return get_article_batch(int(row["id"])) if row else None
 
 
+@transaction()
 def delete_article_batch(batch_id: int) -> dict | None:
     batch = get_article_batch(int(batch_id))
     if not batch:
         return None
     barcode = normalize_barcode(batch["article_barcode"])
+    _lock_stock(barcode)
     execute("DELETE FROM batch_documents WHERE batch_id = :id", {"id": int(batch_id)})
     execute("DELETE FROM article_batches WHERE id = :id", {"id": int(batch_id)})
     _sync_article_quantity_from_batches(barcode)
     return {"deleted": True, "article_barcode": barcode, "id": int(batch_id)}
 
 
+@transaction()
 def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", serial_numbers: str = "", notes: str = "", delete_if_zero: bool = False, batch_code: str | None = None, purchase_unit_price: str | None = None) -> dict | None:
     existing = get_article_batch(int(batch_id))
     if not existing:
         return None
+    _lock_stock(existing["article_barcode"])
     quantity_int = int(quantity or 0)
     if delete_if_zero and quantity_int <= 0:
         return delete_article_batch(int(batch_id))
@@ -773,15 +807,15 @@ def get_article_batch(batch_id: int) -> dict | None:
     return item
 
 
+@transaction()
 def add_batch_document(batch_id: int, original_filename: str, stored_filename: str, content_type: str, size_bytes: int) -> dict | None:
-    execute(
+    row = fetchone(
         """
         INSERT INTO batch_documents (batch_id, original_filename, stored_filename, content_type, size_bytes)
-        VALUES (:batch_id, :original_filename, :stored_filename, :content_type, :size_bytes)
+        VALUES (:batch_id, :original_filename, :stored_filename, :content_type, :size_bytes) RETURNING id
         """,
         {"batch_id": int(batch_id), "original_filename": original_filename, "stored_filename": stored_filename, "content_type": content_type or "", "size_bytes": int(size_bytes or 0)},
     )
-    row = fetchone("SELECT id FROM batch_documents WHERE batch_id = :batch_id ORDER BY id DESC", {"batch_id": int(batch_id)})
     return get_batch_document(int(row["id"])) if row else None
 
 
@@ -845,13 +879,12 @@ def get_brand(name: str) -> Optional[dict]:
 
 
 def list_brands() -> list[dict]:
-    order_sql = "name COLLATE NOCASE" if database_backend() == "sqlite" else "lower(name)"
     sql = (
         "SELECT name FROM ("
         " SELECT name FROM brands WHERE name <> ''"
         " UNION"
         " SELECT brand AS name FROM articles WHERE brand <> ''"
-        ") producer_names ORDER BY " + order_sql  # nosec B608
+        ") producer_names ORDER BY lower(name)"
     )
     rows = fetchall(sql)
     producers = []

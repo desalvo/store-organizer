@@ -1,0 +1,81 @@
+"""Exercise a disposable, loopback-only CI instance on desktop and phone layouts."""
+import base64
+import os
+import uuid
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def exercise(browser, width, height):
+    context = browser.new_context(base_url="http://127.0.0.1:8000", viewport={"width": width, "height": height})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto("/login")
+    page.fill("input[name=username]", "admin")
+    page.fill("input[name=password]", os.environ["ADMIN_INITIAL_PASSWORD"])
+    page.click("button[type=submit]")
+    expect(page.locator("h1")).to_have_text("Articoli")
+    token = page.locator("meta[name=csrf-token]").get_attribute("content")
+    code = "T" + uuid.uuid4().hex[:12]
+    name = f"Prova {width}"
+    response = context.request.post("/api/articles/manual", headers={"X-CSRFToken": token},
+                                    data={"barcode": code, "name": name, "quantity": 3, "category": str(width)})
+    assert response.ok, response.status
+    page.goto("/articles/new")
+    page.fill("#barcode", code)
+    page.press("#barcode", "Enter")
+    expect(page.locator("#result .article-name")).to_have_text(name)
+    page.goto("/")
+    group = page.locator("details.category-group").filter(has_text=name)
+    group.locator("summary").click()
+    group.locator("input[name=quantity]").fill("7")
+    group.get_by_role("button", name="Salva", exact=True).click()
+    expect(group.locator(".batch-summary-cell strong")).to_have_text("Totale: 7")
+    assert group.get_attribute("open") is not None
+    with page.expect_event("dialog") as prompt:
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        group.locator(".batch-actions-vertical button.danger").click()
+    assert prompt.value.type == "confirm"
+    group.locator(".article-title-link").click()
+    expect(page).to_have_url("http://127.0.0.1:8000/articles/" + code)
+    page.goto("/articles/new")
+    # Render a known product label in Chromium with no outside image requests.
+    encoded = page.evaluate("""() => {
+      const c = document.createElement('canvas');
+      c.width = 1200; c.height = 350;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'white'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = 'black'; ctx.font = '56px sans-serif';
+      ctx.fillText('Product: Gigabit Switch', 40, 100);
+      ctx.fillText('Brand: ACME', 40, 190);
+      ctx.fillText('SKU: LAB-457', 40, 280);
+      return c.toDataURL('image/png').split(',')[1];
+    }""")
+    photo = {"name": "label.png", "mimeType": "image/png", "buffer": base64.b64decode(encoded)}
+    page.set_input_files("#pick-photo", [photo, photo])
+    expect(page.locator("#photo-count")).to_have_text("2 / 4")
+    page.click("#analyze")
+    expect(page.locator("#photo-review")).to_be_visible(timeout=30000)
+    expect(page.locator("#label-save input[name=name]")).to_have_value("Gigabit Switch")
+    page.fill("#label-save input[name=barcode]", code + "A")
+    page.fill("#label-save input[name=name]", "Etichetta " + str(width))
+    page.select_option("#photo-cover", "0")
+    page.click("#label-save button[type=submit]")
+    expect(page).to_have_url("http://127.0.0.1:8000/articles/" + code + "A", timeout=10000)
+    expect(page.locator("img[src*='/uploads/article-images/']").first).to_be_visible()
+    page.get_by_role("button", name="Logout").click()
+    expect(page.locator("h1")).to_have_text("Accesso")
+    assert not errors, errors
+    context.close()
+    print(f"Chromium {width}x{height} OK")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"))
+        try:
+            exercise(browser, 1440, 900)
+            exercise(browser, 390, 844)
+        finally:
+            browser.close()

@@ -226,3 +226,22 @@ textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: i
   .product-image, .detail-image { width: 100%; max-height: 240px; }
   .classification-node { margin-left: 0; }
 }
+
+.label-reader { overflow-wrap: anywhere; }
+.label-reader h2 { margin: 0; }
+.photo-tools, #photo-list { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.photo-tools label { margin: 0; }
+.photo-tools .photo-input { width: 1px; height: 1px; position: absolute; opacity: 0; }
+.photo-tools label:has(+ input:focus-visible) { outline: 2px solid currentColor; }
+#photo-list figure { margin: 16px 0 0; padding: 8px; border: 1px solid var(--border); border-radius: 12px; }
+#photo-list img { display: block; width: 128px; height: 100px; object-fit: contain; }
+#photo-list figcaption { display: flex; align-items: center; gap: 8px; }
+#photo-list button { width: auto; margin-left: auto; padding: 4px 10px; }
+#photo-status { display: inline-block; margin: 10px 0 10px 12px; }
+.label-reader button:disabled { opacity: .5; cursor: default; }
+#label-evidence details { padding: 10px 0; }
+#label-evidence pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#label-save label { min-width: 0; }
+#label-save :is(input,textarea,select) { width: 100%; margin-top: 6px; }
+#label-save .suggestion { display: inline-block; margin: 5px 5px 0 0; padding: 5px 8px; font-size: .79rem; white-space: normal; text-align: left; }
+#label-match:empty { display: none; }

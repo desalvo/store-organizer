@@ -34,7 +34,7 @@
     <div class="actions-row"><button type="submit">Salva URL e logo</button></div>
   </form>
   {% if brand.image_url %}
-  <form method="post" action="{{ url_for('store_organizer.delete_brand_logo_route', brand=brand.name) }}" class="input-row" onsubmit="return confirm('Eliminare il logo del produttore?');">
+  <form method="post" action="{{ url_for('store_organizer.delete_brand_logo_route', brand=brand.name) }}" class="input-row" data-confirm="Eliminare il logo del produttore?">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" class="danger compact">Elimina logo</button>
   </form>

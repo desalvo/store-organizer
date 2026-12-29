@@ -340,7 +340,7 @@ if (form) {
     if (!code) return;
     result.className = 'result empty';
     result.textContent = 'Ricerca in corso nel database locale, servizi pubblici e provider configurati...';
-    const response = await fetch(`/api/articles/${encodeURIComponent(code)}`);
+    const response = await fetch(`/api/articles/${encodeURIComponent(code)}`, {method: "POST", headers: csrfHeaders()});
     const payload = await response.json().catch(() => ({ found: false, code }));
     sessionStorage.setItem('storeOrganizerLookupResult', JSON.stringify({payload, ok: response.ok}));
     rememberScroll();
@@ -355,7 +355,7 @@ if (googleNameForm) {
     if (!name) return;
     googleNameResult.className = 'result empty';
     googleNameResult.textContent = 'Ricerca Google e verifica EAN/GTIN in corso...';
-    const response = await fetch(`/api/google/name-lookup?q=${encodeURIComponent(name)}`);
+    const response = await fetch(`/api/google/name-lookup?q=${encodeURIComponent(name)}`, {method: "POST", headers: csrfHeaders()});
     const payload = await response.json().catch(() => ({found: false, error: 'Risposta non valida'}));
     if (!response.ok) {
       googleNameResult.className = 'result error';
@@ -383,20 +383,43 @@ if (reload) {
 }
 
 if (inventreeForm) {
-  inventreeForm.addEventListener('submit', async (event) => {
+  const confirmImport = document.querySelector('#import-confirm');
+  let revision = '';
+  const invalidate = () => { revision = ''; confirmImport.hidden = true; };
+  inventreeForm.addEventListener('input', invalidate);
+  inventreeForm.addEventListener('submit', async event => {
     event.preventDefault();
-    importResult.className = 'result empty';
-    importResult.textContent = 'Import da InvenTree in corso...';
+    const commit = event.submitter === confirmImport && revision;
     const body = new FormData(inventreeForm);
-    const response = await fetch('/api/import/inventree', { method: 'POST', body, headers: csrfHeaders() });
-    const payload = await response.json().catch(() => ({ status: 'error', error: 'Risposta non valida' }));
-    if (!response.ok || payload.status !== 'ok') {
+    if (commit) body.set('revision', revision);
+    else body.set('preview', '1');
+    invalidate();
+    importResult.className = 'result empty';
+    importResult.textContent = commit ? 'Importazione in corso…' : 'Lettura delle parti in corso…';
+    Array.from(inventreeForm.elements).forEach(el => { el.disabled = true; });
+    try {
+      const response = await fetch('/api/import/inventree', { method: 'POST', body, headers: csrfHeaders() });
+      const data = await response.json();
+      if (!response.ok || data.status !== 'ok') throw new Error(data.error || 'Import fallito');
+      importResult.className = 'result';
+      importResult.textContent = (commit ? 'Importazione completata. ' : 'Anteprima. ') +
+        'Nuovi ' + data.created + ' · Aggiornati ' + data.updated + ' · Senza codice ' + data.skipped;
+      if (commit) inventreeForm.querySelector('#inventree-token').value = '';
+      else if (data.sample.length) {
+        const list = document.createElement('ul');
+        data.sample.forEach(item => {
+          const line = document.createElement('li');
+          line.textContent = (item.update ? 'Aggiorna' : 'Crea') + ' · ' + item.code + ' · ' + item.name;
+          list.append(line);
+        });
+        importResult.append(list);
+        revision = data.revision;
+        confirmImport.hidden = false;
+      }
+    } catch (error) {
       importResult.className = 'result error';
-      importResult.textContent = payload.error || 'Import fallito';
-      return;
-    }
-    importResult.className = 'result';
-    importResult.textContent = `Import completato: ${payload.imported} articoli registrati nel database locale.`;
+      importResult.textContent = error.message;
+    } finally { Array.from(inventreeForm.elements).forEach(el => { el.disabled = false; }); }
   });
 }
 
@@ -673,3 +696,12 @@ if (classificationSearch) {
     });
   });
 }
+
+// Inline event handlers are blocked by the application's Content Security Policy.
+document.addEventListener('submit', event => {
+  const prompt = event.target.dataset.confirm;
+  if (prompt && !window.confirm(prompt)) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);

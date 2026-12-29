@@ -1,6 +1,14 @@
 # Store Organizer
 
-Applicazione web basata su Flask e gunicorn per recuperare informazioni su articoli tramite codice a barre inserito manualmente o acquisito con un barcode reader.
+Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La build **0.1.0 / 2026122901** è in sviluppo verso la prima RC.
+
+## Novità e documentazione
+
+- In **Articoli → Nuovo articolo → Leggi l’etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. La foto della scheda si conserva solo su scelta esplicita.
+- Per l’analisi visiva facoltativa configura un servizio compatibile con Chat Completions multimodale. Per impostazione predefinita il server esegue soltanto la lettura locale.
+- **Admin → Import InvenTree** mostra una proposta con nuovi articoli, aggiornamenti e righe senza codice. Rilegge le parti alla conferma. Le quantità locali vengono conservate.
+- [Manuale utente](docs/user_guide.pdf) e [manuale amministratore](docs/admin_guide.pdf) includono la procedura InvenTree, la verifica delle etichette e i limiti dell’importazione. Il manuale amministratore descrive anche come ripristinare il database.
+- Prima di aggiornare un’installazione PostgreSQL precedente esegui un dump nativo. Il vecchio backup ZIP non conteneva il database PostgreSQL completo.
 
 ## Funzionalità
 
@@ -14,6 +22,9 @@ Applicazione web basata su Flask e gunicorn per recuperare informazioni su artic
 
 ## Avvio locale
 
+Usa Python 3.12. Installa Tesseract con le lingue italiana e inglese. Su Debian e Ubuntu i pacchetti sono `tesseract-ocr`, `tesseract-ocr-ita` e `tesseract-ocr-eng`. L’immagine Docker li include. Per i test locali protetti usa credenziali iniziali uniche tramite le variabili d’ambiente.
+
+
 ```bash
 python -m venv .venv
 . .venv/bin/activate
@@ -26,7 +37,7 @@ Aprire `http://localhost:8000`.
 ## Avvio con Docker Compose
 
 ```bash
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.build.yml up --build
 ```
 
 L'applicazione sarà disponibile su `http://localhost:8000`.
@@ -52,6 +63,15 @@ Campi supportati:
 - `description`
 
 ## API
+
+Gli endpoint applicativi richiedono la sessione. Per le scritture usa il token CSRF della pagina autenticata nell’header X-CSRFToken. La ricerca GET restituisce un’anteprima. Per registrare un risultato esterno usa POST allo stesso percorso. Anche il logout richiede POST.
+
+- GET /ready verifica l’accesso al database.
+- POST /api/articles/recognize accetta il campo multipart photos ripetuto e, facoltativamente, vision=1.
+- POST /api/articles/from-label crea una scheda verificata. Un codice esistente restituisce HTTP 409.
+- POST /api/import/inventree accetta base_url, token e preview=1. Alla conferma invia revision ricevuta nell’anteprima al posto di preview. L’API mantiene la possibilità di import diretto per i client esistenti.
+- Un aggiornamento della quantità su un articolo con più batch restituisce HTTP 409. Aggiorna il singolo lotto.
+
 
 ### Health check
 
@@ -248,6 +268,9 @@ Il file `docker-compose.build.yml` è un override dedicato: aggiunge la sezione 
 I manifest Kubernetes base usano per default `desalvo/store-organizer:latest` tramite `k8s/deployment.yaml` e `k8s/kustomization.yaml`:
 
 ```bash
+# Configurare prima il Secret a partire da k8s/secret.example.yaml
+kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/secret.yaml
 kubectl apply -k k8s
 ```
 

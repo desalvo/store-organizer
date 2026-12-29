@@ -67,7 +67,7 @@
 {% if current_user.can_write %}
 <section class="card">
   <div class="section-title"><div><p class="eyebrow">Azioni batch</p><h2>Eliminazione batch</h2></div></div>
-  <form method="post" action="{{ url_for('store_organizer.delete_batch_route', batch_id=batch.id) }}" onsubmit="return confirm('Eliminare definitivamente questo batch?');">
+  <form method="post" action="{{ url_for('store_organizer.delete_batch_route', batch_id=batch.id) }}" data-confirm="Eliminare definitivamente questo batch?">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" class="danger">Elimina batch</button>
   </form>
@@ -95,3 +95,5 @@
   </div>
 </section>
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}
