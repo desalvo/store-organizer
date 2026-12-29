@@ -22,13 +22,14 @@ os.environ["OPENCV_IO_MAX_IMAGE_PIXELS"] = str(MAX_PIXELS)
 FIELDS = {
     "name": r"nome(?: articolo)?|prodotto|product(?: name)?|description|denominazione|item name",
     "brand": r"marca|marchio|produttore|brand|manufacturer|fabbricante",
-    "model": r"mod(?:ello|el)?\.?|type|tipo",
+    "model": r"(?:mdl|mod(?:ello|el)?)(?: (?:no|number))?\.?|type|tipo",
     "barcode": r"p/?n|part[ _-]?(?:no\.?|number)|sku|mpn|ipn|ref\.?|art\.?|cod(?:ice)?\.?(?: (?:articolo|prodotto|art\.?))?|item(?: no\.?)?|ean(?:-?13)?|upc|gtin|isbn|barcode|code",
-    "serial_numbers": r"s/?n|matricola|serial(?:e| number)?",
+    "serial_numbers": r"s/?n|\$/n|matricola|serial(?:e| number| no\.?)?",
     "batch_code": r"lot(?:to)?|batch",
 }
 PATTERNS = [(key, re.compile(r"^(?:" + pattern + r")(?:\s*[:=#]\s*|\s+)(.+)$", re.I))
             for key, pattern in FIELDS.items()]
+NEXT_FIELD = re.compile(r"\s+(?=(?:" + "|".join(FIELDS.values()) + r")\s*[:=#])", re.I)
 
 
 def vision_enabled():
@@ -99,7 +100,38 @@ def _deskew(gray):
     return cv2.warpAffine(gray, matrix, (out_w, out_h), borderMode=cv2.BORDER_REPLICATE)
 
 
-def _ocr(gray, *, language=None):
+def _sticker(gray):
+    """Find a light rectangular label inside a darker object, keeping the full frame for review."""
+    import cv2
+    import numpy as np
+
+    sample = _resize(gray, 1000)
+    ratio = gray.shape[1] / sample.shape[1]
+    mask = cv2.threshold(sample, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1]
+    contours = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
+    for contour in sorted(contours, key=cv2.contourArea, reverse=True)[:5]:
+        area = cv2.contourArea(contour)
+        if not .045 * sample.size < area < .7 * sample.size:
+            continue
+        x, y, w, h = cv2.boundingRect(contour)
+        if min(x, y, sample.shape[1] - x - w, sample.shape[0] - y - h) < 2:
+            continue
+        (cx, cy), (w, h), angle = cv2.minAreaRect(contour)
+        if min(w, h) < 80 or area < .82 * w * h:
+            continue
+        if abs(angle) > 45:
+            angle += -90 if angle > 0 else 90
+            w, h = h, w
+        center = (cx * ratio, cy * ratio)
+        scale = min(4, 1600 / max(w, h) / ratio)
+        size = np.array([w, h]) * ratio * scale
+        matrix = cv2.getRotationMatrix2D(center, angle, scale)
+        matrix[:, 2] += size / 2 - center
+        return cv2.warpAffine(gray, matrix, tuple(np.rint(size).astype(int)), flags=cv2.INTER_CUBIC)
+    return None
+
+
+def _ocr(gray, *, language=None, sparse=False):
     import cv2
 
     executable = shutil.which("tesseract")
@@ -111,7 +143,7 @@ def _ocr(gray, *, language=None):
     data = cv2.imencode(".png", gray)[1].tobytes()
     # All arguments come from this module or trusted server settings.
     run = subprocess.run(  # nosec B603
-        [executable, "stdin", "stdout", "-l", lang, "--psm", "6"],
+        [executable, "stdin", "stdout", "-l", lang, "--psm", "11" if sparse else "6"],
         input=data, capture_output=True, timeout=2 if language else 6, check=True,
         env={k: v for k, v in os.environ.items() if k in {"PATH", "TESSDATA_PREFIX", "LANG", "LD_LIBRARY_PATH"}}
         | {"OMP_THREAD_LIMIT": "1"},
@@ -205,6 +237,20 @@ def _digital_link(path, add, source):
     return False
 
 
+def _structured_field(key, value, add, source):
+    """Map one scalar QR attribute without re-interpreting its contents as another field."""
+    if not isinstance(value, (str, int)) or isinstance(value, bool):
+        return
+    label = key.strip().casefold().replace("_", " ")
+    aliases = {"name": "name", "batch code": "batch_code", "lot number": "batch_code",
+               "serial numbers": "serial_numbers", "product code": "barcode", "item code": "barcode"}
+    field = aliases.get(label)
+    if not field:
+        field = next((name for name, pattern in FIELDS.items() if re.fullmatch(pattern, label, re.I)), None)
+    if field:
+        add(field, str(value), source, 2)
+
+
 def _extract(text, add, source, *, symbol=False):
     """Treat scanned text strictly as data. Never follow QR URLs."""
     text = text.strip()[:4096]
@@ -215,8 +261,7 @@ def _extract(text, add, source, *, symbol=False):
             return
         if isinstance(values, dict):
             for key, value in values.items():
-                if isinstance(value, (str, int)) and not isinstance(value, bool):
-                    _extract(f"{key}: {value}", add, source)
+                _structured_field(key, value, add, source)
         return
     if symbol and text.lower().startswith(("https://", "http://")):
         try:
@@ -227,13 +272,23 @@ def _extract(text, add, source, *, symbol=False):
         if _digital_link(url.path, add, source):
             return
         for key, values in pairs.items():
-            if key.lower() in {"sku", "ean", "gtin", "upc", "isbn", "barcode", "mpn", "ipn", "code"}:
-                add("barcode", values[0], source, 2)
+            if key.lower() in {"sku", "ean", "gtin", "upc", "isbn", "barcode", "mpn", "ipn", "code",
+                               "part_number", "product_code", "batch_code", "serial_number", "lot", "model",
+                               "brand", "product_name"}:
+                _structured_field(key, values[0], add, source)
         for code in extract_gtins(url.path):
             add("barcode", code, source, 0)
         return
-    for line in text.splitlines()[:60]:
-        line = " ".join(line.split())
+    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    for heading, content in zip(lines, lines[1:]):
+        if heading.upper().endswith("REGULATORY MODEL NUMBER"):
+            number = re.search(r":\s*([A-Z0-9]+(?:-\s*[A-Z0-9]+)+)$", content)
+            if number:
+                add("model", number[1].replace(" ", ""), source + " · modello normativo", 6)
+    for line in [part for line in lines for part in NEXT_FIELD.split(line)][:100]:
+        if re.match(r"^product (?:warranty|of|safety|complies)\b", line, re.I):
+            continue
+        line = re.sub(r"^[A-Z0-9]{2,12}\s+(?=P/N\s*[:=#])", "", line, flags=re.I)
         if re.match(r"^\((?:01|10|21|17)\)", line):
             # ZXing emits GS1-128 and GS1 DataMatrix in human-readable form.
             parts = re.split(r"\(([0-9]{2,4})\)", line)
@@ -243,18 +298,24 @@ def _extract(text, add, source, *, symbol=False):
             match = regex.match(line)
             if match:
                 value = match[1].strip()
-                if field == "barcode":
-                    value = re.split(r"\s+(?:S/N|LOT|SN|MODEL|QTY)\b", value, flags=re.I)[0]
+                if field in {"barcode", "serial_numbers", "model", "batch_code"}:
+                    value = re.split(r"\s+(?:S/N|LOT|SN|MODEL|QTY|REV)\b", value, flags=re.I)[0]
                 add(field, value, source, 2 if symbol else 3)
                 break
         else:
             codes = extract_gtins(line)
             for code in codes:
-                add("barcode", code, source, 0 if symbol else 1)
+                # The check digit alone cannot validate a fragment of a longer OCR number.
+                other_digits = re.search(r"\d", line.replace(code, "", 1))
+                add("barcode", code, source, 0 if symbol else (7 if other_digits else 1))
             if not codes and re.fullmatch(r"[\w./-]{3,64}", line) and (symbol or re.search(r"\d", line)):
-                add("barcode", line, source, 2 if symbol else 7)
-            elif not codes and len(line) >= 4 and sum(c.isalpha() for c in line) >= 4:
-                add("name", line, source, 8)
+                if symbol or (not line.isdigit() and len(line) >= 5):
+                    add("barcode", line, source, 4 if symbol else 7)
+            elif not codes and not symbol and re.fullmatch(r"[\w +/-]{4,64}", line.lstrip("@® ")):
+                title = line.lstrip("@® ")
+                if (re.search(r"[^\W\d_]{4}", title) and not re.search(r"\d{4}|__|NOT FOR ", title, re.I)
+                        and title.upper() not in ("REGULATORY MODEL NUMBER", "CAUTION", "ATTENTION")):
+                    add("name", title, source, 8)
 
 
 def _symbols(gray):
@@ -272,6 +333,11 @@ def _symbols(gray):
             rect = min(xs), min(ys), max(xs), max(ys)
             # Ignore a thin partial scan at the edge when framing cuts off the label.
             span = min(rect[2] - rect[0], rect[3] - rect[1])
+            length = max(rect[2] - rect[0], rect[3] - rect[1])
+            # A few scanlines through an EAN can look like a different, valid
+            # compressed UPC. Require support across a strip of the symbol.
+            if symbol.format in (*ean, zx.BarcodeFormat.UPCE, zx.BarcodeFormat.UPCA) and span < .02 * length:
+                continue
             margin = min(rect[0], rect[1], gray.shape[1] - rect[2], gray.shape[0] - rect[3])
             if symbol.format in ean and span < 0.025 * min(gray.shape) and margin < 0.06 * min(gray.shape):
                 continue
@@ -287,13 +353,25 @@ def _symbols(gray):
         if all(code.format in ean for code, _ in first):
             first.sort(key=span, reverse=True)
         return first
-    if max(gray.shape) > 1024 or gray.std() < 5:
+    if gray.std() < 5:
         return []
-    # Only use a recovered code after two independent preprocessing passes agree.
-    enhanced = cv2.createCLAHE(clipLimit=6, tileGridSize=(8, 8)).apply(gray)
-    high = cv2.addWeighted(gray, 3, cv2.GaussianBlur(gray, (0, 0), 1.4), -2, 0)
+
+    def retries():
+        if max(gray.shape) > 1024:
+            # Suppress the low-frequency haze on defocused phone photos. Avoid
+            # enlarging these frames or keeping several full-size results alive.
+            for sigma in (4, 6):
+                blur = cv2.GaussianBlur(gray, (0, 0), sigma)
+                for weight in (4, 12):
+                    yield cv2.addWeighted(gray, 1 + weight, blur, -weight, 0), 1
+        else:
+            enhanced = cv2.createCLAHE(clipLimit=6, tileGridSize=(8, 8)).apply(gray)
+            high = cv2.addWeighted(gray, 3, cv2.GaussianBlur(gray, (0, 0), 1.4), -2, 0)
+            yield from ((gray, 2), (high, 2), (enhanced, 1), (high, 1), (enhanced, 2))
+
+    # Only use a recovered code after two preprocessing passes agree.
     votes, best = {}, {}
-    for image, scale in ((gray, 2), (high, 2), (enhanced, 1), (high, 1), (enhanced, 2)):
+    for image, scale in retries():
         if scale == 2:
             image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
         seen = set()
@@ -304,6 +382,28 @@ def _symbols(gray):
             votes[code.text] = votes.get(code.text, 0) + 1
             best[code.text] = (code, rect)
     return [best[value] for value in sorted(votes, key=votes.get, reverse=True) if votes[value] >= 2]
+
+
+def _separate_serials(options):
+    """Keep raw symbols repeating a printed serial out of the product field."""
+    def key(value):
+        return normalize_barcode(value).upper().replace("O", "0")
+
+    serials = {key(v) for rank, v, _ in options.get("serial_numbers", []) if rank <= 3}
+    if not serials:
+        return
+    kept = []
+    for row in options.get("barcode", []):
+        rank, value, source = row
+        if rank >= 4 and key(value) in serials:
+            if rank == 4:
+                options["serial_numbers"].append((1, value, source))
+        else:
+            kept.append(row)
+    if kept:
+        options["barcode"] = kept
+    else:
+        options.pop("barcode", None)
 
 
 def recognize(files, *, use_vision=False):
@@ -332,20 +432,46 @@ def recognize(files, *, use_vision=False):
         image = _resize(_decode(file.read(MAX_BYTES + 1)), 2400)
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         codes = []
-        for symbol, (x1, y1, x2, y2) in _symbols(gray):
+        symbols = _symbols(gray)
+        sticker = None if symbols else _sticker(gray)
+        if sticker is not None:
+            sticker_symbols = _symbols(sticker)
+            if sticker_symbols:
+                gray, symbols = sticker, sticker_symbols
+                sticker = None
+        for symbol, (x1, y1, x2, y2) in symbols:
             value = symbol.text[:1024]
             codes.append({"format": str(symbol.format), "text": value})
             _extract(value, add, f"Foto {number} · {symbol.format}", symbol=True)
             # Do not let the OCR engine interpret the QR modules as lettering.
-            cv2.rectangle(gray, (x1, y1), (x2, y2), 255, -1)
-        gray = _deskew(gray)
+            if str(symbol.format) not in {"Code 39", "Code 128"} or len(symbols) > 1:
+                cv2.rectangle(gray, (x1, y1), (x2, y2), 255, -1)
+        if sticker is not None:
+            gray = sticker
+        elif not symbols:
+            gray = _deskew(gray)
         try:
-            text = _ocr(gray)
+            text = _ocr(gray, sparse=True) if len(codes) > 1 else _ocr(gray)
         except (OSError, RuntimeError, subprocess.SubprocessError):
             text = ""
             notes.append(f"Foto {number} · OCR non disponibile. Controlla i codici letti.")
         _extract(text, add, f"Foto {number} · OCR")
+        # A compact model printed above a serial is useful for review only.
+        if re.search(r"(?im)^[s$]/n\s*[:#]", text):
+            for token in re.findall(r"\b[A-Z]{2,5}[0-9][A-Z0-9]{3,12}\b", text.splitlines()[0]):
+                add("model", token, f"Foto {number} · possibile modello", 7)
         _review_identifiers(gray, text, number, add)
+        if (text and not symbols and sticker is None and max(gray.shape) <= 1024
+                and not any(r[0] < 7 for rows in options.values() for r in rows)):
+            try:
+                zoom = min(2.2, 2200 / max(gray.shape))
+                larger = cv2.resize(gray, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_CUBIC)
+                sparse = _ocr(larger, sparse=True)
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                sparse = ""
+            if sparse:
+                _extract(sparse, add, f"Foto {number} · OCR ingrandito")
+                text += "\n\n" + sparse
         photos.append({"number": number, "text": text, "codes": codes})
         if use_vision:
             jpeg = cv2.imencode(".jpg", _resize(image, 1200), [cv2.IMWRITE_JPEG_QUALITY, 85])[1]
@@ -356,6 +482,7 @@ def recognize(files, *, use_vision=False):
                 add(field, value, "Modello visivo", 5)
         except (requests.RequestException, ValueError, TypeError, KeyError, IndexError):
             notes.append("Modello visivo non disponibile. Sono mostrati i risultati locali.")
+    _separate_serials(options)
     candidates = {}
     for key, rows in options.items():
         seen = set()
@@ -369,12 +496,37 @@ def recognize(files, *, use_vision=False):
             if len(seen) == 10:
                 break
     fields = {key: items[0]["value"] for key, items in candidates.items()}
-    if not fields.get("name") and fields.get("model"):
+    if "barcode" in options:
+        first = min(rank for rank, _, _ in options["barcode"])
+        if first >= 7 or (first == 4 and len({normalize_barcode(value).casefold()
+                                            for rank, value, _ in options["barcode"] if rank == 4}) > 1):
+            fields.pop("barcode")
+            notes.append("Codice articolo incerto. Scegli una proposta o ripeti la foto più da vicino.")
+    if "model" in options:
+        priority = min(r[0] for r in options["model"])
+        if priority >= 6:
+            if priority == 6:
+                notes.append("Modello normativo rilevato. Verifica il modello commerciale sull’articolo.")
+            fields.pop("model")
+        elif priority == 3 and re.search(r"[–—]|\s+-\s+", fields["model"]):
+            # A broken suffix often belongs to a variant. Keep the complete reading
+            # in the alternatives and offer the base model separately for review.
+            base = re.split(r"\s*[–—]\s*|\s+-\s+", fields.pop("model"))[0]
+            if re.fullmatch(r"[A-Za-z0-9]{5,24}", base):
+                source = candidates["model"][0]["source"] + " · modello base"
+                candidates["model"].insert(0, {"value": base, "source": source})
+            notes.append("Suffisso del modello incerto. Controlla la variante sull’etichetta.")
+    if "name" in options and all(r[0] == 8 for r in options["name"]):
+        if re.search(r"\d|[/_]", fields["name"]) or len(fields["name"].split()) > 4:
+            fields.pop("name")
+    if fields.get("model") and all(r[0] == 8 for r in options.get("name", [])):
         fields["name"] = " ".join(filter(None, (fields.get("brand"), fields["model"])))
     if len(candidates.get("barcode", [])) > 1:
         notes.append("Più codici rilevati. Scegli quello che identifica l’articolo.")
-    if not fields:
+    if not fields and not candidates:
         notes.append("Nessun dato leggibile. Riprova con più luce o compila la scheda.")
+    elif not fields.get("barcode") and not any("Codice articolo" in note for note in notes):
+        notes.append("Manca il codice articolo. Controlla il testo o aggiungi un primo piano nitido.")
     return {"photos": photos, "fields": fields, "candidates": candidates, "warnings": notes}
 
 

@@ -6,6 +6,35 @@
   const cover = byId('photo-cover');
   const match = byId('label-match');
   const addBatch = byId('add-label-batch');
+  const zoom = byId('label-zoom');
+  const frame = byId('zoom-frame');
+  const detail = frame.querySelector('img');
+  const resize = byId('zoom-size');
+  let reading;
+
+  function showPhoto(number) {
+    const reader = new FileReader();
+    reading = reader;
+    byId('zoom-title').textContent = 'Foto ' + number;
+    frame.classList.remove('expanded');
+    resize.textContent = 'Ingrandisci';
+    zoom.showModal();
+    reader.onload = () => { if (zoom.open && reading === reader) detail.src = reader.result; };
+    reader.onerror = () => { if (reading === reader) zoom.close(); };
+    reader.readAsDataURL(photos[number - 1].blob);
+  }
+  byId('zoom-close').onclick = () => zoom.close();
+  zoom.onclose = () => {
+    reading?.abort();
+    reading = null;
+    detail.removeAttribute('src');
+  };
+  resize.onclick = () => {
+    const expanded = frame.classList.toggle('expanded');
+    resize.textContent = expanded ? 'Adatta' : 'Ingrandisci';
+    frame.scrollTo(0, 0);
+    frame.focus();
+  };
   const photos = [];
   let candidates = [];
   let busy = false;
@@ -143,6 +172,12 @@
     evidence.replaceChildren();
     for (const item of data.photos) {
       cover.add(new Option('Foto ' + item.number, String(item.number - 1)));
+      const compare = document.createElement('button');
+      compare.type = 'button';
+      compare.className = 'secondary';
+      compare.textContent = 'Confronta foto ' + item.number;
+      compare.onclick = () => showPhoto(item.number);
+      evidence.append(compare);
       const details = document.createElement('details');
       const title = document.createElement('summary');
       title.textContent = 'Foto ' + item.number + ' · Testo e codici letti';

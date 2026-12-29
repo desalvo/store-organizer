@@ -239,6 +239,14 @@ textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: i
 #photo-list button { width: auto; margin-left: auto; padding: 4px 10px; }
 #photo-status { display: inline-block; margin: 10px 0 10px 12px; }
 .label-reader button:disabled { opacity: .5; cursor: default; }
+#label-zoom { width: min(96vw, 1100px); padding: 14px; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+#label-zoom::backdrop { background: rgb(0 0 0 / 75%); }
+#label-zoom .photo-tools button { width: auto; margin: 0; }
+#zoom-title { margin-right: auto; }
+#zoom-frame { margin-top: 12px; max-height: 65dvh; overflow: auto; overscroll-behavior: contain; }
+#zoom-frame img { display: block; margin: auto; max-width: 100%; max-height: 65dvh; }
+#zoom-frame.expanded img { max-width: none; max-height: none; min-width: 150%; }
+#label-evidence > button { width: auto; margin-top: 8px; }
 #label-evidence details { padding: 10px 0; }
 #label-evidence pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #label-save label { min-width: 0; }

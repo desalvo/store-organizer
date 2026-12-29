@@ -46,6 +46,36 @@ jobs:
       - run: python -m bandit -q -r app docker-entrypoint.py wsgi.py
       - run: python -m pip_audit -r requirements.txt -r requirements-dev.txt --progress-spinner off
 
+  labels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENCV_FOR_THREADS_NUM: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Fetch the pinned ZXing test images and annotations
+        uses: actions/checkout@v7
+        with:
+          repository: zxing/zxing
+          ref: 9ffe6068c4d625d43d137f3dbac864336a472a02
+          persist-credentials: false
+          path: zxing-test-data
+          sparse-checkout: |
+            core/src/test/resources/blackbox/ean13-1
+            core/src/test/resources/blackbox/ean13-2
+            core/src/test/resources/blackbox/ean13-3
+            core/src/test/resources/blackbox/ean13-4
+            core/src/test/resources/blackbox/ean13-5
+            core/src/test/resources/blackbox/ean8-1
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng
+      - run: python -m pip install -r requirements.txt
+      - name: Check 165 external EAN images against their annotations
+        run: python -m scripts.check_ean zxing-test-data/core/src/test/resources/blackbox
+
   postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 12

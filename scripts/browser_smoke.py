@@ -1,6 +1,7 @@
 """Exercise a disposable, loopback-only CI instance on desktop and phone layouts."""
 import base64
 import os
+import re
 import uuid
 
 from playwright.sync_api import expect, sync_playwright
@@ -59,6 +60,14 @@ def exercise(browser, width, height):
     expect(page.locator("#photo-list img").last).to_have_js_property("naturalWidth", 350)
     page.click("#analyze")
     expect(page.locator("#photo-review")).to_be_visible(timeout=30000)
+    expect(page.locator("#label-save input[name=name]")).to_have_value("Gigabit Switch")
+    page.get_by_role("button", name="Confronta foto 2").click()
+    expect(page.locator("#zoom-frame img")).to_have_js_property("naturalWidth", 350)
+    page.click("#zoom-size")
+    expect(page.locator("#zoom-frame")).to_have_class("expanded")
+    page.keyboard.press("Escape")
+    expect(page.locator("#label-zoom")).to_be_hidden()
+    expect(page.locator("#zoom-frame img")).not_to_have_attribute("src", re.compile(".+"))
     expect(page.locator("#label-save input[name=name]")).to_have_value("Gigabit Switch")
     page.fill("#label-save input[name=barcode]", code + "A")
     page.fill("#label-save input[name=name]", "Etichetta " + str(width))

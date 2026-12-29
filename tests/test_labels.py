@@ -182,3 +182,104 @@ def test_reviewed_batch_only_once_and_no_overwrite(login, monkeypatch):
     db.upsert_user("reader", "Reader", "", "local", "sample")
     reader, rh = login("reader", "sample")
     assert reader.post(url, headers=rh, data=payload).status_code == 403
+
+
+def test_serial_symbol_is_not_a_product_even_when_scanned_first(monkeypatch):
+    # Two Code 39 stickers and the printed S/N on a different view of the same device.
+    ocr = MagicMock(side_effect=["", "", "AC POWER ADAPTER\nS/N: 04120017 Rev.: B"])
+    monkeypatch.setattr(labels, "_ocr", ocr)
+    images = [symbol(code, zxing.BarcodeFormat.Code39)[0] for code in ("04120017", "0420-2120")]
+    result = labels.recognize([*images, text_label()[0]])
+    assert result["fields"] == {"name": "AC POWER ADAPTER", "barcode": "0420-2120", "serial_numbers": "04120017"}
+    assert len(result["candidates"]["barcode"]) == 1
+
+
+def test_serial_symbol_wins_over_ambiguous_ocr_and_is_never_an_article(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "S/N: XC7O4A")
+    result = labels.recognize([symbol("XC704A", zxing.BarcodeFormat.Code128)[0]])
+    assert result["fields"] == {"serial_numbers": "XC704A"}
+    assert "barcode" not in result["candidates"]
+
+
+def test_conflicting_unlabelled_symbols_require_choice(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "")
+    result = labels.recognize([symbol("AB001")[0], symbol("CD002")[0]])
+    assert not result["fields"].get("barcode")
+    assert [r["value"] for r in result["candidates"]["barcode"]] == ["AB001", "CD002"]
+    assert any("incerto" in message for message in result["warnings"])
+
+
+def test_same_line_fields_and_preference_for_explicit_part_number(monkeypatch):
+    text = "ACME P/N: SW-008 S/N: 000AB LOT: L150\nModel No.: X5\nProduct warranty will be void"
+    monkeypatch.setattr(labels, "_ocr", lambda gray: text)
+    data = labels.recognize([symbol("UNMARKED")[0]])
+    assert data["fields"] == {"name": "X5", "model": "X5", "barcode": "SW-008",
+                              "serial_numbers": "000AB", "batch_code": "L150"}
+
+
+def test_noise_and_regulatory_numbers_are_not_prefilled(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "10086\nwww.example\nREGULATORY MODEL NUMBER\nX): AB- 100-20")
+    data = labels.recognize([text_label()[0]])
+    assert not data["fields"]
+    assert data["candidates"]["model"][0]["value"] == "AB-100-20"
+    assert any("normativo" in message for message in data["warnings"])
+
+
+def test_unmarked_ocr_fragments_remain_optional(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "01FX-20\n123456")
+    data = labels.recognize([text_label()[0]])
+    assert "barcode" not in data["fields"]
+    assert [r["value"] for r in data["candidates"]["barcode"]] == ["01FX-20"]
+
+
+def test_isolated_light_sticker_is_straightened_and_enlarged():
+    gray = np.zeros((720, 960), dtype=np.uint8)
+    cv2.fillConvexPoly(gray, cv2.boxPoints(((500, 300), (300, 180), 12)).astype(np.int32), 255)
+    original = gray.copy()
+    cropped = labels._sticker(gray)
+    assert np.array_equal(gray, original)
+    assert cropped.shape[1] > 1000 and cropped.shape[0] > 600 and cropped.mean() > 245
+    assert labels._sticker(np.full_like(gray, 255)) is None
+
+
+def test_uncertain_model_suffix_keeps_alternatives_without_prefill(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray, **kwargs: "MDL: DR120SSD— 008280")
+    result = labels.recognize([text_label()[0]])
+    assert "model" not in result["fields"] and "name" not in result["fields"]
+    assert [row["value"] for row in result["candidates"]["model"]] == ["DR120SSD", "DR120SSD— 008280"]
+
+
+def test_unmarked_digit_fragment_is_not_a_confirmed_gtin(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "7 8000500310427!")
+    result = labels.recognize([text_label()[0]])
+    assert not result["fields"].get("barcode")
+    assert result["candidates"]["barcode"][0]["value"] == "8000500310427"
+
+
+def test_rejects_spurious_thin_upc_strip(monkeypatch):
+    def point(x, y):
+        return SimpleNamespace(x=x, y=y)
+    position = SimpleNamespace(top_left=point(110, 150), top_right=point(510, 150),
+                               bottom_left=point(110, 153), bottom_right=point(510, 153))
+    false_reading = SimpleNamespace(position=position, format=zxing.BarcodeFormat.UPCE, text="0123456789012")
+    monkeypatch.setattr(zxing, "read_barcodes", lambda *a, **kw: [false_reading])
+    assert not labels._symbols(np.full((300, 640), 130, np.uint8))
+
+
+def test_json_label_uses_named_fields_without_reinterpreting_their_values(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "")
+    payload = ('{"name":"Switch SKU: text","brand":"LAB","part_number":"A-122",'
+               '"model":"G5","batch_code":"0007","serial_number":"0012",'
+               '"extra":"8000500310427","quantity":20,"ipn":true,"code":{"id":12}}')
+    result = labels.recognize([symbol(payload)[0]])
+    assert result["fields"] == {"name": "Switch SKU: text", "brand": "LAB", "barcode": "A-122",
+                                "model": "G5", "batch_code": "0007", "serial_numbers": "0012"}
+    assert len(result["candidates"]["barcode"]) == 1
+
+
+def test_qr_url_product_fields_without_request(monkeypatch):
+    monkeypatch.setattr(labels, "_ocr", lambda gray: "")
+    monkeypatch.setattr(requests.Session, "request", MagicMock(side_effect=AssertionError()))
+    url = "https://example.invalid/?product_name=Switch&part_number=X20&serial_number=001&lot=7"
+    result = labels.recognize([symbol(url)[0]])
+    assert result["fields"] == {"name": "Switch", "barcode": "X20", "serial_numbers": "001", "batch_code": "7"}

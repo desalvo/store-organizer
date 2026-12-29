@@ -1,10 +1,10 @@
 # Store Organizer
 
-Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La build **0.1.0 / 2026122902** è in sviluppo verso la prima RC.
+Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La **RC1 tecnica di 0.1.0** corrisponde alla build **2026122903**. È destinata al collaudo con conferma delle letture.
 
 ## Novità e documentazione
 
-- In **Articoli → Nuovo articolo → Leggi l’etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. Ruota le foto, verifica GTIN, lotto e seriale GS1 oppure aggiungi un lotto a un articolo già presente. La foto della scheda si conserva solo su scelta esplicita.
+- In **Articoli → Nuovo articolo → Leggi l’etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. La lettura distingue i seriali contrassegnati dal codice articolo e lascia le identificazioni incerte alla scelta dell’operatore. Ruota le foto, verifica GTIN, lotto e seriale GS1 oppure aggiungi un lotto a un articolo già presente. La foto della scheda si conserva solo su scelta esplicita.
 - Per l’analisi visiva facoltativa configura un servizio compatibile con Chat Completions multimodale. Per impostazione predefinita il server esegue soltanto la lettura locale.
 - **Admin → Import InvenTree** mostra una proposta con nuovi articoli, aggiornamenti e righe senza codice. Per impostazione iniziale la pagina aggiunge solo nuove schede. Puoi scegliere di aggiornare anche quelle presenti. La conferma ricontrolla i dati e conserva le quantità locali.
 - [Manuale utente](docs/user_guide.pdf) e [manuale amministratore](docs/admin_guide.pdf) includono la procedura InvenTree, la verifica delle etichette e i limiti dell’importazione. Il manuale amministratore descrive anche come ripristinare il database.

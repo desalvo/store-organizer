@@ -30,6 +30,8 @@ def run(root):
     print(f"Primary codes: {correct}/{total} correct, {wrong} incorrect, {blank} unread")
     if total != 165:
         raise ValueError("Expected 165 image and text pairs. Check corpus revision.")
+    if wrong or correct < 137:
+        raise SystemExit("EAN regression: expected at least 137 matches and no incorrect primary code.")
 
 
 if __name__ == "__main__":

@@ -20,7 +20,18 @@
   </form>
   <div id="photo-review" hidden>
     <h3>Verifica i dati prima di salvare</h3>
+    <p class="hint">Confronta il codice proposto con le cifre stampate. Se hai dubbi, ingrandisci la foto o aggiungi un primo piano a fuoco.</p>
     <div id="label-evidence"></div>
+    <dialog id="label-zoom" aria-labelledby="zoom-title">
+      <div class="photo-tools">
+        <strong id="zoom-title"></strong>
+        <button id="zoom-size" type="button" class="secondary">Ingrandisci</button>
+        <button id="zoom-close" type="button" autofocus>Chiudi</button>
+      </div>
+      <div id="zoom-frame" tabindex="0" role="region" aria-label="Dettaglio della foto">
+        <img alt="Etichetta da confrontare con i dati letti">
+      </div>
+    </dialog>
     <form id="label-save" class="manual-section">
       <div class="manual-form-grid">
         <label>Codice articolo / SKU<input required name="barcode" maxlength="100"></label>

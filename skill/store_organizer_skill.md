@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.0
-- Build: 2026122902
+- Versione corrente: 0.1.0-rc.1
+- Build: 2026122903
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -292,3 +292,9 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 - La pagina InvenTree propone la sola creazione. L’aggiornamento delle schede esistenti è selezionabile. Per compatibilità il client REST senza mode mantiene il comportamento precedente.
 - L’issuer OIDC abilita il rilevamento dei metadati. Verificare il formato dell’identità esterna nel manuale prima di migrare utenti SSO.
 - Il ripristino in una directory nuova si esegue con app.restore_files. I dati PostgreSQL richiedono anche app.restore_postgres. Prove e limiti sono in docs/RC.md.
+
+## Build 2026122903
+
+- RC1 tecnica sul ramo main. La CI verifica l’applicazione su SQLite e PostgreSQL 18, il browser, l’import da InvenTree 1.8.0 e il campione EAN di ZXing.
+- Le indicazioni incerte restano selezionabili. Il seriale letto insieme a S/N viene separato dai codici articolo. I risultati e i limiti delle prove su immagini pubbliche sono in docs/RC.md.
+- Il database temporaneo di InvenTree usa PostgreSQL 17 per compatibilità con pg_dump incluso nella sua immagine.
