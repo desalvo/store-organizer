@@ -1,12 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - namespace.yaml
-  - configmap.yaml
-  - pvc.yaml
-  - postgres.yaml
-  - deployment.yaml
-  - service.yaml
+  - base
 images:
   - name: desalvo/store-organizer
     newName: desalvo/store-organizer
@@ -15,5 +10,5 @@ images:
 # - secret.yaml
 # Optionally enable ingress after editing host:
 # - ingress.example.yaml
-# PostgreSQL is enabled by default through postgres.yaml.
-# For SQLite-only local tests, remove postgres.yaml and set SO_DATABASE_BACKEND=sqlite.
+# PostgreSQL is enabled by default through base/postgres.yaml.
+# For SQLite-only local tests, omit postgres.yaml in base/kustomization.yaml and set SO_DATABASE_BACKEND=sqlite.

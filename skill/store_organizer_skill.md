@@ -74,7 +74,7 @@ Store Organizer è una web application Flask + gunicorn per organizzare articoli
 - Database selezionabile all'avvio: SQLite o PostgreSQL.
 - Configurazione tramite `SO_DATABASE_BACKEND`, `SO_DATABASE_URL`, `SO_POSTGRES_URL` e `SO_DB_PATH`.
 - Layer database basato su SQLAlchemy in `app/database.py` e API applicativa in `app/db.py`.
-- PostgreSQL è incluso in Docker Compose con profilo `postgres` e in Kubernetes con `k8s/postgres.yaml`.
+- PostgreSQL è incluso in Docker Compose per default e in Kubernetes con `k8s/base/postgres.yaml`.
 - Percorso di upgrade: backup completo, avvio nuova versione, migrazioni idempotenti automatiche, verifica in `Admin -> Database`.
 - Tabella migrazioni: `app_schema_migrations`.
 

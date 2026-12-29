@@ -617,7 +617,7 @@ def test_mobile_styles_for_inventory_cards_are_present():
 def test_container_configs_default_to_docker_hub_and_support_local_build():
     compose = open('docker-compose.yml', encoding='utf-8').read()
     compose_build = open('docker-compose.build.yml', encoding='utf-8').read()
-    deployment = open('k8s/deployment.yaml', encoding='utf-8').read()
+    deployment = open('k8s/base/deployment.yaml', encoding='utf-8').read()
     kustomization = open('k8s/kustomization.yaml', encoding='utf-8').read()
     local_overlay = open('k8s/overlays/local-build/kustomization.yaml', encoding='utf-8').read()
     assert 'image: ${STORE_ORGANIZER_IMAGE:-desalvo/store-organizer:latest}' in compose

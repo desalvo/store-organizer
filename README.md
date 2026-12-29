@@ -265,11 +265,11 @@ Il file `docker-compose.build.yml` è un override dedicato: aggiunge la sezione 
 
 ## Kubernetes: Docker Hub o immagine locale
 
-I manifest Kubernetes base usano per default `desalvo/store-organizer:latest` tramite `k8s/deployment.yaml` e `k8s/kustomization.yaml`:
+I manifest Kubernetes base usano per default `desalvo/store-organizer:latest` tramite `k8s/base/deployment.yaml` e `k8s/kustomization.yaml`:
 
 ```bash
 # Configurare prima il Secret a partire da k8s/secret.example.yaml
-kubectl apply -f k8s/namespace.yaml
+kubectl apply -f k8s/base/namespace.yaml
 kubectl apply -f k8s/secret.yaml
 kubectl apply -k k8s
 ```
