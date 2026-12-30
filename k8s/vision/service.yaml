@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: store-organizer-vision
+spec:
+  type: ClusterIP
+  selector:
+    app: store-organizer-vision
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: store-organizer-vision
+spec:
+  podSelector:
+    matchLabels:
+      app: store-organizer-vision
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: store-organizer
+      ports:
+        - protocol: TCP
+          port: 8080

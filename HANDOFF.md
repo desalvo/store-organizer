@@ -1,25 +1,20 @@
-# Store Organizer · 0.1.0
+# Store Organizer · build 2026123001
 
-## Stato al 29 dicembre 2026
+## Archivio e riconoscimento su Kubernetes
 
-Il riferimento è [main](https://github.com/desalvo/store-organizer/tree/main). La build **2026122904** prepara i sorgenti di 0.1.0 per l’inserimento assistito. I [sorgenti fa842bd](https://github.com/desalvo/store-organizer/commit/fa842bd09544154e467c3ff93b4d6bf46dc0be43) hanno superato [tutti e sette i job](https://github.com/desalvo/store-organizer/actions/runs/52612405797). Il ciclo successivo riguarda solo la pubblicazione su Docker Hub di `desalvo/store-organizer:0.1.0` e `desalvo/store-organizer:latest`. Sono esclusi tag Git, GitHub Release e deploy.
+Aggiornamento del 30 dicembre 2026 su [main](https://github.com/desalvo/store-organizer/tree/main). Il codice di partenza è [5717fc3](https://github.com/desalvo/store-organizer/commit/5717fc34e53271bd72f231e85e6c750dbaaa36d4). Il ciclo autorizza commit, push su main e CI completa. Nessun tag, nuova pubblicazione o intervento sul cluster.
 
-- Il lettore recupera EAN-13 sfocati, verifica le riletture UPC-E e riprova sui testi poco nitidi. Le alternative restano visibili. Se due proposte hanno pari priorità, occorre scegliere il codice.
-- Qwen3-VL è stato provato su CPU con llama.cpp e un endpoint HTTP temporaneo. Le proposte visive possono contenere dati errati anche quando il codice è leggibile. Il servizio è facoltativo e richiede il consenso dell’operatore. Nessun caricamento di dati reali del magazzino durante i test.
-- I [risultati e i comandi di prova](docs/RC.md) distinguono letture corrette, errate e assenti. Il campione comprende foto usate nello sviluppo. La precisione nel magazzino di destinazione rimane da misurare.
-- La procedura per importare le parti InvenTree inizia a pagina 2 del [manuale utente](docs/user_guide.pdf) e a pagina 3 del [manuale amministratore](docs/admin_guide.pdf). L’importazione riguarda le schede. Le giacenze locali si conservano.
+- Archivio riprende la proposta C con la vista compatta di B. Il catalogo ha ricerca, filtri, 24 schede per pagina, conteggi senza duplicati, giacenze per lotto e una sezione per la gestione delle categorie. Il menu e le schede si adattano al telefono.
+- La lettura rapida da Magazzino riusa lo stesso modulo di Nuovo articolo. L’operatore sceglie se inviare copie ridotte al modello visivo e conferma i dati. Nessuna foto di esempio viene inserita nel database.
+- Il [componente Kubernetes](k8s/vision/README.md) aggiunge un servizio CPU Qwen3-VL con autenticazione, PVC dedicato e accesso interno. Per un’installazione esistente usare lo script documentato. Non riapplicare l’intera base a un cluster personalizzato. Prima dell’uso verificare il contesto, le risorse e i timeout.
+- I [risultati storici delle foto e i comandi](docs/RC.md) distinguono letture corrette, errate e assenti. La procedura InvenTree è a pagina 3 del [manuale utente](docs/user_guide.pdf) e a pagina 4 del [manuale amministratore](docs/admin_guide.pdf). L’attivazione del modello è a pagina 6 del manuale amministratore.
 
-## Pubblicazione su Docker Hub
+## Stato delle verifiche
 
-Il workflow di [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) richiede un push esplicito su main con il marcatore `[dockerhub-0.1.0]` nel messaggio. Il codice applicativo deve essere identico a fa842bd. I push ordinari, le pull request e gli avvii manuali della CI non pubblicano. La pubblicazione è autorizzata solo per questo ciclo e questa versione.
+Sul checkout di sviluppo sono stati eseguiti i test SQLite, le 21 etichette sintetiche, Chromium desktop e smartphone, il rendering dei quattro assetti Kustomize e il confronto della patch dell’app. La CI verifica anche PostgreSQL, integrazioni, fotografie pubbliche, la lettura delle due foto con server nativo e con le immagini del manifest. Verificare [Actions sul commit del checkpoint](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) prima di considerare concluso il ciclo. Restano da provare la fotocamera fisica, la rete, il volume e l’Ingress del sito.
 
-- `container` estrae i sorgenti del commit verificato, crea l’immagine Linux amd64 e la prova con Compose, Chromium desktop e mobile e riavvio. Dopo i controlli salva per sette giorni l’immagine e la sua impronta in un artefatto della CI. Volumi e credenziali di esecuzione restano fuori dall’immagine.
-- Dopo il successo dei sette job, `dockerhub` verifica impronta, ID, revisione e architettura. Usa il secret Actions `DOCKERHUB_TOKEN` con accesso in scrittura a questo repository Docker. L’utente predefinito è desalvo. Se necessario, configurare `DOCKERHUB_USERNAME` come secret o variabile del repository. Non inserire token nel repository né nei log.
-- Il job verifica i tag esistenti, pubblica prima la versione, la rilegge per digest e solo dopo aggiorna `latest`. Controlla che il ramo sia ancora corrente e i digest dei due tag coincidano. Per accertare l’esito verificare il riepilogo del job sul commit del workflow e [i tag di Docker Hub](https://hub.docker.com/r/desalvo/store-organizer/tags). Un job saltato non dimostra l’avvenuta pubblicazione.
-- Se mancano le credenziali, configurarle e ripetere il solo job fallito entro la scadenza dell’artefatto. In caso di tag inatteso o di avanzamento del ramo, verificare la nuova situazione prima di procedere. Non sovrascrivere una versione diversa.
+## Versione disponibile
 
-## Prova isolata
-
-Dopo la conferma sul registro, usare `docker pull desalvo/store-organizer:0.1.0`. Per una prova su un’installazione nuova usare una cartella separata con il Compose della stessa versione, credenziali nuove, volumi vuoti e una porta libera. Le prove su smartphone effettivi e su una copia recuperabile dell’inventario del sito restano raccomandate prima dell’uso operativo.
+La [CI del 29 dicembre](https://github.com/desalvo/store-organizer/actions/runs/52619346610) ha pubblicato per Linux amd64 la 0.1.0, build 2026122904, dai [sorgenti fa842bd](https://github.com/desalvo/store-organizer/commit/fa842bd09544154e467c3ff93b4d6bf46dc0be43). Il digest verificato è `desalvo/store-organizer@sha256:8e1445a33a8d35cca4b8387099ab7a02735e1b1de94d85a18b17cd49e1033a93`. Supporta il servizio visivo. Per Archivio serve un’immagine della nuova build. Il workflow di pubblicazione precedente è vincolato alla vecchia revisione e richiede un ciclo separato, con nuova autorizzazione.
 
 Vedi [protocollo](.handoff/PROTOCOL.md), [stato](.handoff/state.json), [attività](.handoff/tasks.json) e [cronologia](.handoff/history.jsonl).

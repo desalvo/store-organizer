@@ -4,7 +4,9 @@ metadata:
   name: store-organizer
   namespace: store-organizer
   annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: 10m
+    nginx.ingress.kubernetes.io/proxy-body-size: 16m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
 spec:
   rules:
     - host: store-organizer.example.org

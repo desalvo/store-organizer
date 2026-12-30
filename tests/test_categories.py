@@ -350,7 +350,7 @@ def test_brand_detail_manual_url_and_logo_update(tmp_path, monkeypatch):
         assert response.status_code in (302, 303)
         detail = client.get('/brands/ManualProducer').data.decode()
         assert 'https://producer.example.invalid' in detail
-        assert 'logo.svg' in detail
+        assert 'class="detail-image brand-detail-image" src="/uploads/producer-logos/' in detail
         home = client.get('/?q=ManualProducer').data.decode()
         assert '/uploads/producer-logos/' in home
 

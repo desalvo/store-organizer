@@ -1,52 +1,128 @@
 {% extends "base.html" %}
+{% from "_archivio.html" import stock_photo %}
 {% block title %}Articoli · Store Organizer{% endblock %}
 {% block content %}
-<section class="hero">
-  <div>
-    <p class="eyebrow">Magazzino</p>
-    <h1>Articoli</h1>
-    <p class="subtitle">Consulta gli articoli registrati, le categorie associate e le giacenze per batch.</p>
+<header class="drawer">
+  <div class="deck">
+    <div class="rail-caption">Store Organizer</div>
+    <h1>Magazzino</h1>
+    <form class="catalog-search preserve-scroll-form advanced-search" id="search" role="search" method="get">
+      <input type="hidden" name="view" value="{{ view }}">
+      <input type="hidden" name="category" value="{{ selected }}">
+      <button aria-label="Cerca" type="submit">{{ icon('search',21) }}</button>
+      <input type="search" id="query" name="q" value="{{ query }}" placeholder="Cerca per nome, marca o codice" aria-label="Cerca articoli">
+      <kbd>/</kbd>
+    </form>
   </div>
-</section>
-
-<datalist id="category-options">
-  {% for category in categories %}<option value="{{ category.name }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
-</datalist>
-
-<section class="card">
-  <div class="section-title">
-    <div>
-      <p class="eyebrow">Inventario</p>
-      <h2>Articoli per categoria</h2>
+</header>
+<div class="catalog">
+  <div class="catalog-title">
+    <h2>Articoli <sup>{{ '%02d'|format(total) }}</sup></h2>
+    {% if current_user.can_write %}
+      <div class="intake">
+        <button type="button" class="secondary" data-open="scan">{{ icon('scan',21) }} Leggi etichetta</button>
+        <a class="button-link" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',21) }} Nuovo articolo</a>
+      </div>
+      <dialog id="scan" class="sheet" aria-labelledby="label-title">
+        {{ close_button() }}
+        {% include "label_reader.html" %}
+      </dialog>
+    {% endif %}
+  </div>
+  <div class="catalog-tools">
+    <button type="button" data-open="category-picker">
+      <span>{% if selected and groups %}{{ groups[0].name }}{% elif selected %}Categoria selezionata{% else %}Tutte le categorie{% endif %}</span>{{ icon('down',15) }}
+    </button>
+    <button type="button" data-open="filter-panel" aria-label="Filtri"><span>Filtri{% if min_qty %} •{% endif %}</span>{{ icon('filter',18) }}</button>
+    <div class="view-switch">
+      {% for mode, name in [('grid','Griglia'),('list','Elenco')] %}
+        <a href="{{ inventory_url(view=mode) }}" aria-label="{{ name }}" title="{{ name }}" {% if view == mode %}aria-current="true"{% endif %}>{{ icon(mode,18) }}</a>
+      {% endfor %}
     </div>
-    {% if current_user.can_write %}<a class="button-link secondary-link" href="{{ url_for('store_organizer.article_lookup_page') }}">Cerca o aggiungi articolo</a>{% endif %}
   </div>
-  <form method="get" class="input-row search-row advanced-search preserve-scroll-form">
-    <input type="hidden" name="category_page" value="1">
-    <input name="q" value="{{ query }}" placeholder="Cerca per nome, produttore, provenienza, categoria o codice">
-    <input class="qty-filter" name="min_qty" type="number" min="0" value="{{ min_qty }}" placeholder="Quantità maggiore di">
-    <label class="inline-control">Categorie per pagina
-      <input class="small-number" name="category_page_size" type="number" min="1" max="100" list="page-size-presets" value="{{ pagination.category_page_size }}" placeholder="10, 50, 100">
+  <dialog id="category-picker" class="sheet" aria-label="Categorie">
+    {{ close_button() }}<h2>Categorie</h2>
+    <a href="{{ inventory_url(category='', page=1, category_page=1) }}">Tutte <small>{{ total_found }}</small></a>
+    {% for cat in filters %}
+      <a href="{{ inventory_url(category=cat.id, page=1, category_page=1) }}">{{ cat.name }} <small>{{ cat.count }}</small></a>
+    {% endfor %}
+  </dialog>
+  <dialog id="filter-panel" class="sheet" aria-label="Filtri">
+    {{ close_button() }}<h2>Filtri</h2>
+    <label>Quantità maggiore di
+      <input form="search" class="qty-filter" name="min_qty" type="number" min="0" value="{{ min_qty }}">
     </label>
-    <label class="inline-control">Articoli per categoria
-      <input class="small-number" name="article_page_size" type="number" min="1" max="100" list="page-size-presets" value="{{ pagination.article_page_size }}" placeholder="10, 50, 100">
+    <p id="filter-preview" role="status" class="hint"></p>
+    <label>Categorie per pagina
+      <input form="search" name="category_page_size" type="number" min="1" max="100" list="page-size-presets" value="{{ pagination.category_page_size }}">
+    </label>
+    <label>Articoli per categoria
+      <input form="search" name="article_page_size" type="number" min="1" max="100" list="page-size-presets" value="{{ pagination.article_page_size }}">
     </label>
     <datalist id="page-size-presets"><option value="10"><option value="50"><option value="100"></datalist>
-    <button type="submit">Cerca</button>
-    <a class="button-link secondary-link" href="{{ url_for('store_organizer.index') }}">Reset</a>
-  </form>
-  {% if min_qty %}<p class="hint">Filtro attivo: mostra solo articoli con quantità superiore a {{ min_qty }}.</p>{% endif %}
-
-  <div class="pagination-bar" id="inventory-list">
-    <span class="muted">Categorie: {{ pagination.total_categories }} · pagina {{ pagination.category_page }} di {{ pagination.total_category_pages }}</span>
-    {% if pagination.category_page > 1 %}
-    <a class="button-link secondary-link preserve-scroll-link" href="{{ url_for('store_organizer.index', q=query, min_qty=min_qty, category_page=pagination.category_page-1, category_page_size=pagination.category_page_size, article_page_size=pagination.article_page_size) }}#inventory-list">Pagina precedente</a>
+    <button type="submit" form="search">Applica filtri</button>
+    <a href="{{ url_for('store_organizer.index', view=view) }}">Azzera filtri</a>
+  </dialog>
+  {% if query or min_qty or selected %}
+    <p class="hint">{{ query }} {% if min_qty %} · Quantità maggiore di {{ min_qty }}{% endif %}
+      <a href="{{ url_for('store_organizer.index', view=view) }}">Azzera filtri</a>
+    </p>
+  {% endif %}
+  <section id="inventory-list" class="stock-{{ view }}" aria-label="Inventario">
+    {% if view == 'list' and articles %}
+      <div class="stock-line stock-head"><span>Articolo</span><span>Codice</span><span>Categoria</span><span>Lotti</span><span>Giacenza</span><span></span></div>
     {% endif %}
-    {% if pagination.category_page < pagination.total_category_pages %}
-    <a class="button-link secondary-link preserve-scroll-link" href="{{ url_for('store_organizer.index', q=query, min_qty=min_qty, category_page=pagination.category_page+1, category_page_size=pagination.category_page_size, article_page_size=pagination.article_page_size) }}#inventory-list">Pagina successiva</a>
-    {% endif %}
-  </div>
-
+    {% for item in articles %}
+      {% set detail = url_for('store_organizer.article_detail', barcode=item.barcode) %}
+      {% set category = item.categories[0].name if item.categories else 'Senza categoria' %}
+      <button type="button" class="stock-item stock-line" data-qty="{{ item.quantity or 0 }}" data-open="stock-{{ loop.index }}" aria-haspopup="dialog">
+        <span class="photo-frame">{{ stock_photo(item) }}<span class="jump">{{ icon('up',18) }}</span></span>
+        <span class="item-info">
+          {% if view == 'grid' %}<small>{{ category }} / {{ item.barcode }}</small>{% endif %}
+          <strong>{{ item.name }}</strong>
+          {% if view == 'list' %}<small>{{ item.brand or '' }} <span>{{ item.barcode }}</span></small>{% endif %}
+        </span>
+        {% if view == 'list' %}<code>{{ item.barcode }}</code><span>{{ category }}</span><span>{{ item.batches|length }}</span>{% endif %}
+        <b>{{ item.quantity or 0 }} <em>pz</em></b>
+        {% if view == 'list' %}{{ icon('right',17) }}{% endif %}
+      </button>
+      <dialog id="stock-{{ loop.index }}" class="sheet" aria-label="{{ item.name }}">
+        {{ close_button() }}
+        <p class="eyebrow">{{ category }}</p><h2>{{ item.name }}</h2>
+        <div class="stock-summary">
+          {{ stock_photo(item) }}
+          <div><code>{{ item.barcode }}</code><strong>{{ item.quantity or 0 }} pz</strong>{{ item.brand or '' }}</div>
+        </div>
+        <p class="muted">Giacenze per lotto</p>
+        {% for batch in item.batches %}
+          <a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}"><code>{{ batch.batch_code or batch.batch_date or batch.id }}</code><b>{{ batch.quantity }} pz</b></a>
+        {% else %}<p>Nessun lotto registrato</p>{% endfor %}
+        {% if current_user.can_write %}<a class="button-link" href="{{ detail }}#new-batch">{{ icon('plus') }} Aggiungi lotto</a>{% endif %}
+        <a class="full-detail" href="{{ detail }}">Scheda articolo {{ icon('up',18) }}</a>
+      </dialog>
+    {% else %}
+      <div class="no-items"><h3>Nessun articolo trovato.</h3>
+        {% if not (query or selected or min_qty) and current_user.can_write %}<p>Fotografa l’etichetta del primo articolo oppure inserisci il suo codice.</p>{% endif %}
+      </div>
+    {% endfor %}
+  </section>
+  {% if pages > 1 %}
+    <nav class="pagination-bar" aria-label="Articoli">
+      {% if page > 1 %}<a href="{{ inventory_url(page=page-1) }}#inventory-list">Precedente</a>{% endif %}
+      <span>{{ page }} / {{ pages }}</span>
+      {% if page < pages %}<a href="{{ inventory_url(page=page+1) }}#inventory-list">Successiva</a>{% endif %}
+    </nav>
+  {% endif %}
+  <datalist id="category-options">
+    {% for category in categories %}<option value="{{ category.name }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
+  </datalist>
+  <details class="management" id="management" {% if request.args.get('manage') %}open{% endif %}>
+    <summary>Gestione per categoria e lotto</summary>
+    <div class="pagination-bar">
+      <span class="muted">Categorie: {{ pagination.total_categories }} · pagina {{ pagination.category_page }} di {{ pagination.total_category_pages }}</span>
+      {% if pagination.category_page > 1 %}<a href="{{ inventory_url(category_page=pagination.category_page-1, manage=1) }}#management">Pagina precedente</a>{% endif %}
+      {% if pagination.category_page < pagination.total_category_pages %}<a href="{{ inventory_url(category_page=pagination.category_page+1, manage=1) }}#management">Pagina successiva</a>{% endif %}
+    </div>
   {% for group in groups %}
   <details class="category-group" id="category-group-{{ group.id }}" data-category-id="{{ group.id }}">
     <summary class="group-header">
@@ -65,7 +141,7 @@
           <tr class="article-row-card" data-quantity-total="{{ article.quantity or article.batch_total or 0 }}">
             <td class="article-main-cell">
               <div class="article-mini-card">
-                {% if article.image_url %}<button class="image-button" type="button" data-image-src="{{ article.image_url }}" data-image-alt="{{ article.name }}"><img class="thumb" src="{{ article.image_url }}" alt="{{ article.name }}"></button>{% endif %}
+                {% if article.image_url %}<button class="image-button" type="button" data-image-src="{{ article.image_url }}" data-image-alt="{{ article.name }}"><img loading="lazy" class="thumb" src="{{ article.image_url }}" alt="{{ article.name }}"></button>{% endif %}
                 <div>
                   <a class="article-title-link" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}">{{ article.name }}</a><br>
                   <a href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}"><code>{{ article.barcode }}</code></a>
@@ -73,7 +149,7 @@
                 </div>
               </div>
             </td>
-            <td>{% if article.brand %}<a href="{{ url_for('store_organizer.brand_detail', brand=article.brand) }}">{{ article.brand }}</a>{% else %}-{% endif %}{% if article.brand_image_url %}<br><button class="image-button" type="button" data-image-src="{{ article.brand_image_url }}" data-image-alt="{{ article.brand }}"><img class="brand-thumb" src="{{ article.brand_image_url }}" alt="{{ article.brand }}"></button>{% endif %}<br><span class="muted small">{{ article.provenance or '-' }}</span></td>
+            <td>{% if article.brand %}<a href="{{ url_for('store_organizer.brand_detail', brand=article.brand) }}">{{ article.brand }}</a>{% else %}-{% endif %}{% if article.brand_image_url %}<br><button class="image-button" type="button" data-image-src="{{ article.brand_image_url }}" data-image-alt="{{ article.brand }}"><img loading="lazy" class="brand-thumb" src="{{ article.brand_image_url }}" alt="{{ article.brand }}"></button>{% endif %}<br><span class="muted small">{{ article.provenance or '-' }}</span></td>
             <td>
               <div class="category-dropzone" data-barcode="{{ article.barcode }}" data-category-ids="{{ article.category_ids|join(',') }}">
                 {% for cat in article.categories %}
@@ -128,11 +204,14 @@
   {% else %}
   <p class="hint">Nessun articolo trovato.</p>
   {% endfor %}
-</section>
+</details>
+</div>
 
 <div id="image-modal" class="image-modal" hidden>
   <button type="button" class="image-modal-close" aria-label="Chiudi immagine">×</button>
   <img id="image-modal-img" alt="">
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% if current_user.can_write %}<script src="{{ url_for('static', filename='js/labels.js') }}"></script>{% endif %}
+{% endblock %}

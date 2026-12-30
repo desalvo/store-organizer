@@ -277,7 +277,7 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
 }
 
 function scrollToFirstInventoryResult() {
-  const first = Array.from(document.querySelectorAll('.article-row-card')).find(row => row.style.display !== 'none');
+  const first = document.querySelector('.stock-item');
   const target = first || document.querySelector('#inventory-list');
   if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
@@ -287,7 +287,11 @@ function restoreScrollAndResults() {
   if (openCategoryId) {
     sessionStorage.removeItem('storeOrganizerOpenCategoryId');
     const group = document.getElementById(openCategoryId);
-    if (group && group.tagName.toLowerCase() === 'details') group.open = true;
+    if (group && group.tagName.toLowerCase() === 'details') {
+      group.open = true;
+      const panel = group.parentElement.closest('details');
+      if (panel) panel.open = true;
+    }
   }
   const scrollY = sessionStorage.getItem('storeOrganizerScrollY');
   if (scrollY !== null) {

@@ -18,9 +18,19 @@ Aprire l'applicazione e autenticarsi con le credenziali assegnate. I metodi supp
 - **Writer**: può leggere e modificare gli elementi del magazzino, aggiornare quantità e registrare articoli recuperati da provider esterni.
 - **Admin**: ha amministrazione completa dell'applicazione.
 
+## Magazzino su computer e telefono
+
+In Archivio la barra laterale raccoglie articoli, classificazioni, produttori, amministrazione e manuali in base al ruolo. Sul telefono apri il menu in alto a sinistra. Il pulsante con le iniziali apre il profilo, le informazioni sulla build e il comando Logout.
+
+- Digita un nome, una marca o un codice nella ricerca sulla fotografia e premi Invio. Da tastiera il tasto / porta alla ricerca.
+- Scegli una categoria oppure apri **Filtri** per indicare la quantità da superare. **Azzera filtri** torna al catalogo completo.
+- Passa da **Griglia** a **Elenco** per leggere rapidamente le giacenze. Ogni articolo compare una volta nel catalogo anche se appartiene a più categorie. Le foto mancanti hanno un simbolo generico.
+- Tocca una scheda per vedere le quantità per lotto. Apri **Scheda articolo** per i dati completi. Con permessi di scrittura puoi scegliere **Aggiungi lotto**.
+- In fondo alla pagina apri **Gestione per categoria e lotto** per correggere quantità e classificazioni. La paginazione di questa sezione è indipendente dalle 24 schede per pagina del catalogo.
+
 ## Inserire un articolo da una o più foto
 
-Per aggiungere articoli serve il ruolo Writer o Admin. Apri **Articoli → Nuovo articolo → Leggi l’etichetta**.
+Per aggiungere articoli serve il ruolo Writer o Admin. Nella pagina Magazzino premi **Leggi etichetta**. Puoi anche aprire **Nuovo articolo → Leggi l’etichetta**.
 
 1. Premi **Scatta foto** su uno smartphone oppure **Scegli foto** per usare la galleria o un file. Puoi aggiungere fino a quattro foto dello stesso articolo. Una foto frontale e un primo piano nitido della targhetta sono un buon punto di partenza.
 2. Inquadra il testo diritto, riduci i riflessi e lascia un bordo libero attorno ai codici. Se la foto è di lato, premi la freccia curva sotto la miniatura per ruotarla di 90 gradi. Se il formato non si apre, usa JPEG o PNG.
@@ -53,7 +63,7 @@ L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono 
 5. Scegli come trattare i codici esistenti. Per impostazione iniziale **Mantieni le schede locali e crea solo i nuovi articoli** lascia intatte le schede già presenti. Con **Aggiorna anche le schede esistenti** i dati descrittivi importati possono sostituire quelli locali. I campi vuoti non cancellano i valori locali e la foto caricata in Store Organizer resta associata all’articolo.
 6. Premi **Mostra anteprima**. Verifica quanti articoli saranno creati, aggiornati, mantenuti o scartati per codice mancante. Controlla i primi dieci articoli interessati e le eventuali modifiche ai nomi. Se non ci sono modifiche da applicare, il pulsante di conferma resta nascosto.
 7. Premi **Conferma importazione**. Il server verifica le parti, i conteggi disponibili, la modalità scelta e i dati descrittivi delle schede locali interessate. Se il confronto fallisce, ripeti l’anteprima. Le modifiche al catalogo avvengono in un’unica transazione.
-8. Apri **Home → Articoli**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
+8. Apri **Magazzino**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
 
 **Come interpretare i codici.** L’importatore usa il primo identificatore disponibile tra barcode, EAN, UPC, GTIN o ISBN della parte, gli stessi campi nei metadati, quindi IPN, MPN, SKU e infine `barcode_hash`. Quest’ultimo è un identificatore tecnico e può differire dal valore stampato. I codici conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
 
@@ -87,7 +97,7 @@ Gli utenti Writer e Admin possono modificare il campo quantità direttamente nel
 
 ## Informazioni applicazione
 
-Il menu “Informazioni” mostra nome applicazione, versione, build, creatore e licenza.
+Il comando “Informazioni” nel profilo mostra nome applicazione, versione, build, creatore e licenza.
 
 ## Documentazione online
 
@@ -182,9 +192,9 @@ Nella lista articoli, la data del batch è un link. Aprendola si visualizza la p
 
 Quando compili manualmente un nuovo articolo e inserisci una produttore non ancora registrata, usa il pulsante di ricerca del produttore. L'applicazione cerca possibili link tramite Google e, se trova candidati, mostra un elenco di link. Selezionando un candidato, Store Organizer registra la URL del produttore e prova a usare il logo o l'immagine trovata nel sito selezionato. Se non ci sono candidati o non vuoi usarli, puoi inserire manualmente URL del sito del produttore e URL del logo.
 
-## Ricerca articoli e filtro quantità immediato
+## Ricerca articoli e filtro quantità
 
-Dopo aver premuto “Cerca” nella lista articoli, la pagina viene ricaricata e scorre automaticamente fino al primo risultato disponibile. Il campo “Quantità maggiore di” filtra invece immediatamente gli articoli già visibili nella pagina mentre digiti il numero minimo di giacenza.
+In **Filtri** inserisci il valore in **Quantità maggiore di**. Il conteggio di anteprima riguarda la pagina corrente. Premi **Applica filtri** per interrogare l’intero inventario.
 
 ## Pagine principali aggiornate
 
@@ -212,7 +222,7 @@ Nel dettaglio articolo gli utenti Writer e Admin possono aggiornare direttamente
 
 ## Aggiornamento: produttori, tag batch e paginazione semplificata
 
-L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Operatori -> Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
+L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
 
 Ogni batch di un articolo è identificato dalla data del batch e, opzionalmente, da un **tag (opzionale)** specificabile in fase di creazione o modifica. I batch possono essere eliminati singolarmente dagli utenti Writer e Admin; dopo l'eliminazione la quantità totale dell'articolo viene ricalcolata automaticamente.
 
@@ -220,7 +230,7 @@ I controlli di paginazione di categorie e articoli per categoria sono stati semp
 
 ## Aggiornamento: home, import amministrativo e ricerca categorie
 
-La barra di navigazione include ora il menu **Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SO_SEED_SAMPLE_ARTICLES=1`.
+Il logo riporta al magazzino. Gli utenti Writer e Admin possono premere **Nuovo articolo** per cercare un codice.
 
 La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
 
@@ -232,9 +242,9 @@ Quando dalla pagina **Articoli** viene modificata la quantità di un batch, Stor
 
 Nella pagina di dettaglio di ogni produttore, gli utenti Writer e Admin possono ora aggiornare manualmente la **URL ufficiale**, la **URL sorgente** e la **URL del logo/immagine** del produttore. Il salvataggio aggiorna anche l'immagine del produttore visualizzata nella lista degli articoli collegati. Rimane disponibile anche l'aggiornamento assistito da web tramite il plugin Google Web Search, quando abilitato.
 
-## Aggiornamento: classificazioni nel menu Home e categorie ad albero
+## Aggiornamento: classificazioni nel menu principale e categorie ad albero
 
-La voce **Classificazioni** è stata spostata nel menu **Home**. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
+Apri **Classificazioni** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
 
 L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
 
@@ -248,7 +258,7 @@ Quando aggiorni il logo di un produttore inserendo un link, Store Organizer copi
 
 Dalla pagina dettaglio produttore puoi anche caricare direttamente un'immagine logo dal tuo dispositivo. Sono ammessi PNG, JPG/JPEG, SVG, WebP e GIF fino a 5 MB. Se il produttore ha già un logo, puoi eliminarlo con il pulsante **Elimina logo**.
 
-Il menu **Home** con icona casa apre direttamente la pagina **Articoli**. Le funzioni **Nuovo articolo** e **Classificazioni** si trovano ora nel menu **Articoli**.
+Apri **Articoli** per consultare il magazzino e **Classificazioni** per gestire le categorie.
 
 ## Aggiornamento: conteggi nelle categorie padre
 
@@ -283,7 +293,7 @@ Il provider **Barcode Lookup** compare nella configurazione dei provider ed è u
 
 La ricerca barcode può mostrare anche link di verifica verso provider EAN/UPC/GTIN aggiuntivi: EAN-Search.org, Scanbot EAN/UPC Lookup, Verified by GS1 e Go-UPC Web. Questi provider sono usati come supporto manuale: l'operatore apre il link quando i provider automatici non trovano dati sufficienti.
 
-Su smartphone e tablet la pagina Articoli adatta la lista a schede verticali. Ogni scheda mostra articolo, produttore, categorie, batch, fonte e azioni in sezioni separate, evitando lo scorrimento orizzontale della tabella. I menu e i campi di ricerca diventano a larghezza piena per facilitare l'uso touch.
+Su smartphone scegli la griglia fotografica o l’elenco compatto. In Gestione per categoria e lotto trovi anche produttore, fonte, classificazioni e azioni.
 
 ## Aggiornamento: immagini articolo locali e verifica web manuale
 

@@ -305,3 +305,9 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 - Recupero EAN-13 sfocati tramite confronto di più sezioni, verifica UPC-E e selezione delle letture discordanti.
 - Modello visivo facoltativo con conferma dei dati identificativi. Collaudo ripetibile con un servizio Qwen3-VL temporaneo in CI, senza immagini del magazzino.
 - Manuali utente e amministratore aggiornati, incluse le istruzioni per la prova locale. Vedi docs/RC.md per le misure e i limiti.
+
+## Build 2026123001
+
+- Archivio riusa l'inventario per griglia e vista compatta. Ricerca e filtri sono lato server, il conteggio è per articolo. I lotti restano modificabili nella sezione per categoria.
+- Il lettore in Magazzino e in Nuovo articolo usa lo stesso modulo protetto e lo stesso consenso esplicito. Le immagini del catalogo provengono dalle schede. Nessun esempio viene caricato in produzione.
+- Il servizio CPU opzionale è in k8s/vision. Vedi la guida per enable, status, disable e l'overlay dichiarativo. La 0.1.0 pubblicata supporta l'endpoint. La grafica richiede una nuova build applicativa.

@@ -16,7 +16,10 @@ def exercise(browser, width, height):
     page.fill("input[name=username]", "admin")
     page.fill("input[name=password]", os.environ["ADMIN_INITIAL_PASSWORD"])
     page.click("button[type=submit]")
-    expect(page.locator("h1")).to_have_text("Articoli")
+    expect(page.locator("h1")).to_have_text("Magazzino")
+    expect(page.locator(".drawer")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.locator(".phone-bar" if width < 900 else "#sidebar")).to_be_visible()
     token = page.locator("meta[name=csrf-token]").get_attribute("content")
     code = "T" + uuid.uuid4().hex[:12]
     name = f"Prova {width}"
@@ -28,6 +31,20 @@ def exercise(browser, width, height):
     page.press("#barcode", "Enter")
     expect(page.locator("#result .article-name")).to_have_text(name)
     page.goto("/")
+    page.fill("#query", code)
+    page.press("#query", "Enter")
+    inventory = page.locator(".stock-item").filter(has_text=name)
+    expect(inventory).to_have_count(1)
+    inventory.click()
+    expect(page.locator(".sheet[open] .stock-summary")).to_contain_text("3 pz")
+    page.keyboard.press("Escape")
+    page.get_by_role("link", name="Elenco", exact=True).click()
+    expect(page.locator(".stock-list .stock-item")).to_have_count(1)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("button", name="Filtri").click()
+    expect(page.locator("#filter-panel")).to_be_visible()
+    page.keyboard.press("Escape")
+    page.locator("#management > summary").click()
     group = page.locator("details.category-group").filter(has_text=name)
     group.locator("summary").click()
     group.locator("input[name=quantity]").fill("7")
@@ -40,7 +57,10 @@ def exercise(browser, width, height):
     assert prompt.value.type == "confirm"
     group.locator(".article-title-link").click()
     expect(page).to_have_url("http://127.0.0.1:8000/articles/" + code)
-    page.goto("/articles/new")
+    page.goto("/")
+    page.locator('[data-open="scan"]').click()
+    expect(page.locator("#scan")).to_be_visible()
+    assert page.locator("#scan").evaluate("el => el.scrollWidth <= el.clientWidth")
     # Render a known product label in Chromium with no outside image requests.
     encoded = page.evaluate("""() => {
       const c = document.createElement('canvas');
@@ -57,7 +77,10 @@ def exercise(browser, width, height):
     page.set_input_files("#pick-photo", [photo, photo])
     expect(page.locator("#photo-count")).to_have_text("2 / 4")
     page.get_by_role("button", name="Ruota foto 2 di 90 gradi").click()
-    expect(page.locator("#photo-list img").last).to_have_js_property("naturalWidth", 350)
+    # The browser decodes and re-encodes the source before replacing the thumbnail.
+    expect(page.locator("#analyze")).to_be_enabled(timeout=15000)
+    expect(page.locator("#photo-status")).not_to_contain_text("Rotazione non riuscita")
+    expect(page.locator("#photo-list img").last).to_have_js_property("naturalWidth", 350, timeout=15000)
     page.click("#analyze")
     expect(page.locator("#photo-review")).to_be_visible(timeout=30000)
     expect(page.locator("#label-save input[name=name]")).to_have_value("Gigabit Switch")
@@ -108,6 +131,7 @@ def exercise(browser, width, height):
     page.goto("/admin/import/inventree")
     expect(page.locator("#import-confirm")).to_be_hidden()
     expect(page.locator("#import-mode")).to_have_value("new")
+    page.locator('[data-open="profile"]:visible').first.click()
     page.get_by_role("button", name="Logout").click()
     expect(page.locator("h1")).to_have_text("Accesso")
     assert not errors, errors

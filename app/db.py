@@ -841,7 +841,10 @@ def get_batch_document(document_id: int) -> dict | None:
 
 
 def list_articles_by_category(query: str = "", min_quantity: int | None = None) -> list[dict]:
-    articles = list_articles(query, min_quantity=min_quantity)
+    return group_articles(list_articles(query, min_quantity=min_quantity))
+
+
+def group_articles(articles: list[dict]) -> list[dict]:
     groups_by_id: dict[str, dict] = {}
     uncategorized = {"id": "uncategorized", "name": "Senza categoria", "description": "Articoli non ancora classificati", "articles": []}
     for article in articles:

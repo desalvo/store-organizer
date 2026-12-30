@@ -39,7 +39,7 @@ from .db import (
     import_articles,
     label_stock,
     list_articles,
-    list_articles_by_category,
+    group_articles,
     list_categories,
     list_config,
     list_users,
@@ -330,7 +330,20 @@ def index():
     article_page_size = _parse_page_size("article_page_size", 10)
     category_page = _positive_int_arg("category_page", 1)
 
-    all_groups = list_articles_by_category(query, min_quantity=min_quantity)
+    # Share the same hydrated rows between the catalog and category management.
+    articles = list_articles(query, min_quantity=min_quantity)
+    total_found = len(articles)
+    all_groups = group_articles(articles)
+    selected = request.args.get("category", "")
+    filters = [{"id": g["id"], "name": g["name"], "count": len(g["articles"])} for g in all_groups]
+    if selected:
+        all_groups = [g for g in all_groups if str(g["id"]) == selected]
+        articles = all_groups[0]["articles"] if all_groups else []
+    page_size = 24
+    pages = max(1, (len(articles) + page_size - 1) // page_size)
+    page = min(pages, _positive_int_arg("page", 1))
+    view = "list" if request.args.get("view") == "list" else "grid"
+
     total_categories = len(all_groups)
     total_category_pages = max(1, (total_categories + category_page_size - 1) // category_page_size)
     category_page = min(category_page, total_category_pages)
@@ -342,9 +355,22 @@ def index():
         group["articles"] = group.get("articles", [])[:article_page_size]
         group["article_hidden"] = max(0, total_articles - len(group["articles"]))
 
+    def inventory_url(**changes):
+        args = dict(q=query, min_qty=min_qty_raw, category=selected, view=view, page=page,
+                    category_page=category_page, category_page_size=category_page_size,
+                    article_page_size=article_page_size)
+        args.update(changes)
+        return url_for("store_organizer.index", **{k: v for k, v in args.items() if v != ""})
+
     return render_template(
         "index.html",
-        articles=list_articles(query, min_quantity=min_quantity),
+        inventory_url=inventory_url,
+        total_found=total_found,
+        total=len(articles),
+        page=page, pages=pages, view=view,
+        articles=articles[(page - 1) * page_size:page * page_size],
+        filters=filters, selected=selected,
+        vision_enabled=labels.vision_enabled(),
         groups=groups,
         categories=list_categories(),
         query=query,

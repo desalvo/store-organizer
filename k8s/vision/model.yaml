@@ -1,0 +1,139 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: store-organizer-vision-models
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 4Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: store-organizer-vision
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 1500
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: store-organizer-vision
+  template:
+    metadata:
+      labels:
+        app: store-organizer-vision
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: weights
+          # Store Organizer 0.1.0, used only for the Python 3.12 runtime.
+          image: desalvo/store-organizer@sha256:8e1445a33a8d35cca4b8387099ab7a02735e1b1de94d85a18b17cd49e1033a93
+          command: ["python", "-Bu", "/init/weights.py"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: init
+              mountPath: /init
+              readOnly: true
+            - name: models
+              mountPath: /models
+      containers:
+        - name: vision
+          image: ghcr.io/ggml-org/llama.cpp@sha256:bddf1c76def9132d79e73935b70f16b073c94c83863561fe082a288874adcc5f
+          args:
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8080"
+            - --alias
+            - Qwen3VL-2B
+            - --model
+            - /models/model.gguf
+            - --mmproj
+            - /models/vision.gguf
+            - --image-max-tokens
+            - "256"
+            - --ctx-size
+            - "4096"
+            - --parallel
+            - "1"
+            - --threads
+            - "3"
+            - --threads-batch
+            - "3"
+            - --n-gpu-layers
+            - "0"
+            - --no-webui
+          env:
+            - name: LLAMA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: store-organizer-vision-auth
+                  key: token
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: "1"
+              memory: 3Gi
+            limits:
+              cpu: "4"
+              memory: 6Gi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: models
+              mountPath: /models
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: store-organizer-vision-models
+        - name: init
+          configMap:
+            name: store-organizer-vision-init
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

@@ -46,11 +46,48 @@
   {
     "id": "SO-006",
     "title": "Publish the tested linux/amd64 image to Docker Hub as 0.1.0 and latest, then confirm the shared digest",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh",
-      "https://hub.docker.com/r/desalvo/store-organizer/tags"
+      "https://hub.docker.com/r/desalvo/store-organizer/tags",
+      "https://github.com/desalvo/store-organizer/actions/runs/52619346610/job/162837284244"
     ]
+  },
+  {
+    "id": "SO-007",
+    "title": "Build the approved desktop and mobile Archivio layouts with compact list, category and lot workflows",
+    "status": "done",
+    "evidence": [
+      "app/templates/index.html",
+      "app/static/css/archivio.css",
+      "scripts/browser_smoke.py",
+      "tests/test_archivio.py"
+    ]
+  },
+  {
+    "id": "SO-008",
+    "title": "Support a separate vision service on Kubernetes without changing the app image",
+    "status": "done",
+    "evidence": [
+      "k8s/vision/README.md",
+      "k8s/overlays/vision/kustomization.yaml",
+      "scripts/vision-k8s.sh"
+    ]
+  },
+  {
+    "id": "SO-009",
+    "title": "Verify the seven CI jobs for Archivio and the two vision runtimes",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      "scripts/check_vision_pod.py"
+    ]
+  },
+  {
+    "id": "SO-010",
+    "title": "Validate site ingress, network policy and persistent storage with explicit deployment approval",
+    "status": "pending",
+    "evidence": []
   }
 ]

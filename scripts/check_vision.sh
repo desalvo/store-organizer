@@ -42,6 +42,11 @@ for ((i=0; i<90; ++i)); do
   fi
   if curl -fs --max-time 2 http://127.0.0.1:18088/health >/dev/null; then
     python -m scripts.check_vision
+    if [[ "${CHECK_VISION_POD:-0}" == 1 ]]; then
+      kill "$pid" && wait "$pid" || true
+      pid=
+      python -m scripts.check_vision_pod "$tmp"
+    fi
     exit 0
   fi
   sleep 1

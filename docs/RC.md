@@ -16,7 +16,7 @@ Il riferimento precedente è la [RC1](https://github.com/desalvo/store-organizer
 | Recupero | Da ciascun database di giugno si confrontano 25 articoli, 50 lotti, 250 pezzi, due utenti, 25 foto JPEG e 25 documenti PDF dopo il ripristino in una nuova destinazione. I file vengono confrontati byte per byte. |
 | Modello visivo | Qwen3-VL su un server HTTP locale con due immagini nella stessa richiesta. Le prove isolate coprono anche errori, assenza di dati e modalità senza consenso. La funzione è facoltativa e disattivata all’origine. |
 
-La CI esegue Bandit, pip-audit e il rendering delle due configurazioni Kubernetes. Per i risultati del singolo commit fanno fede i log dei job.
+La CI esegue Bandit, pip-audit e il rendering delle configurazioni Kubernetes. Per i risultati del singolo commit fanno fede i log dei job.
 
 ## Foto sfocate e dati da confermare
 
@@ -92,3 +92,9 @@ Per un primo piano sfocato conviene scattare un’altra foto con autofocus e ill
 Il flusso di inserimento è assistito. Serve la verifica dell’operatore prima di registrare una scheda o caricare un lotto. I risultati dei codici non misurano il riconoscimento del nome o dell’oggetto.
 
 Prima di adottarla in un magazzino operativo, provare gli smartphone, un campione di etichette del sito e una copia del proprio inventario. Verificare anche gli eventuali servizi esterni abilitati sul sito. La qualifica tecnica è separata da tag, pubblicazione e deploy.
+
+## Build 2026123001 · Archivio e Kubernetes
+
+- Il test browser a 1440×900 e 390×844 attraversa scheda, elenco, ricerca, filtri, modifica lotto e lettura da foto. Verifica che la pagina non ecceda la larghezza dello schermo. L’acquisizione tramite fotocamera fisica richiede ancora una prova sul dispositivo.
+- La CI genera i manifest base, immagine locale, componente visivo autonomo e overlay completo. Prova la patch in locale. CHECK_VISION_POD=1 con Docker, kubectl e PyYAML ripete la prova delle due foto sulle immagini e con gli argomenti del manifest. Verifica che il container iniziale riconosca la cache, il server richieda la chiave e la richiesta autorizzata raggiunga il modello.
+- I dati di laboratorio non certificano la rete, il controller Ingress, le risorse o la classe storage del cluster di destinazione.

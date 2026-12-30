@@ -46,9 +46,19 @@ La voce `Admin -> Provider lookup` consente di configurare in modo organizzato i
 
 Ogni plugin espone un campo `Stato` o una voce di abilitazione dedicata. Per disattivare un plugin, impostarlo a `Disabilitato` e salvare. Le modifiche hanno effetto sulle ricerche successive senza dover ricostruire l'immagine Docker.
 
+## Magazzino su computer e telefono
+
+In Archivio la barra laterale raccoglie articoli, classificazioni, produttori, amministrazione e manuali in base al ruolo. Sul telefono apri il menu in alto a sinistra. Il pulsante con le iniziali apre il profilo, le informazioni sulla build e il comando Logout.
+
+- Digita un nome, una marca o un codice nella ricerca sulla fotografia e premi Invio. Da tastiera il tasto / porta alla ricerca.
+- Scegli una categoria oppure apri **Filtri** per indicare la quantità da superare. **Azzera filtri** torna al catalogo completo.
+- Passa da **Griglia** a **Elenco** per leggere rapidamente le giacenze. Ogni articolo compare una volta nel catalogo anche se appartiene a più categorie. Le foto mancanti hanno un simbolo generico.
+- Tocca una scheda per vedere le quantità per lotto. Apri **Scheda articolo** per i dati completi. Con permessi di scrittura puoi scegliere **Aggiungi lotto**.
+- In fondo alla pagina apri **Gestione per categoria e lotto** per correggere quantità e classificazioni. La paginazione di questa sezione è indipendente dalle 24 schede per pagina del catalogo.
+
 ## Inserire un articolo da una o più foto
 
-Per aggiungere articoli serve il ruolo Writer o Admin. Apri **Articoli → Nuovo articolo → Leggi l’etichetta**.
+Per aggiungere articoli serve il ruolo Writer o Admin. Nella pagina Magazzino premi **Leggi etichetta**. Puoi anche aprire **Nuovo articolo → Leggi l’etichetta**.
 
 1. Premi **Scatta foto** su uno smartphone oppure **Scegli foto** per usare la galleria o un file. Puoi aggiungere fino a quattro foto dello stesso articolo. Una foto frontale e un primo piano nitido della targhetta sono un buon punto di partenza.
 2. Inquadra il testo diritto, riduci i riflessi e lascia un bordo libero attorno ai codici. Se la foto è di lato, premi la freccia curva sotto la miniatura per ruotarla di 90 gradi. Se il formato non si apre, usa JPEG o PNG.
@@ -81,7 +91,7 @@ L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono 
 5. Scegli come trattare i codici esistenti. Per impostazione iniziale **Mantieni le schede locali e crea solo i nuovi articoli** lascia intatte le schede già presenti. Con **Aggiorna anche le schede esistenti** i dati descrittivi importati possono sostituire quelli locali. I campi vuoti non cancellano i valori locali e la foto caricata in Store Organizer resta associata all’articolo.
 6. Premi **Mostra anteprima**. Verifica quanti articoli saranno creati, aggiornati, mantenuti o scartati per codice mancante. Controlla i primi dieci articoli interessati e le eventuali modifiche ai nomi. Se non ci sono modifiche da applicare, il pulsante di conferma resta nascosto.
 7. Premi **Conferma importazione**. Il server verifica le parti, i conteggi disponibili, la modalità scelta e i dati descrittivi delle schede locali interessate. Se il confronto fallisce, ripeti l’anteprima. Le modifiche al catalogo avvengono in un’unica transazione.
-8. Apri **Home → Articoli**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
+8. Apri **Magazzino**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
 
 **Come interpretare i codici.** L’importatore usa il primo identificatore disponibile tra barcode, EAN, UPC, GTIN o ISBN della parte, gli stessi campi nei metadati, quindi IPN, MPN, SKU e infine `barcode_hash`. Quest’ultimo è un identificatore tecnico e può differire dal valore stampato. I codici conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
 
@@ -120,6 +130,50 @@ La procedura verifica archivio, fotografie degli articoli, allegati dei lotti e 
 - **File**. Ripristina il contenuto delle cartelle `data/` e `uploads/` nei volumi corrispondenti. Verifica permessi e proprietario. Avvia il servizio, controlla `/ready` e prova accesso, ricerca, batch e allegati prima di riaprire le scritture.
 
 Gli ZIP PostgreSQL precedenti alla build 2026122901 non contengono le dieci tabelle complete. Prima di aggiornare da una versione precedente effettua un dump nativo PostgreSQL.
+
+## Modello visivo su Kubernetes
+
+La versione Docker Hub 0.1.0 può già usare questo servizio. La grafica Archivio richiede invece un’immagine costruita dalla build 2026123001 o successiva. Puoi attivare il riconoscimento indipendentemente dalla grafica.
+
+### Aggiungere il modello a un’installazione esistente
+
+I comandi partono dalla radice del repository aggiornato. Controlla prima il contesto kubectl. L’esempio usa il namespace store-organizer. Se è diverso, cambia solo la variabile NS. Occorrono Bash, kubectl e OpenSSL. Il Deployment e il container dell’app devono chiamarsi store-organizer e il pod avere la label app=store-organizer. Conserva la configurazione esistente se avevi già impostato un servizio visivo personalizzato.
+
+Riserva un nodo Linux amd64 con almeno una CPU e 3 GiB di RAM allocabili in più per il pod. I limiti sono 4 CPU e 6 GiB. Il PVC dedicato richiede 4 GiB ReadWriteOnce e una StorageClass predefinita. Se manca, specifica storageClassName nel PVC di k8s/vision/model.yaml. Il primo avvio scarica circa 1,6 GB da Hugging Face. Servono accesso HTTPS ai file e ai relativi redirect, DNS e accesso dei nodi ai registri Docker Hub e GHCR.
+
+```bash
+NS=store-organizer
+kubectl config current-context
+kubectl -n "$NS" get deployment store-organizer
+kubectl get storageclass
+bash scripts/vision-k8s.sh enable "$NS"
+bash scripts/vision-k8s.sh status "$NS"
+```
+
+Lo script genera il Secret store-organizer-vision-auth se manca. Installa il servizio interno, un Deployment e un volume separati e una NetworkPolicy. L’inizializzazione controlla le impronte SHA-256 dei due file, anche al riavvio. Dopo la disponibilità del server, lo script imposta le quattro variabili SO_LABEL_VISION_* nel container web e ne attende il riavvio. Con una replica e volumi RWO programma una breve finestra di manutenzione. Non viene sostituita l’immagine dello store. Il comando non modifica PostgreSQL, i volumi applicativi o l’Ingress.
+
+Il server usa llama.cpp su CPU e Qwen3-VL-2B-Instruct Q4_K_M con proiettore Q8_0. Il nome esposto è Qwen3VL-2B. L’endpoint è http://store-organizer-vision:8080/v1/chat/completions. Il traffico interno usa HTTP con chiave Bearer. Il criterio di rete limita l’ingresso ai pod dello store nello stesso namespace se il plugin di rete applica le NetworkPolicy. Se il cluster richiede cifratura in transito, configura mTLS o un endpoint HTTPS. In presenza di proxy escludi il nome del Service da NO_PROXY.
+
+### Controllo e ritorno alla sola lettura locale
+
+Attendi 1/1 su entrambi i Deployment. Accedi con ruolo Writer o Admin e apri Leggi etichetta. Nella 0.1.0 pubblicata apri prima Articoli → Nuovo articolo. Seleziona due foto di prova, autorizza la copia ridotta, premi Leggi foto e verifica il riquadro Modello visivo. Annulla prima del salvataggio. La presenza della casella indica che URL e modello sono configurati. Soltanto la prova con una risposta valida conferma la comunicazione.
+
+Se il pod rimane in Pending controlla risorse e PVC. Se l’inizializzazione si interrompe controlla l’uscita HTTPS e i log. Se il servizio non diventa pronto, correggi il problema e ripeti enable. Con immagini multiple o una CPU lenta configura il timeout di lettura dell’Ingress a 300 secondi e il limite delle richieste a 16 MiB. Adatta le annotazioni in k8s/ingress.example.yaml al tuo controller. Il timeout dell’AI è 180 secondi, cui si aggiungono OCR e trasferimento.
+
+```bash
+kubectl -n "$NS" describe pvc store-organizer-vision-models
+kubectl -n "$NS" logs deployment/store-organizer-vision -c weights
+```
+
+Per rimuovere il collegamento e fermare il modello, esegui il comando seguente. I pesi e il Secret restano disponibili. Le impostazioni eventualmente ereditate da ConfigMap o Secret dello store tornano attive. Verifica che siano vuote per la sola lettura locale.
+
+```bash
+bash scripts/vision-k8s.sh disable "$NS"
+```
+
+### Installazione dichiarativa
+
+Per un impianto nuovo con namespace standard, crea prima il namespace e il Secret applicativo indicati nella sezione Kubernetes. Esegui `bash scripts/vision-k8s.sh secret` e applica `kubectl apply -k k8s/overlays/vision` al posto di k8s. Il solo k8s conserva OCR e codici locali. Per GitOps aggiungi la risorsa k8s/vision e la patch k8s/overlays/vision/enable.yaml al tuo overlay, gestendo separatamente il Secret con chiave token. Per disattivare il modello rimuovi la patch e porta le repliche del servizio visivo a zero nella sorgente GitOps. Conserva il PVC.
 
 ## Docker Compose e Kubernetes
 
@@ -380,7 +434,7 @@ Se il volume è gestito da filesystem o policy che impediscono `chown`/`chmod`, 
 
 ## Aggiornamento: produttori, tag batch e paginazione semplificata
 
-L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Operatori -> Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
+L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
 
 Ogni batch di un articolo è identificato dalla data del batch e, opzionalmente, da un **tag (opzionale)** specificabile in fase di creazione o modifica. I batch possono essere eliminati singolarmente dagli utenti Writer e Admin; dopo l'eliminazione la quantità totale dell'articolo viene ricalcolata automaticamente.
 
@@ -388,7 +442,7 @@ I controlli di paginazione di categorie e articoli per categoria sono stati semp
 
 ## Aggiornamento: home, import amministrativo e ricerca categorie
 
-La barra di navigazione include ora il menu **Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SO_SEED_SAMPLE_ARTICLES=1`.
+Il logo riporta al magazzino. Gli utenti Writer e Admin possono premere **Nuovo articolo** per cercare un codice.
 
 La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
 
@@ -400,9 +454,9 @@ Quando dalla pagina **Articoli** viene modificata la quantità di un batch, Stor
 
 Nella pagina di dettaglio di ogni produttore, gli utenti Writer e Admin possono ora aggiornare manualmente la **URL ufficiale**, la **URL sorgente** e la **URL del logo/immagine** del produttore. Il salvataggio aggiorna anche l'immagine del produttore visualizzata nella lista degli articoli collegati. Rimane disponibile anche l'aggiornamento assistito da web tramite il plugin Google Web Search, quando abilitato.
 
-## Aggiornamento: classificazioni nel menu Home e categorie ad albero
+## Aggiornamento: classificazioni nel menu principale e categorie ad albero
 
-La voce **Classificazioni** è stata spostata nel menu **Home**. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
+Apri **Classificazioni** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
 
 L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
 

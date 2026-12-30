@@ -1,10 +1,11 @@
 # Store Organizer
 
-Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La build **2026122904** prepara la versione **0.1.0** sul ramo main. Il codice in questo ramo può precedere le immagini pubblicate. Per il collaudo usa la build locale e verifica le letture prima del salvataggio.
+Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La build **2026123001** integra Archivio su desktop e smartphone. La versione pubblicata **0.1.0** supporta già il servizio visivo opzionale per Kubernetes. Il codice in questo ramo può precedere le immagini pubblicate. Per il collaudo usa la build locale e verifica le letture prima del salvataggio.
 
 ## Novità e documentazione
 
-- In **Articoli → Nuovo articolo → Leggi l’etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. La lettura distingue i seriali contrassegnati dal codice articolo e lascia le identificazioni incerte alla scelta dell’operatore. Ruota le foto, verifica GTIN, lotto e seriale GS1 oppure aggiungi un lotto a un articolo già presente. La foto della scheda si conserva solo su scelta esplicita.
+- **Magazzino** offre galleria fotografica, elenco compatto, filtri, schede con quantità per lotto e gestione per categoria. Foto e caratteri della grafica Archivio sono locali. I caratteri includono le rispettive licenze OFL in app/static/fonts.
+- In **Magazzino → Leggi etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. La lettura distingue i seriali contrassegnati dal codice articolo e lascia le identificazioni incerte alla scelta dell’operatore. Ruota le foto, verifica GTIN, lotto e seriale GS1 oppure aggiungi un lotto a un articolo già presente. La foto della scheda si conserva solo su scelta esplicita.
 - Per le foto sfocate il lettore cerca lo stesso EAN-13 in più sezioni e controlla la cifra finale. Quando compare l’avviso di recupero, confronta tutte le cifre con l’etichetta. In caso di letture discordanti di pari priorità seleziona il codice.
 - Per l’analisi visiva facoltativa configura un servizio compatibile con Chat Completions multimodale. Per impostazione predefinita il server esegue soltanto la lettura locale. Il modello può proporre un nome. I codici, la marca, il modello, il lotto, i seriali e la descrizione ricavati solo dall’AI richiedono selezione esplicita.
 - **Admin → Import InvenTree** mostra una proposta con nuovi articoli, aggiornamenti e righe senza codice. Per impostazione iniziale la pagina aggiunge solo nuove schede. Puoi scegliere di aggiornare anche quelle presenti. La conferma ricontrolla i dati e conserva le quantità locali.
@@ -120,7 +121,7 @@ La pagina batch mostra riepilogo, seriali, QR code del batch e documenti associa
 
 Quando si inserisce una nuova produttore dalla form manuale articolo, Store Organizer può avviare una ricerca assistita su Google per individuare possibili URL della produttore. Se vengono trovati candidati, l'utente sceglie quale link confermare; l'applicazione registra nel database la URL confermata e prova a estrarre automaticamente un logo/immagine dal sito selezionato. Se non ci sono risultati o l'utente preferisce non usare un candidato, è possibile compilare manualmente URL produttore e URL logo.
 
-La ricerca articoli è stata resa più fluida: premendo “Cerca”, dopo il caricamento della pagina il browser scorre automaticamente al primo risultato. Il filtro “Quantità maggiore di” applica inoltre un filtro immediato lato pagina mentre si digita, senza attendere il reload.
+In **Filtri** inserisci il valore in **Quantità maggiore di**. Il conteggio di anteprima riguarda la pagina corrente. Premi **Applica filtri** per interrogare l’intero inventario.
 
 ## Aggiornamento: pagine dedicate per ricerca e classificazioni
 
@@ -151,7 +152,7 @@ L'entrypoint Docker prepara `/app/data`, `/app/uploads` e, se si usa SQLite, il 
 
 ## Aggiornamento: produttori, tag batch e paginazione semplificata
 
-L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Operatori -> Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
+L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
 
 Ogni batch di un articolo è identificato dalla data del batch e, opzionalmente, da un **tag (opzionale)** specificabile in fase di creazione o modifica. I batch possono essere eliminati singolarmente dagli utenti Writer e Admin; dopo l'eliminazione la quantità totale dell'articolo viene ricalcolata automaticamente.
 
@@ -159,7 +160,7 @@ I controlli di paginazione di categorie e articoli per categoria sono stati semp
 
 ## Aggiornamento: home, import amministrativo e ricerca categorie
 
-La barra di navigazione include ora il menu **🏠 Home**. Da questo menu si accede a **Articoli** e, per gli utenti Writer/Admin, a **Nuovo articolo**. La pagina principale non carica più automaticamente gli articoli dimostrativi del catalogo locale: l'eventuale seed dei dati di esempio è disponibile solo impostando esplicitamente `SO_SEED_SAMPLE_ARTICLES=1`.
+Il logo riporta al magazzino. Gli utenti Writer e Admin possono premere **Nuovo articolo** per cercare un codice.
 
 La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
 
@@ -171,9 +172,9 @@ Quando dalla pagina **Articoli** viene modificata la quantità di un batch, Stor
 
 Nella pagina di dettaglio di ogni produttore, gli utenti Writer e Admin possono ora aggiornare manualmente la **URL ufficiale**, la **URL sorgente** e la **URL del logo/immagine** del produttore. Il salvataggio aggiorna anche l'immagine del produttore visualizzata nella lista degli articoli collegati. Rimane disponibile anche l'aggiornamento assistito da web tramite il plugin Google Web Search, quando abilitato.
 
-## Aggiornamento: classificazioni nel menu Home e categorie ad albero
+## Aggiornamento: classificazioni nel menu principale e categorie ad albero
 
-La voce **Classificazioni** è stata spostata nel menu **Home**. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
+Apri **Classificazioni** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
 
 L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
 
@@ -187,7 +188,7 @@ Quando si salva o aggiorna il logo di un produttore tramite URL, Store Organizer
 
 Nelle pagine dei produttori e nella pagina dettaglio produttore è possibile anche caricare direttamente un file immagine logo (PNG, JPG/JPEG, SVG, WebP o GIF, massimo 5 MB). Dalla pagina dettaglio produttore è disponibile il comando per eliminare il logo del singolo produttore; l'associazione viene rimossa dagli articoli collegati e il file locale viene eliminato quando è un logo gestito dall'applicazione.
 
-La navigazione è stata riorganizzata: **Home** con icona casa apre direttamente la lista **Articoli**; le voci **Nuovo articolo** e **Classificazioni** sono nel nuovo menu **Articoli**.
+Il logo riporta al magazzino. Apri **Classificazioni** dal menu principale.
 
 ## Aggiornamento: conteggi categoria padre
 
@@ -265,6 +266,18 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
 ```
 
 Il file `docker-compose.build.yml` è un override dedicato: aggiunge la sezione `build` e tagga l'immagine come `${STORE_ORGANIZER_IMAGE:-desalvo/store-organizer:local}`.
+
+## Kubernetes · AI visiva facoltativa
+
+Per aggiungere Qwen3-VL al Deployment esistente, leggi [requisiti e istruzioni](k8s/vision/README.md). Dal checkout aggiornato, dopo aver verificato il contesto:
+
+```bash
+kubectl config current-context
+bash scripts/vision-k8s.sh enable store-organizer
+bash scripts/vision-k8s.sh status store-organizer
+```
+
+Questa procedura mantiene l'immagine applicativa e i dati. Per tornare alla modalità locale esegui `bash scripts/vision-k8s.sh disable store-organizer`. L'overlay dichiarativo completo è `k8s/overlays/vision`.
 
 ## Kubernetes: Docker Hub o immagine locale
 

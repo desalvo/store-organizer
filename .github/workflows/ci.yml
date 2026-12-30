@@ -35,7 +35,7 @@ jobs:
       - run: python -m pip check
       - run: python .handoff/validate.py
       - run: python -m compileall -q app tests scripts wsgi.py docker-entrypoint.py
-      - run: node --check app/static/js/app.js && node --check app/static/js/labels.js
+      - run: node --check app/static/js/app.js && node --check app/static/js/labels.js && node --check app/static/js/archivio.js
       - run: python -m pytest -q --cov=app --cov-report=term-missing
       - name: Verify the label reader with 21 generated fixtures
         run: python -m scripts.check_labels
@@ -166,11 +166,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Validate Compose and render both Kubernetes configurations
+      - name: Validate Compose and validate the Kubernetes base, local image and vision add-on
         run: |
           docker compose config --quiet
           kubectl kustomize k8s > /dev/null
           kubectl kustomize k8s/overlays/local-build > /dev/null
+          kubectl kustomize k8s/vision > /dev/null
+          kubectl kustomize k8s/overlays/vision > /dev/null
+          kubectl patch --local=true -f k8s/base/deployment.yaml --type=strategic --patch-file k8s/overlays/vision/enable.yaml -o yaml > /dev/null
+          bash -n scripts/vision-k8s.sh
       - name: Create temporary settings for the isolated runner
         run: |
           for name in SECRET_KEY POSTGRES_PASSWORD ADMIN_INITIAL_PASSWORD; do
@@ -303,7 +307,10 @@ jobs:
           cache: pip
       - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng
       - run: python -m pip install -r requirements.txt
-      - name: Test two photos through Flask and a temporary Qwen3-VL server
+      - run: python -m pip install PyYAML==6.0.3
+      - name: Test Flask and two photos with Qwen3-VL natively and in the Kubernetes images
+        env:
+          CHECK_VISION_POD: "1"
         run: bash scripts/check_vision.sh
 
   dockerhub:

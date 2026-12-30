@@ -2,18 +2,19 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "fa842bd09544154e467c3ff93b4d6bf46dc0be43",
+  "baseline_source_commit": "5717fc34e53271bd72f231e85e6c750dbaaa36d4",
   "status": "active",
-  "updated_at": "2026-12-29T22:38:06+01:00",
+  "updated_at": "2026-12-30T21:14:18+01:00",
   "last_agent": "Codex",
-  "summary": "Add an explicit Docker Hub publication gate for the tested 0.1.0 image from fa842bd. No Git tag, GitHub Release or deployment.",
+  "summary": "Implement the approved Archivio interface, compact stock list and mobile label intake. Add an optional private Qwen3-VL service for existing Kubernetes installations.",
   "progress_percent": null,
-  "progress_basis": "Assess the source revision with the seven checks and report operational trials separately.",
-  "ci_status": "Source fa842bd passed all seven jobs. Verify the publication job on the workflow commit and check the registry digests.",
+  "progress_basis": "Track the seven CI jobs independently of the on-site device and cluster checks.",
+  "ci_status": "Baseline 5717fc3 passed eight jobs including the previous Docker publication. Verify all seven test jobs on the current checkpoint. No publication or deployment in this cycle.",
   "evidence": [
-    "https://github.com/desalvo/store-organizer/actions/runs/52612405797",
+    "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
-    ".github/publish-docker.sh",
+    "scripts/browser_smoke.py",
+    "scripts/check_vision_pod.py",
     "docs/RC.md"
   ],
   "detail_paths": [
@@ -24,7 +25,9 @@
     "docs/user_guide.md",
     "skill/store_organizer_skill.md",
     ".github/workflows/ci.yml",
-    ".github/publish-docker.sh"
+    ".github/publish-docker.sh",
+    "k8s/vision/README.md",
+    "scripts/vision-k8s.sh"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: store-organizer
+spec:
+  template:
+    spec:
+      containers:
+        - name: store-organizer
+          env:
+            - name: SO_LABEL_VISION_URL
+              value: http://store-organizer-vision:8080/v1/chat/completions
+            - name: SO_LABEL_VISION_MODEL
+              value: Qwen3VL-2B
+            - name: SO_LABEL_VISION_TIMEOUT
+              value: "180"
+            - name: SO_LABEL_VISION_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: store-organizer-vision-auth
+                  key: token
