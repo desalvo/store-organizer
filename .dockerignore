@@ -16,3 +16,7 @@ k8s/secret.yaml
 .venv/
 .coverage*
 htmlcov/
+
+store-plan*/
+**/rendered.yaml
+*.tgz

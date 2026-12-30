@@ -300,3 +300,10 @@ Su smartphone scegli la griglia fotografica o l’elenco compatto. In Gestione p
 Quando la ricerca di un articolo tramite nome non produce dati principali sufficienti, l'interfaccia mostra sempre i link di verifica per tutti i plugin di lookup abilitati, non solo Google, oltre alla form di inserimento manuale. In questo modo l'operatore può confrontare rapidamente i risultati dei provider configurati e verificare se dal web si ricavano informazioni utili prima di completare la scheda.
 
 Quando un articolo viene registrato nel database locale, l'immagine prodotto indicata tramite URL viene scaricata nello storage dell'applicazione (`uploads/article_images`) e l'articolo punta alla copia locale. L'inserimento manuale permette anche di caricare direttamente un file immagine prodotto; anche in questo caso il file viene salvato nello storage applicativo.
+
+
+## Verificare Archivio dopo l’aggiornamento
+
+La versione 0.1.1 mostra la testata fotografica Magazzino sia sul computer sia sul telefono. I due pulsanti accanto ai filtri passano dalla galleria all’elenco compatto. Controlla le quantità di alcuni articoli conosciuti. Se rimane la grafica precedente, verifica la versione in Informazioni e segnala all’amministratore la build visualizzata.
+
+Con il ruolo Writer o Admin scegli Leggi etichetta. Se il modello è attivo compare la richiesta di consenso per le copie ridotte delle foto. Puoi usare la lettura locale anche senza consenso. Per una verifica prova due foto, controlla il risultato e annulla prima del salvataggio.

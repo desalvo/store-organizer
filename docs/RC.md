@@ -1,4 +1,4 @@
-# Store Organizer 0.1.0 · Verifiche prima della pubblicazione
+# Store Organizer · Verifiche prima della pubblicazione
 
 ## Build 2026122904 del 29 dicembre 2026
 
@@ -98,3 +98,10 @@ Prima di adottarla in un magazzino operativo, provare gli smartphone, un campion
 - Il test browser a 1440×900 e 390×844 attraversa scheda, elenco, ricerca, filtri, modifica lotto e lettura da foto. Verifica che la pagina non ecceda la larghezza dello schermo. L’acquisizione tramite fotocamera fisica richiede ancora una prova sul dispositivo.
 - La CI genera i manifest base, immagine locale, componente visivo autonomo e overlay completo. Prova la patch in locale. CHECK_VISION_POD=1 con Docker, kubectl e PyYAML ripete la prova delle due foto sulle immagini e con gli argomenti del manifest. Verifica che il container iniziale riconosca la cache, il server richieda la chiave e la richiesta autorizzata raggiunga il modello.
 - I dati di laboratorio non certificano la rete, il controller Ingress, le risorse o la classe storage del cluster di destinazione.
+
+
+## 0.1.1 · Build 2026123002
+
+La CI esegue otto controlli prima della pubblicazione richiesta su Docker Hub. Il job Helm prova i due rami 3 e 4, il pacchetto, gli errori di validazione, la migrazione, il TLS di default e dedicato e la parità del server AI con Kustomize. Esegui `python scripts/check_helm.py` con Helm nel PATH e PyYAML 6.0.3 installato. Per la verifica sul sito segui la [guida](../charts/store-organizer/README.md).
+
+L’API Kubernetes 1.34.1 di laboratorio ha ricevuto i manifest con dati dimostrativi, ha mantenuto gli UID di tre PVC e Secret nella migrazione e ha accettato la disattivazione e riattivazione del modello. Lo stato Bound era simulato. La prova API non include processi nei pod, storage fisico, controller Ingress o attesa di disponibilità. Il wizard operativo usa --wait. La CI Docker prova a parte PostgreSQL, la persistenza e l’interfaccia in Chromium. Il workflow con marcatore di pubblicazione 0.1.1 verifica l’ID dell’immagine, il commit, i due tag pubblici e la conservazione del tag 0.1.0. Non esegue deploy.

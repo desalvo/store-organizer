@@ -78,11 +78,12 @@
   {
     "id": "SO-009",
     "title": "Verify the seven CI jobs for Archivio and the two vision runtimes",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
       "scripts/check_vision_pod.py",
-      "https://github.com/desalvo/store-organizer/actions/runs/52831424075"
+      "https://github.com/desalvo/store-organizer/actions/runs/52831424075",
+      "https://github.com/desalvo/store-organizer/actions/runs/52833216752"
     ]
   },
   {
@@ -98,6 +99,27 @@
     "evidence": [
       "scripts/check_vision_pod.py",
       "https://github.com/desalvo/store-organizer/actions/runs/52831424075"
+    ]
+  },
+  {
+    "id": "SO-012",
+    "title": "Provide Helm installation, wizard migration, default HAProxy TLS and optional AI",
+    "status": "done",
+    "evidence": [
+      "charts/store-organizer/README.md",
+      "charts/store-organizer/Chart.yaml",
+      "scripts/helm-wizard.py",
+      "scripts/check_helm.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-013",
+    "title": "Verify eight jobs, publish 0.1.1 and latest on Docker Hub, preserve 0.1.0",
+    "status": "in_progress",
+    "evidence": [
+      ".github/publish-docker.sh",
+      ".github/workflows/ci.yml"
     ]
   }
 ]

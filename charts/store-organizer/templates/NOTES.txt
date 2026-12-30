@@ -1,0 +1,12 @@
+Store Organizer · {{ .Release.Namespace }}/{{ .Release.Name }}
+{{- if .Values.ingress.enabled }}
+https://{{ .Values.ingress.host }}/
+TLS: {{ default "controller default certificate" .Values.ingress.tlsSecretName }}
+{{- else }}
+Configure an HTTPS proxy for {{ .Release.Name }}:80 before signing in.
+{{- end }}
+kubectl -n {{ .Release.Namespace }} get deployment,svc,pvc
+{{- if .Values.vision.enabled }}
+Vision is internal. Test two images with explicit operator consent.
+{{- end }}
+PVCs and externally provisioned Secrets are retained on uninstall.

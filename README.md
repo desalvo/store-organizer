@@ -1,6 +1,6 @@
 # Store Organizer
 
-Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La build **2026123001** integra Archivio su desktop e smartphone. La versione pubblicata **0.1.0** supporta già il servizio visivo opzionale per Kubernetes. Il codice in questo ramo può precedere le immagini pubblicate. Per il collaudo usa la build locale e verifica le letture prima del salvataggio.
+Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La versione **0.1.1** (build **2026123002**) integra Archivio su desktop e smartphone, la chart Helm e il wizard Kubernetes. La versione pubblicata **0.1.0** supporta già il servizio visivo opzionale per Kubernetes. Il codice in questo ramo può precedere le immagini pubblicate. Per il collaudo usa la build locale e verifica le letture prima del salvataggio.
 
 ## Novità e documentazione
 
@@ -266,6 +266,19 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
 ```
 
 Il file `docker-compose.build.yml` è un override dedicato: aggiunge la sezione `build` e tagga l'immagine come `${STORE_ORGANIZER_IMAGE:-desalvo/store-organizer:local}`.
+
+## Helm · new installs and migration
+
+The [Helm chart and wizard](charts/store-organizer/README.md) support fresh installations and migration from the standard Kustomize layout. The controller handles HTTPS and supplies the default certificate. Vision is optional. The wizard prepares an offline preview, then checks the selected cluster with read-only requests. Changes require explicit confirmation via `--apply`. Never add credentials to Helm values.
+
+Con Python 3.9+, PyYAML e Helm puoi preparare una nuova installazione con `python3 scripts/helm-wizard.py`. Per migrare il profilo esistente segui la [guida operativa](charts/store-organizer/README.md) e prepara il piano in locale.
+
+```bash
+python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
+python3 scripts/helm-wizard.py --check store-plan
+```
+
+La chart usa l’immagine 0.1.1. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · AI visiva facoltativa
 

@@ -1,0 +1,30 @@
+{{- $volumes := dict "data" .Values.storage.data "uploads" .Values.storage.uploads "postgres-data" .Values.storage.postgres }}
+{{- if .Values.vision.enabled }}
+{{- $_ := set $volumes "vision-models" .Values.vision.storage }}
+{{- end }}
+{{- $seen := dict }}
+{{- range $suffix, $volume := $volumes }}
+{{- $name := include "so.claim" (dict "name" $.Release.Name "suffix" $suffix "volume" $volume) }}
+{{- if hasKey $seen $name }}{{ fail "Each volume needs its own claim" }}{{ end }}
+{{- $_ := set $seen $name true }}
+{{- if not $volume.existingClaim }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $name }}
+  labels:
+    {{- include "so.labels" $ | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $.Values.storage.className }}
+  storageClassName: {{ ternary "" . (eq . "-") | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $volume.size | quote }}
+{{- end }}
+{{- end }}

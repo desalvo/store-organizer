@@ -1,0 +1,23 @@
+{{- if or (gt (len .Release.Name) 45) (not (regexMatch "^[a-z][a-z0-9-]*$" .Release.Name)) }}
+{{- fail "Use a release name up to 45 characters starting with a letter, without dots" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  namespace: {{ .Release.Namespace }}
+  name: {{ .Release.Name }}-runtime
+  labels:
+    {{- include "so.labels" . | nindent 4 }}
+data:
+  SO_PRODUCTION: "1"
+  SO_DISABLE_CSRF: "0"
+  SO_SESSION_COOKIE_SECURE: "1"
+  # PostgreSQL is the default backend. Use SQLite only for small local tests.
+  SO_DATABASE_BACKEND: postgresql
+  POSTGRES_HOST: {{ .Release.Name }}-postgres
+  SO_DB_PATH: /app/data/store_organizer.sqlite3
+  SO_CATALOG_PATH: /app/data/articles.json
+  SO_UPLOAD_DIR: /app/uploads
+  SO_LOOKUP_TIMEOUT: "5"
+  SO_OPENGTINDB_QUERYID: "400000000"
+  SO_USER_AGENT: StoreOrganizer/1.0 (kubernetes)

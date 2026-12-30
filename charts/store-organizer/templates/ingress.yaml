@@ -1,0 +1,43 @@
+{{- if .Values.ingress.enabled }}
+{{- $cfg := .Values.ingress }}
+{{- $host := required "ingress.host is required for TLS" $cfg.host }}
+{{- $annotations := deepCopy $cfg.annotations }}
+{{- if hasKey $annotations "kubernetes.io/ingress.class" }}{{ fail "Use ingress.className" }}{{ end }}
+{{- if $cfg.legacyClassAnnotation }}
+{{- $_ := set $annotations "kubernetes.io/ingress.class" $cfg.className }}
+{{- end }}
+{{- if eq $cfg.className "haproxy" }}
+{{- $_ := set $annotations "haproxy-ingress.github.io/ssl-redirect" "true" }}
+{{- $_ := set $annotations "haproxy-ingress.github.io/timeout-server" (default (ternary "300s" "200s" .Values.vision.enabled) $cfg.timeoutServer) }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  namespace: {{ .Release.Namespace }}
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "so.labels" . | nindent 4 }}
+  {{- with $annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ $cfg.className | quote }}
+  tls:
+    - hosts:
+        - {{ $host | quote }}
+      {{- with $cfg.tlsSecretName }}
+      secretName: {{ . | quote }}
+      {{- end }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}
+                port:
+                  number: 80
+{{- end }}

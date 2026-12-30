@@ -133,7 +133,7 @@ Gli ZIP PostgreSQL precedenti alla build 2026122901 non contengono le dieci tabe
 
 ## Modello visivo su Kubernetes
 
-La versione Docker Hub 0.1.0 può già usare questo servizio. La grafica Archivio richiede invece un’immagine costruita dalla build 2026123001 o successiva. Puoi attivare il riconoscimento indipendentemente dalla grafica.
+La 0.1.0 supporta il modello esterno. La 0.1.1 integra anche la grafica Archivio. Puoi attivare il riconoscimento indipendentemente dalla grafica.
 
 ### Aggiungere il modello a un’installazione esistente
 
@@ -514,10 +514,38 @@ Sono provider di supporto manuale: non fanno scraping, non salvano automaticamen
 
 ## Interfaccia mobile
 
-Il foglio stile include regole responsive dedicate a smartphone e tablet. La barra di navigazione passa a layout verticale, i campi di ricerca occupano tutta la larghezza disponibile e la lista articoli viene trasformata da tabella a schede con etichette esplicite per ogni sezione. Questo rende utilizzabili la consultazione, la modifica dei batch e la gestione categorie anche da barcode reader o dispositivi mobili.
+Archivio offre un menu compatto, una galleria a due colonne e un elenco adatto agli schermi stretti. Questo rende utilizzabili la consultazione, la modifica dei batch e la gestione categorie anche da barcode reader o dispositivi mobili.
 
 ## Aggiornamento: immagini articolo locali e verifica web manuale
 
 Quando la ricerca di un articolo tramite nome non produce dati principali sufficienti, l'interfaccia mostra sempre anche il link alla ricerca web proposta, oltre alla form di inserimento manuale. In questo modo l'operatore può verificare manualmente se dai risultati web si ricavano informazioni utili prima di completare la scheda.
 
 Quando un articolo viene registrato nel database locale, l'immagine prodotto indicata tramite URL viene scaricata nello storage dell'applicazione (`uploads/article_images`) e l'articolo punta alla copia locale. L'inserimento manuale permette anche di caricare direttamente un file immagine prodotto; anche in questo caso il file viene salvato nello storage applicativo.
+
+
+## Installazione guidata con Helm
+
+La chart 0.1.1 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install PyYAML==6.0.3
+python scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
+kubectl config current-context
+python scripts/helm-wizard.py --check store-plan
+```
+
+La preparazione legge solo l’Ingress. Il piano locale contiene parametri e anteprima, senza password. La verifica successiva legge il cluster. Controlla che l’host corrisponda al certificato del controller e i tre PVC siano Bound. Mantieni il Secret applicativo esistente. Per un database già avviato la rotazione della password va coordinata tra PostgreSQL e Secret.
+
+### Terminazione TLS e passaggio a Helm
+
+Con HAProxy, lasciando vuoto il Secret TLS, il wizard configura tls.hosts senza secretName. Il controller usa il certificato predefinito e inoltra HTTP alla porta 80 del Service. Il redirect HTTPS resta attivo. Il timeout proposto di 200 secondi sale a 300 con AI. Per un nuovo sito puoi specificare un Secret TLS dedicato.
+
+Fai un backup verificato di database, file e Secret. Sospendi il precedente gestore e programma il riavvio di PostgreSQL e dell’applicazione. Controlla values.yaml e rendered.yaml nella cartella del piano. Per confermare il passaggio digita la frase proposta dal comando seguente.
+
+```bash
+python scripts/helm-wizard.py --apply store-plan
+```
+
+La migrazione adotta due Deployment, due Service e un Ingress. I PVC e il Secret restano separati. Verifica /ready, login, foto e quantità. Ritira la vecchia ConfigMap quando non serve più. Se conteneva una password, ruotala. Per riabilitare o disattivare il modello genera un altro piano con lo stesso profilo e una nuova destinazione. Controlla la procedura di ripristino in charts/store-organizer/README.md prima del passaggio.

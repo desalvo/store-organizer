@@ -1,0 +1,45 @@
+# Use a unique release name up to 45 characters. All names derive from it.
+image: desalvo/store-organizer:0.1.1
+imagePullPolicy: IfNotPresent
+# A separately provisioned Secret. Empty means <release>-secret.
+existingSecret: ""
+initPermissions: true
+postgres:
+  image: postgres:18-alpine
+storage:
+  # Empty uses the default StorageClass. "-" opts out of dynamic provisioning.
+  className: ""
+  data:
+    size: 2Gi
+    existingClaim: ""
+  uploads:
+    size: 2Gi
+    existingClaim: ""
+  postgres:
+    size: 5Gi
+    existingClaim: ""
+ingress:
+  # Without an Ingress, expose the ClusterIP through your own TLS proxy.
+  enabled: false
+  className: haproxy
+  host: ""
+  legacyClassAnnotation: true
+  # The controller supplies its default certificate when this is empty.
+  tlsSecretName: ""
+  # Empty selects 200s (300s with vision). Only applies to HAProxy Ingress.
+  timeoutServer: ""
+  annotations: {}
+vision:
+  enabled: false
+  # Empty means <release>-vision-auth, key "token".
+  existingSecret: ""
+  storage:
+    size: 4Gi
+    existingClaim: ""
+  resources:
+    requests:
+      cpu: "1"
+      memory: 3Gi
+    limits:
+      cpu: "4"
+      memory: 6Gi

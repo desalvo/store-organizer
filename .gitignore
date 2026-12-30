@@ -13,3 +13,7 @@ compliance/
 *.zip
 k8s/secret.yaml
 .venv/
+
+store-plan*/
+**/rendered.yaml
+*.tgz

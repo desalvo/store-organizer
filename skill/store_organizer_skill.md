@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.0
-- Build: 2026122904
+- Versione corrente: 0.1.1
+- Build: 2026123002
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -311,3 +311,9 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 - Archivio riusa l'inventario per griglia e vista compatta. Ricerca e filtri sono lato server, il conteggio è per articolo. I lotti restano modificabili nella sezione per categoria.
 - Il lettore in Magazzino e in Nuovo articolo usa lo stesso modulo protetto e lo stesso consenso esplicito. Le immagini del catalogo provengono dalle schede. Nessun esempio viene caricato in produzione.
 - Il servizio CPU opzionale è in k8s/vision. Vedi la guida per enable, status, disable e l'overlay dichiarativo. La 0.1.0 pubblicata supporta l'endpoint. La grafica richiede una nuova build applicativa.
+
+
+## Build 2026123002 · Helm e immagine Archivio
+
+- Chart in charts/store-organizer, wizard in scripts/helm-wizard.py. Confrontare il profilo Kustomize e il riconoscimento CPU tramite scripts/check_helm.py. Per la migrazione preservare nomi e UID dei tre PVC e del Secret. Mai aggiungere a Git valori del sito, hostname del cliente, piani generati o archivi di configurazione.
+- L’Ingress HAProxy usa TLS sul controller senza secretName in modalità predefinita. Il servizio AI è interno e facoltativo. La CI verifica la chart su Helm 3 e 4 oltre ai sette controlli applicativi. La pubblicazione 0.1.1 usa l’immagine della revisione effettivamente collaudata e protegge il digest della 0.1.0.

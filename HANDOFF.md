@@ -1,26 +1,19 @@
-# Store Organizer · build 2026123001
+# Store Organizer 0.1.1 · Build 2026123002
 
-## Archivio e riconoscimento su Kubernetes
+## Helm e distribuzione di Archivio
 
-Aggiornamento del 30 dicembre 2026 su [main](https://github.com/desalvo/store-organizer/tree/main). Il codice di partenza è [5717fc3](https://github.com/desalvo/store-organizer/commit/5717fc34e53271bd72f231e85e6c750dbaaa36d4). Il ciclo autorizza commit, push su main e CI completa. Nessun tag, nuova pubblicazione o intervento sul cluster.
+Checkpoint su [main](https://github.com/desalvo/store-organizer/tree/main) dal [commit 918ca46](https://github.com/desalvo/store-organizer/commit/918ca462787d8c8e257d38ccb4868649d9845072). Il 30 dicembre 2026 il titolare ha autorizzato commit, push su main, CI completa e pubblicazione su Docker Hub di 0.1.1 e latest a verifiche superate. Preservare il tag Docker 0.1.0. Nessun tag Git, GitHub Release o intervento sul cluster.
 
-- Archivio riprende la proposta C con la vista compatta di B. Il catalogo ha ricerca, filtri, 24 schede per pagina, conteggi senza duplicati, giacenze per lotto e una sezione per la gestione delle categorie. Il menu e le schede si adattano al telefono.
-- La lettura rapida da Magazzino riusa lo stesso modulo di Nuovo articolo. L’operatore sceglie se inviare copie ridotte al modello visivo e conferma i dati. Nessuna foto di esempio viene inserita nel database.
-- Il [componente Kubernetes](k8s/vision/README.md) aggiunge un servizio CPU Qwen3-VL con autenticazione, PVC dedicato e accesso interno. Per un’installazione esistente usare lo script documentato. Non riapplicare l’intera base a un cluster personalizzato. Prima dell’uso verificare il contesto, le risorse e i timeout.
-- I [risultati storici delle foto e i comandi](docs/RC.md) distinguono letture corrette, errate e assenti. La procedura InvenTree è a pagina 3 del [manuale utente](docs/user_guide.pdf) e a pagina 4 del [manuale amministratore](docs/admin_guide.pdf). L’attivazione del modello è a pagina 6 del manuale amministratore.
+- La [chart e guida operativa](charts/store-organizer/README.md) includono PostgreSQL 18, tre PVC, TLS su HAProxy Ingress con certificato predefinito o dedicato, servizio AI interno facoltativo e supporto al profilo Kustomize standard.
+- Il [wizard](scripts/helm-wizard.py) genera un piano locale. La verifica in sola lettura precede il passaggio con conferma esplicita. La migrazione adotta solo due Deployment, due Service e un Ingress verificati. Non pubblicare mai i piani del sito, gli archivi o le credenziali. Il Secret e i tre PVC restano esterni a Helm. Verificare backup, rotazione delle credenziali precedentemente esposte e sospensione del gestore precedente.
+- Archivio unisce il modello fotografico C alla vista operativa B. L’invio di copie ridotte al modello visivo richiede una scelta dell’operatore. La guida alla migrazione è a pagina 17 del [manuale amministratore](docs/admin_guide.pdf). InvenTree resta a pagina 3 del [manuale utente](docs/user_guide.pdf) e a pagina 4 di quello amministratore.
 
-## Stato delle verifiche
+## Evidenze e prossimi controlli
 
-Sul checkout di sviluppo sono stati eseguiti i test SQLite, le 21 etichette sintetiche, Chromium desktop e smartphone, il rendering dei quattro assetti Kustomize e il confronto della patch dell’app. La CI verifica anche PostgreSQL, integrazioni, fotografie pubbliche, la lettura delle due foto con server nativo e con le immagini del manifest. Verificare [Actions sul commit del checkpoint](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) prima di considerare concluso il ciclo. Restano da provare la fotocamera fisica, la rete, il volume e l’Ingress del sito.
+La [CI del commit precedente](https://github.com/desalvo/store-organizer/actions/runs/52833216752) ha superato i sette job dopo la ripetizione del job SQLite per un limite di Maven. La prova a due foto con server nativo e con il container è passata. Il [registro delle verifiche](docs/RC.md) distingue le letture corrette, assenti ed errate.
 
-## Correzione del collaudo Docker
+Sul checkout 0.1.1 sono passati 116 test SQLite e i controlli del [pacchetto e del wizard](scripts/check_helm.py) con Helm 3.20.2 e 4.1.1. Kubeconform ha convalidato 48 oggetti in cinque profili su Kubernetes 1.34. L’API isolata 1.34.1 con etcd ha accettato installazione, migrazione, spegnimento e riattivazione AI. I test API hanno simulato PVC Bound e omesso l’attesa dei pod. Restano da verificare il controller HAProxy, storage, rete, dispositivo e database del sito.
 
-La [prima esecuzione](https://github.com/desalvo/store-organizer/actions/runs/52831424075) su [d4ff433](https://github.com/desalvo/store-organizer/commit/d4ff4338ed92385ed9e4f1d89e8b3ffe4f4cbab5) ha superato la prova nativa con due foto. Il secondo controllo si è interrotto per una connessione chiusa sulla porta appena esposta da Docker durante l’avvio del modello. Sono passati i job labels, postgres, container, sqlite. La correzione limita a 180 secondi l’attesa di disponibilità e mantiene vincolanti autenticazione, esito HTTP e lettura delle due foto. Interrompe subito la prova se il container termina o rifiuta l’autenticazione sul controllo di stato. Nessuna modifica applicativa o ai manifest.
-
-In locale il binario b13810 estratto dal digest del manifest con i due file convalidati ha superato il test delle due foto in 18,3 secondi. La chiamata anonima è stata respinta con HTTP 401. Kubeconform ha validato 39 risorse renderizzate, incluse le varianti. Per l’esito Docker definitivo consultare la CI dell’ultimo commit.
-
-## Versione disponibile
-
-La [CI del 29 dicembre](https://github.com/desalvo/store-organizer/actions/runs/52619346610) ha pubblicato per Linux amd64 la 0.1.0, build 2026122904, dai [sorgenti fa842bd](https://github.com/desalvo/store-organizer/commit/fa842bd09544154e467c3ff93b4d6bf46dc0be43). Il digest verificato è `desalvo/store-organizer@sha256:8e1445a33a8d35cca4b8387099ab7a02735e1b1de94d85a18b17cd49e1033a93`. Supporta il servizio visivo. Per Archivio serve un’immagine della nuova build. Il workflow di pubblicazione precedente è vincolato alla vecchia revisione e richiede un ciclo separato, con nuova autorizzazione.
+Il [workflow](.github/workflows/ci.yml) aggiunge il controllo Helm ai sette precedenti. Richiede il marcatore di pubblicazione nel push e usa l’immagine esatta verificata in Chromium. Il [publisher](.github/publish-docker.sh) controlla che il digest precedente sia invariato, rifiuta sovrascritture inattese e verifica il digest dopo il push. La [pubblicazione precedente](https://github.com/desalvo/store-organizer/actions/runs/52619346610) di 0.1.0 ha digest `sha256:8e1445a33a8d35cca4b8387099ab7a02735e1b1de94d85a18b17cd49e1033a93`. Per lo stato finale di 0.1.1 consultare [Actions sul commit del checkpoint](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) e il registro pubblico prima di suggerire l’aggiornamento.
 
 Vedi [protocollo](.handoff/PROTOCOL.md), [stato](.handoff/state.json), [attività](.handoff/tasks.json) e [cronologia](.handoff/history.jsonl).
