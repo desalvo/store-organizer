@@ -2,20 +2,22 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "5717fc34e53271bd72f231e85e6c750dbaaa36d4",
+  "baseline_source_commit": "d4ff4338ed92385ed9e4f1d89e8b3ffe4f4cbab5",
   "status": "active",
-  "updated_at": "2026-12-30T21:14:18+01:00",
+  "updated_at": "2026-12-30T21:24:59+01:00",
   "last_agent": "Codex",
-  "summary": "Implement the approved Archivio interface, compact stock list and mobile label intake. Add an optional private Qwen3-VL service for existing Kubernetes installations.",
+  "summary": "Handle forwarded connection resets while the vision server loads. Keep authentication, readiness deadline and two-image extraction mandatory.",
   "progress_percent": null,
   "progress_basis": "Track the seven CI jobs independently of the on-site device and cluster checks.",
-  "ci_status": "Baseline 5717fc3 passed eight jobs including the previous Docker publication. Verify all seven test jobs on the current checkpoint. No publication or deployment in this cycle.",
+  "ci_status": "Run 52831424075 passed labels, postgres, container, sqlite. Docker vision failed on its initial health connection while native vision passed. Check the full rerun on this checkpoint.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
     "scripts/browser_smoke.py",
     "scripts/check_vision_pod.py",
-    "docs/RC.md"
+    "docs/RC.md",
+    "https://github.com/desalvo/store-organizer/actions/runs/52831424075",
+    "scripts/check_vision.sh"
   ],
   "detail_paths": [
     "HANDOFF.md",

@@ -81,7 +81,8 @@
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",
-      "scripts/check_vision_pod.py"
+      "scripts/check_vision_pod.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/52831424075"
     ]
   },
   {
@@ -89,5 +90,14 @@
     "title": "Validate site ingress, network policy and persistent storage with explicit deployment approval",
     "status": "pending",
     "evidence": []
+  },
+  {
+    "id": "SO-011",
+    "title": "Handle temporary resets during vision startup with bounded retries and early failure on container exit",
+    "status": "done",
+    "evidence": [
+      "scripts/check_vision_pod.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/52831424075"
+    ]
   }
 ]

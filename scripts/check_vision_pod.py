@@ -22,6 +22,26 @@ def resource(objects, kind, name):
     return next(x for x in objects if x["kind"] == kind and x["metadata"]["name"] == name)
 
 
+def wait_for_server(url, container):
+    # Docker can reset the forwarded connection before llama-server starts listening.
+    deadline = time.monotonic() + 180
+    while time.monotonic() < deadline:
+        try:
+            with urlopen(url + "/health", timeout=3) as response:
+                if response.status == 200:
+                    return
+        except HTTPError as exc:
+            if exc.code != 503:
+                raise
+        except (URLError, ConnectionError, TimeoutError):
+            pass
+        if output("docker", "inspect", "-f", "{{.State.Running}}", container) != "true":
+            status = output("docker", "inspect", "-f", "{{.State.ExitCode}}", container)
+            raise RuntimeError(f"Vision container stopped before readiness (exit {status})")
+        time.sleep(1)
+    raise RuntimeError("The model failed its readiness check after 180 seconds")
+
+
 def check(work):
     addon = render("k8s/vision")
     stack = render("k8s/overlays/vision")
@@ -55,15 +75,7 @@ def check(work):
         addr = output("docker", "port", container, "8080/tcp")
         assert addr.startswith("127.0.0.1:")
         url = "http://" + addr
-        for _ in range(120):
-            try:
-                with urlopen(url + "/health", timeout=3) as response:
-                    if response.status == 200:
-                        break
-            except URLError:
-                time.sleep(1)
-        else:
-            raise RuntimeError("The model failed its readiness check")
+        wait_for_server(url, container)
         try:
             req = Request(url + "/v1/chat/completions", data=b'{}', headers={"Content-Type": "application/json"})
             urlopen(req, timeout=5).close()
