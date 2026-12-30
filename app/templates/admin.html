@@ -3,6 +3,7 @@
 {% block content %}
 <section class="hero"><h1>Admin</h1><p class="subtitle">Configurazione interna dell’applicazione.</p></section>
 <section class="card admin-grid">
+  <a class="admin-tile" href="{{ url_for('store_organizer.admin_vision') }}"><strong>Intelligenza artificiale</strong><span>Plugin locale, modelli e servizi esterni per le etichette</span></a>
   <a class="admin-tile" href="{{ url_for('store_organizer.admin_auth_config') }}"><strong>Autenticazione</strong><span>Locale, LDAP e SSO/OIDC</span></a>
   <a class="admin-tile" href="{{ url_for('store_organizer.admin_providers_config') }}"><strong>Provider e plugin</strong><span>Lookup web, Google senza CSE, Barcode Lookup e import InvenTree/CSV</span></a>
   <a class="admin-tile" href="{{ url_for('store_organizer.admin_users') }}"><strong>Utenti</strong><span>Utenti locali e preconfigurazione LDAP/SSO</span></a>

@@ -119,6 +119,9 @@ def main() -> None:
     verify_writable_paths()
     command = sys.argv[1:]
     executable = shutil.which(command[0]) or command[0]
+    if Path(executable).name == "gunicorn":
+        from app.vision_process import run
+        raise SystemExit(run([executable, *command[1:]]))
     os.execvp(executable, command)  # nosec B606
 
 

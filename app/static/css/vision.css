@@ -1,0 +1,26 @@
+.vision-area { max-width:1200px; margin:auto; overflow-wrap:anywhere; color:#184437; }
+.vision-cover { padding:clamp(22px,4vw,48px); border-radius:20px; margin-bottom:22px; background:linear-gradient(90deg,rgba(10,44,33,.98),rgba(7,38,28,.76) 58%,rgba(7,38,28,.3)),url(../img/archivio.webp) center 62%/cover; }
+.vision-cover :is(a,h1,p) { color:#fff9e9; }
+.vision-cover h1 { font:italic 400 clamp(34px,4vw,65px)/1.04 Fraunces,serif; margin:24px 0 12px; }
+.vision-cover p { margin:0; }
+.vision-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+.vision-area .card { margin:0 0 18px; padding:clamp(18px,2.4vw,32px); }
+.vision-area h2 { font:400 32px/1.1 Fraunces,serif; margin:10px 0; }
+.vision-area p { line-height:1.55; font-size:.94rem; }
+.vision-kicker { font:12px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.12em; color:#855426; }
+.vision-status { background:#e9efe4; border-radius:14px; padding:18px; display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:18px 0; }
+.vision-status [data-phase=error] { color:#963822; }
+.vision-status progress { width:100%; accent-color:#184437; }
+.vision-area label { display:grid; gap:7px; margin:14px 0; min-width:0; font-size:.95rem; }
+.vision-area :is(select,input:not([type=checkbox])) { width:100%; min-width:0; min-height:46px; }
+.vision-area :is(.vision-buttons,.vision-picker,.vision-tick) { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.vision-picker label { flex:1; margin:0; }
+.vision-picker { margin:18px 0; align-items:end!important; }
+.vision-buttons { margin-top:16px; }
+.vision-area button { min-height:46px; }
+.vision-area button:disabled { opacity:.5; }
+.vision-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.vision-area details { padding-top:16px; border-top:1px solid #d5d9cd; }
+.vision-area summary { cursor:pointer; font-weight:bold; }
+@media(max-width:1050px) { .vision-columns { grid-template-columns:minmax(0,1fr); gap:0; } }
+@media(max-width:480px) { .vision-buttons button { flex:1 1 100%; } .vision-pair { display:block; } }

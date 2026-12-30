@@ -21,6 +21,14 @@ def exercise(browser, width, height):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator(".phone-bar" if width < 900 else "#sidebar")).to_be_visible()
     token = page.locator("meta[name=csrf-token]").get_attribute("content")
+    page.goto("/admin/vision")
+    expect(page.locator("button[value=install]")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.select_option("#vision-profile", "claude")
+    page.wait_for_url("**/admin/vision?profile=claude")
+    expect(page.locator("input[name=key]")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.goto("/")
     code = "T" + uuid.uuid4().hex[:12]
     name = f"Prova {width}"
     response = context.request.post("/api/articles/manual", headers={"X-CSRFToken": token},

@@ -3,6 +3,7 @@
 {% block content %}
 <section class="card">
   <h1>Plugin</h1>
+  <a class="button-link" href="{{ url_for('store_organizer.admin_vision') }}">Gestisci il plugin AI visivo</a>
   <p class="muted">Le facility di ricerca in rete e import sono organizzate come plugin applicativi. Lo stato si gestisce da <a href="{{ url_for('store_organizer.admin_providers_config') }}">Provider e plugin</a>, nelle sezioni dedicate a ciascun provider o plugin.</p>
   <div class="table-wrap"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Descrizione</th><th>Stato</th></tr></thead><tbody>
   {% for plugin in plugins %}<tr><td>{{ plugin.name }}</td><td>{{ plugin.type }}</td><td>{{ plugin.description }}</td><td>{{ 'abilitato' if plugin.enabled else 'disabilitato' }}</td></tr>{% endfor %}

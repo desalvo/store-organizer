@@ -12,7 +12,7 @@
     </div>
     <div id="photo-list"></div>
     {% if vision_enabled %}
-    <label><input id="use-vision" type="checkbox"> Invia anche una copia ridotta al modello visivo configurato dall’amministratore</label>
+    <label><input id="use-vision" type="checkbox" data-revision="{{ vision_revision }}"> Autorizzo l’invio di copie ridotte delle foto a {{ vision_destination }} per questa lettura</label>
     {% endif %}
     <p class="hint">Il server legge testo, barcode e QR. Le foto restano temporanee fino alla tua conferma.</p>
     <button id="analyze" type="submit" disabled>Leggi foto</button>

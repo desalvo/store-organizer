@@ -1,13 +1,17 @@
 # Store Organizer
 
-Store Organizer gestisce un magazzino tramite Flask e Gunicorn. La versione **0.1.1** (build **2026123002**) integra Archivio su desktop e smartphone, la chart Helm e il wizard Kubernetes. La versione pubblicata **0.1.0** supporta già il servizio visivo opzionale per Kubernetes. Il codice in questo ramo può precedere le immagini pubblicate. Per il collaudo usa la build locale e verifica le letture prima del salvataggio.
+Store Organizer **0.1.2** (build **2026123101**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+
+## Aggiornamento dalla 0.1.1 senza migrare
+
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.2` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Novità e documentazione
 
 - **Magazzino** offre galleria fotografica, elenco compatto, filtri, schede con quantità per lotto e gestione per categoria. Foto e caratteri della grafica Archivio sono locali. I caratteri includono le rispettive licenze OFL in app/static/fonts.
 - In **Magazzino → Leggi etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. La lettura distingue i seriali contrassegnati dal codice articolo e lascia le identificazioni incerte alla scelta dell’operatore. Ruota le foto, verifica GTIN, lotto e seriale GS1 oppure aggiungi un lotto a un articolo già presente. La foto della scheda si conserva solo su scelta esplicita.
 - Per le foto sfocate il lettore cerca lo stesso EAN-13 in più sezioni e controlla la cifra finale. Quando compare l’avviso di recupero, confronta tutte le cifre con l’etichetta. In caso di letture discordanti di pari priorità seleziona il codice.
-- Per l’analisi visiva facoltativa configura un servizio compatibile con Chat Completions multimodale. Per impostazione predefinita il server esegue soltanto la lettura locale. Il modello può proporre un nome. I codici, la marca, il modello, il lotto, i seriali e la descrizione ricavati solo dall’AI richiedono selezione esplicita.
+- Per l’analisi visiva facoltativa scegli il plugin CPU o un servizio esterno come Ollama, OpenAI, Claude o un endpoint multimodale compatibile. Per impostazione predefinita il server esegue soltanto la lettura locale. Il modello può proporre un nome. I codici, la marca, il modello, il lotto, i seriali e la descrizione ricavati solo dall’AI richiedono selezione esplicita.
 - **Admin → Import InvenTree** mostra una proposta con nuovi articoli, aggiornamenti e righe senza codice. Per impostazione iniziale la pagina aggiunge solo nuove schede. Puoi scegliere di aggiornare anche quelle presenti. La conferma ricontrolla i dati e conserva le quantità locali.
 - [Manuale utente](docs/user_guide.pdf) e [manuale amministratore](docs/admin_guide.pdf) includono la procedura InvenTree, la verifica delle etichette e i limiti dell’importazione. Il manuale amministratore descrive anche come ripristinare il database.
 - Per verificare ed estrarre un backup fidato in un percorso nuovo esegui `python -m app.restore_files backup.zip recupero`. Su PostgreSQL usa poi il comando dedicato descritto nel manuale.
@@ -278,9 +282,9 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.1. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.2. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
-## Kubernetes · AI visiva facoltativa
+## Kubernetes · Servizio AI separato facoltativo
 
 Per aggiungere Qwen3-VL al Deployment esistente, leggi [requisiti e istruzioni](k8s/vision/README.md). Dal checkout aggiornato, dopo aver verificato il contesto:
 

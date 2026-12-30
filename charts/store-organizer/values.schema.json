@@ -223,13 +223,22 @@
             "requests",
             "limits"
           ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "embedded",
+            "service",
+            "external"
+          ]
         }
       },
       "required": [
         "enabled",
         "existingSecret",
         "storage",
-        "resources"
+        "resources",
+        "mode"
       ]
     }
   },

@@ -69,6 +69,8 @@ def _add_files(zf, directory, prefix, excluded, hashes):
     if not directory.is_dir() or directory.is_symlink():
         return
     for path in directory.rglob("*"):
+        if prefix == "data" and path.relative_to(directory).parts[0] == ".vision":
+            continue
         if path.is_symlink() or not path.is_file() or path.resolve() in excluded:
             continue
         if prefix == "data" and path.name.lower().endswith((".sqlite3", ".sqlite", ".db", "-wal", "-shm", "-journal")):

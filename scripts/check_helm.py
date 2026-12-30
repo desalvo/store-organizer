@@ -61,7 +61,7 @@ def verify():
     assert "networking.k8s.io" not in base and "kind: Secret" not in base
     assert len(index(base)) == 8
     for invalid in ("ingress.enabled=true", "ingress.host=https://invalid", "postgres.password=bad",
-                    "vision.enabled=perhaps", "storage.data.size=zero",
+                    "vision.enabled=perhaps", "vision.mode=bogus", "storage.data.size=zero",
                     "storage.data.existingClaim=store-organizer-uploads"):
         run("helm", "template", NAME, CHART, "--set", invalid, ok=False)
     options = {"ingress.host": HOST, "ingress.enabled": "true"}
@@ -77,6 +77,23 @@ def verify():
                                        "ingress.legacyClassAnnotation": "false"}))["Ingress", NAME]
     assert custom["spec"]["tls"][0]["secretName"] == "own"
     assert "annotations" not in custom["metadata"]
+    embed = {"vision.enabled": "true", "vision.mode": "embedded"}
+    local = index(chart(**options, **embed))
+    assert len(local) == 10 and ("Service", NAME + "-vision") not in local
+    pod = local["Deployment", NAME]["spec"]["template"]["spec"]
+    container = pod["containers"][0]
+    assert {e["name"]: e["value"] for e in container["env"]} == {
+        "SO_VISION_MODE": "embedded", "SO_VISION_MODELS_DIR": "/app/vision"}
+    assert {"name": "vision-models", "mountPath": "/app/vision"} in container["volumeMounts"]
+    assert local["PersistentVolumeClaim", NAME + "-vision-models"]["spec"]["resources"]["requests"]["storage"] == "4Gi"
+    reused = index(chart(**embed, **{"vision.storage.existingClaim": "already-there"}))
+    assert len(reused) == 8 and "already-there" in str(reused["Deployment", NAME])
+    remote = index(chart(**{"vision.enabled": "true", "vision.mode": "external",
+                            "vision.existingSecret": "remote-api"}))
+    assert len(remote) == 8 and ("Deployment", NAME + "-vision") not in remote
+    remote_env = remote["Deployment", NAME]["spec"]["template"]["spec"]["containers"][0]["env"]
+    assert all(e["valueFrom"]["secretKeyRef"]["name"] == "remote-api" for e in remote_env)
+    assert [e["valueFrom"]["secretKeyRef"]["optional"] for e in remote_env] == [False, False, True]
     full = index(chart(**options, **{"vision.enabled": "true"}))
     assert len(full) == 14
     assert full["Ingress", NAME]["metadata"]["annotations"]["haproxy-ingress.github.io/timeout-server"] == "300s"
@@ -107,16 +124,22 @@ def verify():
                 info = tarfile.TarInfo("sample/" + filename)
                 info.size = len(body)
                 archive.addfile(info, io.BytesIO(body))
-        for flag, count in (("--vision", 11), ("--no-vision", 6)):
+        for flag, count in (("--vision", 7), ("--no-vision", 6)):
             target = temp / flag
             out = run(sys.executable, WIZ, "--from-archive", src, "--output", target, "--batch", flag)
             assert "FAKE_NEVER_IMPORT" not in out + "".join(f.read_text() for f in target.iterdir())
             assert all((f.stat().st_mode & 0o077) == 0 for f in target.iterdir())
             docs = index((target / "rendered.yaml").read_text())
             assert len(docs) == count
+            assert docs["Ingress", NAME]["metadata"]["annotations"] == expected
             assert docs["Ingress", NAME]["spec"]["tls"] == tls
             assert not any(("PersistentVolumeClaim", NAME + suffix) in docs for suffix in api["CLAIMS"].values())
             run(sys.executable, WIZ, "--batch", "--output", target, ok=False)
+        for mode, count in (("external", 8), ("embedded", 9), ("service", 13)):
+            target = temp / mode
+            run(sys.executable, WIZ, "--output", target, "--namespace", NS, "--batch", "--vision-mode", mode)
+            assert len(index((target / "rendered.yaml").read_text())) == count
+        run(sys.executable, WIZ, "--batch", "--no-vision", "--vision-mode", "external", ok=False)
         new = temp / "new"
         run(sys.executable, WIZ, "--output", new, "--namespace", NS, "--host", HOST,
             "--vision", "--batch", "--storage-class", "fast")

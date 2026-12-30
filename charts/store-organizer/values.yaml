@@ -1,5 +1,5 @@
 # Use a unique release name up to 45 characters. All names derive from it.
-image: desalvo/store-organizer:0.1.1
+image: desalvo/store-organizer:0.1.2
 imagePullPolicy: IfNotPresent
 # A separately provisioned Secret. Empty means <release>-secret.
 existingSecret: ""
@@ -31,7 +31,10 @@ ingress:
   annotations: {}
 vision:
   enabled: false
-  # Empty means <release>-vision-auth, key "token".
+  # service retains 0.1.1 behavior. Use embedded for a single Store Organizer pod.
+  mode: service
+  # service: token Secret, default <release>-vision-auth. external: optional
+  # Secret with SO_LABEL_VISION_URL, SO_LABEL_VISION_MODEL and optional SO_LABEL_VISION_API_KEY.
   existingSecret: ""
   storage:
     size: 4Gi

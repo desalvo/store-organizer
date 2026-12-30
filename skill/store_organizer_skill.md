@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.1
-- Build: 2026123002
+- Versione corrente: 0.1.2
+- Build: 2026123101
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -317,3 +317,7 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 
 - Chart in charts/store-organizer, wizard in scripts/helm-wizard.py. Confrontare il profilo Kustomize e il riconoscimento CPU tramite scripts/check_helm.py. Per la migrazione preservare nomi e UID dei tre PVC e del Secret. Mai aggiungere a Git valori del sito, hostname del cliente, piani generati o archivi di configurazione.
 - L’Ingress HAProxy usa TLS sul controller senza secretName in modalità predefinita. Il servizio AI è interno e facoltativo. La CI verifica la chart su Helm 3 e 4 oltre ai sette controlli applicativi. La pubblicazione 0.1.1 usa l’immagine della revisione effettivamente collaudata e protegge il digest della 0.1.0.
+
+## Build 2026123101 · AI integrata
+
+Gestire il plugin da Admin → Intelligenza artificiale. Processo CPU singolo nel container amd64, pesi Q4 o Q8 verificati e persistenti, profili esterni cifrati con SECRET_KEY e consenso per singola lettura. Nessuna migrazione Helm obbligatoria. La chart conserva il comportamento service dei vecchi valori e il wizard usa embedded con --vision. In CI controllare il test dell’immagine con riavvio e due foto. Le API esterne sono simulate nei test unitari. Non archiviare credenziali, pesi o foto reali nel repository.

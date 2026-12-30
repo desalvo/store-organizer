@@ -116,10 +116,41 @@
   {
     "id": "SO-013",
     "title": "Verify eight jobs, publish 0.1.1 and latest on Docker Hub, preserve 0.1.0",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/publish-docker.sh",
-      ".github/workflows/ci.yml"
+      ".github/workflows/ci.yml",
+      "https://github.com/desalvo/store-organizer/actions/runs/52851487343"
+    ]
+  },
+  {
+    "id": "SO-014",
+    "title": "Manage on-demand CPU vision and protected remote providers from Admin",
+    "status": "done",
+    "evidence": [
+      "app/vision.py",
+      "app/vision_process.py",
+      "scripts/check_embedded.py",
+      "tests/test_vision_plugin.py"
+    ]
+  },
+  {
+    "id": "SO-015",
+    "title": "Test embedded, external and private Service profiles with Helm 3 and 4",
+    "status": "done",
+    "evidence": [
+      "scripts/check_helm.py",
+      "charts/store-organizer/README.md"
+    ]
+  },
+  {
+    "id": "SO-016",
+    "title": "Verify all eight checks, then publish the tested 0.1.2 and latest image preserving previous tags",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "scripts/check_embedded.py"
     ]
   }
 ]

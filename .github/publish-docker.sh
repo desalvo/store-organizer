@@ -3,8 +3,8 @@
 set -euo pipefail
 repo=desalvo/store-organizer
 source_commit="${GITHUB_SHA:?missing tested commit}"
-previous=sha256:8e1445a33a8d35cca4b8387099ab7a02735e1b1de94d85a18b17cd49e1033a93
-version="$repo:0.1.1"
+previous=sha256:9705c7784af9ac9ae258317bc0c639e162525280d002a6d57e8a0b6b460e626f
+version="$repo:0.1.2"
 latest="$repo:latest"
 : "${TESTED_ID:?missing tested image ID}"
 
@@ -22,7 +22,7 @@ manifest() {
     -H "Authorization: Bearer $pull_token" \
     -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.index.v1+json' \
     "https://registry-1.docker.io/v2/$repo/manifests/$tag") || return 1
-  if [[ "$http" == 404 && "$tag" == 0.1.1 ]]; then
+  if [[ "$http" == 404 && "$tag" == 0.1.2 ]]; then
     echo absent
     return
   fi
@@ -44,8 +44,8 @@ confirm_image() {
 check_head
 (
   cd "$RUNNER_TEMP/tested"
-  sha256sum --check store-organizer-0.1.1.tar.gz.sha256
-  docker load --input store-organizer-0.1.1.tar.gz
+  sha256sum --check store-organizer-0.1.2.tar.gz.sha256
+  docker load --input store-organizer-0.1.2.tar.gz
 )
 test "$(docker image inspect -f '{{.Id}}' "$version")" = "$TESTED_ID"
 test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$version")" = "$source_commit"
@@ -54,16 +54,17 @@ test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$version")" = linux
 pull_token=$(curl -fsS --retry 3 --max-time 30 "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$repo:pull" |
   python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
 echo "::add-mask::$pull_token"
-published=$(manifest 0.1.1)
+published=$(manifest 0.1.2)
 current=$(manifest latest)
-test "$(manifest 0.1.0)" = "$previous"
+test "$(manifest 0.1.1)" = "$previous"
+test "$(manifest 0.1.0)" = "sha256:8e1445a33a8d35cca4b8387099ab7a02735e1b1de94d85a18b17cd49e1033a93"
 if [[ "$current" != "$previous" && "$current" != "$published" ]]; then
   echo "::error::The existing latest tag has changed. Check Docker Hub before publishing."
   exit 1
 fi
 if [[ "$published" == absent ]]; then
   docker push "$version"
-  published=$(manifest 0.1.1)
+  published=$(manifest 0.1.2)
   test "$published" != absent
 fi
 confirm_image "$published"
@@ -74,6 +75,7 @@ if [[ "$current" != "$published" ]]; then
   docker push "$latest"
 fi
 test "$(manifest latest)" = "$published"
-test "$(manifest 0.1.1)" = "$published"
-test "$(manifest 0.1.0)" = "$previous"
+test "$(manifest 0.1.2)" = "$published"
+test "$(manifest 0.1.1)" = "$previous"
+test "$(manifest 0.1.0)" = "sha256:8e1445a33a8d35cca4b8387099ab7a02735e1b1de94d85a18b17cd49e1033a93"
 echo "Verified $version and $latest at $published from $source_commit" | tee -a "$GITHUB_STEP_SUMMARY"

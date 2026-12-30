@@ -1,4 +1,4 @@
-{{- if .Values.vision.enabled }}
+{{- if and .Values.vision.enabled (eq .Values.vision.mode "service") }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -20,3 +20,7 @@ htmlcov/
 store-plan*/
 **/rendered.yaml
 *.tgz
+
+data/.vision/
+*.gguf
+*.part

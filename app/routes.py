@@ -15,7 +15,7 @@ import requests
 
 from .auth import admin_required, authenticate_ldap, authenticate_local, handle_sso_callback, sso_enabled, sso_login_redirect
 from .backup import build_full_backup
-from . import labels
+from . import labels, vision
 from .database import fetchall, fetchone, transaction
 from sqlalchemy.exc import SQLAlchemyError
 from .catalog import Catalog, Article, normalize_barcode
@@ -370,7 +370,8 @@ def index():
         page=page, pages=pages, view=view,
         articles=articles[(page - 1) * page_size:page * page_size],
         filters=filters, selected=selected,
-        vision_enabled=labels.vision_enabled(),
+        vision_enabled=labels.vision_enabled(), vision_destination=vision.destination(),
+        vision_revision=vision.config()["revision"],
         groups=groups,
         categories=list_categories(),
         query=query,
@@ -389,7 +390,8 @@ def index():
 @login_required
 @require_writer
 def article_lookup_page():
-    return render_template("article_lookup.html", categories=list_categories(), vision_enabled=labels.vision_enabled())
+    return render_template("article_lookup.html", categories=list_categories(), vision_enabled=labels.vision_enabled(),
+                           vision_destination=vision.destination(), vision_revision=vision.config()["revision"])
 
 
 @bp.get("/classifications")
@@ -475,6 +477,60 @@ def _save_fields(groups):
                 set_config(key, "")
             elif key in request.form and (not field["secret"] or request.form[key]):
                 set_config(key, request.form[key])
+
+
+@bp.get("/admin/vision/status")
+@login_required
+@require_admin
+def admin_vision_status():
+    return jsonify(**vision.dashboard(), enabled=vision.enabled())
+
+
+@bp.route("/admin/vision", methods=["GET", "POST"])
+@login_required
+@require_admin
+def admin_vision():
+    cfg = vision.config()
+    if request.method == "POST":
+        op = request.form.get("action")
+        if op == "test":
+            if request.form.get("revision") != cfg["revision"] or not vision.enabled():
+                flash("Configurazione cambiata o servizio non pronto.", "error")
+            else:
+                try:
+                    import base64
+                    import cv2
+                    import numpy as np
+                    image = np.full((220, 660), 255, np.uint8)
+                    cv2.putText(image, "SKU: SO457", (32, 132), cv2.FONT_HERSHEY_SIMPLEX, 2, 0, 4)
+                    encoded = base64.b64encode(cv2.imencode(".jpg", image)[1]).decode()
+                    result = vision.analyze([encoded])
+                    found = any(isinstance(v, str) and "SO457" in v.upper() for v in result.values())
+                    flash("Prova riuscita. Letto SO457." if found else "Risposta ricevuta, codice SO457 non riconosciuto.",
+                          "success" if found else "error")
+                    _audit("vision_test", cfg["provider"])
+                except (requests.RequestException, KeyError, ValueError, TypeError, IndexError, AttributeError, RecursionError):
+                    flash("Prova fallita. Controlla modello, URL, credenziali e timeout.", "error")
+        else:
+            try:
+                vision.configure(request.form)
+            except ValueError as exc:
+                flash(str(exc), "error")
+            except OSError:
+                flash("Impossibile scrivere sul volume dati.", "error")
+            else:
+                _audit("vision_" + op, cfg["provider"])
+                flash("Preferenze salvate. Controlla lo stato del motore.", "success")
+        return redirect(url_for("store_organizer.admin_vision"))
+    names = {k: v for k, v in vision.PROVIDERS.items() if k != "embedded" and
+             (k != "system" or vision.system_enabled())}
+    selected = request.args.get("profile", cfg["provider"])
+    if selected not in names:
+        selected = "ollama"
+    return render_template("admin_vision.html", cfg=cfg, info=vision.dashboard(),
+                           providers=names, selected=selected, cloud=vision.CLOUD,
+                           profile=cfg["profiles"].get(selected, {}), models=vision.MODELS,
+                           destination=vision.destination(), available=vision.enabled())
 
 
 @bp.get("/admin")
@@ -1591,6 +1647,8 @@ def api_delete_category(category_id: int):
 @login_required
 @require_writer
 def recognize_article():
+    if request.form.get("vision") == "1" and request.form.get("vision_revision", "") != vision.config()["revision"]:
+        return jsonify(error="Il provider è cambiato. Ricarica e verifica la destinazione prima di inviare le foto."), 409
     try:
         result = labels.recognize(request.files.getlist("photos"), use_vision=request.form.get("vision") == "1")
     except ValueError as exc:

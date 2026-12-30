@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "918ca462787d8c8e257d38ccb4868649d9845072",
+  "baseline_source_commit": "bab7fd34d34e5f78c3cdc030960133a2071889f5",
   "status": "active",
-  "updated_at": "2026-12-30T23:17:21+01:00",
+  "updated_at": "2026-12-31T00:35:40+01:00",
   "last_agent": "Codex",
-  "summary": "Ship Archivio 0.1.1 with the Helm chart, guarded Kustomize migration wizard, HAProxy TLS defaults and optional authenticated vision.",
+  "summary": "Integrate optional CPU vision and external profiles in Store Organizer 0.1.2, with admin controls, persistent weights and three Helm modes.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication, separate from site checks.",
-  "ci_status": "918ca46 passed seven checks in run 52833216752. Verify eight checks and Docker Hub for the 0.1.1 checkpoint after push.",
+  "ci_status": "bab7fd3 passed all nine jobs in 52851487343. Check the new workflow and Docker Hub for this 0.1.2 checkpoint after push.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -22,7 +22,12 @@
     "charts/store-organizer/README.md",
     "charts/store-organizer/Chart.yaml",
     "scripts/helm-wizard.py",
-    "scripts/check_helm.py"
+    "scripts/check_helm.py",
+    "https://github.com/desalvo/store-organizer/actions/runs/52851487343",
+    "app/vision.py",
+    "app/vision_process.py",
+    "scripts/check_embedded.py",
+    "tests/test_vision_plugin.py"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -38,7 +43,11 @@
     "charts/store-organizer/README.md",
     "charts/store-organizer/Chart.yaml",
     "scripts/helm-wizard.py",
-    "scripts/check_helm.py"
+    "scripts/check_helm.py",
+    "app/vision.py",
+    "app/vision_process.py",
+    "scripts/check_embedded.py",
+    "tests/test_vision_plugin.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

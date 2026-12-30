@@ -232,7 +232,11 @@
     if (busy || !photos.length) return;
     const body = new FormData();
     photos.forEach((p, i) => body.append('photos', p.blob, 'foto-' + i + '.jpg'));
-    if (byId('use-vision')?.checked) body.append('vision', '1');
+    if (byId('use-vision')?.checked) {
+      body.append('vision', '1');
+      body.append('vision_revision', byId('use-vision').dataset.revision);
+      byId('use-vision').checked = false;
+    }
     lock(true);
     status.textContent = body.has('vision')
       ? 'Lettura locale e analisi visiva in corso. Il modello può richiedere qualche minuto…'

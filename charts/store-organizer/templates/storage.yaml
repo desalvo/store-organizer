@@ -1,5 +1,5 @@
 {{- $volumes := dict "data" .Values.storage.data "uploads" .Values.storage.uploads "postgres-data" .Values.storage.postgres }}
-{{- if .Values.vision.enabled }}
+{{- if and .Values.vision.enabled (ne .Values.vision.mode "external") }}
 {{- $_ := set $volumes "vision-models" .Values.vision.storage }}
 {{- end }}
 {{- $seen := dict }}

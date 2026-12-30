@@ -105,13 +105,39 @@ L’immagine Docker costruita da questa versione include Tesseract con italiano 
 
 Il browser ridimensiona le foto fino a 2200 pixel sul lato lungo. Per le richieste API il limite è di quattro foto JPEG, PNG o WebP, massimo 5 MiB e 20 megapixel per foto. Il limite complessivo predefinito della richiesta è 16 MiB, inclusa la codifica multipart. In un reverse proxy adegua il limite del corpo richiesta e il timeout.
 
-Per abilitare l’analisi visiva facoltativa imposta `SO_LABEL_VISION_URL` con l’URL completo di un servizio compatibile con Chat Completions multimodale, ad esempio `https://vision.example.org/v1/chat/completions`. In `SO_LABEL_VISION_MODEL` inserisci l’identificativo del modello visivo disponibile. Se necessario, fornisci `SO_LABEL_VISION_API_KEY` tramite una variabile protetta o un Secret. Riavvia l’applicazione. Il modello deve accettare più immagini JPEG in formato data URL e restituire testo JSON.
+Per il profilo Server del deployment imposta `SO_LABEL_VISION_URL` con l’URL completo di un servizio compatibile con Chat Completions multimodale, ad esempio `https://vision.example.org/v1/chat/completions`. In `SO_LABEL_VISION_MODEL` inserisci l’identificativo del modello visivo disponibile. Se necessario, fornisci `SO_LABEL_VISION_API_KEY` tramite una variabile protetta o un Secret. Riavvia l’applicazione. Il modello deve accettare più immagini JPEG in formato data URL e restituire testo JSON.
 
 Per le CPU lente regola `SO_LABEL_VISION_TIMEOUT` in secondi. Il valore predefinito è 120, con limiti da 5 a 180. La connessione ha un limite separato di 3 secondi. Il tempo di lettura misura l’attesa dei dati dal servizio. Configura il proxy considerando anche il tempo di upload e di OCR, soprattutto con quattro immagini.
 
 Per collaudare un servizio reale su Linux x86_64 usa `bash scripts/check_vision.sh` dalla radice del progetto in un ambiente di prova con Python 3.12, requirements.txt, curl, OpenSSL e Tesseract italiano e inglese. Lo script scarica circa 1,6 GB, controlla le impronte e avvia llama.cpp con Qwen3-VL su 127.0.0.1 alla porta 18088. Due etichette di prova passano attraverso l’API dell’applicazione. Al termine vengono rimossi i file temporanei e il processo si chiude. La configurazione dello store rimane invariata.
 
-Usa un servizio autorizzato a trattare etichette e seriali. La funzione è disattivata finché mancano URL o modello e richiede la selezione esplicita dell’operatore per inviare le immagini. Se il servizio non risponde, restano disponibili i risultati locali. Verifica conservazione e registri del servizio prima di abilitarlo.
+Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deployment resta disattivato finché mancano URL o modello e richiede la selezione esplicita dell’operatore per inviare le immagini. Se il servizio non risponde, restano disponibili i risultati locali. Verifica conservazione e registri del servizio prima di abilitarlo.
+
+## Plugin AI e provider esterni
+
+**Aggiornare senza migrare.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.2` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+
+### Installare e provare il plugin locale
+
+1. Apri **Admin → Intelligenza artificiale**. Il riquadro Motore locale indica percorso e spazio libero. Con il setup standard il modello risiede in `/app/data/.vision/models`. Per un volume dedicato imposta `SO_VISION_MODELS_DIR` su una cartella scrivibile dall’utente 10001.
+2. Scegli Qwen3-VL-2B Q4 per iniziare. Con il proiettore richiede circa 1,45 GiB. La variante Q8 usa circa 2,12 GiB. Il programma riserva altri 384 MiB. Per la prima installazione prevedi almeno 1,83 GiB liberi per Q4 o 2,50 GiB per Q8. Durante il cambio di variante le due versioni possono occupare insieme circa 3,16 GiB. Prevedi almeno 4 GiB per i modelli, oltre ai dati del sito se condividono il volume. Con il provider esterno non servono pesi.
+3. Controlla CPU e RAM disponibili. Come punto di partenza usa tre thread, 600 secondi di inattività e limite memoria virtuale 0. Prevedi margine per i worker web e l’OCR. Il profilo Helm integrato richiede 3 GiB e limita il container a 6 GiB. Il limite facoltativo del motore riguarda lo spazio di indirizzamento virtuale. Il limite Kubernetes copre tutto il container. Con inattività 0 il modello resta caricato.
+4. Premi **Installa e attiva**. Consenti il download HTTPS da Hugging Face e relativi redirect. Lo store verifica dimensioni e SHA-256 prima di attivare i file. Il processo privato ascolta su 127.0.0.1 nel container con token temporaneo. Solo OCR e codici restano disponibili durante l’avvio.
+5. Con lo stato Motore disponibile su CPU premi **Prova il motore attivo**. Il test usa una finta etichetta con codice SO457. Verifica infine due foto dello stesso prodotto con *Leggi etichetta*. La lettura non modifica le giacenze.
+
+### Aggiornamento, arresto e rimozione
+
+**Ferma** libera il motore mantenendo i pesi. **Avvia** riutilizza i file verificati. **Verifica e aggiorna** controlla le impronte della versione installata del server e ripristina i file mancanti o danneggiati. Per una nuova versione del runtime o del catalogo aggiorna prima l’immagine. Durante il cambio di variante il file precedente viene rimosso dopo l’avvio della nuova. Se manca spazio, torna alla variante precedente oppure rimuovi i pesi e installa solo quella desiderata.
+
+Apri **Rimuovi il plugin locale**, seleziona la conferma e premi **Rimuovi i pesi**. Rimangono il runtime nell’immagine, i profili, le foto e gli articoli. Lo ZIP applicativo esclude `.vision`. Conserva separatamente e in sicurezza il file `/app/data/.vision/settings.json` e la SECRET_KEY per recuperare i profili. Puoi riscaricare i pesi. Evita di ripristinare lo stato temporaneo del processo.
+
+### Scegliere un server esterno
+
+Nel riquadro Provider scegli un profilo, inserisci l’ID di un modello visivo abilitato e premi **Attiva**. Ollama accetta l’URL base raggiungibile dal pod, ad esempio `http://ollama:11434`. StratoTensor e gli altri servizi compatibili richiedono l’URL completo che termina in `/v1/chat/completions` e supporto multimodale. Per OpenAI e Anthropic Claude usa la chiave API del fornitore e controlla costi e trattamento delle foto. La prova sintetica contatta il provider selezionato.
+
+Le chiavi della GUI richiedono HTTPS e una SECRET_KEY stabile di almeno 32 caratteri. Le chiavi sono cifrate su disco. La rotazione del segreto richiede il reinserimento delle chiavi. Lascia vuota la chiave per riusarla sullo stesso endpoint. Se cambi indirizzo, inseriscila di nuovo. **Elimina profilo** rimuove le credenziali salvate.
+
+La scelta dell’amministratore persiste nei riavvii. **Server del deployment** riprende le variabili SO_LABEL_VISION_* già configurate. **Solo OCR e codici** esclude i provider. Per l’avvio automatico su volume nuovo imposta SO_VISION_MODE=embedded. Il wizard propone il plugin con `--vision`, un server separato con `--vision-mode service` o il provider remoto con `--vision-mode external`.
 
 ## Backup e ripristino
 
@@ -131,7 +157,7 @@ La procedura verifica archivio, fotografie degli articoli, allegati dei lotti e 
 
 Gli ZIP PostgreSQL precedenti alla build 2026122901 non contengono le dieci tabelle complete. Prima di aggiornare da una versione precedente effettua un dump nativo PostgreSQL.
 
-## Modello visivo su Kubernetes
+## Servizio visivo separato su Kubernetes
 
 La 0.1.0 supporta il modello esterno. La 0.1.1 integra anche la grafica Archivio. Puoi attivare il riconoscimento indipendentemente dalla grafica.
 
@@ -525,7 +551,7 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 
 ## Installazione guidata con Helm
 
-La chart 0.1.1 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.2 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -540,7 +566,7 @@ La preparazione legge solo l’Ingress. Il piano locale contiene parametri e ant
 
 ### Terminazione TLS e passaggio a Helm
 
-Con HAProxy, lasciando vuoto il Secret TLS, il wizard configura tls.hosts senza secretName. Il controller usa il certificato predefinito e inoltra HTTP alla porta 80 del Service. Il redirect HTTPS resta attivo. Il timeout proposto di 200 secondi sale a 300 con AI. Per un nuovo sito puoi specificare un Secret TLS dedicato.
+Con HAProxy, lasciando vuoto il Secret TLS, il wizard configura tls.hosts senza secretName. Il controller usa il certificato predefinito e inoltra HTTP alla porta 80 del Service. Il redirect HTTPS resta attivo. Per un nuovo sito con AI il timeout proposto è 300 secondi. Nella migrazione il wizard mantiene il timeout esistente. Per un nuovo sito puoi specificare un Secret TLS dedicato.
 
 Fai un backup verificato di database, file e Secret. Sospendi il precedente gestore e programma il riavvio di PostgreSQL e dell’applicazione. Controlla values.yaml e rendered.yaml nella cartella del piano. Per confermare il passaggio digita la frase proposta dal comando seguente.
 
@@ -548,4 +574,4 @@ Fai un backup verificato di database, file e Secret. Sospendi il precedente gest
 python scripts/helm-wizard.py --apply store-plan
 ```
 
-La migrazione adotta due Deployment, due Service e un Ingress. I PVC e il Secret restano separati. Verifica /ready, login, foto e quantità. Ritira la vecchia ConfigMap quando non serve più. Se conteneva una password, ruotala. Per riabilitare o disattivare il modello genera un altro piano con lo stesso profilo e una nuova destinazione. Controlla la procedura di ripristino in charts/store-organizer/README.md prima del passaggio.
+La migrazione adotta due Deployment, due Service e un Ingress. I PVC e il Secret restano separati. Verifica /ready, login, foto e quantità. Ritira la vecchia ConfigMap quando non serve più. Se conteneva una password, ruotala. Per cambiare la topologia dei servizi genera un altro piano con lo stesso profilo e una nuova destinazione. Controlla la procedura di ripristino in charts/store-organizer/README.md prima del passaggio.

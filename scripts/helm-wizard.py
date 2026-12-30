@@ -125,11 +125,21 @@ def prepare(args):
             v["size"] = ask("Dimensione " + key, v["size"])
     print("3/4  Riconoscimento etichette")
     print("OCR e codici sempre locali. Qwen3-VL richiede un nodo Linux amd64, 1 CPU e 3 GiB liberi.")
-    enabled = args.vision if args.vision is not None else yes("Aggiungere il modello AI privato?", False)
-    values["vision"]["enabled"] = enabled
-    if not migration or enabled:
-        values["storage"]["className"] = ask("StorageClass per nuovi PVC, vuoto per default", args.storage_class)
+    require(not (args.vision_mode and args.vision is False), "Scegli una modalità oppure --no-vision")
+    enabled = bool(args.vision_mode) or (args.vision if args.vision is not None else yes("Abilitare la visione AI?", False))
+    vision = values["vision"]
+    vision["enabled"] = enabled
     if enabled:
+        mode = args.vision_mode or ask("Modalità AI (embedded nel server, service separato, external remoto)", "embedded")
+        require(mode in ("embedded", "service", "external"), "Modalità AI non valida")
+        vision["mode"] = mode
+        if mode == "external":
+            vision["existingSecret"] = ask("Secret con SO_LABEL_VISION_* oppure vuoto per configurare il provider dalla GUI", "")
+            print("Imposta il provider e prova la lettura in Amministrazione → Intelligenza artificiale.")
+    weights = enabled and vision["mode"] != "external"
+    if not migration or weights:
+        values["storage"]["className"] = ask("StorageClass per nuovi PVC, vuoto per default", args.storage_class)
+    if weights:
         values["vision"]["storage"]["size"] = ask("Volume dei pesi", "4Gi")
     print("4/4  HTTPS e certificato")
     ing = values["ingress"]
@@ -149,7 +159,7 @@ def prepare(args):
             ing["tlsSecretName"] = ask("Secret TLS, vuoto per il certificato del controller", ing["tlsSecretName"])
         if ing["className"] == "haproxy":
             timeout = ing["timeoutServer"] or "200s"
-            if enabled and timeout == "200s":
+            if enabled and not migration and timeout == "200s":
                 timeout = "300s"
             ing["timeoutServer"] = ask("Timeout HAProxy", timeout)
         print("TLS", ing["tlsSecretName"] or "predefinito del controller")
@@ -161,7 +171,7 @@ def prepare(args):
     for filename, body in (("plan.json", json.dumps(plan, indent=2) + "\n"),
                            ("values.yaml", data), ("rendered.yaml", manifest)):
         (directory / filename).write_text(body)
-    print(f"Piano locale in {directory}. AI {'attiva' if enabled else 'spenta'}. Nessun accesso al cluster.")
+    print(f"Piano locale in {directory}. Profilo AI {vision['mode'] if enabled else 'spento'}. Nessun accesso al cluster.")
     print("Controlla rendered.yaml. Usa --check", directory, "prima di --apply", directory)
 
 
@@ -312,12 +322,18 @@ def execute(directory, apply):
     pending = []
     app_secret = cfg["existingSecret"] or name + "-secret"
     token_secret = cfg["vision"]["existingSecret"] or name + "-vision-auth"
+    vision = cfg["vision"]
+    external = vision.get("mode") == "external"
+    if vision["enabled"] and external and vision["existingSecret"]:
+        obj = read("secret", vision["existingSecret"]) if exists else None
+        require(obj and all(obj.get("data", {}).get(k) for k in ("SO_LABEL_VISION_URL", "SO_LABEL_VISION_MODEL")),
+                "Secret del provider esterno non trovato o incompleto")
     for secret, keys, generate in (
         (app_secret, ("SECRET_KEY", "POSTGRES_PASSWORD", "ADMIN_USERNAME", "ADMIN_INITIAL_PASSWORD"),
          not migrate and not upgrade and not cfg["existingSecret"]),
         (token_secret, ("token",), not cfg["vision"]["existingSecret"]),
     ):
-        if keys == ("token",) and not cfg["vision"]["enabled"]:
+        if keys == ("token",) and (not vision["enabled"] or vision.get("mode", "service") != "service"):
             continue
         obj = read("secret", secret) if exists else None
         if obj:
@@ -339,7 +355,7 @@ def execute(directory, apply):
         print("Passaggio a Helm", kind, res)
     for secret, _ in pending:
         print("Nuovo Secret", secret)
-    print("Ingress", ing["host"] or "disabilitato", "· AI", cfg["vision"]["enabled"])
+    print("Ingress", ing["host"] or "disabilitato", "· AI", vision.get("mode", "service") if vision["enabled"] else "spenta")
     if not apply:
         print("Controlli preliminari superati. Nessuna modifica.")
         return
@@ -380,12 +396,13 @@ def main():
     parser.add_argument("--release", default=NAME)
     parser.add_argument("--host", default="")
     parser.add_argument("--storage-class", default="")
+    parser.add_argument("--vision-mode", choices=("embedded", "service", "external"), help="abilita AI con il profilo scelto")
     parser.add_argument("--vision", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--batch", action="store_true", help="prepara il piano senza domande")
     args = parser.parse_args()
     os.umask(0o077)
     if args.check or args.apply:
-        require(not args.batch and args.vision is None, "Usa solo --check o --apply e la cartella del piano")
+        require(not args.batch and args.vision is None and not args.vision_mode, "Usa solo --check o --apply e la cartella del piano")
         execute(args.check or args.apply, bool(args.apply))
     else:
         prepare(args)

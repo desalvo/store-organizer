@@ -304,6 +304,14 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 
 ## Verificare Archivio dopo l’aggiornamento
 
-La versione 0.1.1 mostra la testata fotografica Magazzino sia sul computer sia sul telefono. I due pulsanti accanto ai filtri passano dalla galleria all’elenco compatto. Controlla le quantità di alcuni articoli conosciuti. Se rimane la grafica precedente, verifica la versione in Informazioni e segnala all’amministratore la build visualizzata.
+Dalla versione 0.1.1 trovi la testata fotografica Magazzino sia sul computer sia sul telefono. I due pulsanti accanto ai filtri passano dalla galleria all’elenco compatto. Controlla le quantità di alcuni articoli conosciuti. Se rimane la grafica precedente, verifica la versione in Informazioni e segnala all’amministratore la build visualizzata.
 
 Con il ruolo Writer o Admin scegli Leggi etichetta. Se il modello è attivo compare la richiesta di consenso per le copie ridotte delle foto. Puoi usare la lettura locale anche senza consenso. Per una verifica prova due foto, controlla il risultato e annulla prima del salvataggio.
+
+## Scegliere quando usare l’AI
+
+In **Magazzino → Leggi etichetta** carica da una a quattro foto dello stesso articolo. Con la casella vuota il server legge testo, barcode e QR localmente. Se il modello è pronto, accanto alla casella compare la destinazione scelta dall’amministratore. **Plugin interno** elabora le foto sul server dello store. Per un provider esterno controlla il nome e il dominio prima di autorizzare l’invio.
+
+Seleziona la casella per la singola lettura e premi **Leggi foto**. Se il provider è cambiato, ricarica la pagina e ricontrolla la destinazione. Se il servizio non risponde puoi usare il risultato locale. Controlla sempre le proposte del modello con la foto, soprattutto codici simili, lotti e numeri di serie. La scheda viene registrata con la conferma finale.
+
+L’amministratore può installare, provare, aggiornare o rimuovere i pesi e scegliere il provider da **Admin → Intelligenza artificiale**. Se manca la casella verifica che il motore sia pronto e riapri la pagina.
