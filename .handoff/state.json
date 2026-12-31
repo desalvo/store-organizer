@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "498231ae668c903cac5c9a30e703179cf674a3d6",
+  "baseline_source_commit": "0543181890db23e3a4c576456d1111415d99c1d3",
   "status": "active",
-  "updated_at": "2026-12-31T02:27:07+01:00",
+  "updated_at": "2026-12-31T02:40:37+01:00",
   "last_agent": "Codex",
-  "summary": "Prefer product codes and recover InvenTree media from existing imports. Add CPU product photo previews with original, cutout, enhancement, replace and cancel on desktop and mobile. Update Helm, guides and brochure for 0.1.4.",
+  "summary": "Close the product photo review synchronously so an earlier close event cannot cancel a later file. Cover rapid selection, cancellation, confirmation and reset on desktop and phone.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication, separate from site checks.",
-  "ci_status": "0.1.3 verified at 498231a with 9 successful jobs. Verify 0.1.4 on its exact main commit. Docker Hub 0.1.4 and latest authorized only after all eight checks. No deployment, Git tag or GitHub Release.",
+  "ci_status": "7 of 8 checks passed at 0543181 including InvenTree 1.8.0 with 102 parts. A race in the container browser check blocked publishing. Verify the corrected 0.1.4 commit in the full pipeline before reporting Docker Hub.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -51,7 +51,8 @@
     "app/static/js/product_photo.js",
     "app/inventree_import.py",
     "tests/test_product_photo.py",
-    "https://github.com/desalvo/store-organizer/actions/runs/52875117847"
+    "https://github.com/desalvo/store-organizer/actions/runs/52875117847",
+    "https://github.com/desalvo/store-organizer/actions/runs/52878833039"
   ],
   "detail_paths": [
     "HANDOFF.md",

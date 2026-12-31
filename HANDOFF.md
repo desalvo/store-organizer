@@ -19,3 +19,7 @@ GitHub main is authoritative. The previous checkpoint is [0.1.3 at 498231a](http
 - Manuali utente e amministratore e brochure in docs, Markdown e PDF. Procedura, test e limiti in [docs/RC.md](docs/RC.md). Conservare le regole del [protocollo](.handoff/PROTOCOL.md), lo [stato](.handoff/state.json), le [attività](.handoff/tasks.json) e la [cronologia](.handoff/history.jsonl).
 
 Per il sito non è necessaria una conversione a Helm. Mantenere Secret, PVC e Ingress HAProxy. Rilevare lo spazio disponibile e la dimensione delle copie prima di decidere eventuali estensioni. Non disporre modifiche al cluster da questo ciclo.
+
+## 0.1.4 · Correzione del confronto fotografico
+
+Sul commit [0543181](https://github.com/desalvo/store-organizer/actions/runs/52878833039) sono passati sette controlli, compreso InvenTree con 102 parti. La prova del container si è fermata sulla sostituzione rapida della foto. Nessuna pubblicazione da quel tentativo. La finestra ora annulla la richiesta e scollega i comandi prima di chiudersi. Il test aggiuntivo simula tre selezioni consecutive e un evento di chiusura tardivo, poi verifica che la scelta sia confermabile e reversibile. Verificare tutti i job del nuovo commit e il digest sul registro pubblico.

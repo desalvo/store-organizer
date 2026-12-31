@@ -44,7 +44,7 @@
 
   function review(file) {
     return new Promise(resolve => {
-      let photo, proposed, point, answer = null, serial = 0, pending;
+      let photo, proposed, point, serial = 0, pending;
       const message = text => { status.textContent = text; };
 
       async function render() {
@@ -118,8 +118,7 @@
       }
       function choose(cover) {
         if (!photo || !cover) return;
-        answer = {...photo, cover};
-        dialog.close();
+        finish({...photo, cover});
       }
       original.onclick = event => {
         if (!photo) return;
@@ -136,8 +135,9 @@
         replace.value = '';
         if (next) load(next);
       };
-      get('cancel').onclick = () => dialog.close();
-      dialog.onclose = () => {
+      // A native close event is queued and can arrive after the next file is open.
+      // Dispose this selection synchronously, including when Escape cancels the dialog.
+      function finish(answer = null) {
         ++serial;
         pending?.abort();
         original.removeAttribute('src');
@@ -145,8 +145,14 @@
         for (const control of dialog.querySelectorAll('input,button,img')) {
           control.onclick = control.onchange = null;
         }
-        dialog.onclose = null;
+        dialog.oncancel = null;
+        dialog.close();
         resolve(answer);
+      }
+      get('cancel').onclick = () => finish();
+      dialog.oncancel = event => {
+        event.preventDefault();
+        finish();
       };
       dialog.showModal();
       dialog.scrollTop = 0;

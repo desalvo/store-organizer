@@ -119,6 +119,29 @@ def exercise(browser, width, height):
       return c.toDataURL('image/png').split(',')[1];
     }""")
     product = {"name": "part.png", "mimeType": "image/png", "buffer": base64.b64decode(encoded)}
+    # The native close event is queued. Reopening in the same frame used to cancel the new preview.
+    page.evaluate("""() => {
+      const field = document.querySelector('#edit-article input[capture]');
+      const image = document.createElement('canvas');
+      image.width = image.height = 96;
+      const ctx = image.getContext('2d');
+      ctx.fillStyle = 'white'; ctx.fillRect(0,0,96,96);
+      const raw = atob(image.toDataURL('image/png').split(',')[1]);
+      for (let i=0; i<3; i++) {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([Uint8Array.from(raw, c => c.charCodeAt(0))], 'part.png', {type: 'image/png'}));
+        field.files = transfer.files;
+        field.dispatchEvent(new Event('change'));
+        if (i<2) document.getElementById('studio-cancel').click();
+      }
+      // Simulate a delayed event from the previous selection even on browsers that coalesce it.
+      document.getElementById('product-studio').dispatchEvent(new Event('close'));
+    }""")
+    expect(page.locator("#studio-use")).to_be_enabled(timeout=15000)
+    page.click("#studio-use")
+    expect(page.locator("#product-studio")).to_be_hidden(timeout=5000)
+    expect(page.locator("#edit-article [data-photo-picker] img")).to_be_visible()
+    page.locator("#edit-article [data-photo-picker] button").click()
     edit = page.locator("#edit-article")
     edit.locator("input[capture]").set_input_files(product)
     expect(page.locator("#studio-status")).to_contain_text("Prodotto isolato")

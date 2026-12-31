@@ -341,3 +341,7 @@ Il catalogo plugins/catalog.json su GitHub pubblica estensioni dichiarative API 
 - Gli upload delle foto avvengono alla conferma. Nessun token su host esterno o redirect. Il recupero dei media dalla descrizione deve lasciare intatti testo e collegamento se manca una foto locale.
 - app/product_photo.py e app/static/js/product_photo.js gestiscono l’anteprima temporanea su CPU, anche senza pesi. Conservare lo scatto intero per OCR e consenso visivo separato. La copertina richiede scelta e salvataggio. Verificare anche la modifica da scheda e il form manuale generato in JavaScript.
 - Seguire docs/RC.md. Il digest 0.1.3 è il riferimento di rollback applicativo. Eseguire prima un backup comprensivo di database, file e configurazione. Il cambio di immagine da solo non annulla le importazioni già confermate.
+
+## 0.1.4 · Correzione del confronto fotografico
+
+Sul commit [0543181](https://github.com/desalvo/store-organizer/actions/runs/52878833039) sono passati sette controlli, compreso InvenTree con 102 parti. La prova del container si è fermata sulla sostituzione rapida della foto. Nessuna pubblicazione da quel tentativo. La finestra ora annulla la richiesta e scollega i comandi prima di chiudersi. Il test aggiuntivo simula tre selezioni consecutive e un evento di chiusura tardivo, poi verifica che la scelta sia confermabile e reversibile. Verificare tutti i job del nuovo commit e il digest sul registro pubblico.
