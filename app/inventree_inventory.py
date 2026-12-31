@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass, replace
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
+import re
 from pathlib import Path
 import tempfile
 from urllib.parse import urljoin, urlsplit, unquote
@@ -13,8 +14,8 @@ import requests
 
 from . import db, labels
 from .database import execute, fetchall, transaction
-from .catalog import Article
-from .inventree_import import _article_from_inventree_part, _first, read_pages, media_files, is_blank_image
+from .catalog import Article, normalize_barcode
+from .inventree_import import _article_from_inventree_part, _first, read_pages, media_files, is_blank_image, product_code, technical_code
 
 
 def fingerprint(obj):
@@ -94,6 +95,7 @@ class Entry:
     photos: list
     stock: list | None
     load: bool = False
+    former: str = ""
 
 
 @dataclass
@@ -105,15 +107,19 @@ class Inventory:
     stock: bool
     photos: bool
     skipped: int
+    catalog: bool = False
 
 
-def read_inventory(base, token, stock, photos):
+def read_inventory(base, token, stock, photos, *, catalog=False):
+    stock = stock and not catalog
     base = base.rstrip("/")
-    parts, pages = read_pages(base, token, "part", options=(
+    parts, pages = read_pages(base, token, "part", options="" if catalog else (
         "&category_detail=true&location_detail=true&path_detail=true&parameters=true&template_detail=true"))
     warnings = []
 
     def optional(resource, options=""):
+        if catalog:
+            return []
         rows, _ = read_pages(base, token, resource, options=options, optional=True)
         if rows is None:
             warnings.append(f"Accesso mancante a /api/{resource}/. Verifica versione e permessi.")
@@ -150,21 +156,30 @@ def read_inventory(base, token, stock, photos):
     entries, skipped = [], 0
     for part in parts:
         pk = key(part.get("pk"))
-        if not pk:
+        if not pk and not catalog:
             raise ValueError("Identificativo parte mancante. Scegli Solo catalogo per un’API ridotta.")
         category = categories.get(key(part.get("category")), {})
         if category and not detail(part, "category"):
             part["category_detail"] = category
-        if not _first(part, "IPN", "ipn", "barcode_hash", "MPN", "SKU"):
+        if not _first(part,"MPN","mpn"):
             part["MPN"] = next((m["code"] for m in by_maker[pk] if m["code"]), "")
+        if not _first(part,"SKU","sku"):
             part["SKU"] = next((m["code"] for m in by_vendor[pk] if m["code"]), "")
+        raw, kind = product_code(part)
         article = _article_from_inventree_part(part, base)
         if not article:
             skipped += 1
             continue
+        if not pk:
+            pk = "code:" + article.barcode
         manufacturer = next((m["name"] for m in by_maker[pk] if m["name"]), "")
         article = replace(article, brand=article.brand or manufacturer, image_url="", brand_image_url="")
-        metadata = dict(part=pk, ipn=_first(part, "IPN", "ipn"), revision=_first(part, "revision"),
+        metadata = dict(part=pk, product_code=raw, code_source=kind,
+                        technical=technical_code(part),
+                        identifiers=sorted(set(_first(rec,k) for k in ("barcode","gtin","ean","upc","isbn")
+                            for rec in (part,part.get("metadata") or {}) if isinstance(rec,dict) and
+                            isinstance(rec.get(k),(str,int)) and _first(rec,k))),
+                        ipn=_first(part, "IPN", "ipn"), revision=_first(part, "revision"),
                         category=path(part, "category") or article.category, units=_first(part, "units"),
                         minimum=_first(part, "minimum_stock"), keywords=_first(part, "keywords"),
                         default_location=path(part, "default_location", locations.get(key(part.get("default_location")))),
@@ -172,10 +187,10 @@ def read_inventory(base, token, stock, photos):
         hierarchy = [_first(node, "name") for node in part.get("category_path") or [] if isinstance(node, dict)]
         if hierarchy and all(hierarchy) and hierarchy[-1] == article.category:
             metadata["hierarchy"] = hierarchy
-        media = media_files(part, "image", "thumbnail") if photos else []
+        media = media_files(part, "image", "image_url", "thumbnail") if photos else []
         entries.append(Entry(article, metadata, list(dict.fromkeys(filter(None, media))),
                              sorted(by_part[pk], key=lambda x: x["pk"]) if rows is not None else None))
-    return Inventory(base, entries, pages, warnings, stock, photos, skipped)
+    return Inventory(base, entries, pages, warnings, stock, photos, skipped, catalog)
 
 
 def _merge(article, current, mode):
@@ -192,6 +207,56 @@ def _merge(article, current, mode):
         keep["currency"] = current["currency"] or article.currency
     return replace(article, **keep)
 
+
+def _media_url(base, value):
+    """Only InvenTree media on the configured host, even behind TLS termination."""
+    origin = urlsplit(base)
+    if not value or is_blank_image(value) or "\\" in value or any(ord(c)<32 for c in value):
+        return None
+    if value.startswith(("part_images/", "thumbnails/")):
+        value = "media/" + value
+    try:
+        dest = urlsplit(urljoin(base+"/",value))
+    except ValueError:
+        return None
+    path = unquote(dest.path)
+    if (dest.netloc != origin.netloc or dest.username is not None or dest.fragment
+            or (dest.scheme!=origin.scheme and not (dest.scheme=="http" and origin.scheme=="https"))
+            or any(c in path for c in ("\\","%")) or ".." in path.split("/")
+            or not path.startswith((origin.path+"/media/","/media/"))):
+        return None
+    return dest._replace(scheme=origin.scheme).geturl()
+
+
+# Older records sometimes contain an image link, including markdown, as description.
+_MEDIA = re.compile(r"""(?P<link>https?://[^\s<>"'()]+|(?<![\w/])(?:(?:/[\w.-]+)*/)?media/[^\s<>"'()]+)""", re.I)
+
+
+def references(base, description):
+    for match in _MEDIA.finditer(description or ""):
+        value = match["link"].rstrip(".,;")
+        if _media_url(base,value) and urlsplit(value).path.lower().endswith((".png",".jpg",".jpeg",".webp")):
+            yield value
+
+
+def clean_description(text, links):
+    for link in links:
+        if link in text:
+            text = re.sub(r"!\[[^\]\n]*\]\("+re.escape(link)+r"\)","",text)
+            text = re.sub(r"""<img\b[^>]*?src=["']""" + re.escape(link) + r"""["'][^>]*>""", "", text, flags=re.I)
+            text = text.replace(link,"")
+    return text.strip()
+
+
+def _move_code(old, new):
+    # The migration shares the inventory write transaction and stock locks.
+    params = {"old":old, "new":new}
+    execute("UPDATE batch_documents SET article_barcode=:new WHERE article_barcode=:old AND batch_id IN "
+            "(SELECT id FROM article_batches WHERE article_barcode=:old)",params)
+    execute("UPDATE article_categories SET article_barcode=:new WHERE article_barcode=:old",params)
+    execute("UPDATE article_batches SET article_barcode=:new WHERE article_barcode=:old",params)
+    execute("UPDATE inventory_history SET barcode=:new WHERE barcode=:old",params)
+    execute("UPDATE articles SET barcode=:new WHERE barcode=:old",params)
 
 def prepare(inventory, mode):
     """Match the original part even after a change of IPN. Never merge by name."""
@@ -210,17 +275,45 @@ def prepare(inventory, mode):
                         "notes,purchase_unit_price FROM article_batches ORDER BY id"):
         batches[row["article_barcode"]].append(row)
     summary = dict(created=0, updated=0, preserved=0, skipped=inventory.skipped, pages=inventory.pages,
-                   sample=[], warnings=list(inventory.warnings), units=0, batches=0, protected=0,
+                   sample=[], renamed=0, fallback=0, warnings=list(inventory.warnings), units=0, batches=0, protected=0,
                    fractional=0, photos=0, manufacturers=0, suppliers=0, locations=0)
-    changes, revision, codes = [], [], set()
+    changes, revision, codes, products = [], [], set(), set()
     for entry in inventory.entries:
         data = dict(entry.metadata, source=source)
-        code = ids.get(data["part"], entry.article.barcode)
-        if code in codes:
-            raise ValueError(f"Codice duplicato dopo la normalizzazione ({code}). Correggi i dati in InvenTree.")
-        codes.add(code)
+        candidate = entry.article.barcode
+        technical = data["technical"]
+        legacy = local.get(technical)
+        existing = ids.get(data["part"])
+        if not existing and legacy and legacy["source"]=="InvenTree" and not legacy["imported"]:
+            existing = technical
+        if not existing:
+            # Older versions preferred EAN and barcode even for parts with IPN.
+            old_keys = {normalize_barcode(value) for value in data["identifiers"]}
+            matches = [k for k in old_keys if k in local and local[k]["source"]=="InvenTree"
+                       and not local[k]["imported"]]
+            if len(matches)==1:
+                existing = matches[0]
+        code = existing or candidate
         current = local.get(code)
         previous = current["imported"] if current else {}
+        # A partial or catalogue-only read must not demote a known manufacturer code.
+        priority = ("IPN", "MPN", "SKU", "GTIN", "InvenTree")
+        if (previous.get("product_code") and previous.get("code_source") in priority
+                and priority.index(data["code_source"]) > priority.index(previous["code_source"])):
+            data.update(product_code=previous["product_code"], code_source=previous["code_source"])
+            candidate = normalize_barcode(data["product_code"])
+        if candidate in products or (existing and code != candidate and candidate in local and mode != "new"):
+            raise ValueError(f"{candidate} già in uso. Nessuna scheda unita.")
+        products.add(candidate)
+        rename = (code!=candidate and mode!="new" and
+                  (code==technical or (previous.get("code_source")=="InvenTree" and data["code_source"]!="InvenTree")))
+        target = candidate if rename else code
+        if rename and db.fetchone("SELECT id FROM inventory_history WHERE barcode=:target LIMIT 1",
+                                  {"target": target}):
+            raise ValueError(f"{target} già in uso o presente nello storico. Nessuna scheda unita.")
+        if target in codes or code in codes:
+            raise ValueError(f"Codice duplicato dopo la normalizzazione ({target}). Correggi i dati in InvenTree.")
+        codes.update((target,code))
         revision.append((asdict(entry), current, batches[code]))
         if current:
             if previous and (previous.get("source"), previous.get("part")) != (source, data["part"]):
@@ -228,8 +321,22 @@ def prepare(inventory, mode):
             if mode == "new" or (mode == "fill" and not previous and current["source"] != "InvenTree"):
                 summary["preserved"] += 1
                 continue
-        article = _merge(replace(entry.article, barcode=code), current, mode)
-        photos = entry.photos if not article.image_url.startswith("/uploads/") else []
+        article = _merge(replace(entry.article, barcode=target), current, mode)
+        if rename:
+            summary["renamed"] += 1
+        if data["code_source"] == "InvenTree":
+            summary["fallback"] += 1
+        aliases = previous.get("aliases",[]) + data["identifiers"] + [data["technical"],data["product_code"],code]
+        data["aliases"] = sorted({normalize_barcode(k) for k in aliases if k} - {target,""})
+        photos = []
+        if inventory.photos and not article.image_url.startswith("/uploads/"):
+            photos = list(entry.photos)
+            photos.extend(references(inventory.origin,entry.article.description))
+            if current and current["source"]=="InvenTree":
+                photos.extend(references(inventory.origin,current["description"]))
+                if _media_url(inventory.origin,current["image_url"]):
+                    photos.append(current["image_url"])
+            photos = list(dict.fromkeys(photos))
         summary["photos"] += bool(photos)
         summary["updated" if current else "created"] += 1
         for field in ("manufacturers", "suppliers", "parameters"):
@@ -255,14 +362,14 @@ def prepare(inventory, mode):
                 summary["locations"] += sum(bool(r["location"]) for r in entry.stock)
         data["received"] = bool(previous.get("received") or load)
         data = {**previous, **data}
-        changes.append(Entry(article, data, photos, entry.stock, load))
+        changes.append(Entry(article, data, photos, entry.stock, load, code if rename else ""))
         if len(summary["sample"]) < 10:
-            summary["sample"].append(dict(code=code, name=article.name, update=bool(current),
+            summary["sample"].append(dict(code=data["product_code"], code_source=data["code_source"], renamed=rename, name=article.name, update=bool(current),
                                           previous=current["name"] if current else "", brand=article.brand,
                                           quantity=int(amount) if load else 0,
                                           stock_preserved=bool(amount and not load),
                                           location=next((r["location"] for r in entry.stock or [] if r["location"]), "")))
-    summary["revision"] = fingerprint([source, mode, inventory.stock, inventory.photos, inventory.skipped,
+    summary["revision"] = fingerprint([source, mode, inventory.catalog, inventory.stock, inventory.photos, inventory.skipped,
                                        inventory.warnings, revision])
     return changes, summary
 
@@ -270,14 +377,10 @@ def prepare(inventory, mode):
 def _photo(base, token, urls, directory):
     """Copy only bounded same-origin raster images. No redirects, userinfo or token in saved files."""
     import cv2
-    origin = urlsplit(base)
     for relative in urls:
         try:
-            url = urljoin(base + "/", relative)
-            dest = urlsplit(url)
-            if ((dest.scheme, dest.netloc) != (origin.scheme, origin.netloc) or dest.fragment
-                    or dest.username is not None or "\\" in url or ".." in unquote(dest.path).split("/")
-                    or not dest.path.startswith((origin.path + "/media/", "/media/"))):
+            url = _media_url(base,relative)
+            if not url:
                 continue
             with requests.get(url, headers={"Authorization": "Token " + token, "Accept": "image/*"},
                               timeout=(4, 12), stream=True, allow_redirects=False) as response:
@@ -322,10 +425,13 @@ def _category_chain(entry):
 
 def _save_entry(entry):
     article = entry.article
+    if entry.former:
+        _move_code(entry.former,article.barcode)
     leaf = _category_chain(entry)
     old = db.fetchone("SELECT raw_payload,category,source,inventree_data FROM articles WHERE barcode=:code", {"code": article.barcode})
     db.upsert_article(article, source="InvenTree", raw_payload=old["raw_payload"] if old else None)
-    search = [entry.metadata.get(k, "") for k in ("ipn", "category", "keywords", "default_location")]
+    search = [entry.metadata.get(k, "") for k in ("ipn", "product_code", "category", "keywords", "default_location")]
+    search.extend(entry.metadata["aliases"] + entry.metadata["identifiers"])
     for field in ("manufacturers", "suppliers", "parameters"):
         search.extend(str(value) for item in entry.metadata.get(field, []) for value in item.values())
     execute("UPDATE articles SET inventree_data=:data,inventree_search=:terms WHERE barcode=:code",
@@ -366,8 +472,11 @@ def apply_inventory(inventory, mode, token, revision, directory, public_url, aud
     """Stage downloads outside the database lock and recheck all reviewed state before writing."""
     with transaction(snapshot=True):
         changes, summary = prepare(inventory, mode)
+    if revision is None and inventory.catalog:
+        revision = summary["revision"]
     if not revision or revision != summary["revision"]:
         raise Changed
+    descriptions = {entry.metadata["part"]: entry.article.description for entry in inventory.entries}
     targets = {entry.article.barcode: entry.photos for entry in changes if entry.photos}
     moved = []
     with tempfile.TemporaryDirectory(dir=directory) as work:
@@ -388,7 +497,16 @@ def apply_inventory(inventory, mode, token, revision, directory, public_url, aud
                         file.rename(target)
                         moved.append(target)
                         entry.article = replace(entry.article, image_url=public_url(target.name))
+                    if entry.article.image_url.startswith("/uploads/article-images/"):
+                        description = entry.article.description
+                        cleaned = clean_description(description, references(inventory.origin, description))
+                        if not cleaned:
+                            source = descriptions[entry.metadata["part"]]
+                            cleaned = clean_description(source, references(inventory.origin, source))
+                        entry.article = replace(entry.article, description=cleaned)
                     _save_entry(entry)
+                    if entry.former:
+                        audit("inventree_product_code",entry.article.barcode,"codice tecnico sostituito")
                 audit("inventree_import", str(len(changes)), f"batches={summary['batches']} photos={len(moved)}")
         except Exception:
             for file in moved:

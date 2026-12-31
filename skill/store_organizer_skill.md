@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.3
-- Build: 2026123102
+- Versione corrente: 0.1.4
+- Build: 2026123103
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -334,3 +334,10 @@ In app/db.py il saldo iniziale parte alla migrazione. Ogni variazione dei lotti 
 app/maintenance.py gestisce scadenze, purge e una coda di backup con pianificazione UTC. Nel container il supervisore la avvia una volta. Per avvii autonomi usare un timer esterno. Testare ZIP, storage montato, backend S3, restore isolato e controlli di accesso. Configurazioni e credenziali reali restano fuori da Git. Aggiornare sempre guide e brochure Markdown/PDF, HANDOFF.md, stato, attività e cronologia.
 
 Il catalogo plugins/catalog.json su GitHub pubblica estensioni dichiarative API 1. Verificare hash e compatibilità in app/plugins/registry.py, senza eseguire codice remoto. Verificare downgrade, modalità offline, rimozione dal registro e conservazione dei dati. Le chiavi delle installazioni S3, il cluster, le retention e la valutazione GDPR restano di competenza del sito.
+
+## Build 2026123103 · 0.1.4
+
+- Le due modalità InvenTree condividono app/inventree_inventory.py. La modalità completa carica le relazioni. Ordine IPN, MPN, SKU, barcode commerciale, INV con numero parte. Conservare identificatori e punteggiatura. La conferma è vincolata all’anteprima. Una chiave tecnica riconosciuta può essere sostituita nella transazione di import. Non unire schede per nome o sovrascrivere una chiave occupata.
+- Gli upload delle foto avvengono alla conferma. Nessun token su host esterno o redirect. Il recupero dei media dalla descrizione deve lasciare intatti testo e collegamento se manca una foto locale.
+- app/product_photo.py e app/static/js/product_photo.js gestiscono l’anteprima temporanea su CPU, anche senza pesi. Conservare lo scatto intero per OCR e consenso visivo separato. La copertina richiede scelta e salvataggio. Verificare anche la modifica da scheda e il form manuale generato in JavaScript.
+- Seguire docs/RC.md. Il digest 0.1.3 è il riferimento di rollback applicativo. Eseguire prima un backup comprensivo di database, file e configurazione. Il cambio di immagine da solo non annulla le importazioni già confermate.

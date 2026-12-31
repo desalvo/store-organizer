@@ -63,7 +63,7 @@
       {% for article in brand.articles %}
         <tr>
           <td>{% if article.image_url %}<button class="image-button" type="button" data-image-src="{{ article.image_url }}" data-image-alt="{{ article.name }}"><img class="thumb" src="{{ article.image_url }}" alt="{{ article.name }}"></button>{% endif %}</td>
-          <td><a href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}"><code>{{ article.barcode }}</code></a></td>
+          <td><a href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}"><code>{{ article.product_code or article.barcode }}</code></a></td>
           <td><a href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}">{{ article.name }}</a></td>
           <td>{% for cat in article.categories %}<span class="category-pill">{{ cat.path or cat.name }}</span>{% else %}<span class="muted">-</span>{% endfor %}</td>
           <td>{{ article.quantity or 0 }}{% if article.quantity_date %}<br><span class="muted small">{{ article.quantity_date }}</span>{% endif %}</td>

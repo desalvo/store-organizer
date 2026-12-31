@@ -11,6 +11,9 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/archivio.css') }}">
+  {% if current_user.is_authenticated and current_user.can_write %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/product_photo.css') }}">
+  {% endif %}
   {% block styles %}{% endblock %}
   <script defer src="{{ url_for('static', filename='js/archivio.js') }}"></script>
 </head>
@@ -76,6 +79,10 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+  {% if current_user.is_authenticated and current_user.can_write %}
+    {% include "_product_photo.html" %}
+    <script src="{{ url_for('static', filename='js/product_photo.js') }}"></script>
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

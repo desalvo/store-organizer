@@ -7,7 +7,7 @@
     <p class="eyebrow">Dettaglio articolo</p>
     <h1>{{ article.name }}</h1>
     <a href="{{ url_for('ops.statistics', barcode=article.barcode) }}">Andamento giacenze e prezzi ↗</a>
-    <p class="subtitle"><code>{{ article.barcode }}</code> · {{ article.provenance or 'Provenienza non indicata' }}</p>
+    <p class="subtitle"><code>{{ article.product_code or article.barcode }}</code> · {{ article.provenance or 'Provenienza non indicata' }}</p>
   </div>
 </section>
 
@@ -43,7 +43,7 @@
     <div>
       <h2>Dati principali</h2>
       <dl class="info-list">
-        <dt>Codice</dt><dd><code>{{ article.barcode }}</code></dd>
+        <dt>Codice prodotto</dt><dd><code>{{ article.product_code or article.barcode }}</code>{% if article.inventree.code_source %} · {{ article.inventree.code_source }}{% endif %}</dd>
         <dt>Nome</dt><dd>{{ article.name }}</dd>
         <dt>Produttore</dt><dd>{% if article.brand %}<a href="{{ url_for('store_organizer.brand_detail', brand=article.brand) }}">{{ article.brand }}</a>{% else %}-{% endif %}</dd>
         <dt>Provenienza</dt><dd>{{ article.provenance or '-' }}</dd>
@@ -64,15 +64,16 @@
 {% if current_user.can_write %}
 <section class="card" id="edit-article">
   <div class="section-title"><div><p class="eyebrow">Modifica articolo</p><h2>Fotografia, nome e descrizione</h2></div></div>
-  <form method="post" action="{{ url_for('store_organizer.update_article_details_route', barcode=article.barcode) }}" class="manual-article-form">
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('store_organizer.update_article_details_route', barcode=article.barcode) }}" class="manual-article-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="manual-form-grid">
       <label>Nome articolo
         <input name="name" required value="{{ article.name }}">
       </label>
-      <label>URL fotografia prodotto
-        <input name="image_url" value="{{ article.image_url }}" placeholder="https://...">
-      </label>
+      <div data-photo-picker></div>
+      <details><summary>Indirizzo immagine · facoltativo</summary>
+        <label>URL fotografia prodotto<input name="image_url" value="{{ article.image_url }}" placeholder="https://..."></label>
+      </details>
     </div>
     <label>Descrizione
       <textarea name="description" rows="4">{{ article.description }}</textarea>

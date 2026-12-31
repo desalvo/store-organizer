@@ -240,7 +240,7 @@ def _google_find_ean_candidates(name: str) -> list[dict]:
 
 
 def _lookup_and_persist_barcode(barcode: str) -> tuple[dict | None, list[dict], str]:
-    local_article = db_get_article(barcode)
+    local_article = db_get_article(db.resolve_article_code(barcode))
     if local_article:
         return local_article, [{"found": True, "source": "database locale"}], "database locale"
     if not getattr(current_user, "can_write", False):
@@ -922,7 +922,7 @@ def api_list_articles():
 @bp.get("/articles/<path:barcode>")
 @login_required
 def article_detail(barcode: str):
-    article = db_get_article(barcode)
+    article = db_get_article(db.resolve_article_code(barcode))
     if not article:
         flash("Articolo non trovato.", "error")
         return redirect(url_for("store_organizer.index"))
@@ -1257,7 +1257,16 @@ def refresh_brand(brand: str):
 @require_writer
 def update_article_details_route(barcode: str):
     image_url = request.form.get("image_url", "").strip()
-    if image_url:
+    upload = request.files.get("image_file")
+    if upload and upload.filename:
+        if not db_get_article(barcode):
+            abort(404)
+        try:
+            image_url = _store_article_image_bytes(labels.product_image(upload), barcode, ".jpg")
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("store_organizer.article_detail", barcode=barcode))
+    elif image_url:
         try:
             image_url = _localize_article_image(image_url, request.form.get("name", "").strip() or barcode)
         except Exception as exc:
@@ -1592,7 +1601,7 @@ def get_article(code: str):
     if parsed["type"] == "empty":
         return jsonify({"found": False, "error": "Codice vuoto o non valido"}), 400
 
-    local_article = db_get_article(parsed["value"])
+    local_article = db_get_article(db.resolve_article_code(parsed["value"]))
     if local_article is not None:
         if not current_user.can_write:
             for batch in local_article["batches"]:
@@ -1763,6 +1772,20 @@ def api_delete_category(category_id: int):
     return jsonify({"status": "ok" if ok else "error", "error": None if ok else message, "message": message}), (200 if ok else 409)
 
 
+@bp.post("/api/articles/photo-preview")
+@login_required
+@require_writer
+def preview_product_photo():
+    from .product_photo import preview
+    try:
+        jpeg, isolated = preview(request.files.get("photo"), request.form.get("cut") != "0",
+                                 request.form.get("enhance") != "0", request.form.get("x"), request.form.get("y"))
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    return Response(jpeg, mimetype="image/jpeg", headers={
+        "Cache-Control": "private, no-store", "X-Product-Isolated": str(int(isolated))})
+
+
 @bp.post("/api/articles/recognize")
 @login_required
 @require_writer
@@ -1776,9 +1799,10 @@ def recognize_article():
     for option in result["candidates"].get("barcode", []):
         code = normalize_barcode(option["value"])
         option["normalized"] = code
-        match = label_stock(code)
+        target = db.resolve_article_code(code)
+        match = label_stock(target)
         if match:
-            option.update(existing=match["name"], quantity=match["quantity"], last_batch=match["last_batch"])
+            option.update(target=target, existing=match["name"], quantity=match["quantity"], last_batch=match["last_batch"])
     response = jsonify(result)
     response.cache_control.no_store = True
     return response
@@ -1841,6 +1865,9 @@ def save_label_article():
     if raw_code != barcode:
         lines.append("Codice etichetta: " + raw_code)
     with transaction():
+        owner = db.resolve_article_code(barcode)
+        if owner != barcode:
+            return jsonify(error="Codice già associato a una scheda.", barcode=owner), 409
         inserted = fetchone("INSERT INTO articles (barcode, name) VALUES (:code, :name) "
                             "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",
                             {"code": barcode, "name": name})
@@ -1943,14 +1970,13 @@ def import_inventree():
         plan = plugin_manager.import_items("inventree", base_url=base_url, token=token, plan=True, full=full,
                                            stock=str(payload.get("stock", "1")) == "1",
                                            photos=str(payload.get("photos", "1")) == "1")
-        if full:
-            if preview:
-                with transaction(snapshot=True):
-                    _, summary = inventree_inventory.prepare(plan, mode)
-                return jsonify(status="ok", preview=True, **summary)
-            result = inventree_inventory.apply_inventory(plan, mode, token, payload["revision"],
-                                                        _article_image_upload_dir(), _article_image_public_url, _audit)
-            return jsonify(status="ok", **result)
+        if preview:
+            with transaction(snapshot=True):
+                _, summary = inventree_inventory.prepare(plan, mode)
+            return jsonify(status="ok", preview=True, **summary)
+        result = inventree_inventory.apply_inventory(plan, mode, token, payload.get("revision"),
+                                                     _article_image_upload_dir(), _article_image_public_url, _audit)
+        return jsonify(status="ok", **result)
     except inventree_inventory.Changed:
         return jsonify(error="Dati o giacenze cambiati. Genera una nuova anteprima."), 409
     except requests.RequestException:
@@ -1959,22 +1985,6 @@ def import_inventree():
         return jsonify({"status": "error", "error": str(exc)}), 400
     except OSError:
         return jsonify(error="Impossibile salvare le foto. Controlla spazio e permessi sul volume upload."), 500
-    with transaction(snapshot=preview) as conn:
-        if not preview and conn.dialect.name == "postgresql":
-            # Prevent concurrent inserts of previously absent codes until the write commits.
-            conn.exec_driver_sql("LOCK TABLE articles IN EXCLUSIVE MODE")
-        codes = {part.barcode for part in plan.articles}
-        existing = {row["barcode"]: row for row in fetchall(
-            "SELECT barcode, name, brand, category, price, currency, description, image_url, "
-            "brand_image_url, provenance, source FROM articles") if row["barcode"] in codes}
-        changes, summary = plan.prepare(existing, mode, base_url)
-        if preview:
-            return jsonify(status="ok", preview=True, **summary)
-        if "revision" in payload and payload["revision"] != summary["revision"]:
-            return jsonify(error="Le parti o le schede locali sono cambiate. Genera una nuova anteprima."), 409
-        count = import_articles(changes, source="InvenTree")
-        _audit("inventree_import", str(count), f"skipped={plan.skipped}")
-    return jsonify(status="ok", imported=count, **summary)
 
 
 @bp.post("/api/import/csv")

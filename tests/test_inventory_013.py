@@ -54,7 +54,7 @@ def inventory(login, monkeypatch):
 
     def call(**options):
         response = client.post("/api/import/inventree", headers=headers, json=dict(
-            base_url="https://inventree.invalid/site", token="demo-value", scope="full", **options))
+            base_url="https://inventree.invalid/site", token="demo-value", scope=options.pop("scope", "full"), **options))
         assert b"demo-value" not in response.data
         return response
 
@@ -210,3 +210,84 @@ def test_blank_inventree_thumbnail_is_not_a_photo(login, monkeypatch):
     preview = run(preview=1).json
     assert preview["photos"]==1
     assert run(revision=preview["revision"]).json["photo_failures"]==["IP43"]
+
+
+def test_product_code_repairs_hash_and_description_atomically(login, monkeypatch):
+    client, run, data, photos = inventory(login, monkeypatch)
+    part = data["part"][0]
+    old = "ab43" * 16
+    part.pop("image")
+    part.update(IPN="", barcode_hash=old, ean="8001234567893", description="Nuova descrizione")
+    data["company/part/manufacturer"][0]["MPN"] = "XR-42.7"
+    url = "https://inventree.invalid/site/media/part_images/old.png"
+    db.upsert_article(Article(old, "Locale", description="![Foto](" + url + ")"), source="InvenTree")
+    category = db.upsert_category("Locale")
+    db.assign_article_categories(old, [category])
+    lot = db.create_article_batch(old, 3, batch_code="LAB")
+    doc = db.add_batch_document(lot["id"], "doc.pdf", "doc.pdf", "application/pdf", 1)
+    info = run(preview=1).json
+    assert info["renamed"] == info["protected"] == info["photos"] == 1
+    assert info["sample"][0]["code"] == "XR-42.7" and not photos
+    assert db.get_article(old) and not db.get_article("XR427")
+    result = run(revision=info["revision"]).json
+    assert result["copied"] == 1 and len(photos) == 1
+    item = db.get_article("XR427")
+    assert item["description"] == "Nuova descrizione" and item["product_code"] == "XR-42.7"
+    assert item["name"] == "Locale" and item["quantity"] == 3 and category in item["category_ids"]
+    assert item["batches"][0]["id"] == lot["id"]
+    assert db.get_batch_document(doc["id"])["article_barcode"] == "XR427"
+    assert not db.get_article(old)
+    assert db.fetchone("SELECT count(*) AS n FROM inventory_history WHERE barcode=:old", {"old": old})["n"] == 0
+    assert client.get(item["image_url"]).data.startswith(b"\xff\xd8")
+    page = client.get("/articles/" + old).get_data(as_text=True)
+    assert "XR-42.7" in page and old not in page and url not in page
+    assert "XR-42.7" in client.get("/statistics?barcode=XR-42.7").get_data(as_text=True)
+    assert client.get("/api/articles/8001234567893").json["article"]["barcode"] == "XR427"
+    repeat = run(preview=1).json
+    assert repeat["renamed"] == repeat["units"] == repeat["photos"] == 0
+    assert run(revision=repeat["revision"]).json["created"] == 0
+    assert db.get_article("XR427")["quantity"] == 3
+
+
+def test_product_code_collision_does_not_merge(login, monkeypatch):
+    client, run, data, photos = inventory(login, monkeypatch)
+    data["part"][0].update(barcode_hash="originalhash", IPN="")
+    db.upsert_article(Article("originalhash", "A"), source="InvenTree")
+    db.upsert_article(Article("XR42", "B"))
+    assert run(preview=1).status_code == 400
+    assert not photos and db.get_article("originalhash")["name"] == "A" and db.get_article("XR42")["name"] == "B"
+
+
+def test_identifiers_and_photo_link_only(login, monkeypatch):
+    client, run, data, photos = inventory(login, monkeypatch)
+    data["company/part/manufacturer"].clear()
+    part, other = data["part"]
+    part.update(IPN="", barcode_hash="hash1", image="", description="Note\n/media/sample.png")
+    other.update(IPN="", barcode_hash="hash2", image="https://elsewhere.invalid/media/other.png")
+    info = run(preview=1).json
+    assert info["fallback"] == 1
+    result = run(revision=info["revision"]).json
+    assert photos == ["/media/sample.png"] and result["copied"] == 1
+    assert db.get_article("ZZ32")["description"] == "Note"
+    assert db.get_article("INV43")["product_code"] == "INV-43"
+    other.update(IPN="P-43", ean="8001234567893")
+    info = run(preview=1).json
+    assert info["renamed"] == 1
+    assert run(revision=info["revision"]).json["created"] == 0
+    assert db.get_article("P43")["product_code"] == "P-43" and not db.get_article("INV43")
+
+
+def test_catalogue_keeps_known_mpn_and_preserves_link_on_failure(login, monkeypatch):
+    client, run, data, photos = inventory(login, monkeypatch)
+    part = data["part"][0]
+    part.update(IPN="", image="", barcode="a4" * 24, description="Dettagli\nmedia/invalid.png")
+    result = run(revision=run(preview=1).json["revision"]).json
+    assert result["photo_failures"] == ["XR42"]
+    assert db.get_article("XR42")["description"] == part["description"]
+    assert db.resolve_article_code(part["barcode"]) == "XR42"
+    part.update(ean="8001234567893", description='Dettagli <img src="/media/board.png">')
+    preview = run(scope="catalog", mode="update", preview=1).json
+    assert preview["sample"][0]["code"] == "XR42"
+    assert run(scope="catalog", mode="update", revision=preview["revision"]).json["copied"] == 1
+    assert db.get_article("XR42")["description"] == "Dettagli"
+    assert db.get_article("XR42")["product_code"] == "XR42"

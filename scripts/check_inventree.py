@@ -78,6 +78,8 @@ def check():
         target = created[1]
         maker = api("POST", "/company/", name="Part Lab", description="Test company",
                     is_supplier=True, is_manufacturer=True)
+        extra = api("POST", "", name="Module", category=cat["pk"], description="Board without IPN")
+        api("POST", "/company/part/manufacturer/", part=extra["pk"], manufacturer=maker["pk"], MPN="XR-99.A")
         mp = api("POST", "/company/part/manufacturer/", part=target, manufacturer=maker["pk"], MPN="XR-42")
         api("POST", "/company/part/", part=target, supplier=maker["pk"], manufacturer_part=mp["pk"], SKU="Q-554")
         room = api("POST", "/stock/location/", name="Deposito", description="Stock room")
@@ -105,9 +107,11 @@ def check():
         repeat = run(scope="full", mode="fill", preview=1)
         assert repeat["units"] == 0 and repeat["photos"] == 0 and repeat["protected"] == 2
         run(scope="full", mode="fill", revision=repeat["revision"])
-        assert len(db.get_article("SO02")["batches"]) == 2 and len(db.list_articles()) == 101
+        assert len(db.get_article("SO02")["batches"]) == 2 and len(db.list_articles()) == 102
+        assert db.get_article("XR99A")["product_code"] == "XR-99.A"
+        print("InvenTree no IPN, related MPN preserved OK")
         print("Full inventory OK: real image, manufacturer, MPN, supplier, SKU, nested locations, two lots, 12 units")
-        print("InvenTree OK: 101 real parts over 2 pages, preview, insert only, reimport, categories and local stock")
+        print("InvenTree OK: 102 real parts over 2 pages, preview, insert only, reimport, categories and local stock")
 
 
 if __name__ == "__main__":

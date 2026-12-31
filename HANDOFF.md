@@ -1,6 +1,12 @@
-# Store Organizer 0.1.3 · build 2026123102
+# Store Organizer 0.1.4 · build 2026123103
 
-GitHub main is authoritative. The parent of the initial 0.1.3 checkpoint is 8a706a1, the [verified 0.1.2 publication](https://github.com/desalvo/store-organizer/actions/runs/52863313820). Its public image digest is sha256:4a2c0b4591d31060fbb30c8d168589aedae92bdee0e94f7d86efe6fa890db27d. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the outcome on the exact new SHA. The approved scope is main, full CI, Docker Hub 0.1.3 and latest after eight checks. No Git tag, GitHub Release, deployment or site access.
+GitHub main is authoritative. The previous checkpoint is [0.1.3 at 498231a](https://github.com/desalvo/store-organizer/actions/runs/52875117847), with nine successful jobs and digest sha256:c29f7cb69c3295dfb0877eb702ff7322a2aca5d9945d4c5237725372b9c5d3ae. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.4 commit. Scope includes main, full CI and Docker Hub 0.1.4 and latest only after eight successful checks. No Git tag, GitHub Release, deployment or site access.
+
+## Novità e verifica
+
+- Eseguire il backup e controllare lo spazio disponibile negli upload. Da Admin → Import InvenTree usare lo stesso URL, Inventario completo, Completa e Copia le foto. Disattivare Carica giacenze per la sola correzione di anagrafiche e foto. Controllare i codici proposti e i download falliti. La chiave tecnica cambia solo se il riferimento è riconosciuto e la chiave di destinazione è libera. I codici precedenti univoci restano ricercabili. Il ripristino dei dati richiede il backup.
+- Il ritaglio è una proposta calcolata dalla CPU del server su una copia ridotta. Non richiede pesi AI. Un tocco sull’originale guida la selezione. Verificare anche la scelta di usare lo scatto intero, la sostituzione, la rotazione e l’annullamento. OCR e provider facoltativo conservano l’inquadratura completa. Si salva solo la foto scelta per la scheda.
+- Vedere docs/RC.md per i limiti su soggetti multipli e i test su immagini pubbliche. Restano da verificare sul sito la fotocamera fisica, la raggiungibilità dei media protetti e la disponibilità dello spazio. Nessun nuovo volume obbligatorio per l’editor.
 
 ## Ripresa operativa
 
@@ -13,7 +19,3 @@ GitHub main is authoritative. The parent of the initial 0.1.3 checkpoint is 8a70
 - Manuali utente e amministratore e brochure in docs, Markdown e PDF. Procedura, test e limiti in [docs/RC.md](docs/RC.md). Conservare le regole del [protocollo](.handoff/PROTOCOL.md), lo [stato](.handoff/state.json), le [attività](.handoff/tasks.json) e la [cronologia](.handoff/history.jsonl).
 
 Per il sito non è necessaria una conversione a Helm. Mantenere Secret, PVC e Ingress HAProxy. Rilevare lo spazio disponibile e la dimensione delle copie prima di decidere eventuali estensioni. Non disporre modifiche al cluster da questo ciclo.
-
-## Verification update · f9e7837
-
-Seven checks passed on f9e7837. InvenTree 1.8.0 returned a blank thumbnail for parts without images. The photo assertion stopped Docker Hub publication. Exclude InvenTree static placeholders from previews, imports and legacy entries. Keep real image failures visible and allow more time for the GitHub plugin catalogue on slow connections. [Run 52874159393](https://github.com/desalvo/store-organizer/actions/runs/52874159393). Check the new SHA before reporting publication.

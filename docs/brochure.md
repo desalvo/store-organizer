@@ -2,7 +2,7 @@
 
 ## Dal banco allo scaffale
 
-Leggi un codice o fotografa l’etichetta con il telefono. Controlla i dati proposti e scegli se creare una nuova scheda o aggiungere un lotto a un articolo già presente.
+Fotografa il prodotto e leggi l’etichetta. Confronta lo scatto con il ritaglio su fondo bianco. Scegli se migliorare la foto, tenere l’originale o rifarla.
 
 ### Trova la scheda giusta
 
@@ -18,7 +18,7 @@ Verifica quali articoli sono esauriti, confronta i prezzi e imposta una soglia d
 
 ## Dati e strumenti sotto controllo
 
-Puoi partire dal tuo catalogo InvenTree. L’anteprima distingue nuove schede, integrazioni e quantità già presenti. Dopo la conferma verifica foto, produttori, fornitori, lotti e posizioni.
+Importa da InvenTree i codici prodotto, le fotografie, i produttori e i lotti. Controlla in anteprima quali schede completare e quali giacenze sono già presenti.
 
 ### Estensioni a scelta
 

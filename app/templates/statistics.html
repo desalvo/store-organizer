@@ -48,7 +48,7 @@
 </div>
 <section class="card"><h2>Articoli e giacenze</h2>
 <div class="table-wrap"><table><thead><tr><th>Articolo</th><th>Produttore</th><th>Lotti</th><th>Unità</th><th>Prezzo</th><th>Valore {{ currency }}</th></tr></thead><tbody>
-{% for r in items %}<tr><td><a href="{{ url_for('store_organizer.article_detail',barcode=r.code) }}">{{ r.name }}</a> · {{ r.code }}</td>
+{% for r in items %}<tr><td><a href="{{ url_for('store_organizer.article_detail',barcode=r.code) }}">{{ r.name }}</a> · {{ r.product_code }}</td>
 <td>{{ r.brand }}</td><td>{{ r.lots }}</td><td>{{ r.qty }}</td><td>{{ r.price }}</td><td>{{ r.amount }}</td></tr>
 {% else %}<tr><td colspan="6">Nessun articolo attivo con questi filtri.</td></tr>{% endfor %}</tbody></table></div></section>
 <section class="card"><h2>Ultime 30 rilevazioni</h2>

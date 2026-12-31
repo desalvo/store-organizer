@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass, replace
 from io import StringIO
 from urllib.parse import urljoin, urlsplit
@@ -161,13 +162,39 @@ def media_files(row, *fields):
     return [value for name in fields if (value := _first(row,name)) and not is_blank_image(value)]
 
 
-def _article_from_inventree_part(row: dict, base: str = "") -> Article | None:
-    images = media_files(row, "thumbnail", "image")
+def technical_code(row):
+    """Some API clients expose the opaque identifier as a generic barcode."""
+    field = _first(row, "barcode_hash")
+    if not field:
+        barcode = _first(row, "barcode")
+        if re.fullmatch(r"[a-fA-F0-9]{32,128}", barcode):
+            field = barcode
+    return normalize_barcode(field)
+
+
+def product_code(row):
+    """Preserve the human spelling separately from the normalized database key."""
     metadata = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
-    barcode = (_first(row, "barcode", "ean", "upc", "gtin", "isbn")
-               or _first(metadata, "barcode", "ean", "upc", "gtin", "isbn")
-               or _first(row, "IPN", "ipn", "MPN", "mpn", "SKU", "sku", "barcode_hash"))
-    barcode = normalize_barcode(str(barcode))
+    technical = technical_code(row)
+    for source, keys in (("IPN", ("IPN","ipn","product_code","part_number","article_code")),
+                         ("MPN", ("MPN","mpn","manufacturer_part_number")),
+                         ("SKU", ("SKU","sku","supplier_code")),
+                         ("GTIN", ("gtin","ean","upc","isbn","barcode"))):
+        for record in (row,metadata):
+            for field in keys:
+                value = record.get(field)
+                if isinstance(value, (str,int)) and not isinstance(value,bool):
+                    raw = str(value).strip()
+                    code = normalize_barcode(raw)
+                    if code and (source != "GTIN" or code != technical) and not raw.startswith(("{","[","http:","https:")):
+                        return raw, source
+    pk = _first(row, "pk")
+    return ("INV-" + pk, "InvenTree") if pk.isdecimal() else ("", "")
+
+
+def _article_from_inventree_part(row: dict, base: str = "") -> Article | None:
+    images = media_files(row, "image", "thumbnail", "image_url")
+    barcode = normalize_barcode(product_code(row)[0])
     if not barcode:
         return None
     category = row.get("category_detail") or row.get("category")

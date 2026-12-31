@@ -4,6 +4,18 @@
   const save = byId('label-save');
   const status = byId('photo-status');
   const cover = byId('photo-cover');
+  const choice = byId('photo-choice');
+  cover.onchange = async () => {
+    const value = cover.value;
+    choice.hidden = true;
+    choice.removeAttribute('src');
+    if (!value) return;
+    const src = await ProductPhoto.urlFor(photos[Number(value)].cover);
+    if (value === cover.value) {
+      choice.src = src;
+      choice.hidden = false;
+    }
+  };
   const match = byId('label-match');
   const addBatch = byId('add-label-batch');
   const zoom = byId('label-zoom');
@@ -49,6 +61,8 @@
 
   function draw() {
     review.hidden = true;
+    choice.hidden = true;
+    choice.removeAttribute('src');
     const list = byId('photo-list');
     list.replaceChildren();
     byId('photo-count').textContent = photos.length + ' / 4';
@@ -75,7 +89,9 @@
         if (busy) return;
         lock(true);
         try {
-          photos[index] = await prepare(photo.original, (photo.turns + 1) % 4);
+          const rotated = await ProductPhoto.prepare(photo.original, (photo.turns + 1) % 4);
+          rotated.cover = photo.cover === photo.blob ? rotated.blob : (await ProductPhoto.prepare(photo.cover, 1)).blob;
+          photos[index] = rotated;
           status.textContent = '';
         } catch { status.textContent = 'Rotazione non riuscita.'; }
         finally { draw(); }
@@ -85,35 +101,6 @@
       list.append(figure);
     });
     lock(false);
-  }
-
-  async function prepare(file, turns = 0) {
-    const image = new Image();
-    const reader = new FileReader();
-    image.src = await new Promise((resolve, reject) => {
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-    await image.decode();
-    const scale = Math.min(1, 2200 / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement('canvas');
-    const width = Math.round(image.naturalWidth * scale);
-    const height = Math.round(image.naturalHeight * scale);
-    canvas.width = turns % 2 ? height : width;
-    canvas.height = turns % 2 ? width : height;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-    ctx.rotate(turns * Math.PI / 2);
-    ctx.drawImage(image, -width / 2, -height / 2, width, height);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-    if (!blob || blob.size > 3800000) throw new Error('size');
-    const preview = new Image();
-    preview.alt = 'Anteprima etichetta';
-    preview.src = canvas.toDataURL('image/jpeg', 0.5);
-    return {blob, preview, original: file, turns};
   }
 
   for (const id of ['take-photo', 'pick-photo']) {
@@ -128,7 +115,10 @@
       lock(true);
       status.textContent = 'Preparo le foto…';
       try {
-        for (const file of files) photos.push(await prepare(file));
+        for (const file of files) {
+          const photo = await ProductPhoto.review(file);
+          if (photo) photos.push(photo);
+        }
         status.textContent = '';
       } catch {
         status.textContent = 'Foto non leggibile. Prova con un JPEG o PNG più piccolo.';
@@ -267,6 +257,7 @@
     for (const field of ['barcode', 'quantity', 'quantity_date', 'batch_code', 'serial_numbers']) {
       body.set(field, save.elements[field].value);
     }
+    if (found.target) body.set('barcode', found.target);
     body.set('existing', found.existing);
     body.set('previous', found.quantity);
     body.set('last_batch', found.last_batch);
@@ -279,7 +270,7 @@
     event.preventDefault();
     if (busy || checkCode()) return;
     const body = new FormData(save);
-    if (cover.value !== '') body.set('image_file', photos[Number(cover.value)].blob, 'article.jpg');
+    if (cover.value !== '') body.set('image_file', photos[Number(cover.value)].cover, 'article.jpg');
     lock(true);
     try { location.assign((await submit('/api/articles/from-label', body)).url); }
     catch (error) { if (!match.querySelector('a')) match.textContent = error.message; }

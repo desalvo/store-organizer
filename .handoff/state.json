@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "f9e78377c51b0fa19ae4d0208b915ba48d12ec20",
+  "baseline_source_commit": "498231ae668c903cac5c9a30e703179cf674a3d6",
   "status": "active",
-  "updated_at": "2026-12-31T02:00:29+01:00",
+  "updated_at": "2026-12-31T02:27:07+01:00",
   "last_agent": "Codex",
-  "summary": "Exclude InvenTree static placeholders from previews, imports and legacy entries. Keep real image failures visible and allow more time for the GitHub plugin catalogue on slow connections.",
+  "summary": "Prefer product codes and recover InvenTree media from existing imports. Add CPU product photo previews with original, cutout, enhancement, replace and cancel on desktop and mobile. Update Helm, guides and brochure for 0.1.4.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication, separate from site checks.",
-  "ci_status": "Seven checks passed on f9e7837. InvenTree 1.8.0 returned a blank thumbnail for parts without images. The photo assertion stopped Docker Hub publication. Recheck the new commit and registry after the full run.",
+  "ci_status": "0.1.3 verified at 498231a with 9 successful jobs. Verify 0.1.4 on its exact main commit. Docker Hub 0.1.4 and latest authorized only after all eight checks. No deployment, Git tag or GitHub Release.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -46,7 +46,12 @@
     "docs/user_guide.md",
     "docs/brochure.md",
     ".github/publish-docker.sh",
-    "https://github.com/desalvo/store-organizer/actions/runs/52874159393"
+    "https://github.com/desalvo/store-organizer/actions/runs/52874159393",
+    "app/product_photo.py",
+    "app/static/js/product_photo.js",
+    "app/inventree_import.py",
+    "tests/test_product_photo.py",
+    "https://github.com/desalvo/store-organizer/actions/runs/52875117847"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -81,7 +86,11 @@
     "plugins/catalog.json",
     "plugins/README.md",
     "app/plugins/registry.py",
-    "docs/brochure.md"
+    "docs/brochure.md",
+    "app/product_photo.py",
+    "app/static/js/product_photo.js",
+    "app/inventree_import.py",
+    "tests/test_product_photo.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

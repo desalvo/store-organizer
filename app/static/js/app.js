@@ -44,7 +44,7 @@ function showResult(payload, ok) {
       ${img}
       <div>
         <h3 class="article-name">${escapeHtml(a.name)}</h3>
-        <div class="muted">Fonte: <strong>${escapeHtml(payload.source || '-')}</strong> · Codice: <code>${escapeHtml(a.barcode)}</code></div>
+        <div class="muted">Fonte: <strong>${escapeHtml(payload.source || '-')}</strong> · Codice: <code>${escapeHtml(a.product_code || a.barcode)}</code></div>
         <span class="badge">Produttore: ${escapeHtml(a.brand || 'non indicata')} ${brandImg}</span>
         <span class="badge">Provenienza: ${escapeHtml(a.provenance || '-')}</span>
         <span class="badge">Categoria: ${escapeHtml(a.category || '-')}</span>
@@ -94,7 +94,7 @@ function renderGoogleNameResult(payload) {
     googleNameResult.innerHTML = `
       <strong>Articolo trovato e disponibile nel database</strong>
       <p><a href="/articles/${encodeURIComponent(a.barcode || '')}">${escapeHtml(a.name || a.barcode || 'Dettaglio articolo')}</a></p>
-      <p class="muted">Fonte: ${escapeHtml(payload.source || '-')} · Codice: <code>${escapeHtml(a.barcode || '')}</code></p>
+      <p class="muted">Fonte: ${escapeHtml(payload.source || '-')} · Codice: <code>${escapeHtml(a.product_code || a.barcode || '')}</code></p>
       ${providerLinks}`;
     return;
   }
@@ -139,9 +139,7 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
           <label>Immagine prodotto URL
             <input name="image_url" placeholder="https://...">
           </label>
-          <label>Carica immagine prodotto
-            <input type="file" name="image_file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif">
-          </label>
+          <div data-photo-picker></div>
           <label>Quantità
             <input name="quantity" type="number" min="0" value="0">
           </label>
@@ -185,6 +183,7 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
     </form>`;
 
   const manualForm = targetElement.querySelector('#manual-article-form');
+  window.ProductPhoto?.mount(manualForm);
   const brandButton = targetElement.querySelector('#manual-brand-search');
   const brandInput = targetElement.querySelector('#manual-brand-name');
   const brandResult = targetElement.querySelector('#manual-brand-google-result');
@@ -432,6 +431,8 @@ if (inventreeForm) {
         note(data.units + ' unità · ' + data.batches + ' lotti · ' + data.locations + ' lotti con ubicazione');
         note(data.manufacturers + ' schede con produttore · ' + data.suppliers + ' con fornitore · ' +
           (commit ? data.copied + ' foto copiate' : data.photos + ' foto da copiare'));
+        if (data.renamed) note(data.renamed + (commit ? ' codici sostituiti.' : ' codici da sostituire.'));
+        if (data.fallback) note(data.fallback + ' articoli senza codice prodotto. Uso INV seguito dal numero parte.');
         if (data.protected) note('Giacenze locali preservate su ' + data.protected + ' articoli.');
         if (data.fractional) note('Quantità frazionarie o fuori limite su ' + data.fractional +
           ' articoli. Valori originali nella scheda InvenTree, esclusi dal carico.');
@@ -444,7 +445,8 @@ if (inventreeForm) {
         const list = document.createElement('ul');
         data.sample.forEach(item => {
           const line = document.createElement('li');
-          line.textContent = (item.update ? 'Aggiorna' : 'Crea') + ' · ' + item.code + ' · ' +
+          line.textContent = (item.update ? 'Aggiorna' : 'Crea') + ' · ' + item.code + ' (' + item.code_source + ')' +
+            (item.renamed ? ' · sostituzione codice' : '') + ' · ' +
             (item.update && item.previous !== item.name ? item.previous + ' → ' : '') + item.name;
           if (item.brand) line.textContent += ' · ' + item.brand;
           if (item.quantity) line.textContent += ' · +' + item.quantity;

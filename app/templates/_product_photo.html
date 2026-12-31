@@ -1,0 +1,36 @@
+<template id="product-picker">
+  <span>Foto prodotto</span>
+  <div class="studio-actions">
+    <label>Scatta<input type="file" capture="environment" accept="image/*" aria-label="Scatta foto prodotto"></label>
+    <label>Galleria<input type="file" accept="image/*" aria-label="Apri foto dalla galleria"></label>
+    <button class="secondary" type="button" hidden>Ripristina</button>
+  </div>
+  <img hidden width="120" alt="Foto scelta per la scheda">
+  <small role="status">Confronta l’anteprima prima di salvare.</small>
+</template>
+<dialog id="product-studio" aria-labelledby="studio-title">
+  <p class="eyebrow">Archivio · Foto prodotto</p>
+  <h2 id="studio-title">Scegli l’immagine</h2>
+  <div class="studio-pair">
+    <figure>
+      <figcaption>Originale</figcaption>
+      <div><img id="studio-original" alt="Scatto originale"></div>
+    </figure>
+    <figure>
+      <figcaption>Anteprima per la scheda</figcaption>
+      <div><img id="studio-result" alt="Immagine proposta"></div>
+    </figure>
+  </div>
+  <p class="studio-hint">Tocca il prodotto nell’originale per isolarlo. L’etichetta si legge sempre dallo scatto intero.</p>
+  <div class="studio-options">
+    <label><input id="studio-cut" type="checkbox" checked> Scontorna</label>
+    <label><input id="studio-enhance" type="checkbox" checked> Migliora</label>
+  </div>
+  <p role="status" id="studio-status"></p>
+  <div class="studio-actions">
+    <button id="studio-use" type="button">Usa anteprima</button>
+    <button id="studio-keep" type="button" class="secondary">Usa originale</button>
+    <label>Sostituisci<input id="studio-replace" type="file" accept="image/*"></label>
+    <button id="studio-cancel" type="button" class="secondary">Annulla</button>
+  </div>
+</dialog>

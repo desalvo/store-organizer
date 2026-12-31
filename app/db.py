@@ -516,6 +516,18 @@ def get_article(barcode: str) -> Optional[dict]:
     return _hydrate_article_categories(row) if row else None
 
 
+def resolve_article_code(value):
+    """Follow a former identifier only when it has a single unambiguous owner."""
+    code = normalize_barcode(value)
+    if not code or fetchone("SELECT barcode FROM articles WHERE barcode=:code", {"code": code}):
+        return code
+    matches = [row["barcode"] for row in fetchall(
+        "SELECT barcode,inventree_data FROM articles WHERE inventree_search LIKE :term",
+        {"term": "%" + code + "%"})
+        if code in json.loads(row["inventree_data"] or "{}").get("aliases", [])]
+    return matches[0] if len(matches) == 1 else code
+
+
 def list_articles(query: str = "", min_quantity: int | None = None) -> list[dict]:
     params: dict[str, object] = {}
     conditions: list[str] = []
@@ -602,6 +614,10 @@ def _hydrate_article_categories(article: dict) -> dict:
         hydrated.append(item)
     article.pop("inventree_search", None)
     article["inventree"] = json.loads(article.pop("inventree_data", "") or "{}")
+    data = article["inventree"]
+    article["product_code"] = data.get("product_code") or data.get("ipn") or next(
+        (item["code"] for role in ("manufacturers", "suppliers") for item in data.get(role, [])
+         if item.get("code")), article["barcode"])
     article["categories"] = hydrated
     article["category_ids"] = [int(c["id"]) for c in hydrated]
     article["batches"] = list_article_batches(article.get("barcode", ""))

@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal
 import re
+import json
 
 from . import db
 from .database import fetchall
@@ -107,10 +108,12 @@ def report(args,start,end):
         groups[row["article_barcode"]].append(row["category_id"])
     for row in fetchall("SELECT * FROM article_batches ORDER BY batch_date,id"):
         batches[row["article_barcode"]].append(row)
-    items, brands, codes = {}, set(), {}
+    items, brands, codes, display = {}, set(), {}, {}
+    code = db.resolve_article_code(code) if code else ""
     for a in fetchall("SELECT barcode,name,brand,currency,image_url,inventree_data FROM articles ORDER BY lower(name)"):
         key = a["barcode"]
-        codes[key] = a["name"]
+        display[key] = json.loads(a["inventree_data"] or "{}").get("product_code") or key
+        codes[display[key]] = a["name"]
         makers = db.brand_names(a)
         brands.update(makers)
         if (code and key != code) or (maker and maker not in makers) or (include and not include.intersection(groups[key])):
@@ -120,10 +123,11 @@ def report(args,start,end):
     for event in fetchall("SELECT * FROM inventory_history ORDER BY created_at,id"):
         key = event["barcode"]
         currencies.add(event["currency"] or "EUR")
-        if key in items or (key not in codes and not maker and not category and (not code or code == key)):
+        if key in items or (key not in display and not maker and not category and (not code or code == key)):
             events.append(event)
             latest[key] = event
     points,moves,added,removed = series(events,currency,start,end)
+    moves = [(row[0], display.get(row[1], row[1]), *row[2:]) for row in moves]
     stock = zero = low = missing = no_photo = known_units = 0
     value = Decimal(0)
     by_brand, by_location, by_stock, by_category = Counter(), Counter(), Counter(), Counter()
@@ -144,12 +148,12 @@ def report(args,start,end):
         missing += unit is None
         no_photo += not a["image_url"]
         by_brand[a["brand"] or "Non indicato"] += qty
-        by_stock[a["name"]+" · "+key] += qty
+        by_stock[a["name"]+" · "+display[key]] += qty
         paths = sorted(names[g] for g in groups[key] if g in names)
         by_category[paths[0] if paths else "Senza categoria"] += qty
-        catalogue.append([key,a["name"],", ".join(sorted(db.brand_names(a)))," | ".join(paths),
+        catalogue.append([display[key],a["name"],", ".join(sorted(db.brand_names(a)))," | ".join(paths),
                           qty,len(batches[key]),obs.get("price"),obs.get("currency")])
-        rows.append(dict(code=key,name=a["name"],qty=qty,price=number(unit),amount=number(unit*qty if unit is not None else None),
+        rows.append(dict(code=key,product_code=display[key],name=a["name"],qty=qty,price=number(unit),amount=number(unit*qty if unit is not None else None),
                          brand=a["brand"],lots=len(batches[key])))
         for batch in batches[key]:
             money = batch["purchase_currency"] or a["currency"] or "EUR"
@@ -163,7 +167,7 @@ def report(args,start,end):
                     and (not start or acquired>=start) and (not end or acquired<=end)):
                 purchases.append((str(acquired),key,cost))
             by_location[batch["location"] or "Senza ubicazione"] += batch["quantity"]
-            lots.append([key,a["name"],batch["id"],batch["batch_code"],batch["batch_date"],batch["location"],
+            lots.append([display[key],a["name"],batch["id"],batch["batch_code"],batch["batch_date"],batch["location"],
                          batch["quantity"],batch["purchase_unit_price"],batch["purchase_currency"] or a["currency"] or "EUR",
                          batch["serial_numbers"]])
     rows.sort(key=lambda r:r["qty"])

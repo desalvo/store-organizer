@@ -81,11 +81,11 @@
       <button type="button" class="stock-item stock-line" data-qty="{{ item.quantity or 0 }}" data-open="stock-{{ loop.index }}" aria-haspopup="dialog">
         <span class="photo-frame">{{ stock_photo(item) }}<span class="jump">{{ icon('up',18) }}</span></span>
         <span class="item-info">
-          {% if view == 'grid' %}<small>{{ category }} / {{ item.barcode }}</small>{% endif %}
+          {% if view == 'grid' %}<small>{{ category }} / {{ item.product_code or item.barcode }}</small>{% endif %}
           <strong>{{ item.name }}</strong>
-          {% if view == 'list' %}<small>{{ item.brand or '' }} <span>{{ item.barcode }}</span></small>{% endif %}
+          {% if view == 'list' %}<small>{{ item.brand or '' }} <span>{{ item.product_code or item.barcode }}</span></small>{% endif %}
         </span>
-        {% if view == 'list' %}<code>{{ item.barcode }}</code><span>{{ category }}</span><span>{{ item.batches|length }}</span>{% endif %}
+        {% if view == 'list' %}<code>{{ item.product_code or item.barcode }}</code><span>{{ category }}</span><span>{{ item.batches|length }}</span>{% endif %}
         <b>{{ item.quantity or 0 }} <em>pz</em></b>
         {% if view == 'list' %}{{ icon('right',17) }}{% endif %}
       </button>
@@ -94,7 +94,7 @@
         <p class="eyebrow">{{ category }}</p><h2>{{ item.name }}</h2>
         <div class="stock-summary">
           {{ stock_photo(item) }}
-          <div><code>{{ item.barcode }}</code><strong>{{ item.quantity or 0 }} pz</strong>{{ item.brand or '' }}</div>
+          <div><code>{{ item.product_code or item.barcode }}</code><strong>{{ item.quantity or 0 }} pz</strong>{{ item.brand or '' }}</div>
         </div>
         <p class="muted">Giacenze per lotto</p>
         {% for batch in item.batches %}
@@ -148,7 +148,7 @@
                 {% if article.image_url %}<button class="image-button" type="button" data-image-src="{{ article.image_url }}" data-image-alt="{{ article.name }}"><img loading="lazy" class="thumb" src="{{ article.image_url }}" alt="{{ article.name }}"></button>{% endif %}
                 <div>
                   <a class="article-title-link" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}">{{ article.name }}</a><br>
-                  <a href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}"><code>{{ article.barcode }}</code></a>
+                  <a href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}"><code>{{ article.product_code or article.barcode }}</code></a>
                   {% if article.description %}<p class="muted small">{{ article.description|truncate(130) }}</p>{% endif %}
                 </div>
               </div>

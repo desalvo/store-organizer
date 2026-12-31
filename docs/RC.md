@@ -122,3 +122,12 @@ La suite tests/test_operations.py verifica grafici e report, filtri, più valute
 ## Verification update · f9e7837
 
 Seven checks passed on f9e7837. InvenTree 1.8.0 returned a blank thumbnail for parts without images. The photo assertion stopped Docker Hub publication. Exclude InvenTree static placeholders from previews, imports and legacy entries. Keep real image failures visible and allow more time for the GitHub plugin catalogue on slow connections. [Run 52874159393](https://github.com/desalvo/store-organizer/actions/runs/52874159393). Check the new SHA before reporting publication.
+
+## 0.1.4 · Build 2026123103
+
+La [CI 0.1.3](https://github.com/desalvo/store-organizer/actions/runs/52875117847) ha chiuso anche il controllo delle miniature vuote. Per la nuova build eseguire le suite SQLite e PostgreSQL, scripts/check_inventree.py con un’istanza 1.8.0 vuota e scripts/browser_smoke.py nel container di prova.
+
+- L’integrazione crea 101 parti con IPN su due pagine e una parte aggiuntiva con il solo MPN collegato. Verifica foto locale, produttore, fornitore, lotti e seconda importazione senza duplicazioni.
+- tests/test_inventory_013.py esercita anche la migrazione della chiave tecnica con lotto, categoria, documento e storico. Controlla rifiuto delle collisioni, recupero da URL, mancata copia, alias, priorità MPN e passaggio alla modalità ridotta.
+- tests/test_product_photo.py verifica selezione del soggetto, sfondo uniforme, punti invalidi, conservazione dell’originale e indipendenza dal provider esterno. Chromium verifica i comandi su desktop 1440 × 900 e mobile 390 × 844 con file selezionati programmaticamente. Per il collaudo sul sito verificare anche la fotocamera fisica.
+- Prova visiva locale su otto immagini pubbliche di elettronica. Quattro foto di schede su fondo chiaro e due scene su legno hanno prodotto un ritaglio. Due scene con più oggetti hanno mantenuto il fotogramma. Su fondi complessi rimangono possibili residui di ombre, riflessi e tagli su connettori e cavi. È una verifica qualitativa e richiede conferma umana. Esempi di partenza su [Raspberry Pi](https://www.raspberrypi.com/news/edge-impulse-and-tinyml-on-raspberry-pi/) e [documentazione hardware](https://www.raspberrypi.com/documentation/computers/raspberry-pi-5.html). Nessuna fotografia di terzi è inclusa nella distribuzione per questi test.

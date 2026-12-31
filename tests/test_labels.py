@@ -66,6 +66,7 @@ def test_photo_access_limits_and_bad_images(login):
     reader, rh = login("reader", "sample")
     assert reader.post(path, headers=rh).status_code == 403
     assert reader.post("/api/articles/from-label", headers=rh).status_code == 403
+    assert reader.post("/api/articles/photo-preview", headers=rh).status_code == 403
 
 
 def test_duplicate_is_read_only_even_after_manual_correction(login, monkeypatch):

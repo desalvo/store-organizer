@@ -83,6 +83,8 @@ def exercise(browser, width, height):
     }""")
     photo = {"name": "label.png", "mimeType": "image/png", "buffer": base64.b64decode(encoded)}
     page.set_input_files("#pick-photo", [photo, photo])
+    for _ in range(2):
+        page.click("#studio-keep")
     expect(page.locator("#photo-count")).to_have_text("2 / 4")
     page.get_by_role("button", name="Ruota foto 2 di 90 gradi").click()
     # The browser decodes and re-encodes the source before replacing the thumbnail.
@@ -106,6 +108,41 @@ def exercise(browser, width, height):
     page.click("#label-save button[type=submit]")
     expect(page).to_have_url("http://127.0.0.1:8000/articles/" + code + "A", timeout=10000)
     expect(page.locator("img[src*='/uploads/article-images/']").first).to_be_visible()
+    # Change the product cover only after preview AND save. The camera and gallery share this flow.
+    encoded = page.evaluate("""() => {
+      const c = document.createElement('canvas');
+      c.width = 840; c.height = 600;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#eceadf'; ctx.fillRect(0,0,840,600);
+      ctx.fillStyle = '#115441'; ctx.fillRect(215,170,410,260);
+      ctx.fillStyle = '#dd8533'; ctx.fillRect(270,225,230,110);
+      return c.toDataURL('image/png').split(',')[1];
+    }""")
+    product = {"name": "part.png", "mimeType": "image/png", "buffer": base64.b64decode(encoded)}
+    edit = page.locator("#edit-article")
+    edit.locator("input[capture]").set_input_files(product)
+    expect(page.locator("#studio-status")).to_contain_text("Prodotto isolato")
+    assert page.locator("#product-studio").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.click("#studio-cancel")
+    expect(edit.locator("[data-photo-picker] img")).to_be_hidden()
+    edit.locator("input[type=file]:not([capture])").set_input_files(photo)
+    page.set_input_files("#studio-replace", product)
+    expect(page.locator("#studio-status")).to_contain_text("Prodotto isolato")
+    page.uncheck("#studio-cut")
+    expect(page.locator("#studio-status")).to_contain_text("Inquadratura intera")
+    expect(page.locator("#studio-result")).to_have_js_property("naturalWidth", 840)
+    page.uncheck("#studio-enhance")
+    expect(page.locator("#studio-status")).to_contain_text("Colori originali")
+    page.locator("#studio-original").click()
+    expect(page.locator("#studio-status")).to_contain_text("Prodotto isolato")
+    page.click("#studio-use")
+    expect(edit.locator("[data-photo-picker] img")).to_be_visible()
+    saved = page.locator("img[src*='/uploads/article-images/']").first
+    expect(saved).to_have_js_property("naturalWidth", 1200)
+    edit.locator("button[type=submit]").click()
+    expect(page.locator(".flash").first).to_contain_text("aggiornati")
+    expect(saved).to_be_visible()
+    assert saved.evaluate("el => el.naturalWidth > 390 && el.naturalWidth < 520")
     # Re-read a known label. The separate stock action must leave the saved name and JPEG intact.
     page.goto("/articles/new")
     existing = page.evaluate("""() => {
@@ -124,6 +161,7 @@ def exercise(browser, width, height):
         assert response.ok
     page.set_input_files("#pick-photo", {"name": "lot.png", "mimeType": "image/png",
                                           "buffer": base64.b64decode(existing)})
+    page.click("#studio-keep")
     page.click("#analyze")
     expect(page.locator("#add-label-batch")).to_be_visible(timeout=30000)
     expect(page.locator("#create-label")).to_be_hidden()

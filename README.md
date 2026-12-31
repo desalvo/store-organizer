@@ -1,14 +1,20 @@
 # Store Organizer
 
-Store Organizer **0.1.3** (build **2026123102**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.4** (build **2026123103**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
 
 ## Recover existing InvenTree imports
 
 Back up your database and volumes, then upgrade the server with the same mounts. In **Admin → Import InvenTree** choose **Inventario completo** and **Completa le precedenti importazioni**. Preview the stock units, locations, photo count and warnings. Confirm once. Existing lots, local product photos and previously received stock are protected. The full import also reads manufacturers, suppliers and technical parameters. The catalog-only API remains available.
 
-## Aggiornamento dalla 0.1.2 senza migrare
+The preview lists technical codes to replace. Product codes retain punctuation and use IPN, manufacturer MPN, supplier SKU, then commercial barcode, with INV followed by the part number as fallback. Both modes can copy same-origin images to local storage, including media references found in descriptions. Disable stock import to repair only product details and images.
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.3` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+## Product photographs
+
+Camera and gallery open a side-by-side preview on mobile and desktop. Tap the product, toggle cutout or enhancement, choose the original or replace the shot. Save the article to keep the chosen JPEG. The label reader always sees the full frame. Preview processing runs on the application CPU without a vision provider or model download.
+
+## Aggiornamento dalla 0.1.3 senza migrare
+
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.4` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Operations and reporting
 
@@ -293,7 +299,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.3. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.4. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 

@@ -30,6 +30,8 @@
     </select>
     <div id="import-options" class="import-options">
       <label><input type="checkbox" checked id="copy-stock"> Carica giacenze, lotti, seriali e ubicazioni nelle schede vuote</label>
+    </div>
+    <div class="import-options">
       <label><input type="checkbox" checked id="copy-photos"> Copia le foto sul volume degli upload</label>
     </div>
     <label for="import-mode">Articoli con codice già presente</label>
@@ -43,7 +45,7 @@
     <button type="submit" id="import-confirm" hidden>Conferma importazione</button>
     <p class="hint">I lotti esistenti, le giacenze già importate e le foto locali restano protetti. Controlla il riepilogo prima di confermare.</p>
   </form>
-  <p>Inserisci l’URL base, senza /api/part/. Per recuperare dati mancanti dalla 0.1.2 usa Inventario completo e Completa le precedenti importazioni.
+  <p>Inserisci l’URL base, senza /api/part/. Per recuperare dati mancanti o sostituire i codici tecnici usa Inventario completo e Completa le precedenti importazioni.
   <a href="{{ url_for('store_organizer.docs_view', slug='admin_guide', q='InvenTree') }}">Procedura completa</a></p>
 </section>
 {% endblock %}

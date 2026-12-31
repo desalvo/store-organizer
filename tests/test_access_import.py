@@ -198,7 +198,19 @@ def test_import_mode_local_changes_and_partial_metadata(login, monkeypatch):
     parts = [{"IPN": "P-44", "name": "New", "thumbnail": "/media/thumb.png"},
              {"IPN": "P45", "name": "Cable", "category_detail": {"name": "Rete"}, "image": "/media/a.png"}]
     mock = SimpleNamespace(status_code=200, json=lambda: parts, raise_for_status=lambda: None)
-    monkeypatch.setattr(requests, "get", MagicMock(return_value=mock))
+
+    def get(url, **options):
+        if "/media/" not in url:
+            return mock
+        from scripts.check_vision import label
+        response = requests.Response()
+        response.status_code = 200
+        response._content = label(["P45"])
+        response._content_consumed = True
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+
 
     def run(**options):
         return client.post("/api/import/inventree", headers=headers,
@@ -209,7 +221,9 @@ def test_import_mode_local_changes_and_partial_metadata(login, monkeypatch):
     assert run(mode="update", revision=preview["revision"]).status_code == 409
     assert run(mode="new", revision=preview["revision"]).json["imported"] == 1
     assert db.get_article("P44")["name"] == "Originale"
-    assert db.get_article("P45")["image_url"] == "https://inventree.invalid/media/a.png"
+    photo = db.get_article("P45")["image_url"]
+    assert photo.startswith("/uploads/article-images/")
+    assert client.get(photo).data.startswith(b"\xff\xd8")
     assert db.get_article("P45")["category"] == "Rete"
     revision = run(preview=1).json["revision"]
     db.update_article_details("P44", "Locale", "Nuove note", "/uploads/article-images/local.jpg")
