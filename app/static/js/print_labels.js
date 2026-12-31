@@ -23,8 +23,10 @@
     f.margin.value = p.margin;
     sizePreset();
     buttons[2].hidden = f.printer.value !== 'zebra';
+    const niimbot = ['b3s','niimbot'].includes(f.printer.value);
+    byId('guide-title').textContent = niimbot ? 'Stampa con NIIMBOT' : 'Prima della stampa';
     const instructions = {
-      b3s:'Salva il PNG e inseriscilo come immagine nell’app NIIMBOT. Scegli lo stesso rotolo, mantieni i bordi e stampa via Bluetooth dall’app.',
+      b3s:'Apri il PNG nell’app NIIMBOT e scegli lo stesso rotolo. Mantieni i bordi bianchi e prova una copia via Bluetooth.',
       zebra:'Invia il file ZPL con un programma compatibile, dopo aver verificato risoluzione e calibrazione del supporto.'
     };
     byId('print-hint').textContent = instructions[f.printer.value === 'niimbot' ? 'b3s' : f.printer.value] ||
@@ -41,6 +43,7 @@
     loadPrinter();
     if (saved?.printer === f.printer.value) {
       for (const key of ['dpi','width','height','margin','symbol']) f[key].value = saved[key];
+      if (!f.symbol.value) f.symbol.value = 'qr';
       f.flip.checked = saved.flip === '1';
       matchRoll();
     }
@@ -59,7 +62,9 @@
   function refreshQueue() {
     if (!queue.has(current)) current = queue.keys().next().value;
     byId('empty-queue').hidden = !!queue.size;
-    byId('queue-size').textContent = '(' + queue.size + ')';
+    const onlyArticles = [...queue.keys()].every(key => key.startsWith('article:'));
+    byId('queue-size').textContent = queue.size + (onlyArticles ?
+      (queue.size === 1 ? ' articolo' : ' articoli') : (queue.size === 1 ? ' scheda' : ' schede'));
     const container = byId('print-queue');
     container.replaceChildren();
     for (const row of queue.values()) {
@@ -69,6 +74,16 @@
       remove.setAttribute('aria-label','Rimuovi ' + row.title);
       remove.textContent = '×';
       remove.onclick = () => { queue.delete(row.item); refreshQueue(); };
+      if (row.image_url?.startsWith('/uploads/article-images/')) {
+        const zoom = document.createElement('button'), thumb = document.createElement('img');
+        zoom.className = 'image-button';
+        zoom.type = 'button';
+        zoom.dataset.imageSrc = thumb.src = row.image_url;
+        zoom.dataset.imageAlt = thumb.alt = row.title;
+        zoom.setAttribute('aria-label','Ingrandisci ' + row.title);
+        zoom.append(thumb);
+        line.append(zoom);
+      }
       line.append(entry(row,current === row.item,() => { current = row.item; refreshQueue(); }),remove);
       container.append(line);
     }
@@ -131,7 +146,13 @@
     byId('proof-empty').textContent = current ? 'Preparazione…' : 'Nessuna etichetta selezionata';
     buttons.forEach(b => b.disabled = true);
     const count = queue.size * +f.copies.value;
-    buttons[0].textContent = count > 1 ? 'PNG in ZIP' : 'Scarica PNG';
+    const symbol = {qr:'QR',dm:'Data Matrix','128':'Code 128'}[f.symbol.value];
+    const mm = f.width.value+' × '+f.height.value+' mm';
+    byId('summary-roll').textContent = profiles[f.printer.value].name+' · '+mm;
+    byId('summary-symbol').textContent = symbol+' · '+f.copies.value+(+f.copies.value === 1 ? ' copia' : ' copie');
+    byId('ruler-width').textContent = f.width.value+' mm';
+    byId('ruler-height').textContent = f.height.value+' mm';
+    byId('png-label').textContent = count > 1 ? 'PNG in ZIP' : 'Scarica PNG';
     byId('print-count').textContent = count === 1 ? '1 etichetta' : count + ' etichette';
     if (!current) return;
     if (!form.checkValidity() || count > 50) {
@@ -146,7 +167,7 @@
         image.src = result.image;
         image.hidden = false;
         byId('proof-empty').hidden = true;
-        byId('print-size').textContent = f.width.value+' × '+f.height.value+' mm · '+result.size.join(' × ')+' px';
+        byId('print-size').textContent = mm+' · '+result.size.join(' × ')+' px · '+f.dpi.value+' dpi · '+symbol;
         byId('print-value').textContent = result.payload;
         buttons.forEach(b => b.disabled = exporting);
         const prefs = {};
@@ -162,6 +183,8 @@
       }
     },180);
   }
+  byId('less').onclick = () => { f.copies.stepDown(); preview(); };
+  byId('more').onclick = () => { f.copies.stepUp(); preview(); };
   form.oninput = e => {
     if (e.target === f.printer) loadPrinter();
     if (e.target === f.roll) sizePreset();

@@ -1,54 +1,95 @@
-# Store Organizer - Documentazione utente
+# Store Organizer · Manuale utente
+
+Versione 0.1.7 · Build 2026123106 · 31 dicembre 2026
+
+Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
+
+## Indice
+
+- 01 · Primi passi
+- 02 · Lettori e articoli
+- 03 · Foto e riconoscimento
+- 04 · Giacenze e ubicazioni
+- 05 · Etichette e stampa
+- 06 · Inventario e report
+- 07 · Importazione da InvenTree
+- 08 · Plugin e strumenti
+- 09 · Appendice · Rotoli e problemi di stampa
+
+## 01 · Primi passi
 
 ## Scopo
 
 Store Organizer è un'applicazione web per consultare e organizzare articoli di magazzino. Gli articoli possono essere ricercati manualmente oppure tramite barcode e QR code acquisiti da un lettore fisico compatibile con input da tastiera.
 
-## Accesso
+## Accesso e ruoli
 
-Aprire l'applicazione e autenticarsi con le credenziali assegnate. I metodi supportati sono:
+Accedi con l’account locale oppure usa LDAP o SSO se l’amministratore li ha configurati. I comandi visibili dipendono dal ruolo.
 
-- utente locale;
-- LDAP, se configurato dall'amministratore;
-- SSO/OIDC, se configurato dall'amministratore.
-
-## Ruoli
-
-- **Reader**: può leggere tutti gli elementi del magazzino e ricercare articoli già presenti nel database locale.
-- **Writer**: può leggere e modificare gli elementi del magazzino, aggiornare quantità e registrare articoli recuperati da provider esterni.
-- **Admin**: ha amministrazione completa dell'applicazione.
+- **Reader** consulta il magazzino, cerca codici locali ed esporta etichette.
+- **Writer** può anche registrare articoli, gestire lotti, foto e documenti e correggere le giacenze.
+- **Admin** gestisce inoltre utenti, configurazione, importazione InvenTree, backup e audit.
 
 ## Magazzino su computer e telefono
 
-In Archivio la barra laterale raccoglie articoli, classificazioni, produttori, amministrazione e manuali in base al ruolo. Sul telefono apri il menu in alto a sinistra. Il pulsante con le iniziali apre il profilo, le informazioni sulla build e il comando Logout.
+In Archivio la barra laterale raccoglie articoli, classificazioni, produttori, amministrazione e manuali in base al ruolo. Sul telefono apri **Menu** nella barra in basso. Il pulsante con le iniziali apre il profilo, le informazioni sulla build e il comando Logout.
 
-- Digita un nome, una marca o un codice nella ricerca sulla fotografia e premi Invio. Da tastiera il tasto / porta alla ricerca.
+- Digita un nome, una marca o un codice nella barra di ricerca e premi Invio. Da tastiera il tasto / porta alla ricerca.
 - Scegli una categoria oppure apri **Filtri** per indicare la quantità da superare. **Azzera filtri** torna al catalogo completo.
-- Passa da **Griglia** a **Elenco** per leggere rapidamente le giacenze. Ogni articolo compare una volta nel catalogo anche se appartiene a più categorie. Le foto mancanti hanno un simbolo generico.
-- Tocca una scheda per vedere le quantità per lotto. Apri **Scheda articolo** per i dati completi. Con permessi di scrittura puoi scegliere **Aggiungi lotto**.
+- L’**Elenco** mostra foto, codice, disponibilità e unità. I totali in alto comprendono tutte le pagine del risultato. Ogni articolo conta una sola volta. Per sfogliare le foto scegli **Griglia**. Sul telefono puoi cambiare vista da **Filtri**.
+- Su uno schermo ampio scegli una riga per vedere a destra le unità per ubicazione. Da qui puoi esportare l’etichetta e, se autorizzato, spostare la giacenza. Con più lotti scegli quello di origine.
+- Premi la freccia a destra o tocca di nuovo il nome selezionato. Sul telefono e in griglia basta un tocco sul nome. La finestra mostra i lotti e i comandi **Scheda articolo** e, se autorizzato, **Aggiungi lotto**. La foto apre l’ingrandimento.
 - In fondo alla pagina apri **Gestione per categoria e lotto** per correggere quantità e classificazioni. La paginazione di questa sezione è indipendente dalle 24 schede per pagina del catalogo.
 
-## Esportare etichette per articoli, ubicazioni e lotti
+## Applicare un filtro a tutto il catalogo
 
-Apri **Etichette** dal menu oppure scegli **Esporta etichetta** in una scheda. L’operazione è disponibile anche in sola lettura. Non cambia la quantità in magazzino.
+In **Filtri** inserisci il valore in **Quantità maggiore di**. Il conteggio di anteprima riguarda la pagina corrente. Premi **Applica filtri** per interrogare l’intero inventario.
 
-1. Premi **Aggiungi**, scegli il tipo e cerca per nome, codice, percorso o tag. Con molti risultati restringi la ricerca. Seleziona le schede e premi **Fine**. Tocca una riga della selezione per vederne l’anteprima. La croce la toglie solo dalla stampa.
-2. Scegli stampante e rotolo. La prima proposta è **NIIMBOT B3S, 50 × 30 mm, 203 dpi**. Per altri rotoli scegli il formato oppure modifica direttamente le misure. La prima misura è la larghezza trasversale. La seconda è la lunghezza lungo l’avanzamento della carta, senza lo spazio fra le etichette. Su carta continua indica la lunghezza desiderata per il taglio.
-3. Controlla margini e orientamento. Il testo si dispone lungo il lato maggiore. Per invertire il verso usa **Ruota la stampa di 180°**. Il browser ricorda l’ultimo formato valido sul dispositivo. Ricontrollalo quando cambi rotolo. Selezione e numero di copie sono temporanei.
-4. Scegli **QR** o **Data Matrix** per uno scanner 2D. Per uno scanner lineare usa **Code 128**. I codici lunghi possono richiedere più spazio, soprattutto per le ubicazioni. Se il simbolo è troppo fitto, scegli Data Matrix o un formato più grande. I testi lunghi possono finire con puntini. Il contenuto codificato rimane intero.
-5. Seleziona le copie per ciascuna scheda. Una sola etichetta produce un PNG, più etichette producono uno ZIP di PNG numerati. Il PDF contiene una pagina per copia, nelle misure impostate. Ogni richiesta può comprendere al massimo 50 etichette e 40 megapixel complessivi. Dividi i lavori più grandi.
+## Come leggere la guida
 
-### Sulla NIIMBOT B3S
+Cerca una parola da **Manuali** oppure apri il PDF e seleziona un capitolo nell’indice. Nel PDF puoi tornare all’indice dal piè di pagina. In caso di dubbi sulla versione, premi le iniziali del profilo e apri **Informazioni**. Il logo a forma di cassettiera riporta al magazzino.
 
-Con 50 × 30 mm a 203 dpi il PNG in bianco e nero misura 400 × 240 pixel. Premi **Scarica PNG** o, se il telefono lo offre, **Condividi PNG**. Salva l’immagine nella galleria se necessario. Apri l’app NIIMBOT, collega la B3S via Bluetooth, scegli lo stesso rotolo e inserisci il PNG come immagine. Mantieni le proporzioni e il bordo bianco. Evita filtri, ritagli e schermate dell’anteprima. Prova una copia prima della serie.
+## 02 · Lettori e articoli
 
-### Su altre stampanti
+## Lettore esterno, fotocamera e galleria
 
-- **Brother QL e DYMO LabelWriter**. Seleziona il formato presente sulla confezione. Per esempio, DK-11201 è 29 × 90 mm e DK-11202 è 62 × 100 mm. Con DK-22205 imposta la lunghezza sulla larghezza fissa di 62 mm. Controlla i formati accettati dal modello. Apri il PDF e stampa con il driver al 100%, disattivando l’adattamento alla pagina.
-- **Zebra e compatibili ZPL**. Seleziona la risoluzione della testina. Usa il PDF con il driver o invia il file ZPL con l’utilità della postazione configurata per il linguaggio ZPL. Controlla prima la calibrazione del supporto. Se hai richiesto più copie, la quantità è già nel file.
-- **Universale**. Scegli un rotolo standard o inserisci le misure in millimetri. I formati 100 × 150 mm e 4 × 6 pollici (101,6 × 152,4 mm) sono distinti. Per rotoli continui da 58 o 80 mm considera la larghezza effettivamente stampabile e aumenta i margini se il driver taglia i bordi.
+1. Collega un lettore USB o associa il dispositivo Bluetooth in modalità tastiera HID. Per il Wi-Fi usa un ricevitore o il software del lettore che scrive i caratteri nel campo attivo. Allinea la lingua della tastiera su entrambi i dispositivi, soprattutto per i simboli degli URL.
+2. Scegli **Lettore**. Seleziona l’operazione, porta il cursore su **Codice** e leggi l’etichetta. Configura il suffisso Invio. Se il dispositivo usa Tab attiva la casella corrispondente. In assenza di suffisso premi **Leggi codice**.
+3. **Cerca in magazzino** apre la scheda locale. I QR di lotto e ubicazione aprono direttamente le rispettive schede. Puoi cercare un lotto per ID o tag univoco e un’ubicazione per nome univoco, percorso o identificativo. Per tornare alla lettura usa Indietro.
+4. Con permessi di scrittura, **Cerca e inserisci articolo** controlla prima il magazzino e poi i provider abilitati. Salva il prodotto se la ricerca ha esito positivo. In caso contrario completa la scheda proposta.
+5. Puoi anche scegliere **Scatta foto** o **Scegli dalla galleria**. Seleziona il simbolo corretto se ne compare più di uno. Per leggere anche il testo e combinare fino a quattro foto usa il collegamento in fondo al lettore. I codici QR generici non aprono automaticamente siti esterni.
 
-Verifica una prova con **Lettore** in consultazione locale. Deve aprirsi la scheda attesa. I simboli esportati identificano record di questo archivio. Per aprire direttamente la pagina di un’ubicazione con la fotocamera del telefono rimane disponibile **Scarica QR in SVG** nella sua scheda.
+## Quali codici si possono leggere
+
+Nel campo “Barcode, QR code o URL con GTIN/EAN/UPC/ISBN” inserire manualmente il codice o scansionarlo con un reader. L'applicazione supporta:
+
+- barcode monodimensionali EAN/UPC/GTIN/ISBN;
+- QR code che contengono codici, URL o payload testuali;
+- URL o QR code che contengono parametri `barcode`, `ean`, `upc`, `gtin` o `isbn`, oppure un GTIN/EAN/UPC/ISBN nel testo.
+
+Se un articolo non è presente nel database locale, solo utenti Writer o Admin possono recuperarlo da provider esterni e registrarlo automaticamente.
+
+## Se il prodotto è nuovo
+
+Apri **Nuovo articolo** e cerca il codice. Se conosci solo il nome, avvia la ricerca per nome. Quando il servizio trova un EAN, GTIN, UPC o ISBN può usarlo per interrogare i cataloghi abilitati. Controlla prima se l’articolo esiste già, anche con una grafia diversa.
+
+Se non arriva una scheda completa, usa i collegamenti di verifica oppure inserisci i dati manualmente. Compila almeno codice o SKU e nome. Aggiungi, se disponibili, produttore, categoria, provenienza, quantità, data, prezzo, descrizione e immagine. Verifica le proposte prima di confermare. Per una semplice consultazione usa **Lettore → Cerca in magazzino**.
+
+## Dove cercare i dati mancanti
+
+Le fonti dipendono dai plugin installati. DuckDuckGo può fornire una risposta strutturata. Google Web Search può proporre una ricerca per nome o codice. BarcodeFinder Web, ShoppingScraper, Dynamsoft, EAN-Search.org, Scanbot, Verified by GS1 e Go-UPC offrono verifiche manuali. Aprire un collegamento di verifica lascia invariata la scheda.
+
+Se il dispositivo inserisce caratteri sbagliati, controlla il layout della tastiera su entrambi i dispositivi. Se la ricerca resta in attesa, verifica il suffisso Invio o Tab e riporta il cursore nel campo Codice.
+
+## Articoli da link e offerte dei lotti
+
+In **Nuovo articolo** incolla il collegamento condiviso di una pagina prodotto Amazon o di un altro negozio. Se necessario premi **Leggi scheda pubblica**. Verifica codice prodotto, marca, descrizione, foto, prezzo, valuta, disponibilità e venditore quando presenti. Salva per conservare la fonte nella scheda. Usa solo URL pubblici privi di credenziali e dati personali.
+
+Il risultato dipende dai dati pubblici leggibili. Una pagina di ricerca, un accesso obbligatorio, una richiesta di verifica o contenuti caricati solo da script possono impedire l’estrazione. In tal caso usa **Compila dal testo copiato** o il codice prodotto. Il prezzo proposto in catalogo resta distinto dal costo di acquisto.
+
+Nella scheda del lotto, **Offerta del lotto** propone il collegamento dell’articolo. Puoi sostituirlo e scegliere **Salva solo link** oppure **Ricontrolla offerta**. Controlla variante, venditore e prezzo, quindi usa **Conferma rilevazione** entro 15 minuti. Le rilevazioni precedenti restano consultabili nel lotto. **Usa link articolo** ripristina la fonte comune. La verifica avviene su richiesta e lascia invariati giacenza e costo di acquisto.
+
+## 03 · Foto e riconoscimento
 
 ## Inserire un articolo da una o più foto
 
@@ -74,6 +115,26 @@ I QR in formato JSON possono contenere nome, produttore, modello, codice articol
 
 Il codice interno conserva lettere e cifre. La descrizione riporta il codice originale quando contiene separatori rimossi e include il modello confermato. Nessuna foto viene conservata automaticamente sulla scheda. Puoi scegliere una sola immagine da salvare, convertita in JPEG. La lettura non visita gli indirizzi presenti nei QR.
 
+## Scegliere quando usare l’AI
+
+In **Magazzino → Leggi etichetta** carica da una a quattro foto dello stesso articolo. Con la casella vuota il server legge testo, barcode e QR localmente. Se il modello è pronto, accanto alla casella compare la destinazione scelta dall’amministratore. **Plugin interno** elabora le foto sul server dello store. Per un provider esterno controlla il nome e il dominio prima di autorizzare l’invio.
+
+Seleziona la casella per la singola lettura e premi **Leggi foto**. Se il provider è cambiato, ricarica la pagina e ricontrolla la destinazione. Se il servizio non risponde puoi usare il risultato locale. Controlla sempre le proposte del modello con la foto, soprattutto codici simili, lotti e numeri di serie. La scheda viene registrata con la conferma finale.
+
+L’amministratore può installare, provare, aggiornare o rimuovere i pesi e scegliere il provider da **Admin → Intelligenza artificiale**. Se manca la casella verifica che il motore sia pronto e riapri la pagina.
+
+## Ingrandire e appiattire una foto
+
+Tocca la foto in Magazzino o nella scheda. Usa **+** e **−** per cambiare ingrandimento, fino a 5×. Scorri per leggere i dettagli e premi **Adatta** per rivedere la foto intera. Chiudi con la croce o con Esc.
+
+Per raddrizzare la faccia di una scatola o una targhetta fotografata di sbieco, apri **Modifica foto attuale** nella scheda. Puoi anche partire da **Scatta** o **Galleria**. La modifica richiede il permesso di scrittura.
+
+1. Attiva **Appiattisci**. Il programma cerca un rettangolo e propone quattro punti. Se non riconosce i bordi, parte da una cornice interna allo scatto.
+2. Trascina ciascun punto sullo spigolo corrispondente. Con la tastiera seleziona il punto con Tab e usa le frecce. Evita di incrociare i lati. Controlla l’anteprima dopo ogni spostamento.
+3. Per confermare premi **Usa anteprima** e poi **Salva dati articolo**. Fino al salvataggio puoi usare **Ripristina**. Conserva una copia dello scatto se ti serve in seguito.
+
+La correzione riguarda una sola superficie piana. Su oggetti curvi scegli un’altra inquadratura. **Scontorna** si sospende finché è attiva la correzione. **Migliora** rimane disponibile.
+
 ## Preparare la foto del prodotto
 
 Scatta con uno sfondo uniforme e lascia un po’ di spazio intorno all’articolo. Puoi usare la fotocamera o la galleria anche durante l’inserimento manuale e dalla sezione **Modifica articolo** di una scheda esistente.
@@ -85,21 +146,29 @@ Scatta con uno sfondo uniforme e lascia un po’ di spazio intorno all’articol
 
 Il lettore usa sempre lo scatto completo per testo, barcode e QR. La scelta della foto di copertina è separata dall’eventuale invio al provider visivo, che richiede l’apposita autorizzazione. L’aggiunta di un lotto conserva la copertina esistente.
 
-## Inventario e disponibilità
+## Sostituire la foto in archivio
 
-Apri **Inventario** dal menu. Ogni apertura o pressione di **Aggiorna** rileva la situazione in un unico istante, indicato in UTC. La vista include gli articoli esauriti. Mostra 40 articoli per pagina e calcola i totali su tutti i risultati. Apri **Filtra inventario** per cercare nome, codice, produttore, categoria e sottocategorie, ubicazione o disponibilità. Puoi cambiare la soglia di scorta bassa, inizialmente cinque unità.
+In **Modifica articolo** controlla nome e descrizione. Scegli un file o inserisci un collegamento pubblico all’immagine. Dopo il salvataggio riapri la scheda per controllare la copia locale. Se un dato letto dalla targhetta è incerto, verifica il modello sul prodotto prima di registrare una nuova scheda.
 
-Seleziona le barre per vedere gli articoli di una fascia di disponibilità o delle sei ubicazioni principali. Con un filtro di ubicazione la quantità di ciascun articolo comprende i soli lotti di quella sede. Il valore di acquisto somma il costo unitario di ogni lotto per la sua quantità. Le valute restano separate. Se manca la valuta del lotto si usa quella dell’articolo. Le unità non valorizzate sono indicate a parte.
+## 04 · Giacenze e ubicazioni
 
-Apri il nome per la scheda articolo o il singolo lotto per gestirlo. **Esporta tutti i risultati in CSV** produce una riga per lotto e include gli articoli senza lotto. L’esportazione effettua una nuova rilevazione con gli stessi filtri. Usa **Statistiche** per lo storico.
+## Trovare un articolo e correggere la giacenza
 
-## Lettore esterno, fotocamera e galleria
+In **Categorie** digita una parte del nome o del percorso. I suggerimenti ignorano maiuscole e accenti. Seleziona un risultato oppure usa le frecce e Invio. Il tasto Esc cancella la ricerca. Apri le sottocategorie con la freccia accanto al nome. Selezionando il nome del ramo ottieni anche gli articoli discendenti, conteggiati una volta per codice. Sul telefono puoi usare **Menu** oppure **Filtri** accanto alla ricerca.
 
-1. Collega un lettore USB o associa il dispositivo Bluetooth in modalità tastiera HID. Per il Wi-Fi usa un ricevitore o il software del lettore che scrive i caratteri nel campo attivo. Allinea la lingua della tastiera su entrambi i dispositivi, soprattutto per i simboli degli URL.
-2. Scegli **Lettore**. Seleziona l’operazione, porta il cursore su **Codice** e leggi l’etichetta. Configura il suffisso Invio. Se il dispositivo usa Tab attiva la casella corrispondente. In assenza di suffisso premi **Leggi codice**.
-3. **Cerca in magazzino** apre la scheda locale. I QR di lotto e ubicazione aprono direttamente le rispettive schede. Puoi cercare un lotto per ID o tag univoco e un’ubicazione per nome univoco, percorso o identificativo. Per tornare alla lettura usa Indietro.
-4. Con permessi di scrittura, **Cerca e inserisci articolo** controlla prima il magazzino e poi i provider abilitati. Salva il prodotto se la ricerca ha esito positivo. In caso contrario completa la scheda proposta.
-5. Puoi anche scegliere **Scatta foto** o **Scegli dalla galleria**. Seleziona il simbolo corretto se ne compare più di uno. Per leggere anche il testo e combinare fino a quattro foto usa il collegamento in fondo al lettore. I codici QR generici non aprono automaticamente siti esterni.
+In **Produttori** cerca il nome e premi **Vedi articoli**. Con un solo risultato puoi premere Invio. Combina il filtro con una categoria o una ricerca e usa **Rimuovi filtro** per tornare agli altri produttori. Nella ricerca del magazzino puoi digitare anche una posizione, un lotto, un seriale, una descrizione o un codice MPN o SKU importato.
+
+Da **Magazzino** seleziona l’articolo e apri **Modifica giacenza** o **Scheda articolo**. Writer e Admin possono scrivere il valore disponibile e premere **Salva giacenza**. Con più lotti modifica le righe interessate, controlla il nuovo totale e salva. Se un altro operatore ha modificato le quantità, ricontrollale. Per modificare un’ubicazione apri il singolo lotto.
+
+**Elimina articolo** diventa disponibile solo a giacenza zero. Verifica il codice nella richiesta di conferma. Annulla per conservare la scheda. Se confermi, la cancellazione rimuove i lotti vuoti e le associazioni. I documenti restano consultabili in archivio. Il server ricontrolla le quantità di tutti i lotti. Conserva un backup prima di eliminare dati.
+
+## Registrare un lotto
+
+Apri **Aggiungi lotto**. Registra la quantità e la data di riferimento. Se occorre, indica ubicazione, seriali, note, **Tag (opzionale)** e **Prezzo unitario di acquisto**. Il codice della scheda identifica il prodotto, mentre un lotto distingue le quantità della singola partita.
+
+Per modificare il lotto apri la data. Svuota il campo del tag o del prezzo e salva per rimuoverlo. Una rettifica rapida della quantità conserva il tag. A zero l’amministratore può aver previsto la rimozione automatica del lotto.
+
+**Esempio.** Hai 48 cuscinetti nello scaffale A-01. Ne sposti 16 in A-02. Verifica che il riepilogo indichi 32 nella prima ubicazione, 16 nella seconda e ancora 48 in totale.
 
 ## Ubicazioni e trasferimenti
 
@@ -109,57 +178,69 @@ Nell’inserimento di un lotto scegli dall’elenco o usa **Nuova ubicazione**. 
 
 Per cambiare scaffale apri **Sposta giacenza** dalla scheda articolo o dal lotto. Scegli l’ubicazione di arrivo o creane una. Tutta la quantità conserva il lotto e il QR originali. Se ne trasferisci solo una parte, seleziona gli eventuali seriali da spostare e conferma. La parte trasferita ha un nuovo ID e QR, lo stesso tag, la stessa data, il costo e lo storico delle offerte alla data della divisione. Il saldo complessivo non cambia. I documenti restano consultabili dall’archivio dei lotti d’origine. Se il saldo di partenza è cambiato ricarica la scheda.
 
+## Classificazioni e sottocategorie
+
+Apri **Classificazioni** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
+
+L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
+
+Per creare una sottocategoria specifica il padre. Per associare una categoria trascinala sull’articolo nella gestione per categoria oppure scrivi le prime lettere in **Aggiungi categoria**. Se vuoi sostituire l’unica categoria di una scheda, aggiungi prima la nuova e poi rimuovi quella precedente.
+
+In **Gestione per categoria e lotto** lo stesso articolo può comparire in più gruppi. Le caselle per categorie e articoli per categoria accettano valori da 1 a 100. Per una conta complessiva usa **Inventario**.
+
 ## Produttori e dati pubblici
 
 Da **Produttori** cerca nome, contatti, sito o MPN. **Vedi articoli** apre il magazzino filtrato. Apri il nome per la scheda. In **Nuovo produttore** puoi cercare sul web, usare Wikidata o indicare il sito ufficiale e premere **Leggi sito**. Verifica l’identità dell’azienda, il logo e i dati proposti, poi usa **Compila solo i campi vuoti** e salva.
 
 Nella scheda esistente **Completa dal web** esegue un aggiornamento su richiesta. Usa il sito salvato o una corrispondenza univoca. Vengono ricontrollati i dati locali al salvataggio e compilati solo i campi ancora vuoti. In caso di omonimie indica il sito ufficiale. Le funzioni richiedono il provider di ricerca web abilitato.
 
-## Articoli da link e offerte dei lotti
+## Logo del produttore
 
-In **Nuovo articolo** incolla il collegamento condiviso di una pagina prodotto Amazon o di un altro negozio. Se necessario premi **Leggi scheda pubblica**. Verifica codice prodotto, marca, descrizione, foto, prezzo, valuta, disponibilità e venditore quando presenti. Salva per conservare la fonte nella scheda. Usa solo URL pubblici privi di credenziali e dati personali.
+Quando aggiorni il logo di un produttore inserendo un link, Store Organizer copia sempre l'immagine negli upload locali dell'applicazione e usa quel file locale per mostrarla nelle pagine. In questo modo il logo resta disponibile anche nei backup completi dell'applicazione.
 
-Il risultato dipende dai dati pubblici leggibili. Una pagina di ricerca, un accesso obbligatorio, una richiesta di verifica o contenuti caricati solo da script possono impedire l’estrazione. In tal caso usa **Compila dal testo copiato** o il codice prodotto. Il prezzo proposto in catalogo resta distinto dal costo di acquisto.
+Dalla pagina dettaglio produttore puoi anche caricare direttamente un'immagine logo dal tuo dispositivo. Sono ammessi PNG, JPG/JPEG, SVG, WebP e GIF fino a 5 MB. Se il produttore ha già un logo, puoi eliminarlo con il pulsante **Elimina logo**.
 
-Nella scheda del lotto, **Offerta del lotto** propone il collegamento dell’articolo. Puoi sostituirlo e scegliere **Salva solo link** oppure **Ricontrolla offerta**. Controlla variante, venditore e prezzo, quindi usa **Conferma rilevazione** entro 15 minuti. Le rilevazioni precedenti restano consultabili nel lotto. **Usa link articolo** ripristina la fonte comune. La verifica avviene su richiesta e lascia invariati giacenza e costo di acquisto.
+## 05 · Etichette e stampa
 
-## Importare le parti da InvenTree
+## Prima prova su un articolo
 
-In modalità **Inventario completo** abilita sul token la lettura delle aziende, delle ubicazioni e dei relativi media. La procedura importa anche le ubicazioni vuote e i produttori senza articoli collegati. Le schede possono includere sito, logo, descrizione, recapiti, indirizzo, identificativo fiscale, ruoli, valuta, stato, parametri e note. I loghi devono essere raggiungibili sull’istanza InvenTree. I campi già compilati localmente sono protetti. Controlla in anteprima i conteggi e gli avvisi di accesso per ciascuna risorsa.
+Sul telefono l’anteprima viene prima dei comandi. Tocca il riepilogo della stampante o del codice per raggiungere le impostazioni. Regola le copie con **+** e **−**, poi usa **Torna all’anteprima**. Seleziona un’altra scheda in **Selezione** per controllare la sua etichetta.
 
-L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. La modalità completa acquisisce anagrafiche, foto accessibili, produttori, fornitori, ubicazioni, lotti e giacenze correnti. Lo storico delle transazioni e gli allegati amministrativi di InvenTree restano nel sistema di origine.
+Apri una scheda esistente e scegli **Esporta etichetta**. Per la prima prova lascia una sola copia. Per esempio, una scheda con codice CUS6204 genera un QR con valore `SOA:CUS6204`. Dopo avere stampato la prova, scegli **Lettore → Cerca in magazzino** e controlla che si apra la stessa scheda. Esegui la prova nel magazzino di origine.
 
-1. Prima di aggiornare un catalogo esistente, scarica un backup da **Admin → Pannello Admin → Backup completo**. Per la prima prova usa un ambiente di collaudo.
-2. In InvenTree accedi con un utente autorizzato a leggere le parti. Apri le impostazioni utente, quindi **Security → Access Tokens**. Crea un token dedicato, con una scadenza adatta all’importazione. Copialo in un luogo protetto.
-3. In Store Organizer apri **Admin → Plugin**. Tra i connettori inclusi espandi **inventree**. Se necessario premi **Installa** e poi **Abilita**.
-4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
-5. Scegli **Inventario completo**. Per recuperare una vecchia importazione lascia **Completa le precedenti importazioni InvenTree e crea le nuove schede**. Usa lo stesso URL di origine. Questa scelta completa le schede InvenTree senza sostituire i campi locali compilati e lascia intatte le altre schede. Puoi scegliere di creare solo i nuovi articoli oppure aggiornare anche i dati descrittivi delle schede esistenti. Usa **Solo catalogo** per la precedente lettura delle sole parti.
-6. Lascia attivi **Carica giacenze** e **Copia foto e loghi dei produttori** se vuoi recuperare anche questi dati. Concedi al token i permessi di lettura su parti, aziende, parti produttore e fornitore, scorte e ubicazioni. Verifica che lo store raggiunga le immagini protette sullo stesso server.
-7. Premi **Mostra anteprima**. Controlla i codici da sostituire, i codici provvisori, i produttori, i fornitori, le unità, i lotti, le ubicazioni e le foto previste. Se manca un permesso controlla gli avvisi e ripeti la prova dopo averlo abilitato. In assenza di modifiche applicabili il pulsante di conferma resta nascosto.
-8. Premi **Conferma importazione**. Lo store rilegge l’origine e verifica le schede e i lotti locali prima di scrivere. Se qualcosa cambia, ripeti l’anteprima. Le foto JPEG, PNG o WebP fino a 5 MiB e 20 megapixel vengono copiate negli upload. La foto locale resta prioritaria. Se una foto fallisce, controlla il riepilogo e la raggiungibilità del percorso media. Puoi ripetere il completamento.
-9. Cerca un codice in **Magazzino** e controlla **Scheda articolo**. Verifica marca, MPN, fornitori, SKU, ubicazioni, prezzi di acquisto, quantità e seriali disponibili. Revoca il token quando hai terminato.
+## Esportare etichette per articoli, ubicazioni e lotti
 
-**Come vengono caricate le scorte.** Per una parte senza lotti e con quantità zero, ogni riga fisicamente in giacenza diventa un lotto con ubicazione. I carichi già importati rimangono protetti anche dopo l’esaurimento. I lotti locali non vengono sommati o azzerati. La sezione InvenTree della scheda conserva le ultime quantità di origine lette. L’importazione è puntuale. Eventuali movimenti successivi vanno verificati prima di rettificare le giacenze. Se un lotto ha quantità frazionaria, l’intera parte resta esclusa dal carico in unità intere e il valore originale resta consultabile.
+Apri **Etichette** dal menu oppure scegli **Esporta etichetta** in una scheda. L’operazione è disponibile anche in sola lettura. Non cambia la quantità in magazzino.
 
-**Come interpretare i codici.** La scheda mostra il codice prodotto con i separatori originali, ad esempio XR-42.7. L’ordine di scelta è codice interno IPN, codice produttore MPN, codice fornitore SKU e infine codice a barre commerciale. In assenza di questi dati vedrai ad esempio INV-42 per la parte 42. Solo la modalità completa interroga anche le tabelle separate di produttori e fornitori.
+1. Premi **Aggiungi**, scegli il tipo e cerca per nome, codice, percorso o tag. Con molti risultati restringi la ricerca. Seleziona le schede e premi **Fine**. Tocca una riga della selezione per vederne l’anteprima. La croce la toglie solo dalla stampa.
+2. Scegli stampante e rotolo. La prima proposta è **NIIMBOT B3S, 50 × 30 mm, 203 dpi**. Per altri rotoli scegli il formato oppure modifica direttamente le misure. La prima misura è la larghezza trasversale. La seconda è la lunghezza lungo l’avanzamento della carta, senza lo spazio fra le etichette. Su carta continua indica la lunghezza desiderata per il taglio.
+3. Controlla margini e orientamento. Il testo si dispone lungo il lato maggiore. Per invertire il verso usa **Ruota di 180°**. Il browser ricorda l’ultimo formato valido sul dispositivo. Ricontrollalo quando cambi rotolo. Selezione e numero di copie sono temporanei.
+4. Scegli **QR** o **Data Matrix** per uno scanner 2D. Per uno scanner lineare usa **Code 128**. I codici lunghi possono richiedere più spazio, soprattutto per le ubicazioni. Se il simbolo è troppo fitto, scegli Data Matrix o un formato più grande. I testi lunghi possono finire con puntini. Il contenuto codificato rimane intero.
+5. Seleziona le copie per ciascuna scheda. Una sola etichetta produce un PNG, più etichette producono uno ZIP di PNG numerati. Il PDF contiene una pagina per copia, nelle misure impostate. Ogni richiesta può comprendere al massimo 50 etichette e 40 megapixel complessivi. Dividi i lavori più grandi.
 
-**Correggere le schede già importate.** Usa lo stesso URL, **Inventario completo** e **Completa le precedenti importazioni**. Per correggere solo anagrafiche e foto deseleziona **Carica giacenze**. Controlla il numero di sostituzioni prima di confermare. Quando identifica la parte, lo store sostituisce la chiave tecnica barcode_hash e conserva lotti, documenti collegati, categorie e storico. Il vecchio codice continua a trovare la scheda se univoco. Le chiavi interne conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
+## Sulla NIIMBOT B3S
 
-**Recuperare le immagini.** Attiva **Copia foto e loghi dei produttori** anche in **Solo catalogo**. L’importatore prova l’immagine principale e la miniatura. Riconosce inoltre i collegamenti JPEG, PNG e WebP nella descrizione verso i percorsi media della stessa istanza. Con la foto locale disponibile rimuove il collegamento dalla descrizione e conserva il testo. Se il download fallisce, verifica il riepilogo, i permessi e il percorso /media/ dietro il proxy. I collegamenti esterni e i reindirizzamenti non ricevono il token.
+Con 50 × 30 mm a 203 dpi il PNG in bianco e nero misura 400 × 240 pixel. Premi **Scarica PNG** o, se il telefono lo offre, **Condividi PNG**. Salva l’immagine nella galleria se necessario. Apri l’app NIIMBOT, collega la B3S via Bluetooth, scegli lo stesso rotolo e inserisci il PNG come immagine. Mantieni le proporzioni e il bordo bianco. Evita filtri, ritagli e schermate dell’anteprima. Prova una copia prima della serie.
 
-**Problemi frequenti.** Per accesso negato controlla scadenza, permessi ed eventuale MFA richiesta da InvenTree. Per endpoint non trovato verifica l’URL base. In caso di reindirizzamento usa l’URL finale HTTPS. Per una connessione fallita verifica DNS, certificato TLS e raggiungibilità dal container. La paginazione deve restare sulla stessa origine e terminare entro 1000 pagine.
+## Su altre stampanti
 
-Riferimenti ufficiali per [autenticazione e token](https://docs.inventree.org/en/stable/api/) e [API delle parti](https://docs.inventree.org/en/latest/api/schema/part/).
+- **Brother QL e DYMO LabelWriter**. Seleziona il formato presente sulla confezione. Per esempio, DK-11201 è 29 × 90 mm e DK-11202 è 62 × 100 mm. Con DK-22205 imposta la lunghezza sulla larghezza fissa di 62 mm. Controlla i formati accettati dal modello. Apri il PDF e stampa con il driver al 100%, disattivando l’adattamento alla pagina.
+- **Zebra e compatibili ZPL**. Seleziona la risoluzione della testina. Usa il PDF con il driver o invia il file ZPL con l’utilità della postazione configurata per il linguaggio ZPL. Controlla prima la calibrazione del supporto. Se hai richiesto più copie, la quantità è già nel file.
+- **Universale**. Scegli un rotolo standard o inserisci le misure in millimetri. I formati 100 × 150 mm e 4 × 6 pollici (101,6 × 152,4 mm) sono distinti. Per rotoli continui da 58 o 80 mm considera la larghezza effettivamente stampabile e aumenta i margini se il driver taglia i bordi.
 
-## Trovare un articolo e correggere la giacenza
+Verifica una prova con **Lettore** in consultazione locale. Deve aprirsi la scheda attesa. I simboli esportati identificano record di questo archivio. Per aprire direttamente la pagina di un’ubicazione con la fotocamera del telefono rimane disponibile **Scarica QR in SVG** nella sua scheda.
 
-In **Categorie** digita una parte del nome o del percorso. I suggerimenti ignorano maiuscole e accenti. Seleziona un risultato oppure usa le frecce e Invio. Il tasto Esc cancella la ricerca. Apri le sottocategorie con la freccia accanto al nome. Selezionando il nome del ramo ottieni anche gli articoli discendenti, conteggiati una volta per codice. Sul telefono puoi usare il menu laterale o il pulsante delle categorie sopra il magazzino.
+## 06 · Inventario e report
 
-In **Produttori** cerca il nome e premi **Vedi articoli**. Con un solo risultato puoi premere Invio. Combina il filtro con una categoria o una ricerca e usa **Rimuovi filtro** per tornare agli altri produttori. Nella ricerca del magazzino puoi digitare anche una posizione, un lotto, un seriale, una descrizione o un codice MPN o SKU importato.
+## Inventario e disponibilità
 
-Da **Magazzino** seleziona l’articolo e apri **Modifica giacenza** o **Scheda articolo**. Writer e Admin possono scrivere il valore disponibile e premere **Salva giacenza**. Con più lotti modifica le righe interessate, controlla il nuovo totale e salva. Se un altro operatore ha modificato le quantità, ricontrollale. Per modificare un’ubicazione apri il singolo lotto.
+Apri **Inventario** dal menu. Ogni apertura o pressione di **Aggiorna** rileva la situazione in un unico istante, indicato in UTC. La vista include gli articoli esauriti. Mostra 40 articoli per pagina e calcola i totali su tutti i risultati. Apri **Filtra inventario** per cercare nome, codice, produttore, categoria e sottocategorie, ubicazione o disponibilità. Puoi cambiare la soglia di scorta bassa, inizialmente cinque unità.
 
-**Elimina articolo** diventa disponibile solo a giacenza zero. Verifica il codice nella richiesta di conferma. Annulla per conservare la scheda. Se confermi, la cancellazione rimuove i lotti vuoti e le associazioni. I documenti restano consultabili in archivio. Il server ricontrolla le quantità di tutti i lotti. Conserva un backup prima di eliminare dati.
+Seleziona le barre per vedere gli articoli di una fascia di disponibilità o delle sei ubicazioni principali. Con un filtro di ubicazione la quantità di ciascun articolo comprende i soli lotti di quella sede. Il valore di acquisto somma il costo unitario di ogni lotto per la sua quantità. Le valute restano separate. Se manca la valuta del lotto si usa quella dell’articolo. Le unità non valorizzate sono indicate a parte.
+
+Apri il nome per la scheda articolo o il singolo lotto per gestirlo. **Esporta tutti i risultati in CSV** produce una riga per lotto e include gli articoli senza lotto. L’esportazione effettua una nuova rilevazione con gli stessi filtri. Usa **Statistiche** per lo storico.
+
+**Esempio di lettura.** Con soglia a 5, un articolo da 48 pezzi è sopra soglia, due da 4 e 3 sono in scorta bassa e uno a zero è esaurito. Le 55 unità dell’esempio sono ancora senza ubicazione. I pezzi privi di prezzo o valuta restano nel conteggio fisico anche quando sono esclusi dal valore di acquisto.
 
 ## Statistiche e report
 
@@ -180,6 +261,38 @@ Il primo grafico somma le quantità. Il secondo calcola la media dei prezzi disp
 3. La scadenza è facoltativa e riservata all’Admin. In **Conservazione e cancellazione** seleziona una data futura e conferma **Salva scadenza**. La prima manutenzione dal giorno indicato in UTC elimina il documento. Prima di tale giorno puoi svuotare il campo e salvare per revocare la scadenza.
 4. Per rimuoverlo subito verifica il file, spunta la conferma e premi **Elimina documento**. L’eliminazione riguarda l’archivio attivo. Le copie di sicurezza precedenti seguono il loro ciclo di conservazione.
 
+## 07 · Importazione da InvenTree
+
+## Importare le parti da InvenTree
+
+In modalità **Inventario completo** abilita sul token la lettura delle aziende, delle ubicazioni e dei relativi media. La procedura importa anche le ubicazioni vuote e i produttori senza articoli collegati. Le schede possono includere sito, logo, descrizione, recapiti, indirizzo, identificativo fiscale, ruoli, valuta, stato, parametri e note. I loghi devono essere raggiungibili sull’istanza InvenTree. I campi già compilati localmente sono protetti. Controlla in anteprima i conteggi e gli avvisi di accesso per ciascuna risorsa.
+
+L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. La modalità completa acquisisce anagrafiche, foto accessibili, produttori, fornitori, ubicazioni, lotti e giacenze correnti. Lo storico delle transazioni e gli allegati amministrativi di InvenTree restano nel sistema di origine.
+
+1. Prima di aggiornare un catalogo esistente, scarica un backup da **Admin → Backup → Scarica ZIP adesso**. Per la prima prova usa un ambiente di collaudo.
+2. In InvenTree accedi con un utente autorizzato a leggere le parti. Apri le impostazioni utente, quindi **Security → Access Tokens**. Crea un token dedicato, con una scadenza adatta all’importazione. Copialo in un luogo protetto.
+3. In Store Organizer apri **Admin → Plugin**. Tra i connettori inclusi espandi **inventree**. Se necessario premi **Installa** e poi **Abilita**.
+4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
+5. Scegli **Inventario completo**. Per recuperare una vecchia importazione lascia **Completa le precedenti importazioni InvenTree e crea le nuove schede**. Usa lo stesso URL di origine. Questa scelta completa le schede InvenTree senza sostituire i campi locali compilati e lascia intatte le altre schede. Puoi scegliere di creare solo i nuovi articoli oppure aggiornare anche i dati descrittivi delle schede esistenti. Usa **Solo catalogo** per la precedente lettura delle sole parti.
+6. Lascia attivi **Carica giacenze** e **Copia foto e loghi dei produttori** se vuoi recuperare anche questi dati. Concedi al token i permessi di lettura su parti, aziende, parti produttore e fornitore, scorte e ubicazioni. Verifica che lo store raggiunga le immagini protette sullo stesso server.
+7. Premi **Mostra anteprima**. Controlla i codici da sostituire, i codici provvisori, i produttori, i fornitori, le unità, i lotti, le ubicazioni e le foto previste. Se manca un permesso controlla gli avvisi e ripeti la prova dopo averlo abilitato. In assenza di modifiche applicabili il pulsante di conferma resta nascosto.
+8. Premi **Conferma importazione**. Store Organizer rilegge l’origine e verifica le schede e i lotti locali prima di scrivere. Se qualcosa cambia, ripeti l’anteprima. Le foto JPEG, PNG o WebP fino a 5 MiB e 20 megapixel vengono copiate negli upload. La foto locale resta prioritaria. Se una foto fallisce, controlla il riepilogo e la raggiungibilità del percorso media. Puoi ripetere il completamento.
+9. Cerca un codice in **Magazzino** e controlla **Scheda articolo**. Verifica marca, MPN, fornitori, SKU, ubicazioni, prezzi di acquisto, quantità e seriali disponibili. Revoca il token quando hai terminato.
+
+**Come vengono caricate le scorte.** Per una parte senza lotti e con quantità zero, ogni riga fisicamente in giacenza diventa un lotto con ubicazione. I carichi già importati rimangono protetti anche dopo l’esaurimento. I lotti locali non vengono sommati o azzerati. La sezione InvenTree della scheda conserva le ultime quantità di origine lette. L’importazione è puntuale. Eventuali movimenti successivi vanno verificati prima di rettificare le giacenze. Se un lotto ha quantità frazionaria, l’intera parte resta esclusa dal carico in unità intere e il valore originale resta consultabile.
+
+**Come interpretare i codici.** La scheda mostra il codice prodotto con i separatori originali, ad esempio XR-42.7. L’ordine di scelta è codice interno IPN, codice produttore MPN, codice fornitore SKU e infine codice a barre commerciale. In assenza di questi dati vedrai ad esempio INV-42 per la parte 42. Solo la modalità completa interroga anche le tabelle separate di produttori e fornitori.
+
+**Correggere le schede già importate.** Usa lo stesso URL, **Inventario completo** e **Completa le precedenti importazioni**. Per correggere solo anagrafiche e foto deseleziona **Carica giacenze**. Controlla il numero di sostituzioni prima di confermare. Quando identifica la parte, lo store sostituisce la chiave tecnica barcode_hash e conserva lotti, documenti collegati, categorie e storico. Il vecchio codice continua a trovare la scheda se univoco. Le chiavi interne conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
+
+**Recuperare le immagini.** Attiva **Copia foto e loghi dei produttori** anche in **Solo catalogo**. L’importatore prova l’immagine principale e la miniatura. Riconosce inoltre i collegamenti JPEG, PNG e WebP nella descrizione verso i percorsi media della stessa istanza. Con la foto locale disponibile rimuove il collegamento dalla descrizione e conserva il testo. Se il download fallisce, verifica il riepilogo, i permessi e il percorso /media/ dietro il proxy. I collegamenti esterni e i reindirizzamenti non ricevono il token.
+
+**Problemi frequenti.** Per accesso negato controlla scadenza, permessi ed eventuale MFA richiesta da InvenTree. Per endpoint non trovato verifica l’URL base. In caso di reindirizzamento usa l’URL finale HTTPS. Per una connessione fallita verifica DNS, certificato TLS e raggiungibilità dal container. La paginazione deve restare sulla stessa origine e terminare entro 1000 pagine.
+
+Riferimenti ufficiali per [autenticazione e token](https://docs.inventree.org/en/stable/api/) e [API delle parti](https://docs.inventree.org/en/latest/api/schema/part/).
+
+## 08 · Plugin e strumenti
+
 ## Plugin e catalogo GitHub
 
 L’amministratore apre **Admin → Plugin**. Il catalogo si aggiorna all’apertura quando l’ultima verifica risale a oltre un’ora prima. **Aggiorna catalogo** forza una nuova lettura. Controlla la versione, premi **Installa** e poi **Abilita**. Nella pagina Statistiche vedrai i nuovi report CSV. Per rimuovere un report dalla pagina usa **Disabilita**. Per cancellare il pacchetto scegli **Disinstalla** e conferma.
@@ -191,247 +304,45 @@ L’amministratore apre **Admin → Plugin**. Il catalogo si aggiorna all’aper
 
 I connettori di ricerca e import inclusi nell’immagine si rimuovono dal registro applicativo e si possono reinstallare dalla stessa schermata. La configurazione e gli articoli rimangono disponibili. Per il modello AI apri **Gestisci il plugin AI visivo**.
 
-## Ricerca articoli
+## Dopo un aggiornamento
 
-Dalla pagina principale è possibile cercare articoli per:
+Verifica da **Informazioni** che la versione aperta sia quella prevista. Controlla la quantità di un articolo noto e confrontala con i lotti. Apri **Inventario** e ripeti il controllo senza filtri. Se c’è una differenza annota codice, ora della rilevazione e filtri attivi prima di avvertire l’amministratore.
 
-- nome;
-- produttore;
-- provenienza;
-- categoria;
-- codice barcode/QR.
+Con un account Writer o Admin prova **Leggi etichetta** su due foto dello stesso prodotto. Verifica la destinazione dell’eventuale invio al modello e annulla prima del salvataggio. Per collaudare un rotolo nuovo ripeti la prova su un solo articolo.
 
-## Lookup tramite barcode o QR code
+## Dati da raccogliere per l’assistenza
 
-Nel campo “Barcode, QR code o URL con GTIN/EAN/UPC/ISBN” inserire manualmente il codice o scansionarlo con un reader. L'applicazione supporta:
+Indica versione, build, dispositivo e browser. Per una stampa aggiungi profilo, misure, risoluzione e tipo di file. Se necessario riproduci il problema con un articolo di esempio. Escludi dalle immagini credenziali, indirizzi, dati dei fornitori e seriali reali.
 
-- barcode monodimensionali EAN/UPC/GTIN/ISBN;
-- QR code che contengono codici, URL o payload testuali;
-- URL o QR code che contengono parametri `barcode`, `ean`, `upc`, `gtin` o `isbn`, oppure un GTIN/EAN/UPC/ISBN nel testo.
+## 09 · Appendice · Rotoli e problemi di stampa
 
-Se un articolo non è presente nel database locale, solo utenti Writer o Admin possono recuperarlo da provider esterni e registrarlo automaticamente.
+## Formati selezionabili
 
-## Quantità di magazzino
+Le misure sono in millimetri, larghezza per lunghezza. La larghezza indica il lato trasversale del rotolo. Verifica il modello e la carta effettivamente installata. I valori sono quelli proposti dal programma per preparare i file.
+- **NIIMBOT B3S** · 203 dpi · larghezza 25–75 mm. 50 × 30, 30 × 20, 40 × 20, 40 × 30, 40 × 40, 50 × 20, 50 × 40, 50 × 50, 60 × 30, 60 × 40, 70 × 40, 70 × 50.
+- **NIIMBOT · altri modelli** · 203, 300 dpi · larghezza 12–108 mm. 40 × 30, 12 × 40, 14 × 30, 14 × 40, 15 × 50, 30 × 20, 40 × 20, 50 × 30, 50 × 50, 60 × 40.
+- **Brother QL · serie DK** · 300 dpi · larghezza 12–102 mm. DK-11201 29 × 90, DK-11202 62 × 100, DK-11208 38 × 90, DK-11209 29 × 62, DK-11221 23 × 23, DK-11241 102 × 152, DK-22205 · continuo 62 × 40.
+- **DYMO LabelWriter** · 300 dpi · larghezza 12–102 mm. 28 × 89, 36 × 89, 25 × 54, 32 × 57, 54 × 101, 102 × 210.
+- **Zebra e compatibili ZPL** · 203, 300, 600 dpi · larghezza 12–112 mm. 50 × 30, 32 × 19, 40 × 20, 40 × 30, 50 × 25, 50 × 40, 58 × 40, 60 × 40, 70 × 50, 80 × 50, 100 × 50, 100 × 100, 100 × 150, 4 × 6 pollici (101,6 × 152,4).
+- **Universale · rotoli e driver** · 203, 300, 600, 180 dpi · larghezza 12–160 mm. formati Zebra e rotoli continui 58 × 60 e 80 × 80.
 
-Gli utenti Writer e Admin possono modificare il campo quantità direttamente nella tabella degli articoli. Gli utenti Reader visualizzano la quantità ma non possono modificarla.
+## Come scegliere il simbolo
 
-## Informazioni applicazione
+Per un articolo come CUS6204, QR e Data Matrix codificano SOA:CUS6204. Con Code 128 il codice articolo ASCII resta CUS6204. Per un lettore lineare usa Code 128. Verifica che il lettore 2D sia abilitato alla simbologia scelta.
 
-Il comando “Informazioni” nel profilo mostra nome applicazione, versione, build, creatore e licenza.
+## Formato personalizzato
 
-## Documentazione online
+Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine da 0,5 a 10 mm. Devono restare almeno 9 mm utili sul lato più corto dopo i due margini. Con un rotolo stretto prova prima un codice breve.
 
-La voce “Documentazione” permette di consultare le guide online, cercare parole chiave e aprire la versione PDF dei documenti.
+## Controllare il rotolo
 
-## Logo
+**Esempio.** Un rotolo da 50 mm con etichette da 30 mm e uno spazio di 2 mm tra etichette usa il formato 50 × 30 mm. Inserendo 32 mm nel file si includerebbe per errore anche lo spazio. A 203 dpi l’immagine attesa misura 400 × 240 pixel.
 
-Il logo nella barra di navigazione rappresenta un sacchetto di magazzino con barcode e spunta di organizzazione, coerente con lo scopo dell'applicazione.
+## Correzioni prima di stampare in serie
 
-## Database e upgrade
-
-Il database utilizzato, SQLite o PostgreSQL, viene scelto dall'amministratore all'avvio. Per l'utente finale il funzionamento dell'interfaccia non cambia. Gli upgrade tra versioni sono gestiti da migrazioni applicative eseguite all'avvio.
-
-
-
-### Lookup tramite DuckDuckGo
-
-Se abilitato dall'amministratore, il plugin DuckDuckGo usa il codice letto come query verso la Instant Answer API pubblica. Quando riceve dati strutturati utili, Store Organizer registra l'articolo nel database locale; quando non riceve dati sufficienti, mostra un link di ricerca DuckDuckGo manuale.
-
-### Lookup tramite Google senza Custom Search Engine
-
-Se l'amministratore abilita il plugin `Google Web Search`, Store Organizer usa la stringa letta dal barcode/QR code per generare un link di ricerca Google da aprire manualmente. Il plugin non usa Custom Search Engine e non richiede API key o `cx`. Se abilitata dall'amministratore, la ricerca per nome può analizzare la pagina risultati Google e alcune pagine candidate per rilevare codici EAN/GTIN da usare con i provider barcode configurati.
-
-Per l'estrazione automatica dei dati prodotto restano disponibili gli altri provider configurati, come Wikidata GTIN, Open EAN/GTIN Database, UPCitemdb, Open Food Facts e Barcode Lookup API.
-
-## Organizzazione per categorie
-
-Gli articoli sono visualizzati raggruppati per categoria. Se un articolo ha più categorie, compare in ciascun gruppo associato. Gli articoli non ancora classificati sono raccolti nel gruppo `Senza categoria`.
-
-Gli utenti Writer e Admin possono associare categorie agli articoli tramite drag and drop: trascinare una categoria dalla sezione `Categorie magazzino` e rilasciarla nell'area categorie dell'articolo. Per rimuovere una categoria da un articolo usare il pulsante `x` sul badge della categoria.
-
-## Cancellazione articoli
-
-Gli utenti Writer e Admin possono cancellare un articolo usando il pulsante `Elimina` nella riga dell'articolo. La cancellazione rimuove anche le associazioni con le categorie. Gli utenti Reader non possono cancellare articoli.
-
-## Ricerca Google per nome articolo
-
-Quando è necessario verificare manualmente un prodotto, la pagina principale consente di generare un link Google usando solo il nome dell'articolo, anche senza barcode. La funzione non usa Custom Search Engine, non richiede API key e non estrae automaticamente dati da Google: apre una ricerca manuale nel browser.
-
-## Sezioni categoria collassabili e filtro quantità
-
-I gruppi di categoria sono sezioni separate e collassabili. Per default restano chiuse, così la lista rimane leggibile anche con molti articoli. Aprire una categoria per visualizzare gli articoli contenuti.
-
-Il campo `Quantità maggiore di` nella ricerca permette di mostrare solo gli articoli con quantità superiore al valore indicato. Il filtro può essere combinato con la ricerca testuale per nome, produttore, provenienza, categoria o codice.
-
-## Dettagli articolo, produttore e immagini
-
-Nella lista articoli sono disponibili azioni rapide:
-
-- click sull'immagine prodotto: apre l'immagine a dimensione maggiore nella pagina;
-- click sul codice o sul nome articolo: apre la pagina di dettaglio dell'articolo;
-- click sulla produttore: apre la pagina di dettaglio del produttore, con riepilogo e articoli collegati.
-
-## Data associata alla quantità
-
-Oltre al valore numerico della quantità, gli utenti Writer e Admin possono indicare una data di riferimento della quantità. La data viene salvata insieme alla quantità e mostrata nella lista, nel dettaglio articolo e nelle pagine produttore.
-
-## Aggiunta categorie da casella di ricerca
-
-Oltre al drag and drop, gli utenti Writer e Admin possono aggiungere categorie a un articolo iniziando a scrivere il nome nella casella `Aggiungi categoria...` presente nella cella categorie dell'articolo. La lista delle categorie disponibili viene proposta dinamicamente; selezionando una voce o premendo Invio viene aggiunta all'articolo.
-
-Le categorie possono essere rimosse dal badge dell'articolo, ma l'applicazione mantiene sempre almeno una categoria associata a ogni articolo. Per sostituire l'ultima categoria, aggiungerne prima un'altra e poi rimuovere quella precedente.
-
-## Paginazione inventario
-
-La pagina principale permette di controllare la dimensione della lista:
-
-- `Categorie per pagina`: numero di sezioni categoria mostrate nella pagina;
-- `Articoli per categoria`: numero massimo di articoli visibili dentro ogni categoria.
-
-I valori rapidi sono 10, 50 e 100. Selezionando `Personalizzato` è possibile inserire un valore numerico specifico. Quando ci sono più categorie rispetto al limite scelto, la barra di paginazione consente di passare alla pagina precedente o successiva.
-
-Dopo una ricerca o un lookup, la pagina viene ricaricata mantenendo il punto di scorrimento, così l'utente resta nella stessa area dell'interfaccia.
-
-## Ricerca per nome, EAN rilevato e inserimento manuale
-
-La ricerca “Cerca nome su Google” può essere usata anche quando non si conosce il codice a barre. Il plugin Google Web Search non usa Custom Search Engine e non richiede API key. Prepara un link Google per la verifica manuale e, se abilitato, tenta di individuare EAN/GTIN nei risultati disponibili e nelle pagine candidate.
-
-Se nella stringa inserita è presente un codice EAN, GTIN, UPC o ISBN, l'applicazione lo rileva automaticamente e prova a registrare l'articolo tramite i provider automatici abilitati. Se il codice è già nel database, viene mostrato l'articolo esistente; se un provider lo trova in rete, l'articolo viene salvato nel database locale.
-
-Se non viene trovato alcun articolo, Store Organizer mostra una form di inserimento manuale. L'utente deve indicare almeno codice/SKU e nome articolo, e può aggiungere categoria, provenienza, quantità, data della quantità, prezzo, descrizione, immagine prodotto e dati del produttore. Per la produttore è disponibile una ricerca Google assistita: inserendo il nome del produttore si ottiene un link di ricerca utile a trovare sito, logo o immagine. Se non emergono dati certi, i campi del produttore e immagine/logo del produttore possono essere completati manualmente.
-
-## Sottocategorie, batch e documenti
-
-Le categorie possono avere sottocategorie. Nella gestione categorie, scegli una categoria padre per creare una sottocategoria. Una categoria non può essere eliminata finché contiene articoli o sottocategorie.
-
-Ogni articolo può avere più batch di quantità. Un batch rappresenta una giacenza con data, quantità, eventuali seriali o identificativi e note. Nel dettaglio articolo è disponibile la sezione “Batch quantità”, che mostra il totale dell’articolo e le quantità dei singoli batch. Per aggiungere un batch, usa la form “Nuovo batch”.
-
-Nella lista articoli, la data del batch è un link. Aprendola si visualizza la pagina del batch con riepilogo, QR code del batch e documenti associati. I documenti batch possono essere caricati in formato PDF, JPG, JPEG o PNG e scaricati dalla pagina del batch dagli utenti Writer e Admin.
-
-## Conferma produttore assistita
-
-Quando compili manualmente un nuovo articolo e inserisci una produttore non ancora registrata, usa il pulsante di ricerca del produttore. L'applicazione cerca possibili link tramite Google e, se trova candidati, mostra un elenco di link. Selezionando un candidato, Store Organizer registra la URL del produttore e prova a usare il logo o l'immagine trovata nel sito selezionato. Se non ci sono candidati o non vuoi usarli, puoi inserire manualmente URL del sito del produttore e URL del logo.
-
-## Ricerca articoli e filtro quantità
-
-In **Filtri** inserisci il valore in **Quantità maggiore di**. Il conteggio di anteprima riguarda la pagina corrente. Premi **Applica filtri** per interrogare l’intero inventario.
-
-## Pagine principali aggiornate
-
-La voce “Articoli” mostra solo gli articoli già presenti nel magazzino. Per cercare o inserire un nuovo articolo usa la voce “Nuovo articolo”. Per gestire categorie e sottocategorie usa la voce “Classificazioni”, disponibile agli utenti con permessi di scrittura.
-
-## Ricerca per nome con rilevamento EAN/GTIN dai risultati
-
-Quando usi “Nuovo articolo” e cerchi un articolo per nome, Store Organizer ora tenta anche di individuare automaticamente codici EAN, GTIN, UPC o ISBN collegati all'articolo. Il controllo avviene sulla pagina risultati Google disponibile e, se configurato, su un numero limitato di pagine candidate.
-
-Se viene trovato un codice valido, l'applicazione lo usa subito con i provider barcode abilitati. Quando un provider restituisce un articolo, Store Organizer lo salva nel database locale e mostra il collegamento alla scheda articolo. Se il codice viene rilevato ma nessun provider restituisce dati sufficienti, viene proposta la form di inserimento manuale con le informazioni già note.
-
-## Modifica batch e aggiornamento produttore
-
-Ogni batch può essere modificato dalla pagina di dettaglio batch: data, quantità, seriali/identificativi e note sono campi aggiornabili dagli utenti Writer e Admin. Nella pagina “Articoli” la quantità di ogni batch può essere aggiornata direttamente dalla lista, senza aprire la scheda del batch.
-
-Se l'amministratore abilita l'opzione di eliminazione automatica dei batch con giacenza 0, salvando un batch con quantità zero il batch viene rimosso e il totale dell'articolo viene ricalcolato.
-
-Dalla pagina di dettaglio produttore, gli utenti Writer e Admin possono usare “Aggiorna dati del produttore da web” per cercare automaticamente URL ufficiale e logo del produttore. Se vengono trovati dati utili, la produttore viene aggiornata nel database e resta associata agli articoli già presenti.
-
-## Aggiornamento categorie e dati articolo
-
-Quando aggiungi o rimuovi una categoria da un articolo nella pagina “Articoli”, l'applicazione ricarica la lista e ripristina automaticamente la posizione di scorrimento precedente, così l'utente resta nello stesso punto della pagina.
-
-Nel dettaglio articolo gli utenti Writer e Admin possono aggiornare direttamente nome, descrizione e URL della fotografia del prodotto dalla sezione “Modifica articolo”.
-
-## Aggiornamento: produttori, tag batch e paginazione semplificata
-
-L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
-
-Ogni batch di un articolo è identificato dalla data del batch e, opzionalmente, da un **tag (opzionale)** specificabile in fase di creazione o modifica. I batch possono essere eliminati singolarmente dagli utenti Writer e Admin; dopo l'eliminazione la quantità totale dell'articolo viene ricalcolata automaticamente.
-
-I controlli di paginazione di categorie e articoli per categoria sono stati semplificati: le caselle accettano direttamente un numero da 1 a 100 e propongono i valori 10, 50 e 100 senza una casella separata per il valore personalizzato.
-
-## Aggiornamento: home, import amministrativo e ricerca categorie
-
-Il logo riporta al magazzino. Gli utenti Writer e Admin possono premere **Nuovo articolo** per cercare un codice.
-
-La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
-
-La voce **Import InvenTree** è stata spostata nel menu **Admin** ed è disponibile agli amministratori quando il plugin InvenTree è attivo.
-
-Quando dalla pagina **Articoli** viene modificata la quantità di un batch, Store Organizer salva la posizione di scorrimento e riapre automaticamente la sezione categoria che contiene l'articolo dopo il reload.
-
-## Aggiornamento: modifica manuale URL e logo produttore
-
-Nella pagina di dettaglio di ogni produttore, gli utenti Writer e Admin possono ora aggiornare manualmente la **URL ufficiale**, la **URL sorgente** e la **URL del logo/immagine** del produttore. Il salvataggio aggiorna anche l'immagine del produttore visualizzata nella lista degli articoli collegati. Rimane disponibile anche l'aggiornamento assistito da web tramite il plugin Google Web Search, quando abilitato.
-
-## Aggiornamento: classificazioni nel menu principale e categorie ad albero
-
-Apri **Classificazioni** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
-
-L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
-
-## Aggiornamento: tag batch e azioni compatte
-
-Il campo precedentemente usato come identificativo opzionale del batch è ora denominato **tag (opzionale)**. Nella lista degli articoli ogni batch mostra sempre la data e, quando presente, anche il tag. I pulsanti **Salva** ed **Elimina** dei batch sono disposti verticalmente e con altezza ridotta per rendere più compatta la lista.
-
-## Aggiornamento: loghi produttori locali, upload diretto e menu Articoli
-
-Quando aggiorni il logo di un produttore inserendo un link, Store Organizer copia sempre l'immagine negli upload locali dell'applicazione e usa quel file locale per mostrarla nelle pagine. In questo modo il logo resta disponibile anche nei backup completi dell'applicazione.
-
-Dalla pagina dettaglio produttore puoi anche caricare direttamente un'immagine logo dal tuo dispositivo. Sono ammessi PNG, JPG/JPEG, SVG, WebP e GIF fino a 5 MB. Se il produttore ha già un logo, puoi eliminarlo con il pulsante **Elimina logo**.
-
-Apri **Articoli** per consultare il magazzino e **Classificazioni** per gestire le categorie.
-
-## Aggiornamento: conteggi nelle categorie padre
-
-Nella pagina **Classificazioni**, una categoria padre mostra la somma degli articoli presenti nella categoria stessa e nelle sottocategorie figlie. Questo rende più semplice valutare il contenuto complessivo di un ramo della classificazione senza aprire ogni sottocategoria.
-
-## Correzione: rimozione tag batch
-
-Nella modifica di un batch, il campo **Tag (opzionale)** può essere lasciato vuoto per eliminare il tag precedentemente salvato. La modifica rapida della sola quantità nella lista Articoli non altera il tag del batch.
-
-## Aggiornamento: prezzo unitario di acquisto batch
-
-Nella gestione dei batch è disponibile il campo opzionale **Prezzo unitario di acquisto**. Puoi valorizzarlo quando aggiungi o modifichi un batch; per eliminarlo è sufficiente salvare il batch con il campo vuoto.
-
-## Aggiornamento: provider UPC free aggiuntivi
-
-Sono stati aggiunti provider pubblici/free aggiuntivi per la verifica di codici UPC/EAN/GTIN:
-
-- **BarcodeFinder API**, provider JSON configurabile per lookup automatico quando disponibile.
-- **BarcodeFinder Web**, link manuale al motore gratuito BarcodeFinder, senza chiave API.
-- **ShoppingScraper GTIN Free**, link manuale al tool free per EAN/UPC/GTIN con quota pubblica limitata.
-- **Dynamsoft UPC/EAN Lookup**, link manuale al tool gratuito UPC/EAN.
-
-I provider manuali non fanno scraping e non registrano automaticamente dati: mostrano un link di verifica all'operatore. I provider automatici continuano a essere usati prima dei fallback manuali.
-
-## Fallback manuale dopo ricerca web non riuscita
-
-Quando la ricerca web di un nuovo articolo tramite barcode, QR code o nome non trova dati sufficienti, Store Organizer mostra automaticamente agli utenti Writer/Admin la form di inserimento manuale. La form viene precompilata con il codice o il nome cercato e consente di salvare subito articolo, produttore, categorie, quantità iniziale e dati descrittivi.
-
-Il provider **Barcode Lookup** compare nella configurazione dei provider ed è utilizzabile dall'applicazione quando l'amministratore lo abilita e configura la relativa chiave.
-
-## Provider EAN aggiuntivi e uso su dispositivi mobili
-
-La ricerca barcode può mostrare anche link di verifica verso provider EAN/UPC/GTIN aggiuntivi: EAN-Search.org, Scanbot EAN/UPC Lookup, Verified by GS1 e Go-UPC Web. Questi provider sono usati come supporto manuale: l'operatore apre il link quando i provider automatici non trovano dati sufficienti.
-
-Su smartphone scegli la griglia fotografica o l’elenco compatto. In Gestione per categoria e lotto trovi anche produttore, fonte, classificazioni e azioni.
-
-## Aggiornamento: immagini articolo locali e verifica web manuale
-
-Quando la ricerca di un articolo tramite nome non produce dati principali sufficienti, l'interfaccia mostra sempre i link di verifica per tutti i plugin di lookup abilitati, non solo Google, oltre alla form di inserimento manuale. In questo modo l'operatore può confrontare rapidamente i risultati dei provider configurati e verificare se dal web si ricavano informazioni utili prima di completare la scheda.
-
-Quando un articolo viene registrato nel database locale, l'immagine prodotto indicata tramite URL viene scaricata nello storage dell'applicazione (`uploads/article_images`) e l'articolo punta alla copia locale. L'inserimento manuale permette anche di caricare direttamente un file immagine prodotto; anche in questo caso il file viene salvato nello storage applicativo.
-
-
-## Verificare Archivio dopo l’aggiornamento
-
-Dalla versione 0.1.1 trovi la testata fotografica Magazzino sia sul computer sia sul telefono. I due pulsanti accanto ai filtri passano dalla galleria all’elenco compatto. Controlla le quantità di alcuni articoli conosciuti. Se rimane la grafica precedente, verifica la versione in Informazioni e segnala all’amministratore la build visualizzata.
-
-Con il ruolo Writer o Admin scegli Leggi etichetta. Se il modello è attivo compare la richiesta di consenso per le copie ridotte delle foto. Puoi usare la lettura locale anche senza consenso. Per una verifica prova due foto, controlla il risultato e annulla prima del salvataggio.
-
-## Scegliere quando usare l’AI
-
-In **Magazzino → Leggi etichetta** carica da una a quattro foto dello stesso articolo. Con la casella vuota il server legge testo, barcode e QR localmente. Se il modello è pronto, accanto alla casella compare la destinazione scelta dall’amministratore. **Plugin interno** elabora le foto sul server dello store. Per un provider esterno controlla il nome e il dominio prima di autorizzare l’invio.
-
-Seleziona la casella per la singola lettura e premi **Leggi foto**. Se il provider è cambiato, ricarica la pagina e ricontrolla la destinazione. Se il servizio non risponde puoi usare il risultato locale. Controlla sempre le proposte del modello con la foto, soprattutto codici simili, lotti e numeri di serie. La scheda viene registrata con la conferma finale.
-
-L’amministratore può installare, provare, aggiornare o rimuovere i pesi e scegliere il provider da **Admin → Intelligenza artificiale**. Se manca la casella verifica che il motore sia pronto e riapri la pagina.
+- **Il bordo è tagliato.** Misura il supporto escludendo l’intervallo tra due etichette. Verifica nel driver la superficie stampabile, seleziona il formato corretto e imposta il PDF al 100%.
+- **Il simbolo è troppo fitto.** Mantieni il bordo bianco. Per codici lunghi scegli un supporto più ampio oppure Data Matrix se il lettore lo accetta.
+- **La carta avanza nel verso sbagliato.** Controlla quale lato attraversa la testina. Se il testo risulta capovolto, prova la rotazione di 180°.
+- **Il telefono non propone la condivisione.** Scarica il PNG e aprilo dall’app della stampante. Per più immagini estrai prima lo ZIP.
+- **La richiesta supera il limite.** Suddividi le selezioni. Considera sia il numero di copie sia la risoluzione e la superficie di ogni etichetta.
+- **Il lettore non trova la scheda.** Prova il codice in consultazione locale nello stesso archivio. Verifica che articolo, lotto o ubicazione esistano ancora.

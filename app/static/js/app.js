@@ -34,7 +34,7 @@ function showResult(payload, ok) {
     return;
   }
   const a = payload.article;
-  const img = a.image_url ? `<img class="product-image" src="${escapeHtml(a.image_url)}" alt="${escapeHtml(a.name)}">` : '';
+  const img = a.image_url ? `<button type="button" class="image-button" data-image-src="${escapeHtml(a.image_url)}"><img class="product-image" src="${escapeHtml(a.image_url)}" alt="${escapeHtml(a.name)}"></button>` : '';
   const brandImg = a.brand_image_url ? `<img class="brand-thumb" src="${escapeHtml(a.brand_image_url)}" alt="${escapeHtml(a.brand)}">` : '';
   const attempts = (payload.lookups || []).map(x => `<span class="badge ${x.found ? 'ok' : ''}">${escapeHtml(x.source)}${x.found ? '' : ': non trovato'}</span>`).join('');
   const persisted = payload.persisted ? '<span class="badge ok">salvato nel DB locale</span>' : '<span class="badge">già nel DB locale</span>';
@@ -675,34 +675,6 @@ document.querySelectorAll('.delete-category').forEach(button => {
   });
 });
 
-
-const imageModal = document.querySelector('#image-modal');
-const imageModalImg = document.querySelector('#image-modal-img');
-const imageModalClose = document.querySelector('.image-modal-close');
-
-document.querySelectorAll('.image-button').forEach(button => {
-  button.addEventListener('click', () => {
-    if (!imageModal || !imageModalImg) return;
-    imageModalImg.src = button.dataset.imageSrc || '';
-    imageModalImg.alt = button.dataset.imageAlt || '';
-    imageModal.hidden = false;
-  });
-});
-
-if (imageModalClose) {
-  imageModalClose.addEventListener('click', () => {
-    imageModal.hidden = true;
-    imageModalImg.src = '';
-  });
-}
-if (imageModal) {
-  imageModal.addEventListener('click', (event) => {
-    if (event.target === imageModal) {
-      imageModal.hidden = true;
-      imageModalImg.src = '';
-    }
-  });
-}
 
 function applyInstantQuantityFilter() {
   const inputEl = document.querySelector('.qty-filter');

@@ -14,15 +14,28 @@
   <div class="studio-pair">
     <figure>
       <figcaption>Originale</figcaption>
-      <div><img id="studio-original" alt="Scatto originale"></div>
+      <div>
+        <div class="corner-frame">
+          <img id="studio-original" alt="Scatto originale">
+          <div id="studio-corners" hidden>
+            <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+              <polygon vector-effect="non-scaling-stroke"/>
+            </svg>
+            {% for corner in ['alto a sinistra','alto a destra','basso a destra','basso a sinistra'] %}
+            <button type="button" aria-label="Angolo in {{ corner }}" aria-describedby="studio-help"></button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
     </figure>
     <figure>
       <figcaption>Anteprima per la scheda</figcaption>
       <div><img id="studio-result" alt="Immagine proposta"></div>
     </figure>
   </div>
-  <p class="studio-hint">Tocca il prodotto nell’originale per isolarlo. L’etichetta si legge sempre dallo scatto intero.</p>
+  <p class="studio-hint" id="studio-help">Tocca il prodotto nell’originale per isolarlo. L’etichetta si legge sempre dallo scatto intero.</p>
   <div class="studio-options">
+    <label><input id="studio-flatten" type="checkbox"> Appiattisci</label>
     <label><input id="studio-cut" type="checkbox" checked> Scontorna</label>
     <label><input id="studio-enhance" type="checkbox" checked> Migliora</label>
   </div>

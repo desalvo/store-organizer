@@ -130,7 +130,7 @@ class EquipmentPlugin:
             raise ValueError
         headers = {"x-amz-access-token":response.json()["access_token"],
                    "x-amz-date":datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
-                   "User-Agent":"StoreOrganizer/0.1.6 (Language=Python)"}
+                   "User-Agent":"StoreOrganizer/0.1.7 (Language=Python)"}
         kind = "ASIN" if asin else {8:"EAN",12:"UPC",13:"EAN",14:"GTIN"}[len(code)]
         data = self.request("https://sellingpartnerapi-eu.amazon.com/catalog/2022-04-01/items",
                             dict(marketplaceIds=MARKET,identifiers=code,identifiersType=kind,

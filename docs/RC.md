@@ -158,3 +158,13 @@ Riferimenti per verificare le impostazioni del dispositivo e dei supporti
 - [NIIMBOT B3S](https://portal.niimbot.com/us/serviceSupport/niimbot-b3s) e [manuale B3S](https://m.media-amazon.com/images/I/C11OYN1WM4L.pdf)
 - [Brother DK](https://www.brother.it/-/media/pdf/it/dati_tecnici-dk_ita_it_2020.pdf) e [DYMO LabelWriter](https://download.dymo.com/dymo/technical-data-sheets/230305_DYMO_LW_Rolls_Technical_Data_Sheet_v7.pdf)
 - [Zebra ZPL Graphic Field](https://docs.zebra.com/us/en/printers/software/zpl-pg/c-zpl-zpl-commands/r-zpl-gf.html)
+
+## 0.1.7 · Build 2026123106
+
+La [CI della 0.1.6](https://github.com/desalvo/store-organizer/actions/runs/52898587521) ha superato i nove job su afb0569. Verifiche locali della nuova versione con dati di prova eseguite il 31 dicembre 2026.
+
+- Python 3.12 con la fixture storica, 183 test SQLite e 184 PostgreSQL 16 superati. Eseguire `python -m pytest -q` con il percorso storico indicato dalla CI. Per PostgreSQL impostare anche SO_TEST_POSTGRES_URL su un database di prova isolato. Bandit e le prove Helm 3.20.2 e 4.1.1 sono riusciti.
+- Eseguire `python scripts/browser_smoke.py` sul servizio di prova. Chromium ha completato la sequenza a 1440 × 900 e 390 × 844. In Magazzino ed Etichette verificata la larghezza della pagina a 320, 390, 600, 901, 1210 e 1390 px. Provati anche la selezione delle righe, lo zoom da elenco, griglia e coda di stampa, il trascinamento degli angoli e il salvataggio della foto con rilettura della scheda.
+- `tests/test_product_photo.py` usa un trapezio sintetico con riferimento colorato per verificare orientamento, bordi e dimensioni. Provare anche il ripristino senza salvataggio. Appiattisci corregge la prospettiva di un piano, non stima dimensioni fisiche o superfici nascoste. Controllare i vertici suggeriti in presenza di riflessi e sfondi complessi.
+- Ripetuta la prova virtuale della 0.1.6. Sui 65 abbinamenti profilo e formato sono stati riletti 195 QR, 195 Data Matrix e 59 Code 128. Sei Code 128 troppo densi sono stati rifiutati. Scaricamento e verifica di PNG, ZIP e PDF sui sei profili a 390 e 1440 px, compresi salvataggio delle preferenze e controllo delle misure personalizzate. La prova fisica su rotolo resta da fare.
+- Aprire gli indici dei tre PDF illustrati e usare i collegamenti ai capitoli e il ritorno all’indice. Verificati rendering, margini e destinazioni dei capitoli su 21 pagine utente, 38 amministratore e 6 della guida di produzione. Nel visualizzatore web verificare anche la ricerca e il collegamento al capitolo delle foto.

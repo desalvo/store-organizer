@@ -3,13 +3,14 @@
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/print_labels.css') }}">{% endblock %}
 {% block content %}
 <div id="print-studio">
-  <p class="eyebrow">Magazzino</p>
-  <h1>Etichette</h1>
+  <header class="print-heading">
+    <h1>Etichette</h1>
+    <button type="button" class="secondary" id="pick-label">{{ icon('plus') }} Aggiungi</button>
+  </header>
   <div class="print-layout">
-    <div>
+    <div class="print-settings">
       <section class="card">
-        <div class="print-heading"><h2>Selezione <small id="queue-size"></small></h2>
-          <button type="button" class="secondary" id="pick-label">+ Aggiungi</button></div>
+        <div class="print-heading"><h2>Selezione</h2><small id="queue-size"></small></div>
         <div id="print-queue"></div>
         <p id="empty-queue">Aggiungi articoli, ubicazioni o lotti per preparare le etichette.</p>
       </section>
@@ -17,35 +18,56 @@
         <h2>Stampante e rotolo</h2>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="print-grid">
-          <label class="wide">Stampante<select name="printer">
+          <label>Stampante<select name="printer">
             {% for key, profile in profiles.items() %}<option value="{{ key }}">{{ profile.name }}</option>{% endfor %}
           </select></label>
-          <label class="wide">Formato del rotolo<select name="roll"></select></label>
-          <label>Larghezza (mm)<input type="number" step=".1" inputmode="decimal" name="width" required></label>
-          <label>Lunghezza (mm)<input type="number" min="12" max="220" step=".1" inputmode="decimal" name="height" required></label>
+          <label>Formato del rotolo<select name="roll"></select></label>
+          <label>Larghezza<span class="millimetres"><input type="number" step=".1" inputmode="decimal" name="width" required><span>mm</span></span></label>
+          <label>Lunghezza<span class="millimetres"><input type="number" min="12" max="220" step=".1" inputmode="decimal" name="height" required><span>mm</span></span></label>
           <label>Risoluzione<select name="dpi"></select></label>
-          <label>Margine (mm)<input type="number" name="margin" min=".5" max="10" inputmode="decimal" step=".1" required></label>
-          <label>Codice<select name="symbol"><option value="qr">QR</option><option value="dm">Data Matrix</option><option value="128">Code 128</option></select></label>
-          <label>Copie per scheda<input type="number" name="copies" min="1" max="50" value="1" required></label>
+          <label>Margine<span class="millimetres"><input type="number" name="margin" min=".5" max="10" inputmode="decimal" step=".1" required><span>mm</span></span></label>
         </div>
-        <label class="turn"><input type="checkbox" name="flip" value="1"> Ruota la stampa di 180°</label>
-        <small>Misura prima la larghezza del rotolo, poi la lunghezza di una singola etichetta, escluso lo spazio tra due etichette.</small>
+        <fieldset id="symbol-options">
+          <legend>Codice</legend>
+          <div class="symbols">
+            {% for value, name in [('qr','QR'), ('dm','Data Matrix'), ('128','Code 128')] %}
+            <label><input type="radio" name="symbol" value="{{ value }}" {% if loop.first %}checked{% endif %} required>
+              <span>{{ icon('check',16) }}{{ name }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="option-line">
+          <label for="copies">Copie per scheda</label>
+          <div class="stepper">
+            <button type="button" id="less" aria-label="Riduci copie">{{ icon('minus',17) }}</button>
+            <input id="copies" type="number" name="copies" min="1" max="50" value="1" required>
+            <button type="button" id="more" aria-label="Aumenta copie">{{ icon('plus',17) }}</button>
+          </div>
+        </div>
+        <label class="option-line">Ruota di 180° <input type="checkbox" name="flip" value="1" role="switch"></label>
+        <a class="compact-print" href="#preview">Torna all’anteprima {{ icon('up',16) }}</a>
       </form>
     </div>
-    <section class="card proof">
-      <div class="print-heading"><h2>Anteprima</h2><span id="print-count"></span></div>
-      <div class="paper"><img id="proof-img" alt="Etichetta selezionata" hidden><span id="proof-empty">Nessuna etichetta selezionata</span></div>
-      <p class="proof-meta" id="print-size"></p>
-      <p class="proof-meta" id="print-value"></p>
-      <p id="print-error" role="alert"></p>
-      <div class="print-buttons">
-        <button type="button" data-export="png" disabled>Scarica PNG</button>
-        <button type="button" data-export="pdf" class="secondary" disabled>Scarica PDF</button>
-        <button type="button" data-export="zpl" class="secondary" hidden disabled>Scarica ZPL</button>
-        <button type="button" id="share-label" class="secondary" hidden>Condividi PNG</button>
+    <section class="card proof" id="preview">
+      <div class="print-heading"><h2>Anteprima</h2><small id="print-count" aria-live="polite"></small></div>
+      <div class="paper">
+        <span class="dimension" id="ruler-width" aria-hidden="true"></span>
+        <span class="dimension" id="ruler-height" aria-hidden="true"></span>
+        <img id="proof-img" alt="Etichetta selezionata" hidden><span id="proof-empty">Nessuna etichetta selezionata</span>
       </div>
-      <p id="print-hint"></p>
-      <small>Prova una copia e controlla il codice con <a href="{{ url_for('store_organizer.code_reader') }}">Lettore</a>. La stampa non modifica le giacenze.</small>
+      <p class="proof-meta" id="print-size"></p>
+      <span class="print-sr" id="print-value"></span>
+      <p id="print-error" role="alert"></p>
+      <a class="compact-print" href="#print-options">{{ icon('printer',17) }} <span id="summary-roll"></span>{{ icon('down',16) }}</a>
+      <a class="compact-print" href="#symbol-options"><span id="summary-symbol"></span>{{ icon('down',16) }}</a>
+      <div class="print-buttons">
+        <button type="button" id="share-label" hidden>{{ icon('share',18) }} Condividi PNG</button>
+        <button type="button" data-export="png" disabled>{{ icon('download',18) }} <span id="png-label">Scarica PNG</span></button>
+        <button type="button" data-export="pdf" class="secondary" disabled>{{ icon('download',18) }} Scarica PDF</button>
+        <button type="button" data-export="zpl" class="secondary" hidden disabled>{{ icon('download',18) }} Scarica ZPL</button>
+      </div>
+      <div class="print-guide">{{ icon('circle',19) }}<div><strong id="guide-title"></strong><p id="print-hint"></p></div></div>
+      <a class="verify-print" href="{{ url_for('store_organizer.code_reader') }}">{{ icon('scan',18) }} Verifica con il lettore {{ icon('arrow',17) }}</a>
     </section>
   </div>
   <dialog id="print-picker" aria-labelledby="pick-title">

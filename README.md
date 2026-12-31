@@ -1,6 +1,6 @@
 # Store Organizer
 
-Store Organizer **0.1.6** (build **2026123105**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.7** (build **2026123106**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
 
 ## Roll labels and printer profiles
 
@@ -22,11 +22,13 @@ The preview lists technical codes to replace. Product codes retain punctuation a
 
 ## Product photographs
 
+Click an item photo to enlarge it, then use the zoom buttons or **Adatta**. On a saved item, select **Modifica foto attuale** to reuse its local photo. Choose **Appiattisci** to correct perspective on one flat face. Adjust the four suggested corners with touch, mouse or arrow keys. This suspends the cutout. Choose **Usa anteprima**, then **Salva dati articolo**.
+
 Camera and gallery open a side-by-side preview on mobile and desktop. Tap the product, toggle cutout or enhancement, choose the original or replace the shot. Save the article to keep the chosen JPEG. The label reader always sees the full frame. Preview processing runs on the application CPU without a vision provider or model download.
 
 ## Aggiornamento dalla 0.1.4 senza migrare
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.6` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.7` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Operations and reporting
 
@@ -311,7 +313,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.6. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.7. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 

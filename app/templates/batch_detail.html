@@ -2,7 +2,7 @@
 {% block title %}Batch #{{ batch.id }} · Store Organizer{% endblock %}
 {% block content %}
 <section class="hero detail-hero">
-  {% if batch.article_image_url %}<img class="detail-image" src="{{ batch.article_image_url }}" alt="{{ batch.article_name }}">{% endif %}
+  {% if batch.article_image_url %}<button type="button" class="image-button" data-image-src="{{ batch.article_image_url }}"><img class="detail-image" src="{{ batch.article_image_url }}" alt="{{ batch.article_name }}"></button>{% endif %}
   <div>
     <p class="eyebrow">Riepilogo batch</p>
     <h1>Batch #{{ batch.id }}</h1>

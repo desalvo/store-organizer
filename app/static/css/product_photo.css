@@ -39,3 +39,25 @@
   .studio-pair {gap:6px;}
   #product-studio .studio-actions>* {padding:8px 4px; font-size:.84rem;}
 }
+
+.corner-frame { position:relative; width:fit-content; max-width:100%; min-width:0; }
+.corner-frame img { display:block; }
+#studio-corners, #studio-corners svg { position:absolute; inset:0; width:100%; height:100%; }
+#studio-corners { touch-action:none; }
+#studio-corners polygon { fill:#12aa7324; stroke:#ffce55; stroke-width:2.5; filter:drop-shadow(0 1px 2px #142b22); }
+#studio-corners button {
+  position:absolute; width:40px; height:40px; min-height:0; padding:0; transform:translate(-50%,-50%);
+  display:grid; place-items:center; touch-action:none; cursor:grab; background:transparent;
+}
+#studio-corners button::before {
+  content:''; box-sizing:border-box; width:20px; height:20px; background:#ffcf61; border:3px solid white;
+  box-shadow:0 0 0 2px #143f32,0 1px 4px #001c16; border-radius:50%;
+}
+#studio-corners button:active { cursor:grabbing; }
+.studio-pair:has(#studio-corners:not([hidden])) figure:first-child>div { overflow:visible; }
+@media (max-width:620px) {
+  .studio-pair:has(#studio-corners:not([hidden])) { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .studio-pair:has(#studio-corners:not([hidden])) figcaption { min-height:0; }
+  .corner-frame:has(#studio-corners:not([hidden])) img { max-height:30svh; }
+  .studio-pair:has(#studio-corners:not([hidden])) figure:first-child>div { height:30svh; }
+}

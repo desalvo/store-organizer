@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.6
-- Build: 2026123105
+- Versione corrente: 0.1.7
+- Build: 2026123106
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -353,3 +353,9 @@ Inventario istantaneo, lettore HID o foto, trasferimenti parziali con seriali e 
 ## 0.1.6 · 2026123105
 
 Etichette e relative anteprime usano app/label_print.py e app/label_routes.py. Conservare il profilo B3S 50 × 30 a 203 dpi e la compatibilità con i QR precedenti. Il lettore risolve localmente articoli, lotti e UID delle ubicazioni. Una stampa deve essere di sola lettura. Provare le immagini generate, il PDF in millimetri e i blocchi ZPL con tests/test_print_labels.py e scripts/browser_smoke.py. Prima della prova sul dispositivo controllare la corrispondenza tra supporto fisico, margine, risoluzione e driver. Il server non effettua pairing Bluetooth.
+
+## 0.1.7 · 2026123106
+
+Il Magazzino apre l’elenco, mostra i totali sull’intera ricerca e offre la selezione con anteprima su schermi ampi. Conservare la griglia, la gestione per categoria e lotto, la barra mobile e il pulsante di ingrandimento sulle immagini. Su Etichette verificare selezione, codice, rotolo, copie, condivisione condizionata alla compatibilità del browser e misure effettive dell’anteprima.
+
+La correzione prospettica si applica alla copertina. Validare il quadrilatero sul server e limitare l’uscita a 1600 px. L’OCR legge lo scatto completo. Controllare le selezioni rapide, il ripristino e la conferma nella scheda prima di ogni scrittura. Mantenere aggiornati i tre manuali illustrati, i corrispondenti Markdown, le copertine fotografiche con i dati di versione e l’indice navigabile.

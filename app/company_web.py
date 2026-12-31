@@ -12,7 +12,7 @@ import urllib3
 
 from .profiles import web_link
 
-AGENT = "StoreOrganizer/0.1.6 (https://github.com/desalvo/store-organizer)"
+AGENT = "StoreOrganizer/0.1.7 (https://github.com/desalvo/store-organizer)"
 ERRORS = (ValueError, OSError, urllib3.exceptions.HTTPError, requests.RequestException, RecursionError, AssertionError)
 PAGE_LIMIT = 1024 * 1024
 

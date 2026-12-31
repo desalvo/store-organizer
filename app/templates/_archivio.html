@@ -1,5 +1,10 @@
 {% macro icon(name, size=20) -%}
   {% set paths = {
+    "pin": "M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+    "chart": "M4 20V10m8 10V4m8 16v-7",
+    "download": "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+    "share": "M12 16V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3",
+    "minus": "M5 12h14",
     "trash": "M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7",
     "edit": "M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1ZM14 6l4 4",
     "save": "M4 3h12l5 5v13H3V3h1M7 3v6h9V3M7 21v-8h10v8",
@@ -45,9 +50,15 @@
   </a>
 {%- endmacro %}
 
-{% macro stock_photo(item) -%}
-  <span class="stock-photo">
-    <span class="no-photo" aria-hidden="true">{{ icon('box', 46) }}</span>
-    {% if item.image_url %}<img loading="lazy" decoding="async" src="{{ item.image_url }}" alt="" referrerpolicy="no-referrer">{% endif %}
-  </span>
+{% macro stock_photo(item, large=false) -%}
+  {% if item.image_url %}
+  <button type="button" class="stock-photo image-button" data-image-src="{{ item.image_url }}"
+          data-image-alt="{{ item.name }}" aria-label="Ingrandisci foto di {{ item.name }}" aria-haspopup="dialog">
+    <span class="no-photo" aria-hidden="true">{{ icon('box', 34) }}</span>
+    <img loading="lazy" decoding="async" src="{{ item.image_url }}" alt="{{ item.name }}" referrerpolicy="no-referrer">
+    {% if large %}<span class="jump">{{ icon('up',18) }}</span>{% endif %}
+  </button>
+  {% else %}
+    <span class="stock-photo"><span class="no-photo" aria-hidden="true">{{ icon('box', 34) }}</span></span>
+  {% endif %}
 {%- endmacro %}

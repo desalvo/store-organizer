@@ -65,9 +65,6 @@
   </form>
 </section>
 {% endif %}
-<div id="image-modal" class="image-modal" hidden>
-  <button type="button" class="image-modal-close" aria-label="Chiudi immagine">×</button>
-  <img id="image-modal-img" alt="">
-</div>
+
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/company_web.js') }}"></script><script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}

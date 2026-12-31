@@ -75,3 +75,35 @@ def test_photo_update_keeps_previous_picture_on_failure(login):
     article = db.get_article("LCD")
     assert article["name"] == "Monitor" and article["quantity"] == 5
     assert client.get(article["image_url"]).data.startswith(b"\xff\xd8")
+
+
+def test_perspective_preview(login):
+    import json
+
+    client, headers = login()
+    trap = np.array([[121, 61], [450, 61], [525, 335], [44, 335]], np.int32)
+    image = np.full((400, 600, 3), 240, np.uint8)
+    cv2.fillConvexPoly(image, trap, (20, 120, 25))
+    cv2.circle(image, (145, 85), 11, (20, 40, 246), -1)
+    raw = cv2.imencode(".png", image)[1].tobytes()
+
+    def post(corners):
+        return client.post("/api/articles/photo-preview", headers=headers, data=dict(
+            photo=(BytesIO(raw), "plane.png"), corners=corners, enhance="0"))
+
+    for selection in ("auto", json.dumps((trap/[599, 399]).tolist())):
+        result = post(selection)
+        assert result.status_code == 200 and result.cache_control.no_store
+        assert result.headers['X-Product-Isolated'] == '0'
+        points = np.array(json.loads(result.headers['X-Photo-Corners']))
+        assert np.allclose(points, trap/[599, 399], atol=.02)
+        flat = cv2.imdecode(np.frombuffer(result.data, np.uint8), cv2.IMREAD_COLOR)
+        h, w = flat.shape[:2]
+        assert 275 < h < 295 and 470 < w < 490
+        assert (flat[5:-5, 5:-5, 0] < 95).all()
+        assert flat[:h//5, :w//5, 2].max() > 225
+    for invalid in ("[]", "top", "[]"*300, "[[0,0],[1,1],[1,0],[0,1]]",
+                    "[[0,0],[0,1],[1,1],[1,0]]", "[[0,0],[1,0],[0,0],[0,1]]",
+                    "[[0,0],[1,0],[1,1],[false,1]]", "[[0,0],[1,0],[1,1],[0,NaN]]",
+                    "[[0,0],[1,0],[1,1],[0,2]]"):
+        assert post(invalid).status_code == 400

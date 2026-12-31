@@ -142,7 +142,79 @@ def _enhance(image):
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 
-def preview(file, cut=True, enhance=True, x=None, y=None):
+def _detect_corners(image):
+    """Suggest a large flat face, clockwise from the upper left."""
+    import cv2
+    import numpy as np
+
+    gray = cv2.cvtColor(labels._resize(image, 720), cv2.COLOR_BGR2GRAY)
+    h, w = gray.shape
+    edges = cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 1.2), 35, 105)
+    edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    for outline in sorted(contours, key=cv2.contourArea, reverse=True)[:12]:
+        if cv2.contourArea(outline) < w*h*.09:
+            break
+        points = cv2.approxPolyDP(outline, .02*cv2.arcLength(outline, True), True)
+        if len(points) != 4 or not cv2.isContourConvex(points):
+            continue
+        if cv2.contourArea(points, oriented=True) < 0:
+            points = points[::-1]
+        xy = points.reshape(4, 2) / [w-1, h-1]
+        return np.roll(xy, -int(xy.sum(axis=1).argmin()), axis=0).tolist()
+    return None
+
+
+def _rectify(image, corners):
+    import cv2
+    import numpy as np
+
+    h, w = image.shape[:2]
+    error = 'Posiziona i quattro angoli in senso orario, senza incrociare i lati.'
+    if not (isinstance(corners, list) and len(corners) == 4 and
+            all(isinstance(p, list) and len(p) == 2 and
+                all(type(n) in (float, int) and 0 <= n <= 1 for n in p) for p in corners)):
+        raise ValueError(error)
+    src = np.float32(corners) * np.float32([w-1, h-1])
+    if not cv2.isContourConvex(src) or cv2.contourArea(src, oriented=True) < w*h*.01:
+        raise ValueError(error)
+    lengths = np.linalg.norm(np.roll(src, -1, axis=0) - src, axis=1)
+    if min(lengths) < 10:
+        raise ValueError(error)
+    # Preserve the longer edge of each opposing pair, limiting even diagonal selections.
+    dx, dy = np.maximum(lengths[:2], lengths[2:])
+    scale = min(1, 1599/max(dx, dy))
+    width, height = round(dx*scale)+1, round(dy*scale)+1
+    if min(width, height) < 32:
+        raise ValueError('Seleziona una superficie più grande per la foto.')
+    dst = np.float32([[0, 0], [width-1, 0], [width-1, height-1], [0, height-1]])
+    return cv2.warpPerspective(image, cv2.getPerspectiveTransform(src, dst), (width, height),
+                               borderMode=cv2.BORDER_REPLICATE)
+
+
+def _flatten(image, raw):
+    import json
+
+    if raw == 'auto':
+        detected = _detect_corners(image)
+        if detected:
+            try:
+                return _rectify(image, detected), detected
+            except ValueError:
+                pass
+        corners = [[.06, .06], [.94, .06], [.94, .94], [.06, .94]]
+    else:
+        if len(raw) > 512:
+            raise ValueError('Selezione troppo lunga.')
+        try:
+            corners = json.loads(raw)
+        except (ValueError, RecursionError) as exc:
+            raise ValueError('Selezione non valida.') from exc
+    return _rectify(image, corners), corners
+
+
+
+def preview(file, cut=True, enhance=True, x=None, y=None, corners=None):
     import cv2
 
     if not file:
@@ -150,6 +222,9 @@ def preview(file, cut=True, enhance=True, x=None, y=None):
     focus = _focus(x, y)
     image = labels._resize(labels._decode(file.read(labels.MAX_BYTES + 1)), 1600)
     try:
+        if corners is not None:
+            image, corners = _flatten(image, corners)
+            cut = False  # A point on the source no longer selects the same subject.
         mask = _mask(image, focus) if cut else None
         if enhance:
             image = _enhance(image)
@@ -160,4 +235,4 @@ def preview(file, cut=True, enhance=True, x=None, y=None):
         raise ValueError("Elaborazione non riuscita. Prova con un’altra foto.") from exc
     if not ok or jpg.size > labels.MAX_BYTES:
         raise ValueError("Anteprima troppo grande.")
-    return jpg.tobytes(), mask is not None
+    return jpg.tobytes(), mask is not None, corners

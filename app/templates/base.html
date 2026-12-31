@@ -25,38 +25,61 @@
     {% set initials = current_user.display_name.split() %}
     {% set avatar = (initials[0][:1] ~ initials[-1][:1] if initials|length > 1 else current_user.display_name[:2])|upper %}
     <header class="phone-bar">
-      <button type="button" aria-label="Menu" aria-controls="sidebar" aria-expanded="false" id="nav-toggle">{{ icon('menu') }}</button>
       {{ wordmark() }}
       <button type="button" class="avatar" data-open="profile" aria-label="Profilo">{{ avatar }}</button>
     </header>
+    {% set links = [
+      ('store_organizer.index','box','Articoli'), ('ops.warehouse','list','Inventario'),
+      ('store_organizer.code_reader','scan','Lettore'), ('printing.studio','printer','Etichette')] %}
+    {% macro nav_item(endpoint, glyph, title, hint=None) %}
+      <a href="{{ url_for(endpoint) }}" {% if hint %}title="{{ hint }}"{% endif %} {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ icon(glyph,20) }} {{ title }}</a>
+    {% endmacro %}
+    <nav class="phone-tabs" aria-label="Accesso rapido">
+      {% for link in links %}{{ nav_item(*link) }}{% endfor %}
+      <button type="button" aria-label="Menu" aria-controls="sidebar" aria-expanded="false" id="nav-toggle">{{ icon('menu') }} Menu</button>
+    </nav>
     <aside id="sidebar" aria-label="Navigazione">
       {{ wordmark() }}
       <nav aria-label="Menu principale">
-        <a href="{{ url_for('store_organizer.index') }}" {% if inventory %}aria-current="page"{% endif %}>{{ icon('box',21) }} Articoli</a>
-        <a href="{{ url_for('store_organizer.code_reader') }}" {% if request.endpoint == 'store_organizer.code_reader' %}aria-current="page"{% endif %}>{{ icon('barcode',21) }} Lettore</a>
-        <a href="{{ url_for('printing.studio') }}" {% if request.endpoint == 'printing.studio' %}aria-current="page"{% endif %}>{{ icon('printer',21) }} Etichette</a>
-        <a href="{{ url_for('ops.warehouse') }}" {% if request.endpoint == 'ops.warehouse' %}aria-current="page"{% endif %}>{{ icon('list',21) }} Inventario</a>
-        {% if current_user.can_write %}
-          <a href="{{ url_for('store_organizer.classifications_page') }}">{{ icon('layers',21) }} Classificazioni</a>
-        {% endif %}
-        <a href="{{ url_for('store_organizer.locations_page') }}" {% if request.endpoint in ['store_organizer.locations_page','store_organizer.location_detail'] %}aria-current="page"{% endif %}>{{ icon('layers',21) }} Ubicazioni</a>
-        <a href="{{ url_for('store_organizer.producers_page') }}" title="Operatori">{{ icon('building',21) }} Produttori</a>
+        <strong class="rail-section">Magazzino</strong>
+        {% for link in links %}{{ nav_item(*link) }}{% endfor %}
+        <strong class="rail-section">Organizzazione</strong>
+        {{ nav_item('store_organizer.locations_page','pin','Ubicazioni') }}
+        {% if current_user.can_write %}{{ nav_item('store_organizer.classifications_page','layers','Classificazioni') }}{% endif %}
+        {{ nav_item('store_organizer.producers_page','building','Produttori','Operatori') }}
+        <strong class="rail-section">Strumenti</strong>
+        {{ nav_item('ops.statistics','chart','Statistiche') }}
+        {% if current_user.can_write %}{{ nav_item('ops.documents','folder','Documenti') }}{% endif %}
+        {{ nav_item('store_organizer.docs_index','book','Manuali') }}
         {% if current_user.is_admin %}
-          <button type="button" data-open="administration">{{ icon('setup',21) }} Admin</button>
+        <button type="button" data-open="administration">{{ icon('setup',20) }} Admin</button>
         {% endif %}
-        <a href="{{ url_for('ops.statistics') }}">{{ icon('layers',21) }} Statistiche</a>
-        {% if current_user.can_write %}<a href="{{ url_for('ops.documents') }}">{{ icon('book',21) }} Documenti</a>{% endif %}
-        <a href="{{ url_for('store_organizer.docs_index') }}">{{ icon('book',21) }} Manuali</a>
       </nav>
       {% if inventory %}
-        <div class="rail-caption">Categorie</div>
         <script type="application/json" id="category-data">{{ filters|tojson }}</script>
-        {% include "_category_nav.html" %}
-      {% elif current_user.can_write %}
+        <details class="side-categories">
+          <summary>{{ icon('layers',18) }} Categorie {{ icon('down',16) }}</summary>
+          {% include "_category_nav.html" %}
+        </details>
+      {% elif current_user.can_write and request.endpoint != 'store_organizer.article_lookup_page' %}
         <a class="button-link" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',18) }} Nuovo articolo</a>
       {% endif %}
-      <button type="button" class="user-toggle" data-open="profile"><span class="avatar">{{ avatar }}</span>{{ current_user.display_name }} {{ icon('down',16) }}</button>
+      <button type="button" class="user-toggle" data-open="profile">
+        <span class="avatar">{{ avatar }}</span><span>{{ current_user.display_name }}
+        <small>{{ 'Amministratore' if current_user.is_admin else 'Scrittura' if current_user.can_write else 'Lettura' }}</small></span>{{ icon('down',16) }}
+      </button>
     </aside>
+    <dialog id="image-modal" aria-labelledby="picture-title">
+      <div class="picture-toolbar"><strong id="picture-title"></strong>
+        <button type="button" id="picture-minus" aria-label="Riduci">{{ icon('minus') }}</button>
+        <button type="button" id="picture-fit">Adatta</button>
+        <button type="button" id="picture-plus" aria-label="Ingrandisci">{{ icon('plus') }}</button>
+        <button type="button" data-dismiss autofocus aria-label="Chiudi immagine">{{ icon('close') }}</button>
+      </div>
+      <div id="picture-view" tabindex="0" role="region" aria-label="Dettaglio immagine">
+        <img id="image-modal-img" referrerpolicy="no-referrer" alt="">
+      </div>
+    </dialog>
     <dialog id="profile" class="sheet" aria-label="Profilo">
       {{ close_button() }}<p class="eyebrow">{{ current_user.role }}</p><h2>{{ current_user.display_name }}</h2>
       <a href="{{ url_for('store_organizer.app_info') }}">{{ icon('circle') }} Informazioni</a>

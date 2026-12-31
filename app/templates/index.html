@@ -2,10 +2,34 @@
 {% from "_archivio.html" import stock_photo %}
 {% block title %}Articoli · Store Organizer{% endblock %}
 {% block content %}
-<header class="drawer">
-  <div class="deck">
-    <div class="rail-caption">Store Organizer</div>
+<div class="catalog">
+  <header class="drawer catalog-title">
     <h1>Magazzino</h1>
+    {% if current_user.can_write %}
+      <div class="intake">
+        <button type="button" class="secondary" data-open="scan" aria-label="Leggi etichetta">{{ icon('scan',20) }} <span>Leggi etichetta</span></button>
+        <a class="button-link" aria-label="Nuovo articolo" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',20) }} <span>Nuovo articolo</span></a>
+      </div>
+      <dialog id="scan" class="sheet" aria-labelledby="label-title">
+        {{ close_button() }}
+        {% include "label_reader.html" %}
+      </dialog>
+    {% endif %}
+  </header>
+  <div class="stock-metrics" aria-label="Totali di tutti i risultati">
+    <div><strong>{{ total }}</strong> Articoli</div>
+    <div><strong>{{ totals.units }}</strong> Unità</div>
+    <div class="low" title="Da 1 a {{ threshold }} unità"><strong>{{ totals.low }}</strong> Scorta bassa</div>
+    <div class="out"><strong>{{ totals.empty }}</strong> Esauriti</div>
+    <a href="{{ url_for('ops.warehouse') }}" aria-label="Disponibilità, apri inventario">
+      <span class="meter" aria-hidden="true">
+        {% for count in (totals.available, totals.low, totals.empty) %}
+        <progress value="{{ count }}" max="{{ total or 1 }}"></progress>
+        {% endfor %}
+      </span>Disponibilità {{ icon('arrow',16) }}
+    </a>
+  </div>
+  <div class="catalog-tools">
     <form class="catalog-search preserve-scroll-form advanced-search" id="search" role="search" method="get">
       <input type="hidden" name="view" value="{{ view }}">
       {% if producer %}<input type="hidden" name="producer" value="{{ producer }}">{% endif %}
@@ -14,27 +38,10 @@
       <input type="search" id="query" name="q" value="{{ query }}" placeholder="Cerca per nome, marca o codice" aria-label="Cerca articoli">
       <kbd>/</kbd>
     </form>
-  </div>
-</header>
-<div class="catalog">
-  <div class="catalog-title">
-    <h2>Articoli <sup>{{ '%02d'|format(total) }}</sup></h2>
-    {% if current_user.can_write %}
-      <div class="intake">
-        <button type="button" class="secondary" data-open="scan">{{ icon('scan',21) }} Leggi etichetta</button>
-        <a class="button-link" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',21) }} Nuovo articolo</a>
-      </div>
-      <dialog id="scan" class="sheet" aria-labelledby="label-title">
-        {{ close_button() }}
-        {% include "label_reader.html" %}
-      </dialog>
-    {% endif %}
-  </div>
-  <div class="catalog-tools">
     <button type="button" data-open="category-picker">
       <span>{% if selected_path %}{{ selected_path }}{% elif selected %}Categoria selezionata{% else %}Tutte le categorie{% endif %}</span>{{ icon('down',15) }}
     </button>
-    <button type="button" data-open="filter-panel" aria-label="Filtri"><span>Filtri{% if min_qty %} •{% endif %}</span>{{ icon('filter',18) }}</button>
+    <button type="button" data-open="filter-panel" aria-label="Filtri">{{ icon('filter',18) }}<span>Filtri{% if min_qty %} •{% endif %}</span></button>
     <div class="view-switch">
       {% for mode, name in [('grid','Griglia'),('list','Elenco')] %}
         <a href="{{ inventory_url(view=mode) }}" aria-label="{{ name }}" title="{{ name }}" {% if view == mode %}aria-current="true"{% endif %}>{{ icon(mode,18) }}</a>
@@ -47,6 +54,10 @@
   </dialog>
   <dialog id="filter-panel" class="sheet" aria-label="Filtri">
     {{ close_button() }}<h2>Filtri</h2>
+    <div class="phone-options">
+      <button type="button" class="secondary" data-open="category-picker">{{ selected_path or 'Tutte le categorie' }} {{ icon('down',15) }}</button>
+      <a href="{{ inventory_url(view='grid' if view == 'list' else 'list') }}">Mostra {{ 'griglia' if view == 'list' else 'elenco' }}</a>
+    </div>
     <label>Quantità maggiore di
       <input form="search" class="qty-filter" name="min_qty" type="number" min="0" value="{{ min_qty }}">
     </label>
@@ -71,24 +82,64 @@
       <a href="{{ url_for('store_organizer.index', view=view) }}">Azzera filtri</a>
     </p>
   {% endif %}
+  <div class="catalog-layout">
   <section id="inventory-list" class="stock-{{ view }}" aria-label="Inventario">
     {% if view == 'list' and articles %}
-      <div class="stock-line stock-head"><span>Articolo</span><span>Codice</span><span>Categoria</span><span>Lotti</span><span>Giacenza</span><span></span></div>
+      <div class="stock-head"><span>Articolo</span><span>Ubicazione</span><span>Stato</span><span>Unità</span></div>
     {% endif %}
     {% for item in articles %}
       {% set detail = url_for('store_organizer.article_detail', barcode=item.barcode) %}
       {% set category = item.categories[0].name if item.categories else 'Senza categoria' %}
-      <button type="button" class="stock-item stock-line" data-qty="{{ item.quantity or 0 }}" data-open="stock-{{ loop.index }}" aria-haspopup="dialog">
-        <span class="photo-frame">{{ stock_photo(item) }}<span class="jump">{{ icon('up',18) }}</span></span>
-        <span class="item-info">
-          {% if view == 'grid' %}<small>{{ category }} / {{ item.product_code or item.barcode }}</small>{% endif %}
-          <strong>{{ item.name }}</strong>
-          {% if view == 'list' %}<small>{{ item.brand or '' }} <span>{{ item.product_code or item.barcode }}</span></small>{% endif %}
-        </span>
-        {% if view == 'list' %}<code>{{ item.product_code or item.barcode }}</code><span>{{ category }}</span><span>{{ item.batches|length }}</span>{% endif %}
-        <b>{{ item.quantity or 0 }} <em>pz</em></b>
-        {% if view == 'list' %}{{ icon('right',17) }}{% endif %}
-      </button>
+      {% set qty = item.quantity or 0 %}
+      {% set places = item.stock_places %}
+      {% set code = item.product_code or item.barcode %}
+      <div class="stock-item stock-line" data-qty="{{ qty }}">
+        {{ stock_photo(item, view == 'grid') }}
+        <button type="button" class="choose-item" data-stock="stock-{{ loop.index }}">
+          <span class="item-info">
+            <strong>{{ item.name }}</strong>
+            <small>{% if view == 'grid' %}{{ category }} / {% endif %}{{ code }}</small>
+          </span>
+          <span class="row-place">{{ places[:2]|map(attribute=0)|join(', ') or '—' }}{% if places|length > 2 %} +{{ places|length - 2 }}{% endif %}</span>
+          {% if not qty %}<span class="availability out">Esaurito</span>
+          {% elif qty <= threshold %}<span class="availability low">Scorta bassa</span>
+          {% else %}<span class="availability ok">Disponibile</span>{% endif %}
+          <b>{{ qty }}</b>
+        </button>
+        <button type="button" class="stock-open" data-open="stock-{{ loop.index }}" aria-haspopup="dialog" aria-label="Giacenze e lotti di {{ item.name }}">{{ icon('right',17) }}</button>
+      </div>
+      {% if view == 'list' %}
+      <template id="preview-stock-{{ loop.index }}">
+        <div class="feature-photo">{{ stock_photo(item,true) }}</div>
+        <div class="stock-detail">
+          <div class="feature-key">{{ category }}<code>{{ code }}</code></div>
+          <h2><a href="{{ detail }}" title="Scheda articolo">{{ item.name }}</a></h2>
+          <button type="button" data-open="stock-{{ loop.index }}" class="stock-balance">Giacenza totale <span><b>{{ qty }}</b> unità</span></button>
+          <div class="distribution">
+            {% for place, count in places %}
+            <div>{{ icon('pin',17) }}<span>{{ place }}</span><progress value="{{ count }}" max="{{ qty or 1 }}" aria-label="{{ place }}"></progress>{{ count }}</div>
+            {% endfor %}
+          </div>
+          <a class="button-link" href="{{ url_for('printing.studio', item='article:' ~ item.barcode) }}">{{ icon('printer') }} Esporta etichetta</a>
+          {% if current_user.can_write and qty %}
+            {% set lots = item.batches|selectattr('quantity')|list %}
+            {% if lots|length == 1 %}
+            <a class="button-link secondary-link" href="{{ url_for('store_organizer.batch_detail', batch_id=lots[0].id) }}#transfer">{{ icon('move') }} Sposta giacenza</a>
+            {% elif lots %}
+            <button type="button" class="secondary" data-open="move-{{ loop.index }}">{{ icon('move') }} Sposta giacenza</button>
+            {% endif %}
+          {% endif %}
+        </div>
+      </template>
+      {% if current_user.can_write and qty and lots|length > 1 %}
+      <dialog class="sheet" id="move-{{ loop.index }}" aria-label="Sposta giacenza">
+        {{ close_button() }}<h2>Scegli il lotto di partenza</h2>
+        {% for lot in lots %}
+        <a href="{{ url_for('store_organizer.batch_detail', batch_id=lot.id) }}#transfer">{{ lot.location or 'Senza ubicazione' }} · {{ lot.batch_code or lot.batch_date or lot.id }} · {{ lot.quantity }} pz {{ icon('right',17) }}</a>
+        {% endfor %}
+      </dialog>
+      {% endif %}
+      {% endif %}
       <dialog id="stock-{{ loop.index }}" class="sheet" aria-label="{{ item.name }}">
         {{ close_button() }}
         <p class="eyebrow">{{ category }}</p><h2>{{ item.name }}</h2>
@@ -113,6 +164,7 @@
         {% else %}<p>Nessun lotto registrato</p>{% endfor %}{% endif %}
         {% if current_user.can_write %}<a class="button-link" href="{{ detail }}#stock-editor">Modifica giacenza{% if not item.quantity %} o elimina{% endif %}</a>
         <a class="button-link secondary-link" href="{{ detail }}#new-batch">{{ icon('plus') }} Aggiungi lotto</a>{% endif %}
+        <a class="button-link" href="{{ url_for('printing.studio', item='article:' ~ item.barcode) }}">{{ icon('printer') }} Esporta etichetta</a>
         <a class="full-detail" href="{{ detail }}">Scheda articolo {{ icon('up',18) }}</a>
       </dialog>
     {% else %}
@@ -120,7 +172,14 @@
         {% if not (query or selected or min_qty) and current_user.can_write %}<p>Fotografa l’etichetta del primo articolo oppure inserisci il suo codice.</p>{% endif %}
       </div>
     {% endfor %}
+    {% if view == 'list' and articles %}
+    <div class="stock-footer">{{ articles|length }} di {{ total }} articoli <span>{{ icon('list',15) }} Elenco</span></div>
+    {% endif %}
   </section>
+  {% if view == 'list' and articles %}
+  <section id="featured" aria-label="Articolo selezionato" aria-live="polite"></section>
+  {% endif %}
+  </div>
   {% if pages > 1 %}
     <nav class="pagination-bar" aria-label="Articoli">
       {% if page > 1 %}<a href="{{ inventory_url(page=page-1) }}#inventory-list">Precedente</a>{% endif %}
@@ -222,10 +281,7 @@
 </details>
 </div>
 
-<div id="image-modal" class="image-modal" hidden>
-  <button type="button" class="image-modal-close" aria-label="Chiudi immagine">×</button>
-  <img id="image-modal-img" alt="">
-</div>
+
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% if current_user.can_write %}<script src="{{ url_for('static', filename='js/labels.js') }}"></script>{% endif %}

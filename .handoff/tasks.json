@@ -328,10 +328,11 @@
   {
     "id": "SO-032",
     "title": "Verify all checks and the 0.1.6 and latest registry revision after the authorized push",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
-      ".github/publish-docker.sh"
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/52898587521"
     ]
   },
   {
@@ -340,6 +341,35 @@
     "status": "pending",
     "evidence": [
       "docs/user_guide.md"
+    ]
+  },
+  {
+    "id": "SO-034",
+    "title": "Apply approved UI and manual designs, add article image zoom and four-corner perspective correction",
+    "status": "done",
+    "evidence": [
+      "app/templates/index.html",
+      "app/templates/base.html",
+      "app/static/js/archivio.js",
+      "app/static/css/archivio.css",
+      "app/templates/_product_photo.html",
+      "app/static/css/product_photo.css",
+      "app/product_photo.py",
+      "app/static/js/product_photo.js",
+      "tests/test_product_photo.py",
+      "tests/test_access_import.py",
+      "docs/agid_production_guide.md",
+      "scripts/browser_smoke.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-035",
+    "title": "Verify the 0.1.7 push, all checks, Docker Hub 0.1.7 and latest digests and OCI revision",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh"
     ]
   }
 ]

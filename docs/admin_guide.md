@@ -1,8 +1,30 @@
-# Store Organizer - Documentazione amministrativa
+# Store Organizer · Manuale amministratore
+
+Versione 0.1.7 · Build 2026123106 · 31 dicembre 2026
+
+Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
+
+## Indice
+
+- 01 · Amministrazione e accessi
+- 02 · Installazione e aggiornamenti
+- 03 · Database e volumi
+- 04 · Catalogo, scorte e documenti
+- 05 · Etichette e stampa
+- 06 · Importazione da InvenTree
+- 07 · Plugin e servizi di ricerca
+- 08 · Fotografie e analisi locale
+- 09 · Servizio visivo su Kubernetes
+- 10 · Backup, ripristino e audit
+- 11 · Appendice · Rotoli e problemi di stampa
+
+## 01 · Amministrazione e accessi
 
 ## Scopo amministrativo
 
 La sezione Admin consente di gestire configurazione, utenti, credenziali dei provider e backup completo dell'applicazione.
+
+Apri **Admin**. Le azioni per backup, audit, AI, plugin e importazione sono accessibili dal menu. Per utenti, autenticazione, provider, opzioni degli articoli e database scegli **Pannello Admin**. L’importazione InvenTree richiede il connettore attivo.
 
 ## Utente amministratore iniziale
 
@@ -22,9 +44,13 @@ La password iniziale viene applicata solo se l'utente non esiste ancora nel data
 
 Solo gli utenti Admin possono gestire altri utenti e le credenziali salvate nell'applicazione.
 
+## Gestione utenti
+
+La voce `Admin → Pannello Admin → Utenti` consente di creare utenti locali e preconfigurare identità LDAP/SSO. Gli utenti LDAP/SSO possono essere creati senza password locale.
+
 ## Configurazione autenticazione
 
-La voce `Admin -> Autenticazione` contiene parametri per:
+La voce `Admin → Pannello Admin → Autenticazione` contiene parametri per:
 
 - autenticazione locale;
 - LDAP;
@@ -36,25 +62,258 @@ Per OpenID Connect registra il percorso di ritorno pubblico `/auth/sso/callback`
 
 Prima di passare dagli endpoint manuali alla modalità issuer conserva un accesso amministrativo locale. Per gli account SSO esistenti verifica con il provider il valore del soggetto e aggiorna **External ID / DN** da `sub` a `issuer|sub`. Riporta il ruolo e lo stato attivo corretti nel modulo utente. Prova il login con un account Reader prima di estendere il cambiamento.
 
-## Gestione utenti
+## Come leggere la guida
 
-La voce `Admin -> Utenti` consente di creare utenti locali e preconfigurare identità LDAP/SSO. Gli utenti LDAP/SSO possono essere creati senza password locale.
+Cerca una parola da **Manuali** oppure apri il PDF e seleziona un capitolo nell’indice. Nel PDF puoi tornare all’indice dal piè di pagina. In caso di dubbi sulla versione, premi le iniziali del profilo e apri **Informazioni**. Il logo a forma di cassettiera riporta al magazzino.
 
-## Configurazione provider e plugin
+## 02 · Installazione e aggiornamenti
 
-La voce `Admin -> Provider lookup` consente di configurare in modo organizzato i provider pubblici/free, i provider opzionali con chiave e i plugin di import. La pagina è divisa in sezioni indipendenti per utilizzo: provider liberi, provider con credenziali, Google Web Search senza CSE, Barcode Lookup API e plugin di import. I campi segreti salvati nel database restano vuoti nel modulo. Per cancellarli seleziona la casella di rimozione. Il token temporaneo per InvenTree viene usato solo per la richiesta corrente.
+## Avviare dal registro
 
-Ogni plugin espone un campo `Stato` o una voce di abilitazione dedicata. Per disattivare un plugin, impostarlo a `Disabilitato` e salvare. Le modifiche hanno effetto sulle ricerche successive senza dover ricostruire l'immagine Docker.
+Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione protetta del servizio. Imposta SECRET_KEY, ADMIN_INITIAL_PASSWORD e POSTGRES_PASSWORD con valori dedicati. Per la produzione usa HTTPS, SO_PRODUCTION=1, SO_SESSION_COOKIE_SECURE=1 e SO_DISABLE_CSRF=0. Verifica gli altri controlli nella Guida alla produzione AgID.
+
+Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
+
+```text
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.7
+```
+
+Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
+
+```bash
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Informazioni** e confronta versione e build con la copertina. Per aggiornare un impianto esistente esegui prima una copia verificata e prepara il ripristino.
+
+## Compilazione locale e manifest Kubernetes
+
+Per collaudare il codice corrente configura le variabili in `.env`, poi esegui il comando seguente dalla radice del progetto.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
+```
+
+Il solo file di base utilizza l’immagine di registro. In produzione usa una versione verificata, HTTPS, cookie Secure e CSRF. Configura segreti reali al posto degli esempi. La password iniziale non aggiorna un account già esistente.
+
+Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire da `k8s/secret.example.yaml`. Applica il Secret prima di avviare i pod. App e database leggono la stessa variabile `POSTGRES_PASSWORD`. Cambiare il Secret non modifica la password di un database esistente. Configura l’immagine da eseguire in Kustomize, poi applica `kubectl apply -k k8s`. Verifica la disponibilità del database su `/ready`. `/health` controlla solo il processo web.
+
+## Installazione guidata con Helm
+
+La chart 0.1.7 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install PyYAML==6.0.3
+python scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
+kubectl config current-context
+python scripts/helm-wizard.py --check store-plan
+```
+
+La preparazione legge solo l’Ingress. Il piano locale contiene parametri e anteprima, senza password. La verifica successiva legge il cluster. Controlla che l’host corrisponda al certificato del controller e i tre PVC siano Bound. Mantieni il Secret applicativo esistente. Per un database già avviato la rotazione della password va coordinata tra PostgreSQL e Secret.
+
+## Terminazione TLS e passaggio a Helm
+
+Con HAProxy, lasciando vuoto il Secret TLS, il wizard configura tls.hosts senza secretName. Il controller usa il certificato predefinito e inoltra HTTP alla porta 80 del Service. Il redirect HTTPS resta attivo. Per un nuovo sito con AI il timeout proposto è 300 secondi. Nella migrazione il wizard mantiene il timeout esistente. Per un nuovo sito puoi specificare un Secret TLS dedicato.
+
+Fai un backup verificato di database, file e Secret. Sospendi il precedente gestore e programma il riavvio di PostgreSQL e dell’applicazione. Controlla values.yaml e rendered.yaml nella cartella del piano. Per confermare il passaggio digita la frase proposta dal comando seguente.
+
+```bash
+python scripts/helm-wizard.py --apply store-plan
+```
+
+La migrazione adotta due Deployment, due Service e un Ingress. I PVC e il Secret restano separati. Verifica /ready, login, foto e quantità. Ritira la vecchia ConfigMap quando non serve più. Se conteneva una password, ruotala. Per cambiare la topologia dei servizi genera un altro piano con lo stesso profilo e una nuova destinazione. Controlla la procedura di ripristino in charts/store-organizer/README.md prima del passaggio.
+
+## Percorso di upgrade tra versioni
+
+L'applicazione mantiene una tabella `app_schema_migrations` che registra le migrazioni applicate. A ogni avvio viene eseguita una procedura idempotente che crea le tabelle mancanti, aggiunge le colonne richieste e registra le migrazioni di schema. La pagina `Admin → Pannello Admin → Database` mostra backend attivo e migrazioni applicate.
+
+Prima di ogni upgrade è consigliato:
+
+1. effettuare un backup completo da `Admin → Backup → Scarica ZIP adesso`;
+2. aggiornare immagine/container o manifest Kubernetes;
+3. avviare la nuova versione;
+4. verificare `Admin → Pannello Admin → Database` e la lista delle migrazioni applicate.
+
+## 03 · Database e volumi
+
+## Database SQLite e PostgreSQL
+
+Store Organizer può usare SQLite oppure PostgreSQL. La scelta avviene all'avvio dell'applicazione tramite configurazione Docker Compose o Kubernetes.
+
+Variabili principali:
+
+```bash
+SO_DATABASE_BACKEND=sqlite
+SO_DB_PATH=/app/data/store_organizer.sqlite3
+```
+
+oppure:
+
+```bash
+SO_DATABASE_BACKEND=postgresql
+POSTGRES_HOST=postgres
+```
+
+Fornisci POSTGRES_PASSWORD in modo protetto. Se usi una connessione esplicita, configura SO_POSTGRES_URL. PostgreSQL è incluso in Compose e nei manifest Kubernetes. La configurazione predefinita usa la password del servizio separata dall’host. Un URL esplicito in SO_DATABASE_URL ha precedenza.
+
+## Note SQLite in container
+
+Quando si usa SQLite in Docker o Kubernetes, il database deve trovarsi in una directory scrivibile dal processo applicativo. L'immagine Docker prepara automaticamente `/app/data`, corregge la proprietà del volume montato e poi avvia `gunicorn` con l'utente non privilegiato dell'applicazione. I percorsi relativi, come `data/store_organizer.sqlite3`, vengono risolti rispetto alla root del progetto per evitare errori dovuti alla directory corrente di avvio.
+
+## PostgreSQL 18
+
+L'infrastruttura Docker Compose e Kubernetes usa PostgreSQL 18 (`postgres:18-alpine`). Per PostgreSQL 18 il volume dati viene montato su `/var/lib/postgresql` e `PGDATA` è impostato a `/var/lib/postgresql/18/docker`, in linea con la struttura dei container PostgreSQL 18.
+
+Se si proviene da un volume PostgreSQL 16/17 già inizializzato, non riutilizzarlo direttamente con PostgreSQL 18: effettuare prima un dump logico (`pg_dump`/`pg_dumpall`) e poi ripristinare i dati su un nuovo volume PostgreSQL 18. Il backup applicativo di Store Organizer resta comunque consigliato prima dell'upgrade.
+
+## Persistenza Docker Compose
+
+La configurazione Docker Compose usa volumi persistenti dedicati:
+
+- `store-organizer-data` montato in `/app/data`, per database SQLite, cataloghi e dati applicativi;
+- `store-organizer-uploads` montato in `/app/uploads`, per dati caricati dall'applicazione;
+- `postgres-data` montato in `/var/lib/postgresql`, quando si usa il profilo PostgreSQL.
+
+All'avvio l'entrypoint inizializza il volume dati copiando i file seed mancanti, come `articles.json`, e corregge la proprietà dei volumi prima di eseguire gunicorn con utente non privilegiato.
+
+## Permessi SQLite nei container
+
+Lo startup Docker prepara esplicitamente i percorsi persistenti prima di avviare Gunicorn come utente non privilegiato. L'entrypoint crea `/app/data` e `/app/uploads`, applica ownership e permessi ricorsivi e, quando il backend è SQLite, crea o aggiorna anche il file `SO_DB_PATH` prima del drop dei privilegi.
+
+Se il volume è gestito da filesystem o policy che impediscono `chown`/`chmod`, l'entrypoint emette un messaggio diagnostico e interrompe l'avvio se il file SQLite o la directory non risultano scrivibili dall'utente applicativo. In produzione resta consigliato PostgreSQL, già configurato come default in Docker Compose e Kubernetes.
+
+## 04 · Catalogo, scorte e documenti
 
 ## Magazzino su computer e telefono
 
-In Archivio la barra laterale raccoglie articoli, classificazioni, produttori, amministrazione e manuali in base al ruolo. Sul telefono apri il menu in alto a sinistra. Il pulsante con le iniziali apre il profilo, le informazioni sulla build e il comando Logout.
+In Archivio la barra laterale raccoglie articoli, classificazioni, produttori, amministrazione e manuali in base al ruolo. Sul telefono apri **Menu** nella barra in basso. Il pulsante con le iniziali apre il profilo, le informazioni sulla build e il comando Logout.
 
-- Digita un nome, una marca o un codice nella ricerca sulla fotografia e premi Invio. Da tastiera il tasto / porta alla ricerca.
+- Digita un nome, una marca o un codice nella barra di ricerca e premi Invio. Da tastiera il tasto / porta alla ricerca.
 - Scegli una categoria oppure apri **Filtri** per indicare la quantità da superare. **Azzera filtri** torna al catalogo completo.
-- Passa da **Griglia** a **Elenco** per leggere rapidamente le giacenze. Ogni articolo compare una volta nel catalogo anche se appartiene a più categorie. Le foto mancanti hanno un simbolo generico.
-- Tocca una scheda per vedere le quantità per lotto. Apri **Scheda articolo** per i dati completi. Con permessi di scrittura puoi scegliere **Aggiungi lotto**.
+- L’**Elenco** mostra foto, codice, disponibilità e unità. I totali in alto comprendono tutte le pagine del risultato. Ogni articolo conta una sola volta. Per sfogliare le foto scegli **Griglia**. Sul telefono puoi cambiare vista da **Filtri**.
+- Su uno schermo ampio scegli una riga per vedere a destra le unità per ubicazione. Da qui puoi esportare l’etichetta e, se autorizzato, spostare la giacenza. Con più lotti scegli quello di origine.
+- Premi la freccia a destra o tocca di nuovo il nome selezionato. Sul telefono e in griglia basta un tocco sul nome. La finestra mostra i lotti e i comandi **Scheda articolo** e, se autorizzato, **Aggiungi lotto**. La foto apre l’ingrandimento.
 - In fondo alla pagina apri **Gestione per categoria e lotto** per correggere quantità e classificazioni. La paginazione di questa sezione è indipendente dalle 24 schede per pagina del catalogo.
+
+## Trovare un articolo e correggere la giacenza
+
+In **Categorie** digita una parte del nome o del percorso. I suggerimenti ignorano maiuscole e accenti. Seleziona un risultato oppure usa le frecce e Invio. Il tasto Esc cancella la ricerca. Apri le sottocategorie con la freccia accanto al nome. Selezionando il nome del ramo ottieni anche gli articoli discendenti, conteggiati una volta per codice. Sul telefono puoi usare **Menu** oppure **Filtri** accanto alla ricerca.
+
+In **Produttori** cerca il nome e premi **Vedi articoli**. Con un solo risultato puoi premere Invio. Combina il filtro con una categoria o una ricerca e usa **Rimuovi filtro** per tornare agli altri produttori. Nella ricerca del magazzino puoi digitare anche una posizione, un lotto, un seriale, una descrizione o un codice MPN o SKU importato.
+
+Da **Magazzino** seleziona l’articolo e apri **Modifica giacenza** o **Scheda articolo**. Writer e Admin possono scrivere il valore disponibile e premere **Salva giacenza**. Con più lotti modifica le righe interessate, controlla il nuovo totale e salva. Se un altro operatore ha modificato le quantità, ricontrollale. Per modificare un’ubicazione apri il singolo lotto.
+
+**Elimina articolo** diventa disponibile solo a giacenza zero. Verifica il codice nella richiesta di conferma. Annulla per conservare la scheda. Se confermi, la cancellazione rimuove i lotti vuoti e le associazioni. I documenti restano consultabili in archivio. Il server ricontrolla le quantità di tutti i lotti. Conserva un backup prima di eliminare dati.
+
+## Ubicazioni e trasferimenti
+
+Apri **Ubicazioni**. Crea una voce con nome, posizione facoltativa e note. Cerca per percorso e apri la scheda per vedere i lotti. Puoi scaricare il QR in SVG oppure stampare la sola etichetta. Rinomina e cambio di posizione conservano il QR se l’indirizzo del servizio è invariato. Si possono eliminare solo ubicazioni senza lotti.
+
+Nell’inserimento di un lotto scegli dall’elenco o usa **Nuova ubicazione**. La nuova voce resta selezionata e il modulo conserva i dati già digitati. Per una rettifica usa le frecce o digita la quantità e salva. Nelle liste i pulsanti compatti mostrano la spiegazione al passaggio del mouse, con il focus della tastiera o con una pressione prolungata. Lo spazio disponibile determina quando la tabella passa a schede.
+
+Per cambiare scaffale apri **Sposta giacenza** dalla scheda articolo o dal lotto. Scegli l’ubicazione di arrivo o creane una. Tutta la quantità conserva il lotto e il QR originali. Se ne trasferisci solo una parte, seleziona gli eventuali seriali da spostare e conferma. La parte trasferita ha un nuovo ID e QR, lo stesso tag, la stessa data, il costo e lo storico delle offerte alla data della divisione. Il saldo complessivo non cambia. I documenti restano consultabili dall’archivio dei lotti d’origine. Se il saldo di partenza è cambiato ricarica la scheda.
+
+## Lotti a quantità zero
+
+La sezione `Admin → Pannello Admin → Articoli` contiene le opzioni operative per la gestione delle giacenze. Il parametro `articles.delete_zero_quantity_batches` controlla il comportamento dei batch con quantità 0:
+
+- valore `0`: il batch resta registrato anche con quantità zero;
+- valore `1`: salvando un batch con quantità zero il batch viene eliminato automaticamente e la quantità totale dell'articolo viene ricalcolata.
+
+Gli utenti Writer e Admin possono modificare data batch, quantità, note e seriali dalla pagina dettaglio batch. La quantità di un batch può essere modificata anche direttamente dalla pagina “Articoli”.
+
+## Classificazioni
+
+Apri **Classificazioni** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
+
+L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
+
+## Struttura dei dati e allegati
+
+La tabella `categories` include il campo `parent_id`, che permette di creare sottocategorie. Controlla l’intero ramo prima di confermare la cancellazione.
+
+Le quantità sono modellate anche con la tabella `article_batches`: ogni batch contiene articolo, data, quantità, seriali/identificativi e note. Il totale dell’articolo viene sincronizzato come somma dei batch. Gli aggiornamenti legacy della quantità aggiornano il batch più recente o ne creano uno nuovo se non esistono batch.
+
+La tabella `batch_documents` registra i documenti caricati per batch. I file sono salvati sotto `uploads/batches/<batch_id>/` e quindi devono essere inclusi nei backup e mantenuti su volume persistente. Sono accettati PDF, JPG, JPEG e PNG. La pagina batch espone anche un QR SVG generato dinamicamente con il valore `STORE-ORGANIZER-BATCH:<ID_BATCH>`.
+
+## Aggiornamento del tag
+
+L'aggiornamento batch distingue ora tra campo tag non inviato e campo tag inviato vuoto: se `batch_code` non è presente nella richiesta il valore esistente viene conservato, mentre se è presente come stringa vuota viene rimosso.
+
+## Prezzo unitario di acquisto
+
+Lo schema `article_batches` include ora il campo opzionale `purchase_unit_price`, gestito come testo per evitare vincoli di formato tra valute e separatori locali. Il campo è aggiornabile e cancellabile da interfaccia e API; se assente in una richiesta parziale viene preservato.
+
+## Produttori e dati pubblici
+
+Da **Produttori** cerca nome, contatti, sito o MPN. **Vedi articoli** apre il magazzino filtrato. Apri il nome per la scheda. In **Nuovo produttore** puoi cercare sul web, usare Wikidata o indicare il sito ufficiale e premere **Leggi sito**. Verifica l’identità dell’azienda, il logo e i dati proposti, poi usa **Compila solo i campi vuoti** e salva.
+
+Nella scheda esistente **Completa dal web** esegue un aggiornamento su richiesta. Usa il sito salvato o una corrispondenza univoca. Vengono ricontrollati i dati locali al salvataggio e compilati solo i campi ancora vuoti. In caso di omonimie indica il sito ufficiale. Le funzioni richiedono il provider di ricerca web abilitato.
+
+## Registro dei produttori
+
+La tabella `brands` registra nome produttore, sito, logo e URL sorgente confermata. Il modulo manuale articolo richiama le API interne `/api/brands/assist` e `/api/brands/confirm`: la prima tenta una ricerca Google assistita dei possibili link del produttore, la seconda salva la scelta confermata dall'utente ed estrae un'immagine/logo dal sito selezionato quando possibile.
+
+Se la ricerca non produce candidati oppure l'utente preferisce un inserimento controllato, i dati del produttore possono essere compilati manualmente. Gli articoli restano associati al produttore per nome; la pagina di dettaglio produttore integra i dati registrati nella tabella `brands` con gli articoli presenti nel magazzino.
+
+## Loghi e backup
+
+I loghi dei produttori vengono sempre normalizzati come asset locali quando sono salvati da URL o caricati da file. L'applicazione li memorizza in `uploads/producer_logos` e registra nel database il percorso applicativo locale `/uploads/producer-logos/<file>`.
+
+La directory upload è già inclusa nel backup completo, quindi i loghi produttori vengono preservati insieme a database, documentazione e altri dati applicativi. La cancellazione del logo dalla pagina dettaglio produttore rimuove l'associazione dal produttore e dagli articoli collegati; se il file è un logo locale gestito dall'applicazione viene rimosso anche dagli upload.
+
+## Immagini locali e verifica web
+
+Quando la ricerca di un articolo tramite nome non produce dati principali sufficienti, l'interfaccia mostra sempre anche il link alla ricerca web proposta, oltre alla form di inserimento manuale. In questo modo l'operatore può verificare manualmente se dai risultati web si ricavano informazioni utili prima di completare la scheda.
+
+Quando un articolo viene registrato nel database locale, l'immagine prodotto indicata tramite URL viene scaricata nello storage dell'applicazione (`uploads/article_images`) e l'articolo punta alla copia locale. L'inserimento manuale permette anche di caricare direttamente un file immagine prodotto; anche in questo caso il file viene salvato nello storage applicativo.
+
+## Articoli da link e offerte dei lotti
+
+In **Nuovo articolo** incolla il collegamento condiviso di una pagina prodotto Amazon o di un altro negozio. Se necessario premi **Leggi scheda pubblica**. Verifica codice prodotto, marca, descrizione, foto, prezzo, valuta, disponibilità e venditore quando presenti. Salva per conservare la fonte nella scheda. Usa solo URL pubblici privi di credenziali e dati personali.
+
+Il risultato dipende dai dati pubblici leggibili. Una pagina di ricerca, un accesso obbligatorio, una richiesta di verifica o contenuti caricati solo da script possono impedire l’estrazione. In tal caso usa **Compila dal testo copiato** o il codice prodotto. Il prezzo proposto in catalogo resta distinto dal costo di acquisto.
+
+Nella scheda del lotto, **Offerta del lotto** propone il collegamento dell’articolo. Puoi sostituirlo e scegliere **Salva solo link** oppure **Ricontrolla offerta**. Controlla variante, venditore e prezzo, quindi usa **Conferma rilevazione** entro 15 minuti. Le rilevazioni precedenti restano consultabili nel lotto. **Usa link articolo** ripristina la fonte comune. La verifica avviene su richiesta e lascia invariati giacenza e costo di acquisto.
+
+## Inventario e disponibilità
+
+Apri **Inventario** dal menu. Ogni apertura o pressione di **Aggiorna** rileva la situazione in un unico istante, indicato in UTC. La vista include gli articoli esauriti. Mostra 40 articoli per pagina e calcola i totali su tutti i risultati. Apri **Filtra inventario** per cercare nome, codice, produttore, categoria e sottocategorie, ubicazione o disponibilità. Puoi cambiare la soglia di scorta bassa, inizialmente cinque unità.
+
+Seleziona le barre per vedere gli articoli di una fascia di disponibilità o delle sei ubicazioni principali. Con un filtro di ubicazione la quantità di ciascun articolo comprende i soli lotti di quella sede. Il valore di acquisto somma il costo unitario di ogni lotto per la sua quantità. Le valute restano separate. Se manca la valuta del lotto si usa quella dell’articolo. Le unità non valorizzate sono indicate a parte.
+
+Apri il nome per la scheda articolo o il singolo lotto per gestirlo. **Esporta tutti i risultati in CSV** produce una riga per lotto e include gli articoli senza lotto. L’esportazione effettua una nuova rilevazione con gli stessi filtri. Usa **Statistiche** per lo storico.
+
+## Statistiche e report
+
+Per sapere cosa riordinare, apri **Statistiche** e imposta la soglia. Se vuoi limitare la ricerca, digita il codice o il produttore e scegli un suggerimento. Una categoria include i rami sottostanti. Premi **Applica**. Per seguire un solo prodotto parti dalla sua scheda e seleziona **Andamento giacenze e prezzi**.
+
+La situazione attuale mostra articoli, unità, lotti, esauriti, articoli con scorta bassa, schede prive di foto, copertura prezzi e valore stimato. Le classifiche mostrano fino a sei voci per articolo, ubicazione, produttore principale e prima categoria in ordine alfabetico. Un articolo con più categorie entra una volta nei totali.
+
+**Come leggere il periodo.** Le date incluse nel filtro limitano i grafici e i movimenti in UTC. I saldi attuali e i report Articoli e Giacenze mantengono i valori di oggi. All’aggiornamento il sistema registra il saldo di apertura. Non ricostruisce operazioni precedenti alle rilevazioni. Una rettifica e un carico da InvenTree sono variazioni, non necessariamente vendite o acquisti.
+
+Il primo grafico somma le quantità. Il secondo calcola la media dei prezzi disponibili, un voto per articolo nella valuta selezionata. Il prezzo di riferimento è quello del lotto con prezzo più recente per data e poi ID, altrimenti quello di catalogo. Il valore stimato applica quel prezzo alla quantità corrente. Il grafico degli acquisti usa le date effettive dei lotti ancora presenti, quando disponibili. I punti seguono l’ordine delle rilevazioni a distanza uniforme. Per leggere ogni valore usa il CSV. Le righe di articoli eliminati rimangono nello storico globale e sono ricercabili per codice. I filtri produttore e categoria usano le associazioni attuali.
+
+**Esportazione.** Applica i filtri, poi usa **Articoli CSV** per l’anagrafica, **Giacenze CSV** per ogni lotto, ubicazione, quantità, prezzo e seriali oppure **Movimenti CSV** per le rilevazioni del periodo. Importa come UTF-8 con separatore punto e virgola e codici come testo, per preservare gli zeri iniziali. **Stampa / PDF** apre la stampa del browser. Il riepilogo include fino a 30 rilevazioni recenti. I CSV coprono tutte le righe filtrate.
+
+## Archivio dei documenti
+
+1. Apri un articolo, seleziona la data del lotto e vai ad **Allegati del lotto**. Writer e Admin possono caricare un PDF, un JPEG o un PNG. Scegli DDT, bolla di consegna, scontrino, fattura, ordine o altro. Ripeti per ogni file. Il limite predefinito della richiesta è 16 MiB, salvo limiti inferiori del proxy.
+2. Scegli **Documenti** nel menu. Cerca nome del file, codice, nome articolo, riferimento o ID del lotto. Il riferimento storico resta disponibile anche quando il lotto o la scheda sono stati rimossi. I Reader non possono scaricare gli allegati.
+3. La scadenza è facoltativa e riservata all’Admin. In **Conservazione e cancellazione** seleziona una data futura e conferma **Salva scadenza**. La prima manutenzione dal giorno indicato in UTC elimina il documento. Prima di tale giorno puoi svuotare il campo e salvare per revocare la scadenza.
+4. Per rimuoverlo subito verifica il file, spunta la conferma e premi **Elimina documento**. L’eliminazione riguarda l’archivio attivo. Le copie di sicurezza precedenti seguono il loro ciclo di conservazione.
+
+## 05 · Etichette e stampa
+
+## Prima prova su un articolo
+
+Sul telefono l’anteprima viene prima dei comandi. Tocca il riepilogo della stampante o del codice per raggiungere le impostazioni. Regola le copie con **+** e **−**, poi usa **Torna all’anteprima**. Seleziona un’altra scheda in **Selezione** per controllare la sua etichetta.
+
+Apri una scheda esistente e scegli **Esporta etichetta**. Per la prima prova lascia una sola copia. Per esempio, una scheda con codice CUS6204 genera un QR con valore `SOA:CUS6204`. Dopo avere stampato la prova, scegli **Lettore → Cerca in magazzino** e controlla che si apra la stessa scheda. Esegui la prova nel magazzino di origine.
 
 ## Esportare etichette per articoli, ubicazioni e lotti
 
@@ -62,15 +321,15 @@ Apri **Etichette** dal menu oppure scegli **Esporta etichetta** in una scheda. L
 
 1. Premi **Aggiungi**, scegli il tipo e cerca per nome, codice, percorso o tag. Con molti risultati restringi la ricerca. Seleziona le schede e premi **Fine**. Tocca una riga della selezione per vederne l’anteprima. La croce la toglie solo dalla stampa.
 2. Scegli stampante e rotolo. La prima proposta è **NIIMBOT B3S, 50 × 30 mm, 203 dpi**. Per altri rotoli scegli il formato oppure modifica direttamente le misure. La prima misura è la larghezza trasversale. La seconda è la lunghezza lungo l’avanzamento della carta, senza lo spazio fra le etichette. Su carta continua indica la lunghezza desiderata per il taglio.
-3. Controlla margini e orientamento. Il testo si dispone lungo il lato maggiore. Per invertire il verso usa **Ruota la stampa di 180°**. Il browser ricorda l’ultimo formato valido sul dispositivo. Ricontrollalo quando cambi rotolo. Selezione e numero di copie sono temporanei.
+3. Controlla margini e orientamento. Il testo si dispone lungo il lato maggiore. Per invertire il verso usa **Ruota di 180°**. Il browser ricorda l’ultimo formato valido sul dispositivo. Ricontrollalo quando cambi rotolo. Selezione e numero di copie sono temporanei.
 4. Scegli **QR** o **Data Matrix** per uno scanner 2D. Per uno scanner lineare usa **Code 128**. I codici lunghi possono richiedere più spazio, soprattutto per le ubicazioni. Se il simbolo è troppo fitto, scegli Data Matrix o un formato più grande. I testi lunghi possono finire con puntini. Il contenuto codificato rimane intero.
 5. Seleziona le copie per ciascuna scheda. Una sola etichetta produce un PNG, più etichette producono uno ZIP di PNG numerati. Il PDF contiene una pagina per copia, nelle misure impostate. Ogni richiesta può comprendere al massimo 50 etichette e 40 megapixel complessivi. Dividi i lavori più grandi.
 
-### Sulla NIIMBOT B3S
+## Sulla NIIMBOT B3S
 
 Con 50 × 30 mm a 203 dpi il PNG in bianco e nero misura 400 × 240 pixel. Premi **Scarica PNG** o, se il telefono lo offre, **Condividi PNG**. Salva l’immagine nella galleria se necessario. Apri l’app NIIMBOT, collega la B3S via Bluetooth, scegli lo stesso rotolo e inserisci il PNG come immagine. Mantieni le proporzioni e il bordo bianco. Evita filtri, ritagli e schermate dell’anteprima. Prova una copia prima della serie.
 
-### Su altre stampanti
+## Su altre stampanti
 
 - **Brother QL e DYMO LabelWriter**. Seleziona il formato presente sulla confezione. Per esempio, DK-11201 è 29 × 90 mm e DK-11202 è 62 × 100 mm. Con DK-22205 imposta la lunghezza sulla larghezza fissa di 62 mm. Controlla i formati accettati dal modello. Apri il PDF e stampa con il driver al 100%, disattivando l’adattamento alla pagina.
 - **Zebra e compatibili ZPL**. Seleziona la risoluzione della testina. Usa il PDF con il driver o invia il file ZPL con l’utilità della postazione configurata per il linguaggio ZPL. Controlla prima la calibrazione del supporto. Se hai richiesto più copie, la quantità è già nel file.
@@ -78,13 +337,207 @@ Con 50 × 30 mm a 203 dpi il PNG in bianco e nero misura 400 × 240 pixel. Premi
 
 Verifica una prova con **Lettore** in consultazione locale. Deve aprirsi la scheda attesa. I simboli esportati identificano record di questo archivio. Per aprire direttamente la pagina di un’ubicazione con la fotocamera del telefono rimane disponibile **Scarica QR in SVG** nella sua scheda.
 
-### Configurazione e limiti della stampa
+## Configurazione e limiti della stampa
 
-La 0.1.6 non aggiunge migrazioni né volumi. L’immagine include Cairo e DejaVu Sans. In un’installazione Python su Debian installa anche libcairo2 e fonts-dejavu-core e aggiorna le dipendenze da requirements.txt. Il server prepara i file in memoria. Non richiede accesso a USB, Bluetooth, CUPS o porte di stampa. Non collegare la stampante al pod. Il dispositivo dell’operatore gestisce i driver, l’app e il collegamento fisico.
+La 0.1.7 non aggiunge migrazioni né volumi. L’immagine include Cairo e DejaVu Sans. In un’installazione Python su Debian installa anche libcairo2 e fonts-dejavu-core e aggiorna le dipendenze da requirements.txt. Il server prepara i file in memoria. Non richiede accesso a USB, Bluetooth, CUPS o porte di stampa. Non collegare la stampante al pod. Il dispositivo dell’operatore gestisce i driver, l’app e il collegamento fisico.
 
 Le route di stampa richiedono il login. POST /api/print-labels richiede anche il token CSRF. Le schede vengono rilette dal database per ciascuna richiesta. I file possono contenere nomi, identificativi, marca e ubicazione. Tratta le copie salvate, condivise o importate in altre app secondo le regole del sito. La selezione non è salvata nel profilo utente. Le preferenze di formato sono locali al browser.
 
 I profili indicano misure per la preparazione dei file. Non rilevano il rotolo, il sensore, la superficie utile o il supporto proprietario. Verifica una prova con il supporto montato, controllando margini, densità, orientamento e rilettura. Il formato ZPL usa grafica monocromatica e non configura il sensore o la taglierina. Nessuna prova fisica è inclusa nei test automatici.
+
+## 06 · Importazione da InvenTree
+
+## Importare le parti da InvenTree
+
+In modalità **Inventario completo** abilita sul token la lettura delle aziende, delle ubicazioni e dei relativi media. La procedura importa anche le ubicazioni vuote e i produttori senza articoli collegati. Le schede possono includere sito, logo, descrizione, recapiti, indirizzo, identificativo fiscale, ruoli, valuta, stato, parametri e note. I loghi devono essere raggiungibili sull’istanza InvenTree. I campi già compilati localmente sono protetti. Controlla in anteprima i conteggi e gli avvisi di accesso per ciascuna risorsa.
+
+L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. La modalità completa acquisisce anagrafiche, foto accessibili, produttori, fornitori, ubicazioni, lotti e giacenze correnti. Lo storico delle transazioni e gli allegati amministrativi di InvenTree restano nel sistema di origine.
+
+1. Prima di aggiornare un catalogo esistente, scarica un backup da **Admin → Backup → Scarica ZIP adesso**. Per la prima prova usa un ambiente di collaudo.
+2. In InvenTree accedi con un utente autorizzato a leggere le parti. Apri le impostazioni utente, quindi **Security → Access Tokens**. Crea un token dedicato, con una scadenza adatta all’importazione. Copialo in un luogo protetto.
+3. In Store Organizer apri **Admin → Plugin**. Tra i connettori inclusi espandi **inventree**. Se necessario premi **Installa** e poi **Abilita**.
+4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
+5. Scegli **Inventario completo**. Per recuperare una vecchia importazione lascia **Completa le precedenti importazioni InvenTree e crea le nuove schede**. Usa lo stesso URL di origine. Questa scelta completa le schede InvenTree senza sostituire i campi locali compilati e lascia intatte le altre schede. Puoi scegliere di creare solo i nuovi articoli oppure aggiornare anche i dati descrittivi delle schede esistenti. Usa **Solo catalogo** per la precedente lettura delle sole parti.
+6. Lascia attivi **Carica giacenze** e **Copia foto e loghi dei produttori** se vuoi recuperare anche questi dati. Concedi al token i permessi di lettura su parti, aziende, parti produttore e fornitore, scorte e ubicazioni. Verifica che lo store raggiunga le immagini protette sullo stesso server.
+7. Premi **Mostra anteprima**. Controlla i codici da sostituire, i codici provvisori, i produttori, i fornitori, le unità, i lotti, le ubicazioni e le foto previste. Se manca un permesso controlla gli avvisi e ripeti la prova dopo averlo abilitato. In assenza di modifiche applicabili il pulsante di conferma resta nascosto.
+8. Premi **Conferma importazione**. Store Organizer rilegge l’origine e verifica le schede e i lotti locali prima di scrivere. Se qualcosa cambia, ripeti l’anteprima. Le foto JPEG, PNG o WebP fino a 5 MiB e 20 megapixel vengono copiate negli upload. La foto locale resta prioritaria. Se una foto fallisce, controlla il riepilogo e la raggiungibilità del percorso media. Puoi ripetere il completamento.
+9. Cerca un codice in **Magazzino** e controlla **Scheda articolo**. Verifica marca, MPN, fornitori, SKU, ubicazioni, prezzi di acquisto, quantità e seriali disponibili. Revoca il token quando hai terminato.
+
+**Come vengono caricate le scorte.** Per una parte senza lotti e con quantità zero, ogni riga fisicamente in giacenza diventa un lotto con ubicazione. I carichi già importati rimangono protetti anche dopo l’esaurimento. I lotti locali non vengono sommati o azzerati. La sezione InvenTree della scheda conserva le ultime quantità di origine lette. L’importazione è puntuale. Eventuali movimenti successivi vanno verificati prima di rettificare le giacenze. Se un lotto ha quantità frazionaria, l’intera parte resta esclusa dal carico in unità intere e il valore originale resta consultabile.
+
+**Come interpretare i codici.** La scheda mostra il codice prodotto con i separatori originali, ad esempio XR-42.7. L’ordine di scelta è codice interno IPN, codice produttore MPN, codice fornitore SKU e infine codice a barre commerciale. In assenza di questi dati vedrai ad esempio INV-42 per la parte 42. Solo la modalità completa interroga anche le tabelle separate di produttori e fornitori.
+
+**Correggere le schede già importate.** Usa lo stesso URL, **Inventario completo** e **Completa le precedenti importazioni**. Per correggere solo anagrafiche e foto deseleziona **Carica giacenze**. Controlla il numero di sostituzioni prima di confermare. Quando identifica la parte, lo store sostituisce la chiave tecnica barcode_hash e conserva lotti, documenti collegati, categorie e storico. Il vecchio codice continua a trovare la scheda se univoco. Le chiavi interne conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
+
+**Recuperare le immagini.** Attiva **Copia foto e loghi dei produttori** anche in **Solo catalogo**. L’importatore prova l’immagine principale e la miniatura. Riconosce inoltre i collegamenti JPEG, PNG e WebP nella descrizione verso i percorsi media della stessa istanza. Con la foto locale disponibile rimuove il collegamento dalla descrizione e conserva il testo. Se il download fallisce, verifica il riepilogo, i permessi e il percorso /media/ dietro il proxy. I collegamenti esterni e i reindirizzamenti non ricevono il token.
+
+**Problemi frequenti.** Per accesso negato controlla scadenza, permessi ed eventuale MFA richiesta da InvenTree. Per endpoint non trovato verifica l’URL base. In caso di reindirizzamento usa l’URL finale HTTPS. Per una connessione fallita verifica DNS, certificato TLS e raggiungibilità dal container. La paginazione deve restare sulla stessa origine e terminare entro 1000 pagine.
+
+Riferimenti ufficiali per [autenticazione e token](https://docs.inventree.org/en/stable/api/) e [API delle parti](https://docs.inventree.org/en/latest/api/schema/part/).
+
+## 07 · Plugin e servizi di ricerca
+
+## Configurazione provider e plugin
+
+La voce `Admin → Pannello Admin → Provider e plugin` consente di configurare in modo organizzato i provider pubblici, i provider opzionali con chiave e i plugin di import. La pagina è divisa in sezioni indipendenti per utilizzo: provider liberi, provider con credenziali, Google Web Search senza CSE, Barcode Lookup API e plugin di import. I campi segreti salvati nel database restano vuoti nel modulo. Per cancellarli seleziona la casella di rimozione. Il token temporaneo per InvenTree viene usato solo per la richiesta corrente.
+
+Ogni plugin espone un campo `Stato` o una voce di abilitazione dedicata. Per disattivare un plugin, impostarlo a `Disabilitato` e salvare. Le modifiche hanno effetto sulle ricerche successive senza dover ricostruire l'immagine Docker.
+
+## Plugin e catalogo GitHub
+
+L’amministratore apre **Admin → Plugin**. Il catalogo si aggiorna all’apertura quando l’ultima verifica risale a oltre un’ora prima. **Aggiorna catalogo** forza una nuova lettura. Controlla la versione, premi **Installa** e poi **Abilita**. Nella pagina Statistiche vedrai i nuovi report CSV. Per rimuovere un report dalla pagina usa **Disabilita**. Per cancellare il pacchetto scegli **Disinstalla** e conferma.
+
+- **Lista di riordino** comprende anche gli articoli esauriti e applica la soglia scelta.
+- **Inventario fisico** ordina i lotti per ubicazione e aggiunge due colonne vuote per la conta e le note.
+- **Lotti senza costo** evidenzia dati da completare.
+- **Riduzioni di scorta** seleziona le variazioni negative nel periodo.
+
+I connettori di ricerca e import inclusi nell’immagine si rimuovono dal registro applicativo e si possono reinstallare dalla stessa schermata. La configurazione e gli articoli rimangono disponibili. Per il modello AI apri **Gestisci il plugin AI visivo**.
+
+## Pubblicare un plugin compatibile
+
+Il catalogo pubblico è `plugins/catalog.json` su main nel repository desalvo/store-organizer. Consenti l’uscita HTTPS a raw.githubusercontent.com. L’API 1 accetta report dichiarativi JSON con origine, selezione di colonne e regole ammesse. Non esegue codice remoto. Un pacchetto deve corrispondere a identificativo, versione, SHA-256 e intervallo di release del catalogo. Il controllo di integrità ha come fonte di fiducia il repository. Quando GitHub è irraggiungibile restano l’ultima lista valida e le versioni già incluse o installate. Per una nuova versione compatibile usa **Aggiorna**. L’aggiornamento conserva lo stato di attivazione. Le estensioni incompatibili sono escluse dai report. Per i criteri di pubblicazione vedi `plugins/README.md`.
+
+## Configurazione dei cataloghi e degli scanner
+
+I nove connettori facoltativi sono inclusi nella versione del server. In **Admin → Plugin** controlla installazione e abilitazione. In **Provider e plugin** attiva solo i servizi necessari e salva le credenziali richieste. Se disinstalli un connettore, reinstallalo prima di usarlo. Per la lettura locale di barcode, QR e seriali non occorrono credenziali di terzi.
+
+- Per l’elettronica inizia da Icecat. Inserisci il nome utente Open Icecat oppure il token API Full Icecat. Prova con un GTIN valido o marca e codice produttore. La copertura dipende dal catalogo disponibile per l’account.
+- Open Products Facts, Open Beauty Facts e Open Pet Food Facts sono servizi sperimentali. Open Library cerca ISBN-13. Go-UPC API usa una chiave e può consumare credito.
+- **Amazon.it** prepara una ricerca nel browser. Per importare da una pagina pubblica usa il link di condivisione senza chiavi. Il server non esegue script, non usa una sessione Amazon e non supera verifiche o blocchi. Il riconoscimento del solo ASIN non garantisce prezzo, venditore o foto.
+- Per interrogazioni di catalogo su Amazon Italia, SP-API richiede l’accesso autorizzato del partner, ruolo Product Listing, Client ID e secret LWA e refresh token. Keepa usa la chiave del piano API e consuma token. Una ricerca senza corrispondenza univoca richiede una verifica.
+- Il completamento produttori è controllato dal plugin Google Web Search. Puoi usare anche Wikidata o il sito ufficiale direttamente. Limita la ricerca ai dati che puoi trattare. Per foto e loghi verifica autorizzazioni e spazio disponibile negli upload. La lettura delle pagine richiede DNS e accesso in uscita verso gli host pubblici, compresi quelli delle immagini.
+- Gli scanner Wi-Fi devono emulare una tastiera tramite ricevitore o applicazione locale. Un dispositivo che invia solo pacchetti TCP, UDP o un protocollo proprietario richiede un adattatore lato postazione. Un client integrato con sessione autenticata può usare POST /api/reader con token CSRF, campo code e modalità local, place, batch o intake. Solo intake può creare un articolo ed è riservata a chi può scrivere. Evita credenziali o token stabili nei QR.
+- Dopo il cambio immagine mantieni il dominio, i volumi, le variabili e i Secret. La migrazione 0.1.5-001 collega i percorsi esistenti alle ubicazioni. Per i QR controlla che HAProxy inoltri il nome host pubblico e X-Forwarded-Proto https, sostituendo intestazioni in ingresso non attendibili. Puoi mantenere la terminazione TLS con certificato predefinito. Il ripristino di un archivio va provato su una nuova istanza isolata.
+
+Riferimenti tecnici per gli amministratori
+
+- [Open Icecat](https://icecat.biz/) e [Open Library](https://openlibrary.org/dev/docs/api/books)
+- [Open Food Facts API](https://openfoodfacts.github.io/openfoodfacts-server/api/) e [Go-UPC](https://go-upc.com/api)
+- [Amazon Catalog Items](https://developer-docs.amazon.com/sp-api/docs/catalog-items-api-v2022-04-01-reference) e [Keepa API](https://keepa.com/#!api)
+
+## Plugin DuckDuckGo Instant Answer
+
+Il plugin `DuckDuckGo Instant Answer` usa la Instant Answer API pubblica di DuckDuckGo. Non richiede API key e non effettua scraping.
+
+Configurazione da `Admin → Pannello Admin → Provider e plugin -> DuckDuckGo Instant Answer`:
+
+- `Stato`: abilita o disabilita il plugin;
+- `Template query`: definisce la query con variabili `{raw}`, `{value}`, `{type}`.
+
+L’API non restituisce l'intera pagina dei risultati DuckDuckGo: fornisce risposte immediate e dati strutturati quando disponibili. Se il risultato contiene titolo/descrizione/URL, Store Organizer crea e salva un articolo. Se non ci sono dati sufficienti, il plugin restituisce un link di ricerca manuale.
+
+## Plugin Google Web Search senza Custom Search Engine
+
+Il plugin `Google Web Search` sostituisce i precedenti plugin basati su Google Custom Search. Non usa Custom Search Engine, non richiede `Search Engine ID / cx`, non richiede API key Google e non chiama `Custom Search JSON API`.
+
+Per evitare scraping e dipendenze da servizi a pagamento, il plugin genera solo un link di ricerca Google a partire dalla stringa letta da barcode/QR code. Il link è mostrato nei dettagli del lookup quando gli altri provider non trovano l'articolo. L'operatore può aprirlo manualmente in browser e verificare i risultati.
+
+Configurazione da `Admin → Pannello Admin → Provider e plugin -> Google Web Search`:
+
+- `Stato`: abilita o disabilita il plugin;
+- `Template query`: definisce la query, con variabili `{raw}`, `{value}`, `{type}`;
+- `URL ricerca`: template dell'URL, default `https://www.google.com/search?q={query}`.
+
+Esempi di template query:
+
+```text
+{raw} product barcode
+{value} GTIN product
+{raw} scheda tecnica prodotto
+{raw} elettronica specifiche prodotto
+```
+
+Nota operativa: il plugin non usa Custom Search Engine e non richiede credenziali Google. Per la ricerca per nome può tentare il rilevamento di codici EAN/GTIN nei risultati disponibili e in pagine candidate; l'eventuale salvataggio automatico avviene solo usando quel codice con i provider barcode configurati.
+
+## Estrazione di codici dai risultati
+
+Il plugin “Google Web Search” può essere configurato per cercare codici EAN, GTIN, UPC o ISBN quando l'utente cerca un articolo per nome. La configurazione è disponibile in `Admin → Pannello Admin → Provider e plugin -> Google Web Search`.
+
+Parametri principali:
+
+- `provider.google_web.extract_ean_enabled`: abilita o disabilita il tentativo di estrazione dei codici dai risultati Google e dalle pagine candidate.
+- `provider.google_web.max_result_pages`: numero massimo di pagine candidate da aprire per cercare codici EAN/GTIN. Un valore basso, ad esempio 3, riduce tempi e traffico.
+
+Quando viene trovato un codice valido, Store Organizer lo inoltra ai provider barcode già abilitati, come Wikidata GTIN, Open EAN/GTIN Database, UPCitemdb, Open Food Facts o Barcode Lookup API. Il primo risultato valido viene registrato nel database locale. Se nessun provider restituisce dati sufficienti, l'interfaccia richiede l'inserimento manuale dell'articolo e mostra i link di verifica per tutti i plugin abilitati, così l'operatore può controllare manualmente più fonti configurate.
+
+## Verifica UPC
+
+Sono stati aggiunti provider pubblici aggiuntivi per la verifica di codici UPC/EAN/GTIN:
+
+- **BarcodeFinder API**, provider JSON configurabile per lookup automatico quando disponibile.
+- **BarcodeFinder Web**, link manuale al motore gratuito BarcodeFinder, senza chiave API.
+- **ShoppingScraper GTIN Free**, link manuale al tool free per EAN/UPC/GTIN con quota pubblica limitata.
+- **Dynamsoft UPC/EAN Lookup**, link manuale al tool gratuito UPC/EAN.
+
+I provider manuali non fanno scraping e non registrano automaticamente dati: mostrano un link di verifica all'operatore. I provider automatici continuano a essere usati prima dei fallback manuali.
+
+## Compilazione manuale e Barcode Lookup
+
+La rotta di lookup barcode restituisce `manual_required=true` quando nessun provider web produce un articolo registrabile e l'utente autenticato ha ruolo Writer o Admin. L'interfaccia usa questo segnale per mostrare la form di inserimento manuale nello stesso flusso operativo, precompilata con il codice cercato.
+
+Il provider **Barcode Lookup** è esposto esplicitamente nella pagina `Admin → Pannello Admin → Provider e plugin`. La sezione permette di abilitarlo o disabilitarlo e di registrare la relativa API key. Se abilitato, il provider partecipa alla catena automatica di lookup UPC/EAN/GTIN insieme agli altri provider configurati.
+
+## Altri provider EAN
+
+La pagina `Admin → Pannello Admin → Provider e plugin` include ora ulteriori provider gratuiti o manuali per codici EAN/UPC/GTIN:
+
+- **EAN-Search.org** (`provider.eansearch.enabled`, `provider.eansearch.url`);
+- **Scanbot EAN/UPC Lookup** (`provider.scanbot.enabled`, `provider.scanbot.url`);
+- **Verified by GS1** (`provider.gs1_verified.enabled`, `provider.gs1_verified.url`);
+- **Go-UPC Web** (`provider.goupc.enabled`, `provider.goupc.url`).
+
+Sono provider di supporto manuale: non fanno scraping, non salvano automaticamente dati e restituiscono un link apribile dall'operatore quando i provider automatici non producono un risultato registrabile. I template URL accettano le variabili `{barcode}`, `{ean}`, `{upc}` e `{gtin}`.
+
+## Lettore esterno, fotocamera e galleria
+
+1. Collega un lettore USB o associa il dispositivo Bluetooth in modalità tastiera HID. Per il Wi-Fi usa un ricevitore o il software del lettore che scrive i caratteri nel campo attivo. Allinea la lingua della tastiera su entrambi i dispositivi, soprattutto per i simboli degli URL.
+2. Scegli **Lettore**. Seleziona l’operazione, porta il cursore su **Codice** e leggi l’etichetta. Configura il suffisso Invio. Se il dispositivo usa Tab attiva la casella corrispondente. In assenza di suffisso premi **Leggi codice**.
+3. **Cerca in magazzino** apre la scheda locale. I QR di lotto e ubicazione aprono direttamente le rispettive schede. Puoi cercare un lotto per ID o tag univoco e un’ubicazione per nome univoco, percorso o identificativo. Per tornare alla lettura usa Indietro.
+4. Con permessi di scrittura, **Cerca e inserisci articolo** controlla prima il magazzino e poi i provider abilitati. Salva il prodotto se la ricerca ha esito positivo. In caso contrario completa la scheda proposta.
+5. Puoi anche scegliere **Scatta foto** o **Scegli dalla galleria**. Seleziona il simbolo corretto se ne compare più di uno. Per leggere anche il testo e combinare fino a quattro foto usa il collegamento in fondo al lettore. I codici QR generici non aprono automaticamente siti esterni.
+
+## 08 · Fotografie e analisi locale
+
+## Configurare il riconoscimento delle etichette
+
+L’immagine Docker costruita da questa versione include Tesseract con italiano e inglese. In un ambiente Python locale installa anche `tesseract-ocr`, `tesseract-ocr-ita` e `tesseract-ocr-eng` con il gestore pacchetti del sistema. Verifica le lingue con `tesseract --list-langs`. La variabile `SO_OCR_LANG` vale `ita+eng` per impostazione predefinita. Il lettore locale di codici rimane disponibile se l’OCR fallisce.
+
+Il browser ridimensiona le foto fino a 2200 pixel sul lato lungo. Per le richieste API il limite è di quattro foto JPEG, PNG o WebP, massimo 5 MiB e 20 megapixel per foto. Il limite complessivo predefinito della richiesta è 16 MiB, inclusa la codifica multipart. In un reverse proxy adegua il limite del corpo richiesta e il timeout.
+
+Per il profilo Server del deployment imposta `SO_LABEL_VISION_URL` con l’URL completo di un servizio compatibile con Chat Completions multimodale, ad esempio `https://vision.example.org/v1/chat/completions`. In `SO_LABEL_VISION_MODEL` inserisci l’identificativo del modello visivo disponibile. Se necessario, fornisci `SO_LABEL_VISION_API_KEY` tramite una variabile protetta o un Secret. Riavvia l’applicazione. Il modello deve accettare più immagini JPEG in formato data URL e restituire testo JSON.
+
+Per le CPU lente regola `SO_LABEL_VISION_TIMEOUT` in secondi. Il valore predefinito è 120, con limiti da 5 a 180. La connessione ha un limite separato di 3 secondi. Il tempo di lettura misura l’attesa dei dati dal servizio. Configura il proxy considerando anche il tempo di upload e di OCR, soprattutto con quattro immagini.
+
+Per collaudare un servizio reale su Linux x86_64 usa `bash scripts/check_vision.sh` dalla radice del progetto in un ambiente di prova con Python 3.12, requirements.txt, curl, OpenSSL e Tesseract italiano e inglese. Lo script scarica circa 1,6 GB, controlla le impronte e avvia llama.cpp con Qwen3-VL su 127.0.0.1 alla porta 18088. Due etichette di prova passano attraverso l’API dell’applicazione. Al termine vengono rimossi i file temporanei e il processo si chiude. La configurazione dello store rimane invariata.
+
+Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deployment resta disattivato finché mancano URL o modello e richiede la selezione esplicita dell’operatore per inviare le immagini. Se il servizio non risponde, restano disponibili i risultati locali. Verifica conservazione e registri del servizio prima di abilitarlo.
+
+## Plugin AI e provider esterni
+
+**Aggiornare senza migrare.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.7` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+
+## Installare e provare il plugin locale
+
+1. Apri **Admin → Intelligenza artificiale**. Il riquadro Motore locale indica percorso e spazio libero. Con il setup standard il modello risiede in `/app/data/.vision/models`. Per un volume dedicato imposta `SO_VISION_MODELS_DIR` su una cartella scrivibile dall’utente 10001.
+2. Scegli Qwen3-VL-2B Q4 per iniziare. Con il proiettore richiede circa 1,45 GiB. La variante Q8 usa circa 2,12 GiB. Il programma riserva altri 384 MiB. Per la prima installazione prevedi almeno 1,83 GiB liberi per Q4 o 2,50 GiB per Q8. Durante il cambio di variante le due versioni possono occupare insieme circa 3,16 GiB. Prevedi almeno 4 GiB per i modelli, oltre ai dati del sito se condividono il volume. Con il provider esterno non servono pesi.
+3. Controlla CPU e RAM disponibili. Come punto di partenza usa tre thread, 600 secondi di inattività e limite memoria virtuale 0. Prevedi margine per i worker web e l’OCR. Il profilo Helm integrato richiede 3 GiB e limita il container a 6 GiB. Il limite facoltativo del motore riguarda lo spazio di indirizzamento virtuale. Il limite Kubernetes copre tutto il container. Con inattività 0 il modello resta caricato.
+4. Premi **Installa e attiva**. Consenti il download HTTPS da Hugging Face e relativi redirect. Lo store verifica dimensioni e SHA-256 prima di attivare i file. Il processo privato ascolta su 127.0.0.1 nel container con token temporaneo. Solo OCR e codici restano disponibili durante l’avvio.
+5. Con lo stato Motore disponibile su CPU premi **Prova il motore attivo**. Il test usa una finta etichetta con codice SO457. Verifica infine due foto dello stesso prodotto con *Leggi etichetta*. La lettura non modifica le giacenze.
+
+## Aggiornamento, arresto e rimozione
+
+**Ferma** libera il motore mantenendo i pesi. **Avvia** riutilizza i file verificati. **Verifica e aggiorna** controlla le impronte della versione installata del server e ripristina i file mancanti o danneggiati. Per una nuova versione del runtime o del catalogo aggiorna prima l’immagine. Durante il cambio di variante il file precedente viene rimosso dopo l’avvio della nuova. Se manca spazio, torna alla variante precedente oppure rimuovi i pesi e installa solo quella desiderata.
+
+Apri **Rimuovi il plugin locale**, seleziona la conferma e premi **Rimuovi i pesi**. Rimangono il runtime nell’immagine, i profili, le foto e gli articoli. Lo ZIP applicativo esclude `.vision`. Conserva separatamente e in sicurezza il file `/app/data/.vision/settings.json` e la SECRET_KEY per recuperare i profili. Puoi riscaricare i pesi. Evita di ripristinare lo stato temporaneo del processo.
+
+## Scegliere un server esterno
+
+Nel riquadro Provider scegli un profilo, inserisci l’ID di un modello visivo abilitato e premi **Attiva**. Ollama accetta l’URL base raggiungibile dal pod, ad esempio `http://ollama:11434`. StratoTensor e gli altri servizi compatibili richiedono l’URL completo che termina in `/v1/chat/completions` e supporto multimodale. Per OpenAI e Anthropic Claude usa la chiave API del fornitore e controlla costi e trattamento delle foto. La prova sintetica contatta il provider selezionato.
+
+Le chiavi della GUI richiedono HTTPS e una SECRET_KEY stabile di almeno 32 caratteri. Le chiavi sono cifrate su disco. La rotazione del segreto richiede il reinserimento delle chiavi. Lascia vuota la chiave per riusarla sullo stesso endpoint. Se cambi indirizzo, inseriscila di nuovo. **Elimina profilo** rimuove le credenziali salvate.
+
+La scelta dell’amministratore persiste nei riavvii. **Server del deployment** riprende le variabili SO_LABEL_VISION_* già configurate. **Solo OCR e codici** esclude i provider. Per l’avvio automatico su volume nuovo imposta SO_VISION_MODE=embedded. Il wizard propone il plugin con `--vision`, un server separato con `--vision-mode service` o il provider remoto con `--vision-mode external`.
 
 ## Inserire un articolo da una o più foto
 
@@ -110,6 +563,18 @@ I QR in formato JSON possono contenere nome, produttore, modello, codice articol
 
 Il codice interno conserva lettere e cifre. La descrizione riporta il codice originale quando contiene separatori rimossi e include il modello confermato. Nessuna foto viene conservata automaticamente sulla scheda. Puoi scegliere una sola immagine da salvare, convertita in JPEG. La lettura non visita gli indirizzi presenti nei QR.
 
+## Ingrandire e appiattire una foto
+
+Tocca la foto in Magazzino o nella scheda. Usa **+** e **−** per cambiare ingrandimento, fino a 5×. Scorri per leggere i dettagli e premi **Adatta** per rivedere la foto intera. Chiudi con la croce o con Esc.
+
+Per raddrizzare la faccia di una scatola o una targhetta fotografata di sbieco, apri **Modifica foto attuale** nella scheda. Puoi anche partire da **Scatta** o **Galleria**. La modifica richiede il permesso di scrittura.
+
+1. Attiva **Appiattisci**. Il programma cerca un rettangolo e propone quattro punti. Se non riconosce i bordi, parte da una cornice interna allo scatto.
+2. Trascina ciascun punto sullo spigolo corrispondente. Con la tastiera seleziona il punto con Tab e usa le frecce. Evita di incrociare i lati. Controlla l’anteprima dopo ogni spostamento.
+3. Per confermare premi **Usa anteprima** e poi **Salva dati articolo**. Fino al salvataggio puoi usare **Ripristina**. Conserva una copia dello scatto se ti serve in seguito.
+
+La correzione riguarda una sola superficie piana. Su oggetti curvi scegli un’altra inquadratura. **Scontorna** si sospende finché è attiva la correzione. **Migliora** rimane disponibile.
+
 ## Preparare la foto del prodotto
 
 Scatta con uno sfondo uniforme e lascia un po’ di spazio intorno all’articolo. Puoi usare la fotocamera o la galleria anche durante l’inserimento manuale e dalla sezione **Modifica articolo** di una scheda esistente.
@@ -121,169 +586,53 @@ Scatta con uno sfondo uniforme e lascia un po’ di spazio intorno all’articol
 
 Il lettore usa sempre lo scatto completo per testo, barcode e QR. La scelta della foto di copertina è separata dall’eventuale invio al provider visivo, che richiede l’apposita autorizzazione. L’aggiunta di un lotto conserva la copertina esistente.
 
-## Inventario e disponibilità
+## 09 · Servizio visivo su Kubernetes
 
-Apri **Inventario** dal menu. Ogni apertura o pressione di **Aggiorna** rileva la situazione in un unico istante, indicato in UTC. La vista include gli articoli esauriti. Mostra 40 articoli per pagina e calcola i totali su tutti i risultati. Apri **Filtra inventario** per cercare nome, codice, produttore, categoria e sottocategorie, ubicazione o disponibilità. Puoi cambiare la soglia di scorta bassa, inizialmente cinque unità.
+## Quando separare il modello
 
-Seleziona le barre per vedere gli articoli di una fascia di disponibilità o delle sei ubicazioni principali. Con un filtro di ubicazione la quantità di ciascun articolo comprende i soli lotti di quella sede. Il valore di acquisto somma il costo unitario di ogni lotto per la sua quantità. Le valute restano separate. Se manca la valuta del lotto si usa quella dell’articolo. Le unità non valorizzate sono indicate a parte.
+Per eseguire il modello fuori dal processo web usa un servizio separato. Mantieni disponibile la lettura locale durante il collaudo.
 
-Apri il nome per la scheda articolo o il singolo lotto per gestirlo. **Esporta tutti i risultati in CSV** produce una riga per lotto e include gli articoli senza lotto. L’esportazione effettua una nuova rilevazione con gli stessi filtri. Usa **Statistiche** per lo storico.
+## Aggiungere il modello a un’installazione esistente
 
-## Lettore esterno, fotocamera e galleria
+I comandi partono dalla radice del repository aggiornato. Controlla prima il contesto kubectl. L’esempio usa il namespace store-organizer. Se è diverso, cambia solo la variabile NS. Occorrono Bash, kubectl e OpenSSL. Il Deployment e il container dell’app devono chiamarsi store-organizer e il pod avere la label app=store-organizer. Conserva la configurazione esistente se avevi già impostato un servizio visivo personalizzato.
 
-1. Collega un lettore USB o associa il dispositivo Bluetooth in modalità tastiera HID. Per il Wi-Fi usa un ricevitore o il software del lettore che scrive i caratteri nel campo attivo. Allinea la lingua della tastiera su entrambi i dispositivi, soprattutto per i simboli degli URL.
-2. Scegli **Lettore**. Seleziona l’operazione, porta il cursore su **Codice** e leggi l’etichetta. Configura il suffisso Invio. Se il dispositivo usa Tab attiva la casella corrispondente. In assenza di suffisso premi **Leggi codice**.
-3. **Cerca in magazzino** apre la scheda locale. I QR di lotto e ubicazione aprono direttamente le rispettive schede. Puoi cercare un lotto per ID o tag univoco e un’ubicazione per nome univoco, percorso o identificativo. Per tornare alla lettura usa Indietro.
-4. Con permessi di scrittura, **Cerca e inserisci articolo** controlla prima il magazzino e poi i provider abilitati. Salva il prodotto se la ricerca ha esito positivo. In caso contrario completa la scheda proposta.
-5. Puoi anche scegliere **Scatta foto** o **Scegli dalla galleria**. Seleziona il simbolo corretto se ne compare più di uno. Per leggere anche il testo e combinare fino a quattro foto usa il collegamento in fondo al lettore. I codici QR generici non aprono automaticamente siti esterni.
+Riserva un nodo Linux amd64 con almeno una CPU e 3 GiB di RAM allocabili in più per il pod. I limiti sono 4 CPU e 6 GiB. Il PVC dedicato richiede 4 GiB ReadWriteOnce e una StorageClass predefinita. Se manca, specifica storageClassName nel PVC di k8s/vision/model.yaml. Il primo avvio scarica circa 1,6 GB da Hugging Face. Servono accesso HTTPS ai file e ai relativi redirect, DNS e accesso dei nodi ai registri Docker Hub e GHCR.
 
-## Ubicazioni e trasferimenti
+```bash
+NS=store-organizer
+kubectl config current-context
+kubectl -n "$NS" get deployment store-organizer
+kubectl get storageclass
+bash scripts/vision-k8s.sh enable "$NS"
+bash scripts/vision-k8s.sh status "$NS"
+```
 
-Apri **Ubicazioni**. Crea una voce con nome, posizione facoltativa e note. Cerca per percorso e apri la scheda per vedere i lotti. Puoi scaricare il QR in SVG oppure stampare la sola etichetta. Rinomina e cambio di posizione conservano il QR se l’indirizzo del servizio è invariato. Si possono eliminare solo ubicazioni senza lotti.
+Lo script genera il Secret store-organizer-vision-auth se manca. Installa il servizio interno, un Deployment e un volume separati e una NetworkPolicy. L’inizializzazione controlla le impronte SHA-256 dei due file, anche al riavvio. Dopo la disponibilità del server, lo script imposta le quattro variabili SO_LABEL_VISION_* nel container web e ne attende il riavvio. Con una replica e volumi RWO programma una breve finestra di manutenzione. Non viene sostituita l’immagine dello store. Il comando non modifica PostgreSQL, i volumi applicativi o l’Ingress.
 
-Nell’inserimento di un lotto scegli dall’elenco o usa **Nuova ubicazione**. La nuova voce resta selezionata e il modulo conserva i dati già digitati. Per una rettifica usa le frecce o digita la quantità e salva. Nelle liste i pulsanti compatti mostrano la spiegazione al passaggio del mouse, con il focus della tastiera o con una pressione prolungata. Lo spazio disponibile determina quando la tabella passa a schede.
+Il server usa llama.cpp su CPU e Qwen3-VL-2B-Instruct Q4_K_M con proiettore Q8_0. Il nome esposto è Qwen3VL-2B. L’endpoint è http://store-organizer-vision:8080/v1/chat/completions. Il traffico interno usa HTTP con chiave Bearer. Il criterio di rete limita l’ingresso ai pod dello store nello stesso namespace se il plugin di rete applica le NetworkPolicy. Se il cluster richiede cifratura in transito, configura mTLS o un endpoint HTTPS. In presenza di proxy escludi il nome del Service da NO_PROXY.
 
-Per cambiare scaffale apri **Sposta giacenza** dalla scheda articolo o dal lotto. Scegli l’ubicazione di arrivo o creane una. Tutta la quantità conserva il lotto e il QR originali. Se ne trasferisci solo una parte, seleziona gli eventuali seriali da spostare e conferma. La parte trasferita ha un nuovo ID e QR, lo stesso tag, la stessa data, il costo e lo storico delle offerte alla data della divisione. Il saldo complessivo non cambia. I documenti restano consultabili dall’archivio dei lotti d’origine. Se il saldo di partenza è cambiato ricarica la scheda.
+## Controllo e ritorno alla sola lettura locale
 
-## Produttori e dati pubblici
+Attendi 1/1 su entrambi i Deployment. Accedi con ruolo Writer o Admin e apri Leggi etichetta. Seleziona due foto di prova, autorizza la copia ridotta, premi Leggi foto e verifica il riquadro Modello visivo. Annulla prima del salvataggio. La presenza della casella indica che URL e modello sono configurati. Soltanto la prova con una risposta valida conferma la comunicazione.
 
-Da **Produttori** cerca nome, contatti, sito o MPN. **Vedi articoli** apre il magazzino filtrato. Apri il nome per la scheda. In **Nuovo produttore** puoi cercare sul web, usare Wikidata o indicare il sito ufficiale e premere **Leggi sito**. Verifica l’identità dell’azienda, il logo e i dati proposti, poi usa **Compila solo i campi vuoti** e salva.
+Se il pod rimane in Pending controlla risorse e PVC. Se l’inizializzazione si interrompe controlla l’uscita HTTPS e i log. Se il servizio non diventa pronto, correggi il problema e ripeti enable. Con immagini multiple o una CPU lenta configura il timeout di lettura dell’Ingress a 300 secondi e il limite delle richieste a 16 MiB. Adatta le annotazioni in k8s/ingress.example.yaml al tuo controller. Il timeout dell’AI è 180 secondi, cui si aggiungono OCR e trasferimento.
 
-Nella scheda esistente **Completa dal web** esegue un aggiornamento su richiesta. Usa il sito salvato o una corrispondenza univoca. Vengono ricontrollati i dati locali al salvataggio e compilati solo i campi ancora vuoti. In caso di omonimie indica il sito ufficiale. Le funzioni richiedono il provider di ricerca web abilitato.
+```bash
+kubectl -n "$NS" describe pvc store-organizer-vision-models
+kubectl -n "$NS" logs deployment/store-organizer-vision -c weights
+```
 
-## Articoli da link e offerte dei lotti
+Per rimuovere il collegamento e fermare il modello, esegui il comando seguente. I pesi e il Secret restano disponibili. Le impostazioni eventualmente ereditate da ConfigMap o Secret dello store tornano attive. Verifica che siano vuote per la sola lettura locale.
 
-In **Nuovo articolo** incolla il collegamento condiviso di una pagina prodotto Amazon o di un altro negozio. Se necessario premi **Leggi scheda pubblica**. Verifica codice prodotto, marca, descrizione, foto, prezzo, valuta, disponibilità e venditore quando presenti. Salva per conservare la fonte nella scheda. Usa solo URL pubblici privi di credenziali e dati personali.
+```bash
+bash scripts/vision-k8s.sh disable "$NS"
+```
 
-Il risultato dipende dai dati pubblici leggibili. Una pagina di ricerca, un accesso obbligatorio, una richiesta di verifica o contenuti caricati solo da script possono impedire l’estrazione. In tal caso usa **Compila dal testo copiato** o il codice prodotto. Il prezzo proposto in catalogo resta distinto dal costo di acquisto.
+## Installazione dichiarativa
 
-Nella scheda del lotto, **Offerta del lotto** propone il collegamento dell’articolo. Puoi sostituirlo e scegliere **Salva solo link** oppure **Ricontrolla offerta**. Controlla variante, venditore e prezzo, quindi usa **Conferma rilevazione** entro 15 minuti. Le rilevazioni precedenti restano consultabili nel lotto. **Usa link articolo** ripristina la fonte comune. La verifica avviene su richiesta e lascia invariati giacenza e costo di acquisto.
+Per un impianto nuovo con namespace standard, crea prima il namespace e il Secret applicativo indicati nella sezione Kubernetes. Esegui `bash scripts/vision-k8s.sh secret` e applica `kubectl apply -k k8s/overlays/vision` al posto di k8s. Il solo k8s conserva OCR e codici locali. Per GitOps aggiungi la risorsa k8s/vision e la patch k8s/overlays/vision/enable.yaml al tuo overlay, gestendo separatamente il Secret con chiave token. Per disattivare il modello rimuovi la patch e porta le repliche del servizio visivo a zero nella sorgente GitOps. Conserva il PVC.
 
-## Configurazione dei cataloghi e degli scanner
-
-I nove connettori facoltativi sono inclusi nella versione del server. In **Admin → Plugin** controlla installazione e abilitazione. In **Provider e plugin** attiva solo i servizi necessari e salva le credenziali richieste. Se disinstalli un connettore, reinstallalo prima di usarlo. Per la lettura locale di barcode, QR e seriali non occorrono credenziali di terzi.
-
-- Per l’elettronica inizia da Icecat. Inserisci il nome utente Open Icecat oppure il token API Full Icecat. Prova con un GTIN valido o marca e codice produttore. La copertura dipende dal catalogo disponibile per l’account.
-- Open Products Facts, Open Beauty Facts e Open Pet Food Facts sono servizi sperimentali. Open Library cerca ISBN-13. Go-UPC API usa una chiave e può consumare credito.
-- **Amazon.it** prepara una ricerca nel browser. Per importare da una pagina pubblica usa il link di condivisione senza chiavi. Il server non esegue script, non usa una sessione Amazon e non supera verifiche o blocchi. Il riconoscimento del solo ASIN non garantisce prezzo, venditore o foto.
-- Per interrogazioni di catalogo su Amazon Italia, SP-API richiede l’accesso autorizzato del partner, ruolo Product Listing, Client ID e secret LWA e refresh token. Keepa usa la chiave del piano API e consuma token. Una ricerca senza corrispondenza univoca richiede una verifica.
-- Il completamento produttori è controllato dal plugin Google Web Search. Puoi usare anche Wikidata o il sito ufficiale direttamente. Limita la ricerca ai dati che puoi trattare. Per foto e loghi verifica autorizzazioni e spazio disponibile negli upload. La lettura delle pagine richiede DNS e accesso in uscita verso gli host pubblici, compresi quelli delle immagini.
-- Gli scanner Wi-Fi devono emulare una tastiera tramite ricevitore o applicazione locale. Un dispositivo che invia solo pacchetti TCP, UDP o un protocollo proprietario richiede un adattatore lato postazione. Un client integrato con sessione autenticata può usare POST /api/reader con token CSRF, campo code e modalità local, place, batch o intake. Solo intake può creare un articolo ed è riservata a chi può scrivere. Evita credenziali o token stabili nei QR.
-- Dopo il cambio immagine mantieni il dominio, i volumi, le variabili e i Secret. La migrazione 0.1.5-001 collega i percorsi esistenti alle ubicazioni. Per i QR controlla che HAProxy inoltri il nome host pubblico e X-Forwarded-Proto https, sostituendo intestazioni in ingresso non attendibili. Puoi mantenere la terminazione TLS con certificato predefinito. Il ripristino di un archivio va provato su una nuova istanza isolata.
-
-Riferimenti tecnici per gli amministratori
-
-- [Open Icecat](https://icecat.biz/) e [Open Library](https://openlibrary.org/dev/docs/api/books)
-- [Open Food Facts API](https://openfoodfacts.github.io/openfoodfacts-server/api/) e [Go-UPC](https://go-upc.com/api)
-- [Amazon Catalog Items](https://developer-docs.amazon.com/sp-api/docs/catalog-items-api-v2022-04-01-reference) e [Keepa API](https://keepa.com/#!api)
-
-## Importare le parti da InvenTree
-
-In modalità **Inventario completo** abilita sul token la lettura delle aziende, delle ubicazioni e dei relativi media. La procedura importa anche le ubicazioni vuote e i produttori senza articoli collegati. Le schede possono includere sito, logo, descrizione, recapiti, indirizzo, identificativo fiscale, ruoli, valuta, stato, parametri e note. I loghi devono essere raggiungibili sull’istanza InvenTree. I campi già compilati localmente sono protetti. Controlla in anteprima i conteggi e gli avvisi di accesso per ciascuna risorsa.
-
-L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. La modalità completa acquisisce anagrafiche, foto accessibili, produttori, fornitori, ubicazioni, lotti e giacenze correnti. Lo storico delle transazioni e gli allegati amministrativi di InvenTree restano nel sistema di origine.
-
-1. Prima di aggiornare un catalogo esistente, scarica un backup da **Admin → Pannello Admin → Backup completo**. Per la prima prova usa un ambiente di collaudo.
-2. In InvenTree accedi con un utente autorizzato a leggere le parti. Apri le impostazioni utente, quindi **Security → Access Tokens**. Crea un token dedicato, con una scadenza adatta all’importazione. Copialo in un luogo protetto.
-3. In Store Organizer apri **Admin → Plugin**. Tra i connettori inclusi espandi **inventree**. Se necessario premi **Installa** e poi **Abilita**.
-4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
-5. Scegli **Inventario completo**. Per recuperare una vecchia importazione lascia **Completa le precedenti importazioni InvenTree e crea le nuove schede**. Usa lo stesso URL di origine. Questa scelta completa le schede InvenTree senza sostituire i campi locali compilati e lascia intatte le altre schede. Puoi scegliere di creare solo i nuovi articoli oppure aggiornare anche i dati descrittivi delle schede esistenti. Usa **Solo catalogo** per la precedente lettura delle sole parti.
-6. Lascia attivi **Carica giacenze** e **Copia foto e loghi dei produttori** se vuoi recuperare anche questi dati. Concedi al token i permessi di lettura su parti, aziende, parti produttore e fornitore, scorte e ubicazioni. Verifica che lo store raggiunga le immagini protette sullo stesso server.
-7. Premi **Mostra anteprima**. Controlla i codici da sostituire, i codici provvisori, i produttori, i fornitori, le unità, i lotti, le ubicazioni e le foto previste. Se manca un permesso controlla gli avvisi e ripeti la prova dopo averlo abilitato. In assenza di modifiche applicabili il pulsante di conferma resta nascosto.
-8. Premi **Conferma importazione**. Lo store rilegge l’origine e verifica le schede e i lotti locali prima di scrivere. Se qualcosa cambia, ripeti l’anteprima. Le foto JPEG, PNG o WebP fino a 5 MiB e 20 megapixel vengono copiate negli upload. La foto locale resta prioritaria. Se una foto fallisce, controlla il riepilogo e la raggiungibilità del percorso media. Puoi ripetere il completamento.
-9. Cerca un codice in **Magazzino** e controlla **Scheda articolo**. Verifica marca, MPN, fornitori, SKU, ubicazioni, prezzi di acquisto, quantità e seriali disponibili. Revoca il token quando hai terminato.
-
-**Come vengono caricate le scorte.** Per una parte senza lotti e con quantità zero, ogni riga fisicamente in giacenza diventa un lotto con ubicazione. I carichi già importati rimangono protetti anche dopo l’esaurimento. I lotti locali non vengono sommati o azzerati. La sezione InvenTree della scheda conserva le ultime quantità di origine lette. L’importazione è puntuale. Eventuali movimenti successivi vanno verificati prima di rettificare le giacenze. Se un lotto ha quantità frazionaria, l’intera parte resta esclusa dal carico in unità intere e il valore originale resta consultabile.
-
-**Come interpretare i codici.** La scheda mostra il codice prodotto con i separatori originali, ad esempio XR-42.7. L’ordine di scelta è codice interno IPN, codice produttore MPN, codice fornitore SKU e infine codice a barre commerciale. In assenza di questi dati vedrai ad esempio INV-42 per la parte 42. Solo la modalità completa interroga anche le tabelle separate di produttori e fornitori.
-
-**Correggere le schede già importate.** Usa lo stesso URL, **Inventario completo** e **Completa le precedenti importazioni**. Per correggere solo anagrafiche e foto deseleziona **Carica giacenze**. Controlla il numero di sostituzioni prima di confermare. Quando identifica la parte, lo store sostituisce la chiave tecnica barcode_hash e conserva lotti, documenti collegati, categorie e storico. Il vecchio codice continua a trovare la scheda se univoco. Le chiavi interne conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
-
-**Recuperare le immagini.** Attiva **Copia foto e loghi dei produttori** anche in **Solo catalogo**. L’importatore prova l’immagine principale e la miniatura. Riconosce inoltre i collegamenti JPEG, PNG e WebP nella descrizione verso i percorsi media della stessa istanza. Con la foto locale disponibile rimuove il collegamento dalla descrizione e conserva il testo. Se il download fallisce, verifica il riepilogo, i permessi e il percorso /media/ dietro il proxy. I collegamenti esterni e i reindirizzamenti non ricevono il token.
-
-**Problemi frequenti.** Per accesso negato controlla scadenza, permessi ed eventuale MFA richiesta da InvenTree. Per endpoint non trovato verifica l’URL base. In caso di reindirizzamento usa l’URL finale HTTPS. Per una connessione fallita verifica DNS, certificato TLS e raggiungibilità dal container. La paginazione deve restare sulla stessa origine e terminare entro 1000 pagine.
-
-Riferimenti ufficiali per [autenticazione e token](https://docs.inventree.org/en/stable/api/) e [API delle parti](https://docs.inventree.org/en/latest/api/schema/part/).
-
-## Trovare un articolo e correggere la giacenza
-
-In **Categorie** digita una parte del nome o del percorso. I suggerimenti ignorano maiuscole e accenti. Seleziona un risultato oppure usa le frecce e Invio. Il tasto Esc cancella la ricerca. Apri le sottocategorie con la freccia accanto al nome. Selezionando il nome del ramo ottieni anche gli articoli discendenti, conteggiati una volta per codice. Sul telefono puoi usare il menu laterale o il pulsante delle categorie sopra il magazzino.
-
-In **Produttori** cerca il nome e premi **Vedi articoli**. Con un solo risultato puoi premere Invio. Combina il filtro con una categoria o una ricerca e usa **Rimuovi filtro** per tornare agli altri produttori. Nella ricerca del magazzino puoi digitare anche una posizione, un lotto, un seriale, una descrizione o un codice MPN o SKU importato.
-
-Da **Magazzino** seleziona l’articolo e apri **Modifica giacenza** o **Scheda articolo**. Writer e Admin possono scrivere il valore disponibile e premere **Salva giacenza**. Con più lotti modifica le righe interessate, controlla il nuovo totale e salva. Se un altro operatore ha modificato le quantità, ricontrollale. Per modificare un’ubicazione apri il singolo lotto.
-
-**Elimina articolo** diventa disponibile solo a giacenza zero. Verifica il codice nella richiesta di conferma. Annulla per conservare la scheda. Se confermi, la cancellazione rimuove i lotti vuoti e le associazioni. I documenti restano consultabili in archivio. Il server ricontrolla le quantità di tutti i lotti. Conserva un backup prima di eliminare dati.
-
-## Statistiche e report
-
-Per sapere cosa riordinare, apri **Statistiche** e imposta la soglia. Se vuoi limitare la ricerca, digita il codice o il produttore e scegli un suggerimento. Una categoria include i rami sottostanti. Premi **Applica**. Per seguire un solo prodotto parti dalla sua scheda e seleziona **Andamento giacenze e prezzi**.
-
-La situazione attuale mostra articoli, unità, lotti, esauriti, articoli con scorta bassa, schede prive di foto, copertura prezzi e valore stimato. Le classifiche mostrano fino a sei voci per articolo, ubicazione, produttore principale e prima categoria in ordine alfabetico. Un articolo con più categorie entra una volta nei totali.
-
-**Come leggere il periodo.** Le date incluse nel filtro limitano i grafici e i movimenti in UTC. I saldi attuali e i report Articoli e Giacenze mantengono i valori di oggi. All’aggiornamento il sistema registra il saldo di apertura. Non ricostruisce operazioni precedenti alle rilevazioni. Una rettifica e un carico da InvenTree sono variazioni, non necessariamente vendite o acquisti.
-
-Il primo grafico somma le quantità. Il secondo calcola la media dei prezzi disponibili, un voto per articolo nella valuta selezionata. Il prezzo di riferimento è quello del lotto con prezzo più recente per data e poi ID, altrimenti quello di catalogo. Il valore stimato applica quel prezzo alla quantità corrente. Il grafico degli acquisti usa le date effettive dei lotti ancora presenti, quando disponibili. I punti seguono l’ordine delle rilevazioni a distanza uniforme. Per leggere ogni valore usa il CSV. Le righe di articoli eliminati rimangono nello storico globale e sono ricercabili per codice. I filtri produttore e categoria usano le associazioni attuali.
-
-**Esportazione.** Applica i filtri, poi usa **Articoli CSV** per l’anagrafica, **Giacenze CSV** per ogni lotto, ubicazione, quantità, prezzo e seriali oppure **Movimenti CSV** per le rilevazioni del periodo. Importa come UTF-8 con separatore punto e virgola e codici come testo, per preservare gli zeri iniziali. **Stampa / PDF** apre la stampa del browser. Il riepilogo include fino a 30 rilevazioni recenti. I CSV coprono tutte le righe filtrate.
-
-## Archivio dei documenti
-
-1. Apri un articolo, seleziona la data del lotto e vai ad **Allegati del lotto**. Writer e Admin possono caricare un PDF, un JPEG o un PNG. Scegli DDT, bolla di consegna, scontrino, fattura, ordine o altro. Ripeti per ogni file. Il limite predefinito della richiesta è 16 MiB, salvo limiti inferiori del proxy.
-2. Scegli **Documenti** nel menu. Cerca nome del file, codice, nome articolo, riferimento o ID del lotto. Il riferimento storico resta disponibile anche quando il lotto o la scheda sono stati rimossi. I Reader non possono scaricare gli allegati.
-3. La scadenza è facoltativa e riservata all’Admin. In **Conservazione e cancellazione** seleziona una data futura e conferma **Salva scadenza**. La prima manutenzione dal giorno indicato in UTC elimina il documento. Prima di tale giorno puoi svuotare il campo e salvare per revocare la scadenza.
-4. Per rimuoverlo subito verifica il file, spunta la conferma e premi **Elimina documento**. L’eliminazione riguarda l’archivio attivo. Le copie di sicurezza precedenti seguono il loro ciclo di conservazione.
-
-## Plugin e catalogo GitHub
-
-L’amministratore apre **Admin → Plugin**. Il catalogo si aggiorna all’apertura quando l’ultima verifica risale a oltre un’ora prima. **Aggiorna catalogo** forza una nuova lettura. Controlla la versione, premi **Installa** e poi **Abilita**. Nella pagina Statistiche vedrai i nuovi report CSV. Per rimuovere un report dalla pagina usa **Disabilita**. Per cancellare il pacchetto scegli **Disinstalla** e conferma.
-
-- **Lista di riordino** comprende anche gli articoli esauriti e applica la soglia scelta.
-- **Inventario fisico** ordina i lotti per ubicazione e aggiunge due colonne vuote per la conta e le note.
-- **Lotti senza costo** evidenzia dati da completare.
-- **Riduzioni di scorta** seleziona le variazioni negative nel periodo.
-
-I connettori di ricerca e import inclusi nell’immagine si rimuovono dal registro applicativo e si possono reinstallare dalla stessa schermata. La configurazione e gli articoli rimangono disponibili. Per il modello AI apri **Gestisci il plugin AI visivo**.
-
-## Configurare il riconoscimento delle etichette
-
-L’immagine Docker costruita da questa versione include Tesseract con italiano e inglese. In un ambiente Python locale installa anche `tesseract-ocr`, `tesseract-ocr-ita` e `tesseract-ocr-eng` con il gestore pacchetti del sistema. Verifica le lingue con `tesseract --list-langs`. La variabile `SO_OCR_LANG` vale `ita+eng` per impostazione predefinita. Il lettore locale di codici rimane disponibile se l’OCR fallisce.
-
-Il browser ridimensiona le foto fino a 2200 pixel sul lato lungo. Per le richieste API il limite è di quattro foto JPEG, PNG o WebP, massimo 5 MiB e 20 megapixel per foto. Il limite complessivo predefinito della richiesta è 16 MiB, inclusa la codifica multipart. In un reverse proxy adegua il limite del corpo richiesta e il timeout.
-
-Per il profilo Server del deployment imposta `SO_LABEL_VISION_URL` con l’URL completo di un servizio compatibile con Chat Completions multimodale, ad esempio `https://vision.example.org/v1/chat/completions`. In `SO_LABEL_VISION_MODEL` inserisci l’identificativo del modello visivo disponibile. Se necessario, fornisci `SO_LABEL_VISION_API_KEY` tramite una variabile protetta o un Secret. Riavvia l’applicazione. Il modello deve accettare più immagini JPEG in formato data URL e restituire testo JSON.
-
-Per le CPU lente regola `SO_LABEL_VISION_TIMEOUT` in secondi. Il valore predefinito è 120, con limiti da 5 a 180. La connessione ha un limite separato di 3 secondi. Il tempo di lettura misura l’attesa dei dati dal servizio. Configura il proxy considerando anche il tempo di upload e di OCR, soprattutto con quattro immagini.
-
-Per collaudare un servizio reale su Linux x86_64 usa `bash scripts/check_vision.sh` dalla radice del progetto in un ambiente di prova con Python 3.12, requirements.txt, curl, OpenSSL e Tesseract italiano e inglese. Lo script scarica circa 1,6 GB, controlla le impronte e avvia llama.cpp con Qwen3-VL su 127.0.0.1 alla porta 18088. Due etichette di prova passano attraverso l’API dell’applicazione. Al termine vengono rimossi i file temporanei e il processo si chiude. La configurazione dello store rimane invariata.
-
-Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deployment resta disattivato finché mancano URL o modello e richiede la selezione esplicita dell’operatore per inviare le immagini. Se il servizio non risponde, restano disponibili i risultati locali. Verifica conservazione e registri del servizio prima di abilitarlo.
-
-## Plugin AI e provider esterni
-
-**Aggiornare senza migrare.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.6` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
-
-### Installare e provare il plugin locale
-
-1. Apri **Admin → Intelligenza artificiale**. Il riquadro Motore locale indica percorso e spazio libero. Con il setup standard il modello risiede in `/app/data/.vision/models`. Per un volume dedicato imposta `SO_VISION_MODELS_DIR` su una cartella scrivibile dall’utente 10001.
-2. Scegli Qwen3-VL-2B Q4 per iniziare. Con il proiettore richiede circa 1,45 GiB. La variante Q8 usa circa 2,12 GiB. Il programma riserva altri 384 MiB. Per la prima installazione prevedi almeno 1,83 GiB liberi per Q4 o 2,50 GiB per Q8. Durante il cambio di variante le due versioni possono occupare insieme circa 3,16 GiB. Prevedi almeno 4 GiB per i modelli, oltre ai dati del sito se condividono il volume. Con il provider esterno non servono pesi.
-3. Controlla CPU e RAM disponibili. Come punto di partenza usa tre thread, 600 secondi di inattività e limite memoria virtuale 0. Prevedi margine per i worker web e l’OCR. Il profilo Helm integrato richiede 3 GiB e limita il container a 6 GiB. Il limite facoltativo del motore riguarda lo spazio di indirizzamento virtuale. Il limite Kubernetes copre tutto il container. Con inattività 0 il modello resta caricato.
-4. Premi **Installa e attiva**. Consenti il download HTTPS da Hugging Face e relativi redirect. Lo store verifica dimensioni e SHA-256 prima di attivare i file. Il processo privato ascolta su 127.0.0.1 nel container con token temporaneo. Solo OCR e codici restano disponibili durante l’avvio.
-5. Con lo stato Motore disponibile su CPU premi **Prova il motore attivo**. Il test usa una finta etichetta con codice SO457. Verifica infine due foto dello stesso prodotto con *Leggi etichetta*. La lettura non modifica le giacenze.
-
-### Aggiornamento, arresto e rimozione
-
-**Ferma** libera il motore mantenendo i pesi. **Avvia** riutilizza i file verificati. **Verifica e aggiorna** controlla le impronte della versione installata del server e ripristina i file mancanti o danneggiati. Per una nuova versione del runtime o del catalogo aggiorna prima l’immagine. Durante il cambio di variante il file precedente viene rimosso dopo l’avvio della nuova. Se manca spazio, torna alla variante precedente oppure rimuovi i pesi e installa solo quella desiderata.
-
-Apri **Rimuovi il plugin locale**, seleziona la conferma e premi **Rimuovi i pesi**. Rimangono il runtime nell’immagine, i profili, le foto e gli articoli. Lo ZIP applicativo esclude `.vision`. Conserva separatamente e in sicurezza il file `/app/data/.vision/settings.json` e la SECRET_KEY per recuperare i profili. Puoi riscaricare i pesi. Evita di ripristinare lo stato temporaneo del processo.
-
-### Scegliere un server esterno
-
-Nel riquadro Provider scegli un profilo, inserisci l’ID di un modello visivo abilitato e premi **Attiva**. Ollama accetta l’URL base raggiungibile dal pod, ad esempio `http://ollama:11434`. StratoTensor e gli altri servizi compatibili richiedono l’URL completo che termina in `/v1/chat/completions` e supporto multimodale. Per OpenAI e Anthropic Claude usa la chiave API del fornitore e controlla costi e trattamento delle foto. La prova sintetica contatta il provider selezionato.
-
-Le chiavi della GUI richiedono HTTPS e una SECRET_KEY stabile di almeno 32 caratteri. Le chiavi sono cifrate su disco. La rotazione del segreto richiede il reinserimento delle chiavi. Lascia vuota la chiave per riusarla sullo stesso endpoint. Se cambi indirizzo, inseriscila di nuovo. **Elimina profilo** rimuove le credenziali salvate.
-
-La scelta dell’amministratore persiste nei riavvii. **Server del deployment** riprende le variabili SO_LABEL_VISION_* già configurate. **Solo OCR e codici** esclude i provider. Per l’avvio automatico su volume nuovo imposta SO_VISION_MODE=embedded. Il wizard propone il plugin con `--vision`, un server separato con `--vision-mode service` o il provider remoto con `--vision-mode external`.
+## 10 · Backup, ripristino e audit
 
 ## Backup immediato e pianificato
 
@@ -295,18 +644,6 @@ Per una copia periodica scegli la destinazione, ogni giorno o ogni settimana, l�
 - **S3, MinIO o Ceph RGW.** Nel Secret caricato dal server imposta `SO_BACKUP_S3_BUCKET`, `AWS_DEFAULT_REGION` e, se necessario, `SO_BACKUP_S3_ENDPOINT` con URL HTTPS e `SO_BACKUP_S3_PREFIX` (predefinito store-organizer). Usa un’identità di servizio supportata dall’SDK oppure `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY` nel Secret. Concedi accesso al solo prefisso, incluse scrittura, multipart e lettura dei metadati con HeadObject. Dopo il rinnovo delle variabili riavvia il pod. Verifica una prima copia, riscaricala e prova il ripristino in isolamento.
 - **Capacità.** Prevedi spazio temporaneo per lo ZIP, per la copia SQLite quando applicabile e per ogni copia salvata. Gli ZIP non vengono eliminati dall’app. Imposta il ciclo di vita del bucket o del NAS. Verifica il consumo effettivo dopo la prima copia e calcola il fabbisogno moltiplicando la dimensione per le copie da conservare, con margine per la crescita. Gli allegati e le foto risiedono sul PVC uploads, i report installati e lo storico nel database.
 - **Perimetro.** La copia comprende tutte le tabelle, i file locali, le immagini, i documenti anche storici, le estensioni installate e il profilo AI con le chiavi cifrate. Conserva separatamente SECRET_KEY, Secret e manifest. Modelli scaricabili, file temporanei del motore, backup precedenti e contenuti esterni raggiunti solo via URL sono esclusi. Proteggi il file ZIP con la cifratura del supporto. Durante un ripristino isolato verifica le scadenze e la pianificazione prima di riattivare la manutenzione e l’accesso S3.
-
-## Audit e protezione dei dati
-
-Apri **Admin → Audit**. Filtra per operatore esatto, tipo di evento, testo o intervallo UTC. Usa **CSV** per le sole righe filtrate. Limita la distribuzione degli estratti. Il registro conserva l’identificativo dell’operatore, l’azione, l’oggetto, l’ora e dettagli mirati. Le nuove registrazioni applicative omettono indirizzo IP, user agent, valori dei moduli di accesso, credenziali e nomi dei file. Gli eventi già presenti possono contenere dati precedentemente raccolti. Controlla separatamente i log del proxy e del sistema.
-
-Per la pulizia automatica imposta i giorni da conservare, conferma e salva. Zero disattiva la pulizia e mantiene gli eventi esistenti. Per la cancellazione manuale scegli una data, verifica e conferma. Sono rimossi gli eventi precedenti alla mezzanotte UTC indicata, su tutto il registro anche con filtri attivi. L’operazione lascia un nuovo evento con il conteggio.
-
-I controlli supportano minimizzazione e limitazione della conservazione. Il titolare deve valutare finalità, accessi, informative, tempi per ciascuna classe documentale e gestione dei diritti, comprese copie ed esportazioni. Non è una certificazione di conformità. Riferimento al regolamento UE 2016/679, articoli 5, 25 e 32, https://eur-lex.europa.eu/eli/reg/2016/679/oj/ita.
-
-## Pubblicare un plugin compatibile
-
-Il catalogo pubblico è `plugins/catalog.json` su main nel repository desalvo/store-organizer. Consenti l’uscita HTTPS a raw.githubusercontent.com. L’API 1 accetta report dichiarativi JSON con origine, selezione di colonne e regole ammesse. Non esegue codice remoto. Un pacchetto deve corrispondere a identificativo, versione, SHA-256 e intervallo di release del catalogo. Il controllo di integrità ha come fonte di fiducia il repository. Quando GitHub è irraggiungibile restano l’ultima lista valida e le versioni già incluse o installate. Per una nuova versione compatibile usa **Aggiorna**. L’aggiornamento conserva lo stato di attivazione. Le estensioni incompatibili sono escluse dai report. Per i criteri di pubblicazione vedi `plugins/README.md`.
 
 ## Backup e ripristino
 
@@ -326,421 +663,47 @@ La procedura verifica archivio, fotografie degli articoli, allegati dei lotti e 
 
 Gli ZIP PostgreSQL precedenti alla build 2026122901 non contengono le dieci tabelle complete. Prima di aggiornare da una versione precedente effettua un dump nativo PostgreSQL.
 
-## Servizio visivo separato su Kubernetes
+## Audit e protezione dei dati
 
-La 0.1.0 supporta il modello esterno. La 0.1.1 integra anche la grafica Archivio. Puoi attivare il riconoscimento indipendentemente dalla grafica.
+Apri **Admin → Audit**. Filtra per operatore esatto, tipo di evento, testo o intervallo UTC. Usa **CSV** per le sole righe filtrate. Limita la distribuzione degli estratti. Il registro conserva l’identificativo dell’operatore, l’azione, l’oggetto, l’ora e dettagli mirati. Le nuove registrazioni applicative omettono indirizzo IP, user agent, valori dei moduli di accesso, credenziali e nomi dei file. Gli eventi già presenti possono contenere dati precedentemente raccolti. Controlla separatamente i log del proxy e del sistema.
 
-### Aggiungere il modello a un’installazione esistente
+Per la pulizia automatica imposta i giorni da conservare, conferma e salva. Zero disattiva la pulizia e mantiene gli eventi esistenti. Per la cancellazione manuale scegli una data, verifica e conferma. Sono rimossi gli eventi precedenti alla mezzanotte UTC indicata, su tutto il registro anche con filtri attivi. L’operazione lascia un nuovo evento con il conteggio.
 
-I comandi partono dalla radice del repository aggiornato. Controlla prima il contesto kubectl. L’esempio usa il namespace store-organizer. Se è diverso, cambia solo la variabile NS. Occorrono Bash, kubectl e OpenSSL. Il Deployment e il container dell’app devono chiamarsi store-organizer e il pod avere la label app=store-organizer. Conserva la configurazione esistente se avevi già impostato un servizio visivo personalizzato.
-
-Riserva un nodo Linux amd64 con almeno una CPU e 3 GiB di RAM allocabili in più per il pod. I limiti sono 4 CPU e 6 GiB. Il PVC dedicato richiede 4 GiB ReadWriteOnce e una StorageClass predefinita. Se manca, specifica storageClassName nel PVC di k8s/vision/model.yaml. Il primo avvio scarica circa 1,6 GB da Hugging Face. Servono accesso HTTPS ai file e ai relativi redirect, DNS e accesso dei nodi ai registri Docker Hub e GHCR.
-
-```bash
-NS=store-organizer
-kubectl config current-context
-kubectl -n "$NS" get deployment store-organizer
-kubectl get storageclass
-bash scripts/vision-k8s.sh enable "$NS"
-bash scripts/vision-k8s.sh status "$NS"
-```
-
-Lo script genera il Secret store-organizer-vision-auth se manca. Installa il servizio interno, un Deployment e un volume separati e una NetworkPolicy. L’inizializzazione controlla le impronte SHA-256 dei due file, anche al riavvio. Dopo la disponibilità del server, lo script imposta le quattro variabili SO_LABEL_VISION_* nel container web e ne attende il riavvio. Con una replica e volumi RWO programma una breve finestra di manutenzione. Non viene sostituita l’immagine dello store. Il comando non modifica PostgreSQL, i volumi applicativi o l’Ingress.
-
-Il server usa llama.cpp su CPU e Qwen3-VL-2B-Instruct Q4_K_M con proiettore Q8_0. Il nome esposto è Qwen3VL-2B. L’endpoint è http://store-organizer-vision:8080/v1/chat/completions. Il traffico interno usa HTTP con chiave Bearer. Il criterio di rete limita l’ingresso ai pod dello store nello stesso namespace se il plugin di rete applica le NetworkPolicy. Se il cluster richiede cifratura in transito, configura mTLS o un endpoint HTTPS. In presenza di proxy escludi il nome del Service da NO_PROXY.
-
-### Controllo e ritorno alla sola lettura locale
-
-Attendi 1/1 su entrambi i Deployment. Accedi con ruolo Writer o Admin e apri Leggi etichetta. Nella 0.1.0 pubblicata apri prima Articoli → Nuovo articolo. Seleziona due foto di prova, autorizza la copia ridotta, premi Leggi foto e verifica il riquadro Modello visivo. Annulla prima del salvataggio. La presenza della casella indica che URL e modello sono configurati. Soltanto la prova con una risposta valida conferma la comunicazione.
-
-Se il pod rimane in Pending controlla risorse e PVC. Se l’inizializzazione si interrompe controlla l’uscita HTTPS e i log. Se il servizio non diventa pronto, correggi il problema e ripeti enable. Con immagini multiple o una CPU lenta configura il timeout di lettura dell’Ingress a 300 secondi e il limite delle richieste a 16 MiB. Adatta le annotazioni in k8s/ingress.example.yaml al tuo controller. Il timeout dell’AI è 180 secondi, cui si aggiungono OCR e trasferimento.
-
-```bash
-kubectl -n "$NS" describe pvc store-organizer-vision-models
-kubectl -n "$NS" logs deployment/store-organizer-vision -c weights
-```
-
-Per rimuovere il collegamento e fermare il modello, esegui il comando seguente. I pesi e il Secret restano disponibili. Le impostazioni eventualmente ereditate da ConfigMap o Secret dello store tornano attive. Verifica che siano vuote per la sola lettura locale.
-
-```bash
-bash scripts/vision-k8s.sh disable "$NS"
-```
-
-### Installazione dichiarativa
-
-Per un impianto nuovo con namespace standard, crea prima il namespace e il Secret applicativo indicati nella sezione Kubernetes. Esegui `bash scripts/vision-k8s.sh secret` e applica `kubectl apply -k k8s/overlays/vision` al posto di k8s. Il solo k8s conserva OCR e codici locali. Per GitOps aggiungi la risorsa k8s/vision e la patch k8s/overlays/vision/enable.yaml al tuo overlay, gestendo separatamente il Secret con chiave token. Per disattivare il modello rimuovi la patch e porta le repliche del servizio visivo a zero nella sorgente GitOps. Conserva il PVC.
-
-## Docker Compose e Kubernetes
-
-Per collaudare il codice corrente configura le variabili in `.env`, poi esegui il comando seguente dalla radice del progetto.
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
-```
-
-Il solo file di base utilizza l’immagine di registro. In produzione usa una versione verificata, HTTPS, cookie Secure e CSRF. Configura segreti reali al posto degli esempi. La password iniziale non aggiorna un account già esistente.
-
-Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire da `k8s/secret.example.yaml`. Applica il Secret prima di avviare i pod. App e database leggono la stessa variabile `POSTGRES_PASSWORD`. Cambiare il Secret non modifica la password di un database esistente. Configura l’immagine da eseguire in Kustomize, poi applica `kubectl apply -k k8s`. Verifica la disponibilità del database su `/ready`. `/health` controlla solo il processo web.
-
-### Plugin DuckDuckGo Instant Answer
-
-Il plugin `DuckDuckGo Instant Answer` usa la Instant Answer API pubblica di DuckDuckGo. Non richiede API key e non effettua scraping.
-
-Configurazione da `Admin -> Provider lookup -> DuckDuckGo Instant Answer`:
-
-- `Stato`: abilita o disabilita il plugin;
-- `Template query`: definisce la query con variabili `{raw}`, `{value}`, `{type}`.
-
-La API non restituisce l'intera pagina dei risultati DuckDuckGo: fornisce risposte immediate e dati strutturati quando disponibili. Se il risultato contiene titolo/descrizione/URL, Store Organizer crea e salva un articolo. Se non ci sono dati sufficienti, il plugin restituisce un link di ricerca manuale.
-
-### Plugin Google Web Search senza Custom Search Engine
-
-Il plugin `Google Web Search` sostituisce i precedenti plugin basati su Google Custom Search. Non usa Custom Search Engine, non richiede `Search Engine ID / cx`, non richiede API key Google e non chiama `Custom Search JSON API`.
-
-Per evitare scraping e dipendenze da servizi a pagamento, il plugin genera solo un link di ricerca Google a partire dalla stringa letta da barcode/QR code. Il link è mostrato nei dettagli del lookup quando gli altri provider non trovano l'articolo. L'operatore può aprirlo manualmente in browser e verificare i risultati.
-
-Configurazione da `Admin -> Provider lookup -> Google Web Search`:
-
-- `Stato`: abilita o disabilita il plugin;
-- `Template query`: definisce la query, con variabili `{raw}`, `{value}`, `{type}`;
-- `URL ricerca`: template dell'URL, default `https://www.google.com/search?q={query}`.
-
-Esempi di template query:
-
-```text
-{raw} product barcode
-{value} GTIN product
-{raw} scheda tecnica prodotto
-{raw} elettronica specifiche prodotto
-```
-
-Nota operativa: il plugin non usa Custom Search Engine e non richiede credenziali Google. Per la ricerca per nome può tentare il rilevamento di codici EAN/GTIN nei risultati disponibili e in pagine candidate; l'eventuale salvataggio automatico avviene solo usando quel codice con i provider barcode configurati.
-
-## Plugin
-
-Le facility di ricerca in rete e import sono organizzate come plugin. La voce `Admin -> Plugin` mostra i plugin disponibili, il tipo e lo stato di abilitazione.
-
-Plugin lookup inclusi:
-
-- Wikidata GTIN;
-- Open EAN/GTIN Database;
-- Open Food Facts;
-- UPCitemdb;
-- Barcode Lookup API;
-- DuckDuckGo Instant Answer;
-- Google Web Search senza CSE.
-
-Plugin import inclusi:
-
-- InvenTree;
-- CSV.
-
-L'import InvenTree non è più integrato nella pagina principale degli articoli: quando il plugin è attivo compare una voce di menu dedicata `Import InvenTree`, così la pagina magazzino resta focalizzata su ricerca e quantità.
-
-## Documentazione PDF e online
-
-La documentazione è prodotta in formato PDF nella directory `docs/` ed è consultabile dall'applicazione tramite la voce `Documentazione`. La ricerca online effettua un filtro testuale sui contenuti Markdown delle guide e permette di aprire i PDF corrispondenti.
+I controlli supportano minimizzazione e limitazione della conservazione. Il titolare deve valutare finalità, accessi, informative, tempi per ciascuna classe documentale e gestione dei diritti, comprese copie ed esportazioni. Non è una certificazione di conformità. Riferimento al regolamento UE 2016/679, articoli 5, 25 e 32, https://eur-lex.europa.eu/eli/reg/2016/679/oj/ita.
 
 ## Licenza EUPL
 
 La licenza corretta del progetto è European Union Public Licence, versione 1.2, con SPDX identifier `EUPL-1.2`.
 
-## Database SQLite e PostgreSQL
+## 11 · Appendice · Rotoli e problemi di stampa
 
-Store Organizer può usare SQLite oppure PostgreSQL. La scelta avviene all'avvio dell'applicazione tramite configurazione Docker Compose o Kubernetes.
+## Formati selezionabili
 
-Variabili principali:
+Le misure sono in millimetri, larghezza per lunghezza. La larghezza indica il lato trasversale del rotolo. Verifica il modello e la carta effettivamente installata. I valori sono quelli proposti dal programma per preparare i file.
+- **NIIMBOT B3S** · 203 dpi · larghezza 25–75 mm. 50 × 30, 30 × 20, 40 × 20, 40 × 30, 40 × 40, 50 × 20, 50 × 40, 50 × 50, 60 × 30, 60 × 40, 70 × 40, 70 × 50.
+- **NIIMBOT · altri modelli** · 203, 300 dpi · larghezza 12–108 mm. 40 × 30, 12 × 40, 14 × 30, 14 × 40, 15 × 50, 30 × 20, 40 × 20, 50 × 30, 50 × 50, 60 × 40.
+- **Brother QL · serie DK** · 300 dpi · larghezza 12–102 mm. DK-11201 29 × 90, DK-11202 62 × 100, DK-11208 38 × 90, DK-11209 29 × 62, DK-11221 23 × 23, DK-11241 102 × 152, DK-22205 · continuo 62 × 40.
+- **DYMO LabelWriter** · 300 dpi · larghezza 12–102 mm. 28 × 89, 36 × 89, 25 × 54, 32 × 57, 54 × 101, 102 × 210.
+- **Zebra e compatibili ZPL** · 203, 300, 600 dpi · larghezza 12–112 mm. 50 × 30, 32 × 19, 40 × 20, 40 × 30, 50 × 25, 50 × 40, 58 × 40, 60 × 40, 70 × 50, 80 × 50, 100 × 50, 100 × 100, 100 × 150, 4 × 6 pollici (101,6 × 152,4).
+- **Universale · rotoli e driver** · 203, 300, 600, 180 dpi · larghezza 12–160 mm. formati Zebra e rotoli continui 58 × 60 e 80 × 80.
 
-```bash
-SO_DATABASE_BACKEND=sqlite
-SO_DB_PATH=/app/data/store_organizer.sqlite3
-```
+## Come scegliere il simbolo
 
-oppure:
+Per un articolo come CUS6204, QR e Data Matrix codificano SOA:CUS6204. Con Code 128 il codice articolo ASCII resta CUS6204. Per un lettore lineare usa Code 128. Verifica che il lettore 2D sia abilitato alla simbologia scelta.
 
-```bash
-SO_DATABASE_BACKEND=postgresql
-SO_POSTGRES_URL=postgresql+psycopg://store_organizer:password@postgres:5432/store_organizer
-```
+## Formato personalizzato
 
-PostgreSQL è incluso in Compose e nei manifest Kubernetes. La configurazione predefinita usa la password del servizio separata dall’host. Un URL esplicito in SO_DATABASE_URL ha precedenza.
+Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine da 0,5 a 10 mm. Devono restare almeno 9 mm utili sul lato più corto dopo i due margini. Con un rotolo stretto prova prima un codice breve.
 
-### Note SQLite in container
+## Controllare il rotolo
 
-Quando si usa SQLite in Docker o Kubernetes, il database deve trovarsi in una directory scrivibile dal processo applicativo. L'immagine Docker prepara automaticamente `/app/data`, corregge la ownership del volume montato e poi avvia `gunicorn` con l'utente non privilegiato dell'applicazione. I percorsi relativi, come `data/store_organizer.sqlite3`, vengono risolti rispetto alla root del progetto per evitare errori dovuti alla directory corrente di avvio.
+**Esempio.** Un rotolo da 50 mm con etichette da 30 mm e uno spazio di 2 mm tra etichette usa il formato 50 × 30 mm. Inserendo 32 mm nel file si includerebbe per errore anche lo spazio. A 203 dpi l’immagine attesa misura 400 × 240 pixel.
 
+## Correzioni prima di stampare in serie
 
-### PostgreSQL 18
-
-L'infrastruttura Docker Compose e Kubernetes usa PostgreSQL 18 (`postgres:18-alpine`). Per PostgreSQL 18 il volume dati viene montato su `/var/lib/postgresql` e `PGDATA` è impostato a `/var/lib/postgresql/18/docker`, in linea con la struttura dei container PostgreSQL 18.
-
-Se si proviene da un volume PostgreSQL 16/17 già inizializzato, non riutilizzarlo direttamente con PostgreSQL 18: effettuare prima un dump logico (`pg_dump`/`pg_dumpall`) e poi ripristinare i dati su un nuovo volume PostgreSQL 18. Il backup applicativo di Store Organizer resta comunque consigliato prima dell'upgrade.
-
-## Percorso di upgrade tra versioni
-
-L'applicazione mantiene una tabella `app_schema_migrations` che registra le migrazioni applicate. A ogni avvio viene eseguita una procedura idempotente che crea le tabelle mancanti, aggiunge le colonne richieste e registra le migrazioni di schema. La pagina `Admin -> Database` mostra backend attivo e migrazioni applicate.
-
-Prima di ogni upgrade è consigliato:
-
-1. effettuare un backup completo da `Admin -> Backup completo`;
-2. aggiornare immagine/container o manifest Kubernetes;
-3. avviare la nuova versione;
-4. verificare `Admin -> Database` e la lista delle migrazioni applicate.
-
-## Gestione categorie magazzino
-
-La pagina principale contiene la sezione `Categorie magazzino`, disponibile agli utenti Writer e Admin. Da qui è possibile:
-
-- creare nuove categorie;
-- modificare nome, descrizione e colore descrittivo;
-- eliminare categorie non più usate;
-- trascinare una categoria su un articolo per associarla.
-
-Una categoria può essere eliminata solo quando non ci sono articoli associati. Se esistono ancora associazioni, l'applicazione blocca l'operazione e richiede di rimuovere prima la categoria dagli articoli.
-
-Ogni articolo può avere più categorie. Gli articoli multi-categoria vengono mostrati in tutti i gruppi corrispondenti, così è possibile classificare uno stesso prodotto sia per famiglia funzionale sia per reparto o ubicazione logica.
-
-## Cancellazione articoli
-
-Gli utenti Writer e Admin possono eliminare articoli dal magazzino. L'eliminazione cancella anche le relazioni articolo-categoria e viene registrata nell'audit log amministrativo. Gli utenti Reader mantengono accesso in sola lettura.
-
-## Ricerca Google per solo nome articolo
-
-Il plugin `Google Web Search` può essere usato anche senza barcode: dalla pagina principale l'utente può inserire il solo nome dell'articolo e generare un link di ricerca Google manuale. La query usa il template configurato in `Admin -> Provider lookup -> Google Web Search`; le variabili `{raw}` e `{value}` corrispondono al nome inserito e `{type}` vale `article_name`.
-
-La funzione continua a non usare Custom Search Engine, API key o scraping. Serve solo come supporto operativo alla verifica manuale.
-
-## Visualizzazione per categorie e filtro quantità
-
-La lista articoli è organizzata in sezioni categoria collassabili, chiuse per default. Questo riduce il rumore visivo in magazzini con molte categorie o articoli multi-categoria.
-
-Il filtro `Quantità maggiore di` consente agli utenti di visualizzare solo gli articoli con giacenza superiore a una soglia numerica. Il filtro è applicato anche al raggruppamento per categoria e alle API di lista articoli tramite parametro `min_qty`.
-
-## Dettagli articolo e produttore
-
-Store Organizer include pagine dedicate per il dettaglio articolo e il dettaglio produttore. Dalla lista articoli:
-
-- il codice e il nome aprono il dettaglio dell'articolo;
-- la produttore apre il dettaglio del produttore;
-- le immagini prodotto o produttore si aprono in overlay per una visualizzazione più ampia.
-
-Le pagine di dettaglio rispettano i ruoli applicativi: Reader accede in lettura, Writer/Admin possono modificare quantità e classificazioni dalla lista principale.
-
-## Data quantità
-
-La tabella articoli include un campo data associato alla quantità. L'API di aggiornamento quantità accetta anche `quantity_date` in formato `YYYY-MM-DD`. Il dato è memorizzato nella tabella `articles` e incluso nelle pagine di dettaglio e nei backup JSON degli articoli.
-
-## Assegnazione categorie con ricerca assistita
-
-La gestione categorie degli articoli supporta due modalità complementari:
-
-- drag and drop dalla lista categorie verso l'articolo;
-- ricerca assistita nella casella `Aggiungi categoria...`, con suggerimenti dinamici basati sulle categorie configurate.
-
-L'applicazione impedisce di lasciare un articolo senza categorie. Se un articolo non ha una categoria esplicita durante l'import o il lookup, viene associato alla categoria predefinita `Senza categoria`. La rimozione dell'ultima categoria associata viene bloccata sia lato interfaccia sia lato API.
-
-## Persistenza Docker Compose
-
-La configurazione Docker Compose usa volumi persistenti dedicati:
-
-- `store-organizer-data` montato in `/app/data`, per database SQLite, cataloghi e dati applicativi;
-- `store-organizer-uploads` montato in `/app/uploads`, per dati caricati dall'applicazione;
-- `postgres-data` montato in `/var/lib/postgresql`, quando si usa il profilo PostgreSQL.
-
-All'avvio l'entrypoint inizializza il volume dati copiando i file seed mancanti, come `articles.json`, e corregge la ownership dei volumi prima di eseguire gunicorn con utente non privilegiato.
-
-## Paginazione articoli e categorie
-
-La pagina inventario consente di scegliere separatamente il numero di categorie per pagina e il numero di articoli mostrati in ciascuna categoria. I valori rapidi sono 10, 50 e 100, con opzione `Personalizzato` per un valore numerico specifico. La scelta è passata come parametri query e resta compatibile con ricerca testuale e filtro quantità.
-
-I pulsanti di ricerca e paginazione salvano la posizione di scorrimento nel browser e la ripristinano dopo il reload della pagina.
-
-## Database predefinito PostgreSQL in Docker Compose e Kubernetes
-
-Docker Compose e Kubernetes usano PostgreSQL come database predefinito. In Docker Compose il servizio `postgres` viene avviato insieme all'applicazione e usa il volume persistente `postgres-data`. L'applicazione mantiene inoltre i volumi `store-organizer-data` e `store-organizer-uploads` per dati applicativi e file caricati.
-
-Per usare SQLite solo in test locali è possibile impostare `SO_DATABASE_BACKEND=sqlite`. In Kubernetes PostgreSQL è incluso nel `kustomization.yaml` tramite `postgres.yaml`; per test SQLite occorre rimuovere tale manifest e modificare il `ConfigMap`.
-
-## Flusso Google senza Custom Search Engine e inserimento manuale
-
-Il plugin Google Web Search non usa Custom Search Engine e non richiede API key. Serve a creare collegamenti di verifica manuale verso Google e, se abilitato, a rilevare possibili codici EAN/GTIN dai risultati disponibili e dalle pagine candidate.
-
-Quando l'utente cerca il nome di un articolo, Store Organizer analizza la stringa immessa. Se trova un codice EAN/GTIN/UPC/ISBN, tenta automaticamente il lookup tramite i provider automatici abilitati e salva nel database locale il primo articolo valido. Se il tentativo non ha successo, oppure se non è presente alcun codice, l'interfaccia propone una form di inserimento manuale.
-
-La form manuale registra l'articolo nel database locale e include anche una sezione produttore. Prima di completare manualmente i dati del produttore, l'utente può generare un link Google dedicato al produttore e al logo. Questa funzione è assistita e non automatizza l'estrazione dai risultati Google.
-
-## Gestione sottocategorie, batch e documenti
-
-La tabella `categories` include il campo `parent_id`, che permette di creare sottocategorie. La cancellazione di una categoria è bloccata se esistono articoli associati o sottocategorie figlie.
-
-Le quantità sono modellate anche con la tabella `article_batches`: ogni batch contiene articolo, data, quantità, seriali/identificativi e note. Il totale dell’articolo viene sincronizzato come somma dei batch. Gli aggiornamenti legacy della quantità aggiornano il batch più recente o ne creano uno nuovo se non esistono batch.
-
-La tabella `batch_documents` registra i documenti caricati per batch. I file sono salvati sotto `uploads/batches/<batch_id>/` e quindi devono essere inclusi nei backup e mantenuti su volume persistente. Sono accettati PDF, JPG, JPEG e PNG. La pagina batch espone anche un QR SVG generato dinamicamente con il valore `STORE-ORGANIZER-BATCH:<ID_BATCH>`.
-
-## Registro produttori e workflow di conferma
-
-La tabella `brands` registra nome produttore, sito, logo e URL sorgente confermata. La form manuale articolo richiama le API interne `/api/brands/assist` e `/api/brands/confirm`: la prima tenta una ricerca Google assistita dei possibili link del produttore, la seconda salva la scelta confermata dall'utente ed estrae un'immagine/logo dal sito selezionato quando possibile.
-
-Se la ricerca non produce candidati oppure l'utente preferisce un inserimento controllato, i dati del produttore possono essere compilati manualmente. Gli articoli restano associati al produttore per nome; la pagina di dettaglio produttore integra i dati registrati nella tabella `brands` con gli articoli presenti nel magazzino.
-
-## Ricerca inventario
-
-La ricerca degli articoli imposta un flag client-side per scorrere automaticamente al primo risultato dopo il reload. Il filtro quantità minima è applicato anche lato browser sui risultati già renderizzati, così l'utente vede subito l'effetto mentre modifica il valore.
-
-## Separazione delle pagine operative
-
-La home dell'applicazione è stata semplificata e mostra solo la lista degli articoli esistenti. La form di lookup e inserimento nuovo articolo è disponibile da “Nuovo articolo”. La gestione delle classificazioni è disponibile da “Classificazioni” e usa una sezione collassabile, così da separare meglio la configurazione tassonomica dall'inventario operativo.
-
-## Estrazione EAN/GTIN nella ricerca Google per nome articolo
-
-Il plugin “Google Web Search” può essere configurato per cercare codici EAN, GTIN, UPC o ISBN quando l'utente cerca un articolo per nome. La configurazione è disponibile in `Admin -> Provider lookup -> Google Web Search`.
-
-Parametri principali:
-
-- `provider.google_web.extract_ean_enabled`: abilita o disabilita il tentativo di estrazione dei codici dai risultati Google e dalle pagine candidate.
-- `provider.google_web.max_result_pages`: numero massimo di pagine candidate da aprire per cercare codici EAN/GTIN. Un valore basso, ad esempio 3, riduce tempi e traffico.
-
-Quando viene trovato un codice valido, Store Organizer lo inoltra ai provider barcode già abilitati, come Wikidata GTIN, Open EAN/GTIN Database, UPCitemdb, Open Food Facts o Barcode Lookup API. Il primo risultato valido viene registrato nel database locale. Se nessun provider restituisce dati sufficienti, l'interfaccia richiede l'inserimento manuale dell'articolo e mostra i link di verifica per tutti i plugin abilitati, così l'operatore può controllare manualmente più fonti configurate.
-
-## Opzioni articoli e batch modificabili
-
-La sezione `Admin -> Articoli` contiene le opzioni operative per la gestione delle giacenze. Il parametro `articles.delete_zero_quantity_batches` controlla il comportamento dei batch con quantità 0:
-
-- valore `0`: il batch resta registrato anche con quantità zero;
-- valore `1`: salvando un batch con quantità zero il batch viene eliminato automaticamente e la quantità totale dell'articolo viene ricalcolata.
-
-Gli utenti Writer e Admin possono modificare data batch, quantità, note e seriali dalla pagina dettaglio batch. La quantità di un batch può essere modificata anche direttamente dalla pagina “Articoli”.
-
-## Aggiornamento automatico dati del produttore
-
-La pagina di dettaglio produttore include l'azione “Aggiorna dati del produttore da web”. L'applicazione usa il plugin Google Web Search configurato per individuare un candidato di sito ufficiale, poi tenta di estrarre un'immagine/logo dal sito selezionato. I valori vengono salvati nella tabella `brands` come `website_url`, `logo_url` e `source_url`.
-
-## Modifica dati articolo e comportamento scroll
-
-La pagina dettaglio articolo include una form riservata agli utenti Writer e Admin per aggiornare nome, descrizione e URL fotografia prodotto. L'aggiornamento mantiene invariato il codice articolo e aggiorna solo i campi descrittivi.
-
-La modifica delle categorie dalla lista articoli salva la posizione di scroll prima del reload e la ripristina al termine del caricamento, evitando di riportare l'utente in cima alla pagina dopo un'aggiunta o rimozione di categoria.
-
-## Permessi SQLite nei container
-
-Lo startup Docker prepara esplicitamente i percorsi persistenti prima di avviare Gunicorn come utente non privilegiato. L'entrypoint crea `/app/data` e `/app/uploads`, applica ownership e permessi ricorsivi e, quando il backend è SQLite, crea o aggiorna anche il file `SO_DB_PATH` prima del drop dei privilegi.
-
-Se il volume è gestito da filesystem o policy che impediscono `chown`/`chmod`, l'entrypoint emette un messaggio diagnostico e interrompe l'avvio se il file SQLite o la directory non risultano scrivibili dall'utente applicativo. In produzione resta consigliato PostgreSQL, già configurato come default in Docker Compose e Kubernetes.
-
-## Aggiornamento: produttori, tag batch e paginazione semplificata
-
-L'interfaccia usa ora il termine **produttore** al posto di **marca**. Gli utenti Writer e Admin possono gestire i produttori dal menu **Produttori**, aggiungendo o modificando nome, URL ufficiale, logo/immagine e URL sorgente. Un produttore associato ad articoli non viene eliminato finché gli articoli collegati non vengono modificati.
-
-Ogni batch di un articolo è identificato dalla data del batch e, opzionalmente, da un **tag (opzionale)** specificabile in fase di creazione o modifica. I batch possono essere eliminati singolarmente dagli utenti Writer e Admin; dopo l'eliminazione la quantità totale dell'articolo viene ricalcolata automaticamente.
-
-I controlli di paginazione di categorie e articoli per categoria sono stati semplificati: le caselle accettano direttamente un numero da 1 a 100 e propongono i valori 10, 50 e 100 senza una casella separata per il valore personalizzato.
-
-## Aggiornamento: home, import amministrativo e ricerca categorie
-
-Il logo riporta al magazzino. Gli utenti Writer e Admin possono premere **Nuovo articolo** per cercare un codice.
-
-La ricerca degli articoli considera anche le categorie, le descrizioni delle categorie e la categoria padre delle sottocategorie, così un articolo può essere trovato cercando la classificazione a cui appartiene.
-
-La voce **Import InvenTree** è stata spostata nel menu **Admin** ed è disponibile agli amministratori quando il plugin InvenTree è attivo.
-
-Quando dalla pagina **Articoli** viene modificata la quantità di un batch, Store Organizer salva la posizione di scorrimento e riapre automaticamente la sezione categoria che contiene l'articolo dopo il reload.
-
-## Aggiornamento: modifica manuale URL e logo produttore
-
-Nella pagina di dettaglio di ogni produttore, gli utenti Writer e Admin possono ora aggiornare manualmente la **URL ufficiale**, la **URL sorgente** e la **URL del logo/immagine** del produttore. Il salvataggio aggiorna anche l'immagine del produttore visualizzata nella lista degli articoli collegati. Rimane disponibile anche l'aggiornamento assistito da web tramite il plugin Google Web Search, quando abilitato.
-
-## Aggiornamento: classificazioni nel menu principale e categorie ad albero
-
-Apri **Classificazioni** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
-
-L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
-
-## Aggiornamento: tag batch e azioni compatte
-
-Il campo precedentemente usato come identificativo opzionale del batch è ora denominato **tag (opzionale)**. Nella lista degli articoli ogni batch mostra sempre la data e, quando presente, anche il tag. I pulsanti **Salva** ed **Elimina** dei batch sono disposti verticalmente e con altezza ridotta per rendere più compatta la lista.
-
-## Aggiornamento: gestione locale loghi produttori e backup
-
-I loghi dei produttori vengono sempre normalizzati come asset locali quando sono salvati da URL o caricati da file. L'applicazione li memorizza in `uploads/producer_logos` e registra nel database il percorso applicativo locale `/uploads/producer-logos/<file>`.
-
-La directory upload è già inclusa nel backup completo, quindi i loghi produttori vengono preservati insieme a database, documentazione e altri dati applicativi. La cancellazione del logo dalla pagina dettaglio produttore rimuove l'associazione dal produttore e dagli articoli collegati; se il file è un logo locale gestito dall'applicazione viene rimosso anche dagli upload.
-
-Il menu è stato riorganizzato: **Home** apre direttamente la lista Articoli, mentre **Nuovo articolo** e **Classificazioni** sono nel nuovo menu **Articoli**.
-
-## Aggiornamento: conteggio aggregato categorie
-
-La gestione classificazioni calcola ora `article_count` come conteggio aggregato per le categorie padre: articoli diretti più articoli delle sottocategorie discendenti. Il conteggio diretto resta disponibile come `direct_article_count` ed è mostrato quando differisce dal totale.
-
-## Correzione: semantica aggiornamento tag batch
-
-L'aggiornamento batch distingue ora tra campo tag non inviato e campo tag inviato vuoto: se `batch_code` non è presente nella richiesta il valore esistente viene conservato, mentre se è presente come stringa vuota viene rimosso.
-
-## Aggiornamento: prezzo unitario di acquisto batch
-
-Lo schema `article_batches` include ora il campo opzionale `purchase_unit_price`, gestito come testo per evitare vincoli di formato tra valute e separatori locali. Il campo è aggiornabile e cancellabile da interfaccia e API; se assente in una richiesta parziale viene preservato.
-
-## Aggiornamento: provider UPC free aggiuntivi
-
-Sono stati aggiunti provider pubblici/free aggiuntivi per la verifica di codici UPC/EAN/GTIN:
-
-- **BarcodeFinder API**, provider JSON configurabile per lookup automatico quando disponibile.
-- **BarcodeFinder Web**, link manuale al motore gratuito BarcodeFinder, senza chiave API.
-- **ShoppingScraper GTIN Free**, link manuale al tool free per EAN/UPC/GTIN con quota pubblica limitata.
-- **Dynamsoft UPC/EAN Lookup**, link manuale al tool gratuito UPC/EAN.
-
-I provider manuali non fanno scraping e non registrano automaticamente dati: mostrano un link di verifica all'operatore. I provider automatici continuano a essere usati prima dei fallback manuali.
-
-## Fallback manuale e provider Barcode Lookup
-
-La rotta di lookup barcode restituisce `manual_required=true` quando nessun provider web produce un articolo registrabile e l'utente autenticato ha ruolo Writer o Admin. L'interfaccia usa questo segnale per mostrare la form di inserimento manuale nello stesso flusso operativo, precompilata con il codice cercato.
-
-Il provider **Barcode Lookup** è esposto esplicitamente nella pagina `Admin -> Provider lookup`. La sezione permette di abilitarlo o disabilitarlo e di registrare la relativa API key. Se abilitato, il provider partecipa alla catena automatica di lookup UPC/EAN/GTIN insieme agli altri provider configurati.
-
-## Provider EAN free/manuali aggiuntivi
-
-La pagina `Admin -> Provider lookup` include ora ulteriori provider free/manuali per codici EAN/UPC/GTIN:
-
-- **EAN-Search.org** (`provider.eansearch.enabled`, `provider.eansearch.url`);
-- **Scanbot EAN/UPC Lookup** (`provider.scanbot.enabled`, `provider.scanbot.url`);
-- **Verified by GS1** (`provider.gs1_verified.enabled`, `provider.gs1_verified.url`);
-- **Go-UPC Web** (`provider.goupc.enabled`, `provider.goupc.url`).
-
-Sono provider di supporto manuale: non fanno scraping, non salvano automaticamente dati e restituiscono un link apribile dall'operatore quando i provider automatici non producono un risultato registrabile. I template URL accettano le variabili `{barcode}`, `{ean}`, `{upc}` e `{gtin}`.
-
-## Interfaccia mobile
-
-Archivio offre un menu compatto, una galleria a due colonne e un elenco adatto agli schermi stretti. Questo rende utilizzabili la consultazione, la modifica dei batch e la gestione categorie anche da barcode reader o dispositivi mobili.
-
-## Aggiornamento: immagini articolo locali e verifica web manuale
-
-Quando la ricerca di un articolo tramite nome non produce dati principali sufficienti, l'interfaccia mostra sempre anche il link alla ricerca web proposta, oltre alla form di inserimento manuale. In questo modo l'operatore può verificare manualmente se dai risultati web si ricavano informazioni utili prima di completare la scheda.
-
-Quando un articolo viene registrato nel database locale, l'immagine prodotto indicata tramite URL viene scaricata nello storage dell'applicazione (`uploads/article_images`) e l'articolo punta alla copia locale. L'inserimento manuale permette anche di caricare direttamente un file immagine prodotto; anche in questo caso il file viene salvato nello storage applicativo.
-
-
-## Installazione guidata con Helm
-
-La chart 0.1.6 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
-
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install PyYAML==6.0.3
-python scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
-kubectl config current-context
-python scripts/helm-wizard.py --check store-plan
-```
-
-La preparazione legge solo l’Ingress. Il piano locale contiene parametri e anteprima, senza password. La verifica successiva legge il cluster. Controlla che l’host corrisponda al certificato del controller e i tre PVC siano Bound. Mantieni il Secret applicativo esistente. Per un database già avviato la rotazione della password va coordinata tra PostgreSQL e Secret.
-
-### Terminazione TLS e passaggio a Helm
-
-Con HAProxy, lasciando vuoto il Secret TLS, il wizard configura tls.hosts senza secretName. Il controller usa il certificato predefinito e inoltra HTTP alla porta 80 del Service. Il redirect HTTPS resta attivo. Per un nuovo sito con AI il timeout proposto è 300 secondi. Nella migrazione il wizard mantiene il timeout esistente. Per un nuovo sito puoi specificare un Secret TLS dedicato.
-
-Fai un backup verificato di database, file e Secret. Sospendi il precedente gestore e programma il riavvio di PostgreSQL e dell’applicazione. Controlla values.yaml e rendered.yaml nella cartella del piano. Per confermare il passaggio digita la frase proposta dal comando seguente.
-
-```bash
-python scripts/helm-wizard.py --apply store-plan
-```
-
-La migrazione adotta due Deployment, due Service e un Ingress. I PVC e il Secret restano separati. Verifica /ready, login, foto e quantità. Ritira la vecchia ConfigMap quando non serve più. Se conteneva una password, ruotala. Per cambiare la topologia dei servizi genera un altro piano con lo stesso profilo e una nuova destinazione. Controlla la procedura di ripristino in charts/store-organizer/README.md prima del passaggio.
+- **Il bordo è tagliato.** Misura il supporto escludendo l’intervallo tra due etichette. Verifica nel driver la superficie stampabile, seleziona il formato corretto e imposta il PDF al 100%.
+- **Il simbolo è troppo fitto.** Mantieni il bordo bianco. Per codici lunghi scegli un supporto più ampio oppure Data Matrix se il lettore lo accetta.
+- **La carta avanza nel verso sbagliato.** Controlla quale lato attraversa la testina. Se il testo risulta capovolto, prova la rotazione di 180°.
+- **Il telefono non propone la condivisione.** Scarica il PNG e aprilo dall’app della stampante. Per più immagini estrai prima lo ZIP.
+- **La richiesta supera il limite.** Suddividi le selezioni. Considera sia il numero di copie sia la risoluzione e la superficie di ogni etichetta.
+- **Il lettore non trova la scheda.** Prova il codice in consultazione locale nello stesso archivio. Verifica che articolo, lotto o ubicazione esistano ancora.

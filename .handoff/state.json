@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "ad0e21a0a72e45d7b544181ab29c518bc57eb80f",
+  "baseline_source_commit": "afb05690ec8cb22762a4aeda4f9e39c03103dabe",
   "status": "active",
-  "updated_at": "2026-12-31T05:04:16+01:00",
+  "updated_at": "2026-12-31T06:36:01+01:00",
   "last_agent": "Codex",
-  "summary": "Export monochrome item, location and batch labels to PNG, ZIP, exact-size PDF and raster ZPL. Add printer and roll profiles, live previews and scanner round trips.",
+  "summary": "Refresh the warehouse and label screens, add zoom and editable perspective correction for product photos, and update the three illustrated manuals and their linked indexes.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication, separate from site checks.",
-  "ci_status": "All nine jobs for ad0e21a passed. Local 0.1.6 SQLite, PostgreSQL 16, browser, scan, Helm, Bandit and dependency checks passed. Verify the 0.1.6 push and Docker tags separately.",
+  "ci_status": "All nine jobs for afb0569 passed. The local 0.1.7 suite passed on SQLite and PostgreSQL 16, with Chromium, label round trips, Helm 3/4, Bandit and PDF checks. Verify the 0.1.7 push and Docker tags separately.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -60,7 +60,15 @@
     "app/templates/print_labels.html",
     "app/static/js/print_labels.js",
     "app/static/css/print_labels.css",
-    "tests/test_print_labels.py"
+    "tests/test_print_labels.py",
+    "https://github.com/desalvo/store-organizer/actions/runs/52898587521",
+    "app/templates/index.html",
+    "app/templates/base.html",
+    "app/static/css/archivio.css",
+    "app/templates/_product_photo.html",
+    "app/static/css/product_photo.css",
+    "tests/test_access_import.py",
+    "docs/agid_production_guide.md"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -117,7 +125,14 @@
     "app/templates/print_labels.html",
     "app/static/js/print_labels.js",
     "app/static/css/print_labels.css",
-    "tests/test_print_labels.py"
+    "tests/test_print_labels.py",
+    "app/templates/index.html",
+    "app/templates/base.html",
+    "app/static/css/archivio.css",
+    "app/templates/_product_photo.html",
+    "app/static/css/product_photo.css",
+    "tests/test_access_import.py",
+    "docs/agid_production_guide.md"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

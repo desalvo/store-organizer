@@ -24,7 +24,8 @@ def resolve(value):
     if kind == "article" and 0 < len(key) <= 256 and key.isalnum():
         article = db.get_article(key)
         if article:
-            return Label(kind, key, article["name"], article["product_code"] or key, article["brand"])
+            return Label(kind, key, article["name"], article["product_code"] or key, article["brand"],
+                         article["image_url"])
     if kind == "location" and re.fullmatch("[a-f0-9]{32}", key):
         place = locations.get(key)
         if place:
@@ -48,7 +49,7 @@ def studio():
             label = resolve(item)
         except ValueError:
             abort(404)
-        selected = dict(item=item, title=label.title, reference=label.reference)
+        selected = dict(item=item, title=label.title, reference=label.reference, image_url=label.image_url)
     return render_template("print_labels.html", profiles=PROFILES, selected=selected)
 
 
@@ -59,7 +60,7 @@ def search():
     term = request.args.get("q", "").strip()[:150]
     params = {"q": "%" + term.lower() + "%", "exact": term.lower()}
     if kind == "article":
-        rows = fetchall("""SELECT barcode AS key, name AS title, barcode AS ref FROM articles
+        rows = fetchall("""SELECT barcode AS key, name AS title, barcode AS ref, image_url FROM articles
             WHERE lower(barcode) LIKE :q OR lower(name) LIKE :q OR lower(brand) LIKE :q
             OR lower(inventree_search) LIKE :q
             ORDER BY CASE WHEN lower(barcode)=:exact THEN 0 ELSE 1 END, lower(name),barcode LIMIT 25""", params)
@@ -74,6 +75,7 @@ def search():
     else:
         abort(400)
     return jsonify([dict(item=f"{kind}:{row['key']}", title=row["title"],
+                         image_url=row["image_url"] if kind == "article" else "",
                          reference=(f"#{row['key']} " if kind == "batch" else "") + (row["ref"] or ""))
                     for row in rows])
 

@@ -252,3 +252,74 @@ document.addEventListener('submit', event => {
   document.addEventListener('scroll',hide,true);
   window.addEventListener('resize',hide);
 })();
+
+(() => {
+  const panel = document.querySelector('#featured');
+  const list = document.querySelector('#inventory-list');
+  if (!list) return;
+  for (const bar of document.querySelectorAll('.meter progress')) bar.style.flexGrow = bar.value;
+  const wide = matchMedia('(min-width:1200px)');
+  function select(button) {
+    list.querySelector('.selected')?.classList.remove('selected');
+    button.closest('.stock-item').classList.add('selected');
+    list.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+    button.setAttribute('aria-pressed','true');
+    const template = document.getElementById('preview-' + button.dataset.stock);
+    panel.replaceChildren(template.content.cloneNode(true));
+  }
+  if (panel) select(list.querySelector('.choose-item'));
+  list.addEventListener('click', event => {
+    const row = event.target.closest('.stock-item');
+    if (!row || event.target.closest('.image-button,.stock-open')) return;
+    const button = row.querySelector('.choose-item');
+    if (panel && wide.matches && !row.classList.contains('selected')) select(button);
+    else document.getElementById(button.dataset.stock).showModal();
+  });
+  document.getElementById('category-picker').addEventListener('close', () => {
+    if (document.getElementById('filter-panel').open) document.getElementById('filter-panel').close();
+  });
+})();
+
+(() => {
+  const modal = document.getElementById('image-modal');
+  if (!modal) return;
+  const img = document.getElementById('image-modal-img');
+  const viewport = document.getElementById('picture-view');
+  const more = document.getElementById('picture-plus');
+  const less = document.getElementById('picture-minus');
+  let scale = 1;
+  function zoom(value, x = viewport.clientWidth/2, y = viewport.clientHeight/2) {
+    const next = Math.min(5, Math.max(1,value));
+    const ratio = next / scale;
+    const left = (viewport.scrollLeft + x)*ratio - x;
+    const top = (viewport.scrollTop + y)*ratio - y;
+    scale = next;
+    img.style.width = img.style.height = scale*100 + '%';
+    img.classList.toggle('magnified',scale > 1);
+    less.disabled = scale === 1;
+    more.disabled = scale === 5;
+    viewport.scrollTo(left,top);
+  }
+  more.onclick = () => zoom(scale+1);
+  less.onclick = () => zoom(scale-1);
+  document.getElementById('picture-fit').onclick = () => zoom(1);
+  img.onclick = event => {
+    const box = viewport.getBoundingClientRect();
+    zoom(scale > 1 ? 1 : 2,event.clientX-box.left,event.clientY-box.top);
+  };
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-image-src]');
+    if (!trigger) return;
+    const source = trigger.querySelector('img');
+    img.src = trigger.dataset.imageSrc;
+    img.alt = trigger.dataset.imageAlt || source?.alt || 'Foto prodotto';
+    document.getElementById('picture-title').textContent = img.alt;
+    modal.showModal();
+    zoom(1);
+  });
+  modal.addEventListener('close', () => { if (!modal.open) img.removeAttribute('src'); });
+  modal.addEventListener('click', event => { if (event.target === modal) modal.close(); });
+  document.addEventListener('error', event => {
+    if (event.target.matches?.('.stock-photo img')) event.target.hidden = true;
+  }, true);
+})();

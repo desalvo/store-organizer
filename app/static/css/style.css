@@ -113,10 +113,6 @@ details.category-group[open] .collapse-hint::after { content: 'Chiudi sezione'; 
 details.category-group:not([open]) .collapse-hint::after { content: 'Apri sezione'; }
 .image-button { padding: 0; background: transparent; border: 0; color: inherit; cursor: zoom-in; }
 .image-button img { display: block; }
-.image-modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 32px; background: rgba(0,0,0,.78); }
-.image-modal[hidden] { display: none; }
-.image-modal img { max-width: min(100%, 1100px); max-height: 86vh; object-fit: contain; border-radius: 18px; background: #fff; padding: 10px; }
-.image-modal-close { position: fixed; top: 18px; right: 18px; width: 44px; height: 44px; padding: 0; border-radius: 999px; font-size: 1.8rem; line-height: 1; }
 .detail-hero { display: flex; align-items: center; gap: 22px; }
 .detail-image { width: 170px; max-height: 190px; object-fit: contain; border-radius: 18px; background: rgba(255,255,255,.08); padding: 10px; border: 1px solid var(--border); }
 .brand-detail-image { width: 130px; max-height: 120px; }

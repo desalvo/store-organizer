@@ -1,12 +1,18 @@
-# Store Organizer 0.1.6 · build 2026123105
+# Store Organizer 0.1.7 · build 2026123106
 
-GitHub main is authoritative. All nine jobs for [0.1.5 at ad0e21a](https://github.com/desalvo/store-organizer/actions/runs/52895997779) passed. The linux/amd64 registry image matched that commit and both tags shared sha256:9c0c14e8ecf202e5e52a1a9b43416fc345db569b41d4f8f1d64bbc3073fecbe3. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.6 revision. Scope covers main, corrections, full CI and Docker Hub 0.1.6 and latest after eight checks. No Git tag, GitHub Release, deployment or site access.
+GitHub main is authoritative. All nine jobs for [0.1.6 at afb0569](https://github.com/desalvo/store-organizer/actions/runs/52898587521) passed. Both 0.1.6 and latest matched the tested linux/amd64 image sha256:2341f405e82bafa5e4bedbef4cf002b0e243ff94aaebd7dda7af87396069c547 at publication. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.7 revision. The current authorization covers main, corrections, full CI and Docker Hub 0.1.7 and latest only after eight checks. No Git tag, GitHub Release, deployment or site access.
+
+## Interfaccia e manuali 0.1.7
+
+- Magazzino ed Etichette seguono le anteprime approvate. Verificare sia la vista per riga con il riquadro di dettaglio sia la griglia. La barra inferiore porta alle funzioni principali sul telefono. I conteggi seguono la ricerca su tutte le pagine.
+- L’immagine apre lo zoom. Per raddrizzare la faccia piana di un articolo, usare Modifica foto attuale o caricare uno scatto. Appiattisci propone quattro angoli modificabili. Solo la conferma nella scheda invia la foto scelta per il salvataggio. Il lettore continua a usare l’inquadratura intera.
+- Manuali utente, amministratore e produzione AgID in Markdown e PDF, con copertine fotografiche, dati dell’app e indice navigabile. Prove e limiti in [docs/RC.md](docs/RC.md).
+- Verificare i nove job, la revisione OCI e i due digest pubblici, poi aggiornare la copia di ripresa. Conservare le versioni Docker precedenti. Nessuna migrazione o modifica ai volumi richiesta da questa build.
 
 ## Etichette 0.1.6
 
 - Aprire Etichette oppure Esporta etichetta su una scheda articolo, ubicazione o lotto. Per la B3S il formato iniziale è 50 × 30 mm a 203 dpi. Importare il PNG intero nell’app, collegare la stampante dal telefono e verificare una prova con Lettore. Lo stesso controllo vale per altre termiche, PDF al 100% e file ZPL. Supporti e collegamenti fisici restano da verificare.
 - La composizione non effettua scritture di magazzino. L’immagine include Cairo e DejaVu Sans. Nessuna modifica ai dati persistenti della 0.1.5. Le etichette sono locali al magazzino. Il vecchio SVG per aprire il link web rimane disponibile. Vedere docs/RC.md per le prove di rilettura e i limiti.
-- Confermare dopo il push i nove job, i digest dei tag e la revisione OCI. Conservare tutti i tag Docker precedenti. Il backup della Libreria va sincronizzato dalla revisione verificata.
 
 ## Novità e verifica della 0.1.5
 

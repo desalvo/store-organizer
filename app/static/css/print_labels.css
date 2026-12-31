@@ -1,6 +1,5 @@
 #print-studio { max-width:1280px; margin:auto; }
 #print-studio [hidden] { display:none!important; }
-#print-studio .eyebrow { margin:0 0 6px; }
 .print-layout { display:grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); align-items:start; gap:22px; }
 #print-studio .card { padding:clamp(16px,2vw,28px); }
 #print-studio h2 { font-size:clamp(24px,2vw,30px); margin:0; }
@@ -14,30 +13,94 @@
 #print-studio .queue-item[aria-pressed=true] { border-color:#47866f; background:#e6f0e9; }
 #print-studio .queue-remove { color:var(--danger); background:transparent; min-width:44px; font-size:22px; padding:6px; }
 .print-grid,#print-search { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; }
-.print-grid .wide { grid-column:1/-1; }
 #print-studio label { display:grid; gap:6px; margin:0; font-size:14px; align-content:start; }
 #print-studio :is(input,select) { width:100%; min-width:0; text-overflow:ellipsis; padding:12px 10px; border-radius:10px; }
-#print-studio .turn { display:flex; align-items:center; gap:8px; margin:12px 0; }
 #print-studio input[type=checkbox] { width:19px; height:19px; flex:none; }
-.proof { position:sticky; top:20px; }
 .paper { border-radius:14px; margin-top:20px; padding:clamp(15px,2vw,35px); display:grid; place-items:center; min-height:200px; color:var(--muted); background:radial-gradient(#becdc1 .85px,transparent 1px) 0 0/14px 14px,#edf1e9; }
 #proof-img { display:block; image-rendering:pixelated; max-width:100%; max-height:320px; background:white; box-shadow:0 3px 12px #19453821; }
 .proof-meta { font:13px/1.4 Mono,monospace; text-align:center; color:var(--muted); margin:10px 0; }
-#print-count { background:#e7efe4; border-radius:18px; padding:6px 12px; font-size:14px; }
 #print-error { color:var(--danger); }
-.print-buttons { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
-.print-buttons button { flex:auto; }
-#print-hint { line-height:1.45; }
 #print-picker { background:var(--panel); color:var(--text); border:0; padding:24px; width:min(580px,94vw); max-height:88dvh; border-radius:20px; }
 #print-picker::backdrop { background:#09251e88; }
 #pick-results { display:grid; gap:8px; max-height:44dvh; overflow:auto; }
+#print-studio header { margin-bottom:26px; }
+#print-studio h1 { margin:0; }
+.print-layout { grid-template-columns:minmax(0, .94fr) minmax(0, 1fr); align-items:stretch; gap:clamp(14px,1.8vw,26px); }
+.print-settings { display:grid; gap:18px; align-content:start; }
+.print-settings, .print-layout>.proof { min-width:0; }
+#print-studio .card { margin:0; padding:clamp(16px,1.9vw,28px); border-color:#dfe0d6; }
+#print-studio .print-heading button, .print-buttons button, .verify-print { display:flex; align-items:center; justify-content:center; gap:9px; }
+#print-studio .queue-entry .image-button { padding:0; width:56px; height:56px; flex:none; }
+.queue-entry img { display:block; height:100%; width:100%; border-radius:12px; object-fit:cover; }
+#print-queue:not(:empty) { border-top:1px solid #dfe0d6; margin-top:17px; }
+#print-studio .queue-entry:only-child .queue-item { background:white; border:0; padding:8px; }
+#print-studio .queue-entry:only-child .queue-item::first-letter { color:var(--accent); }
+#print-studio .queue-entry small { font:13px Mono,monospace; }
+#print-studio .queue-remove { color:var(--text); }
+#print-options, #symbol-options, #preview { scroll-margin-block:85px; }
+.millimetres { position:relative; }
+.millimetres span { position:absolute; top:50%; right:12px; transform:translateY(-50%); font-size:15px; font-weight:400; color:var(--muted); }
+#print-studio .millimetres input { padding-right:40px; }
+#symbol-options { margin:0 0 20px; padding:0; border:0; min-width:0; }
+#symbol-options legend { padding:0; margin-bottom:8px; font:bold 14px DM; }
+.symbols { padding:4px; background:#eff1ea; border-radius:12px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.symbols label { position:relative; }
+#print-studio .symbols input { position:absolute; opacity:0; margin:0; height:100%; cursor:pointer; }
+.symbols span { display:flex; gap:4px; justify-content:center; align-items:center; min-height:38px; border-radius:8px; font-weight:400; }
+.symbols input:not(:checked)+span svg { display:none; }
+.symbols input:checked+span { color:white; background:#155f4c; font-weight:bold; }
+.symbols input:focus-visible+span { outline:3px solid #aa642d; }
+#print-studio .option-line { border-top:1px solid #dfe0d6; padding:12px 0; display:flex; align-items:center; justify-content:space-between; }
+#print-studio .option-line:last-of-type { padding-bottom:0; min-height:50px; }
+.stepper { display:flex; border:1px solid var(--border); border-radius:10px; }
+#print-studio .stepper button { background:transparent; color:var(--text); padding:0; width:38px; min-height:38px; display:grid; place-items:center; }
+#print-studio #copies { appearance:textfield; border:0; padding:0; width:32px; text-align:center; font-weight:bold; }
+#copies::-webkit-inner-spin-button, #copies::-webkit-outer-spin-button { appearance:none; margin:0; }
+#print-studio input[role=switch] { appearance:none; width:42px; height:24px; padding:3px; border:0; border-radius:24px; background:#c7cfc7; cursor:pointer; }
+#print-studio input[role=switch]::after { display:block; content:''; width:18px; height:18px; border-radius:100%; background:white; }
+#print-studio input[role=switch]:checked { background:var(--accent); }
+#print-studio input[role=switch]:checked::after { transform:translateX(18px); }
+.proof { position:relative; }
+.paper { position:relative; padding:68px 12% 42px; text-align:center; }
+#proof-img { border-radius:5px; max-height:310px; }
+.dimension { font:13px Mono,monospace; display:flex; align-items:center; gap:9px; position:absolute; }
+.dimension::before,.dimension::after { content:''; flex:auto; background:#8a9e90; }
+#ruler-width { inset:26px 12% auto; }
+#ruler-width::before,#ruler-width::after { height:1px; }
+#ruler-height { inset:68px auto 42px 4%; writing-mode:vertical-rl; transform:rotate(180deg); }
+#ruler-height::before,#ruler-height::after { width:1px; }
+.proof-meta { font-size:12px; margin:15px 0; }
+.print-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.print-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#print-studio .print-buttons button { padding:12px 5px; min-height:48px; }
+#share-label,[data-export=zpl] { grid-column:1/-1; }
+#share-label:not([hidden])+button { background:white; border:1px solid var(--border); color:var(--text); }
+.print-guide { display:flex; gap:12px; font-size:15px; background:#f7f3e7; color:#4e4830; border-radius:12px; padding:20px; margin-top:22px; }
+#print-hint { margin:6px 0 0; }
+.verify-print { font-size:15px; font-weight:bold; min-height:44px; margin-top:12px; }
+.compact-print { display:none; }
+
 @media(max-width:1100px) and (min-width:901px), (max-width:780px) {
-  .print-layout { grid-template-columns:minmax(0,1fr); gap:0; }
-  .proof { position:static; }
+  .print-layout { grid-template-columns:minmax(0,1fr); }
+  .proof { order:-1; }
+  .dimension { display:none; }
+  .paper { padding:18px; min-height:152px; margin-top:12px; }
+  #proof-img { max-height:225px; }
+  .compact-print { display:flex; align-items:center; gap:9px; font-size:14px; font-weight:bold; padding:10px 12px; min-height:44px; border:1px solid var(--border); border-radius:10px; margin-top:8px; }
+  .compact-print svg:last-child { margin-left:auto; }
+  .print-buttons { margin-top:14px; }
+  .print-guide { padding:13px; font-size:14px; margin-top:16px; }
 }
 @media(max-width:480px) {
+  #print-studio header { margin-bottom:14px; }
   #print-studio :is(.print-grid,#print-search) { gap:10px; }
   #print-studio button { padding:10px 12px; }
   #print-picker { padding:16px; }
+  .print-buttons button,.symbols span { font-size:13px; gap:4px; }
+  .proof-meta { font-size:11px; }
 }
-@media(max-width:370px) { .print-grid,#print-search { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:360px) {
+  .print-grid,#print-search { grid-template-columns:minmax(0,1fr); }
+  .symbols span svg,.print-buttons button svg { display:none; }
+  #print-studio .card { padding:12px; }
+}

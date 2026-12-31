@@ -247,3 +247,15 @@ def test_incomplete_inventree_page_rolls_back(login, monkeypatch, count):
                            json={"base_url": "https://inventree.invalid", "token": "test"})
     assert response.status_code == 400
     assert db.get_article("A1") is None
+
+
+def test_manual_toc_and_highlight(login):
+    from app.routes import _markdown_to_html
+    client, _ = login()
+    for slug in ("user_guide", "admin_guide", "agid_production_guide"):
+        page = client.get("/docs/" + slug + "?q=cap").get_data(as_text=True)
+        assert 'href="#cap-01"' in page and 'id="cap-01"' in page
+        assert '0.1.' in page
+    page = _markdown_to_html('## 01 · Titolo\n\n- **Titolo**\n```\n<x>\n```', 'titolo')
+    assert '<strong><mark>Titolo</mark></strong>' in page
+    assert '&lt;x&gt;' in page and '<x>' not in page

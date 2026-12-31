@@ -365,7 +365,24 @@ def index():
     page_size = 24
     pages = max(1, (len(articles) + page_size - 1) // page_size)
     page = min(pages, _positive_int_arg("page", 1))
-    view = "list" if request.args.get("view") == "list" else "grid"
+    view = "list" if request.args.get("view", "list") == "list" else "grid"
+    # Count distinct articles after filtering, before paginating either list.
+    threshold = 5
+    totals = dict(units=0, low=0, empty=0, available=0)
+    for entry in articles:
+        quantity = entry["quantity"] or 0
+        totals["units"] += quantity
+        totals["empty" if quantity == 0 else "low" if quantity <= threshold else "available"] += 1
+    visible = articles[(page - 1) * page_size:page * page_size]
+    for entry in visible:
+        by_place = {}
+        for batch in entry["batches"]:
+            if batch["quantity"]:
+                key = batch["location"] or "Senza ubicazione"
+                by_place[key] = by_place.get(key, 0) + batch["quantity"]
+        if not by_place and entry["quantity"]:
+            by_place["Senza ubicazione"] = entry["quantity"]
+        entry["stock_places"] = sorted(by_place.items(), key=lambda pair: -pair[1])
 
     total_categories = len(all_groups)
     total_category_pages = max(1, (total_categories + category_page_size - 1) // category_page_size)
@@ -391,7 +408,7 @@ def index():
         total_found=total_found,
         total=len(articles),
         page=page, pages=pages, view=view,
-        articles=articles[(page - 1) * page_size:page * page_size],
+        articles=visible, totals=totals, threshold=threshold,
         filters=list(branches.values()), selected=selected, producer=producer,
         selected_path=branches.get(selected, {}).get("path", ""),
         vision_enabled=labels.vision_enabled(), vision_destination=vision.destination(),
@@ -2087,14 +2104,19 @@ def api_delete_category(category_id: int):
 @login_required
 @require_writer
 def preview_product_photo():
+    import json
     from .product_photo import preview
     try:
-        jpeg, isolated = preview(request.files.get("photo"), request.form.get("cut") != "0",
-                                 request.form.get("enhance") != "0", request.form.get("x"), request.form.get("y"))
+        jpeg, isolated, corners = preview(
+            request.files.get("photo"), request.form.get("cut") != "0",
+            request.form.get("enhance") != "0", request.form.get("x"), request.form.get("y"),
+            request.form.get("corners"))
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
-    return Response(jpeg, mimetype="image/jpeg", headers={
-        "Cache-Control": "private, no-store", "X-Product-Isolated": str(int(isolated))})
+    headers = {"Cache-Control": "private, no-store", "X-Product-Isolated": str(int(isolated))}
+    if corners is not None:
+        headers["X-Photo-Corners"] = json.dumps(corners)
+    return Response(jpeg, mimetype="image/jpeg", headers=headers)
 
 
 @bp.post("/api/articles/recognize")
@@ -2430,33 +2452,70 @@ def _read_doc(slug: str) -> tuple[str, str]:
 
 
 def _markdown_to_html(text: str, highlight: str = "") -> str:
-    import html, re
+    """Render the local manual subset. Highlight text only, never generated tags."""
+    import html
+    import re
+
+    pattern = re.compile(re.escape(highlight), re.I) if highlight else None
+
+    def plain(s):
+        if not pattern:
+            return html.escape(s)
+        chunks, start = [], 0
+        for match in pattern.finditer(s):
+            chunks.extend([html.escape(s[start:match.start()]), "<mark>",
+                           html.escape(match.group()), "</mark>"])
+            start = match.end()
+        chunks.append(html.escape(s[start:]))
+        return "".join(chunks)
+
+    def inline(s):
+        out = []
+        for piece in re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", s):
+            if piece.startswith("**") and piece.endswith("**") and len(piece) > 4:
+                out.append("<strong>" + plain(piece[2:-2]) + "</strong>")
+            elif piece.startswith("`") and piece.endswith("`") and len(piece) > 2:
+                out.append("<code>" + plain(piece[1:-1]) + "</code>")
+            else:
+                out.append(plain(piece))
+        return "".join(out)
+
+    chapters = {s[3:]: "cap-" + s[3:5] for s in text.splitlines() if re.match(r"^## [0-9]{2} · ", s)}
     parts = []
-    in_list = False
+    in_list = in_code = False
     for line in text.splitlines():
         raw = line.rstrip()
-        if not raw:
-            if in_list:
-                parts.append("</ul>"); in_list = False
-            continue
-        if raw.startswith("# "):
-            if in_list: parts.append("</ul>"); in_list = False
-            parts.append(f"<h1>{html.escape(raw[2:])}</h1>")
+        if not raw.startswith("- ") and in_list:
+            parts.append("</ul>")
+            in_list = False
+        if raw.startswith("```"):
+            parts.append("</code></pre>" if in_code else "<pre><code>")
+            in_code = not in_code
+        elif in_code:
+            parts.append(plain(raw))
+        elif raw.startswith("# "):
+            parts.append(f"<h1>{inline(raw[2:])}</h1>")
         elif raw.startswith("## "):
-            if in_list: parts.append("</ul>"); in_list = False
-            parts.append(f"<h2>{html.escape(raw[3:])}</h2>")
+            title = raw[3:]
+            anchor = f' id="{chapters[title]}"' if title in chapters else ""
+            parts.append(f"<h2{anchor}>{inline(title)}</h2>")
         elif raw.startswith("- "):
             if not in_list:
-                parts.append("<ul>"); in_list = True
-            parts.append(f"<li>{html.escape(raw[2:])}</li>")
-        else:
-            if in_list: parts.append("</ul>"); in_list = False
-            parts.append(f"<p>{html.escape(raw)}</p>")
-    if in_list: parts.append("</ul>")
-    body = "\n".join(parts)
-    if highlight:
-        body = re.sub(re.escape(highlight), lambda m: f"<mark>{m.group(0)}</mark>", body, flags=re.I)
-    return body
+                parts.append("<ul>")
+                in_list = True
+            title = raw[2:]
+            item = inline(title)
+            if title in chapters:
+                item = f'<a href="#{chapters[title]}">{item}</a>'
+            parts.append(f"<li>{item}</li>")
+        elif raw:
+            parts.append(f"<p>{inline(raw)}</p>")
+    if in_list:
+        parts.append("</ul>")
+    if in_code:
+        parts.append("</code></pre>")
+    return "\n".join(parts)
+
 
 
 @bp.get("/docs")

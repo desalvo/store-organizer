@@ -81,6 +81,7 @@ class Label:
     title: str
     reference: str
     detail: str = ""
+    image_url: str = ""
 
     def payload(self, symbol):
         if self.kind == "article":

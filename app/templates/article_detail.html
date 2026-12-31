@@ -71,7 +71,7 @@
     {% if article.shared.observed %}<dt>Rilevazione</dt><dd>{{ article.shared.observed }}</dd>{% endif %}
     {% for group in [article.shared.ids,article.shared.offer] %}{% for k,v in group.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}{% endfor %}
   </dl>
-  {% for image in article.shared.photos %}<a href="{{ image }}" target="_blank" rel="noopener"><img src="{{ image }}" width="120" alt="Foto prodotto {{ loop.index }}"></a>{% endfor %}
+  {% for image in article.shared.photos %}<button class="image-button" type="button" data-image-src="{{ image }}"><img src="{{ image }}" width="120" alt="Foto prodotto {{ loop.index }}"></button>{% endfor %}
 </section>
 {% endif %}
 {% if current_user.can_write %}
@@ -83,7 +83,12 @@
       <label>Nome articolo
         <input name="name" required value="{{ article.name }}">
       </label>
-      <div data-photo-picker></div>
+      <div>
+        <div data-photo-picker></div>
+        {% if article.image_url %}
+        <button type="button" class="secondary" id="edit-current-photo" data-source="{{ article.image_url }}">Modifica foto attuale</button>
+        {% endif %}
+      </div>
       <details><summary>Indirizzo immagine · facoltativo</summary>
         <label>URL fotografia prodotto<input name="image_url" value="{{ article.image_url }}" placeholder="https://..."></label>
       </details>
@@ -168,9 +173,6 @@
 </section>
 {% endif %}
 
-<div id="image-modal" class="image-modal" hidden>
-  <button type="button" class="image-modal-close" aria-label="Chiudi immagine">×</button>
-  <img id="image-modal-img" alt="">
-</div>
+
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}
