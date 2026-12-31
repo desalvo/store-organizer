@@ -2,41 +2,41 @@
 {% block title %}{{ place.label }} · Store Organizer{% endblock %}
 {% block content %}
 <section class="hero place-header"><div>
-  <a href="{{ url_for('.locations_page') }}">← Tutte le ubicazioni</a>
+  <a href="{{ url_for('.locations_page') }}">{{ tr('← Tutte le ubicazioni') }}</a>
   <p class="eyebrow">{{ place.position }}</p><h1>{{ place.name }}</h1>
   <p class="place-notes">{{ place.notes }}</p>
-  <strong>{{ lots|length }} lotti · {{ lots|sum(attribute='quantity') }} unità</strong>
+  <strong>{{ lots|length }} {{ tr('lotti ·') }} {{ lots|sum(attribute='quantity') }} {{ tr('unità') }}</strong>
 </div></section>
 <section class="card" id="place-label">
-  <div><img src="{{ url_for('.location_qr', uid=place.uid) }}" alt="QR ubicazione {{ place.name }}">
+  <div><img src="{{ url_for('.location_qr', uid=place.uid) }}" alt="{{ tr('QR ubicazione') }} {{ place.name }}">
     <div><small>{{ place.position }}</small><h2>{{ place.name }}</h2></div>
   </div>
   <div class="actions-row">
-    <a class="button-link" href="{{ url_for('.location_qr', uid=place.uid, download=1) }}" download>Scarica QR in SVG</a>
-    <a class="button-link" href="{{ url_for('printing.studio', item='location:' ~ place.uid) }}">Esporta etichetta</a>
-    <button type="button" id="print-place">Stampa etichetta</button>
+    <a class="button-link" href="{{ url_for('.location_qr', uid=place.uid, download=1) }}" download>{{ tr('Scarica QR in SVG') }}</a>
+    <a class="button-link" href="{{ url_for('printing.studio', item='location:' ~ place.uid) }}">{{ tr('Esporta etichetta') }}</a>
+    <button type="button" id="print-place">{{ tr('Stampa etichetta') }}</button>
   </div>
 </section>
 <section class="card">
-  <h2>Lotti presenti</h2>
+  <h2>{{ tr('Lotti presenti') }}</h2>
   {% for b in lots %}<div class="place-lot">
     <a href="{{ url_for('.article_detail', barcode=b.article_barcode) }}">{{ b.name }}</a>
-    <a href="{{ url_for('.batch_detail', batch_id=b.id) }}">Lotto {{ b.batch_code or b.id }}</a>
-    <strong>{{ b.quantity }} pz</strong>
-  </div>{% else %}<p>Nessun lotto assegnato.</p>{% endfor %}
+    <a href="{{ url_for('.batch_detail', batch_id=b.id) }}">{{ tr('Lotto') }} {{ b.batch_code or b.id }}</a>
+    <strong>{{ b.quantity }} {{ tr('pz') }}</strong>
+  </div>{% else %}<p>{{ tr('Nessun lotto assegnato.') }}</p>{% endfor %}
 </section>
 {% if current_user.can_write %}
 <section class="card">
-  <h2 id="edit-location">Modifica ubicazione</h2>
+  <h2 id="edit-location">{{ tr('Modifica ubicazione') }}</h2>
   <form method="post" action="{{ url_for('.save_location',uid=place.uid) }}" class="manual-article-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="manual-form-grid">{% include '_location_fields.html' %}</div>
-    <div class="actions-row"><button type="submit">Salva ubicazione</button></div>
+    <div class="actions-row"><button type="submit">{{ tr('Salva ubicazione') }}</button></div>
   </form>
   <form method="post" action="{{ url_for('.delete_location',uid=place.uid) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="danger" data-ask="Eliminare l’ubicazione e rendere inutilizzabile il suo QR?" {% if lots %}disabled{% endif %}>Elimina ubicazione</button>
-    {% if lots %}<p class="hint">Prima di eliminarla sposta tutti i lotti, anche quelli a zero.</p>{% endif %}
+    <button type="submit" class="danger" data-ask="{{ tr('Eliminare l’ubicazione e rendere inutilizzabile il suo QR?') }}" {% if lots %}disabled{% endif %}>{{ tr('Elimina ubicazione') }}</button>
+    {% if lots %}<p class="hint">{{ tr('Prima di eliminarla sposta tutti i lotti, anche quelli a zero.') }}</p>{% endif %}
   </form>
 </section>
 {% endif %}

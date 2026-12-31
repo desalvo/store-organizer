@@ -77,7 +77,7 @@ def test_article_detail_brand_detail_and_quantity_date(tmp_path, monkeypatch):
         response = client.post('/api/articles/3333333333333/quantity', headers=headers, json={'quantity': 9, 'quantity_date': '2026-06-15'})
         assert response.status_code == 200
         assert response.json['quantity_date'] == '2026-06-15'
-        home = client.get('/').data.decode()
+        home = client.get('/articles').data.decode()
         assert '/articles/3333333333333' in home
         assert '/brands/NetBrand' in home
         assert 'batch-summary-cell' in home

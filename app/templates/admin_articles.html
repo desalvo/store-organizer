@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Configurazione articoli · Store Organizer{% endblock %}
+{% block title %}{{ tr('Configurazione articoli · Store Organizer') }}{% endblock %}
 {% block content %}
-<section class="hero"><h1>Configurazione articoli</h1><p class="subtitle">Opzioni operative per articoli, batch e giacenze.</p></section>
+<section class="hero"><h1>{{ tr('Configurazione articoli') }}</h1><p class="subtitle">{{ tr('Opzioni operative per articoli, batch e giacenze.') }}</p></section>
 <form method="post" class="provider-config">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <section class="card provider-card">
     <div class="provider-card-header">
-      <div><p class="eyebrow">Batch</p><h2>Giacenze e batch</h2></div>
-      <span class="badge">articoli</span>
+      <div><p class="eyebrow">{{ tr('Batch') }}</p><h2>{{ tr('Giacenze e batch') }}</h2></div>
+      <span class="badge">{{ tr('articoli') }}</span>
     </div>
     <label class="config-field checkbox-field">
-      <span>Elimina automaticamente i batch con giacenza 0</span>
+      <span>{{ tr('Elimina automaticamente i batch con giacenza 0') }}</span>
       <input type="checkbox" name="articles.delete_zero_quantity_batches" value="1" {% if values.get('articles.delete_zero_quantity_batches') == '1' %}checked{% endif %}>
-      <small>Quando attivo, salvando un batch con quantità 0 il batch viene rimosso e la quantità totale dell'articolo viene ricalcolata.</small>
+      <small>{{ tr("Quando attivo, salvando un batch con quantità 0 il batch viene rimosso e la quantità totale dell'articolo viene ricalcolata.") }}</small>
     </label>
   </section>
-  <section class="card"><button type="submit">Salva configurazione articoli</button></section>
+  <section class="card"><button type="submit">{{ tr('Salva configurazione articoli') }}</button></section>
 </form>
 {% endblock %}

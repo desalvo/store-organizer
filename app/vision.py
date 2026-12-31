@@ -17,6 +17,7 @@ from flask import g, has_request_context
 import requests
 
 from .paths import project_path
+from .i18n import tr
 
 BASE = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/"
 FILES = {
@@ -115,7 +116,7 @@ def destination():
         host = urlsplit(url).hostname
     except ValueError:
         host = None
-    return PROVIDERS[provider] + (" · " + host if host else "")
+    return tr(PROVIDERS[provider]) + (" · " + host if host else "")
 
 
 def dashboard():
@@ -125,7 +126,7 @@ def dashboard():
         location = location.parent
     free = shutil.disk_usage(location).free
     return {"phase": state["phase"], "progress": state.get("progress", 0),
-            "detail": state.get("detail", ""), "free": round(free / 1024**3, 2),
+            "detail": tr(state.get("detail", "")), "free": round(free / 1024**3, 2),
             "path": str(models()), "installed": [k for k in MODELS if (models() / FILES[k][1]).is_file()]}
 
 
@@ -136,13 +137,13 @@ def number(form, key, initial, low, high):
             return value
     except (TypeError, ValueError):
         pass
-    raise ValueError(f"Valore richiesto tra {low} e {high}.")
+    raise ValueError(tr('Valore richiesto tra {} e {}.', low, high))
 
 
 def cipher():
     key = os.getenv("SECRET_KEY") or os.getenv("SO_SECRET_KEY", "")
     if len(key) < 32 or key.startswith(("change-me", "replace-with-")):
-        raise ValueError("Imposta una SECRET_KEY stabile di almeno 32 caratteri prima di salvare chiavi API.")
+        raise ValueError(tr("Imposta una SECRET_KEY stabile di almeno 32 caratteri prima di salvare chiavi API."))
     material = HKDF(algorithm=hashes.SHA256(), length=32, salt=None,
                     info=b"store-organizer/vision/provider/v1").derive(key.encode())
     return Fernet(base64.urlsafe_b64encode(material))
@@ -154,49 +155,49 @@ def validated_url(url):
         host = parsed.hostname
         port = parsed.port
     except ValueError:
-        raise ValueError("URL del provider non valido.") from None
+        raise ValueError(tr("URL del provider non valido.")) from None
     if (not host or parsed.scheme not in ("http", "https") or parsed.username is not None
             or parsed.query or parsed.fragment or port == 0 or "\\" in url or len(url) > 512
             or any(c.isspace() for c in url)):
-        raise ValueError("Usa un URL HTTP(S) senza credenziali, parametri o frammenti.")
+        raise ValueError(tr("Usa un URL HTTP(S) senza credenziali, parametri o frammenti."))
     try:
         address = ipaddress.ip_address(host)
     except ValueError:
         address = None
     if (address and (address.is_link_local or address.is_multicast or address.is_unspecified)) or host in {
             "metadata.google.internal", "kubernetes.default.svc"}:
-        raise ValueError("Indirizzo riservato.")
+        raise ValueError(tr("Indirizzo riservato."))
     return url
 
 
 def save_profile(cfg, form):
     provider = form.get("provider")
     if provider not in PROVIDERS or provider == "embedded":
-        raise ValueError("Seleziona un provider valido.")
+        raise ValueError(tr("Seleziona un provider valido."))
     if provider == "system" and not system_enabled():
-        raise ValueError("Il deployment non specifica URL e modello.")
+        raise ValueError(tr("Il deployment non specifica URL e modello."))
     if provider not in ("off", "system"):
         old = cfg["profiles"].get(provider, {})
         url = validated_url(CLOUD.get(provider) or form.get("url", "").strip().rstrip("/"))
         if provider == "ollama" and not url.endswith("/chat/completions"):
             url += "/chat/completions" if url.endswith("/v1") else "/v1/chat/completions"
         if not url.endswith("/chat/completions") and provider != "claude":
-            raise ValueError("Specifica l’endpoint completo che termina con /chat/completions.")
+            raise ValueError(tr("Specifica l’endpoint completo che termina con /chat/completions."))
         model = form.get("model", "").strip()
         if not model or len(model) > 180 or not model.isprintable():
-            raise ValueError("Indica il nome di un modello visivo.")
+            raise ValueError(tr("Indica il nome di un modello visivo."))
         secret = form.get("key", "").strip()
         if len(secret) > 4096 or (secret and not secret.isprintable()):
-            raise ValueError("Chiave API non valida.")
+            raise ValueError(tr("Chiave API non valida."))
         token = old.get("token", "") if url == old.get("url") else ""
         if secret:
             token = cipher().encrypt(secret.encode()).decode()
         if form.get("clear") == "1":
             token = None
         if token and not url.startswith("https://"):
-            raise ValueError("La chiave API configurata dalla GUI richiede HTTPS.")
+            raise ValueError(tr("La chiave API configurata dalla GUI richiede HTTPS."))
         if provider in CLOUD and not token:
-            raise ValueError("Inserisci la chiave API.")
+            raise ValueError(tr("Inserisci la chiave API."))
         cfg["profiles"][provider] = {"url": url, "model": model, "token": token,
                                     "timeout": number(form, "timeout", 120, 5, 180)}
     cfg["provider"] = provider
@@ -205,36 +206,36 @@ def save_profile(cfg, form):
 def configure(form):
     cfg = config()
     if form.get("revision") != cfg["revision"]:
-        raise ValueError("Configurazione cambiata. Ricarica la pagina.")
+        raise ValueError(tr("Configurazione cambiata. Ricarica la pagina."))
     op = form.get("action")
     if op in ("install", "start", "update"):
         variant = form.get("variant", cfg["variant"])
         if variant not in MODELS:
-            raise ValueError("Modello non valido.")
+            raise ValueError(tr("Modello non valido."))
         if status()["phase"] == "offline":
-            raise ValueError("Avvia Store Organizer con il supervisore dell’immagine 0.1.2.")
+            raise ValueError(tr("Avvia Store Organizer con il supervisore dell’immagine 0.1.2."))
         cfg.update(provider="embedded", variant=variant, threads=number(form, "threads", 3, 1, 16),
                    idle=number(form, "idle", 600, 0, 86400), ram=number(form, "ram", 0, 0, 64))
         if 0 < cfg["ram"] < 4:
-            raise ValueError("Imposta almeno 4 GiB di memoria virtuale o 0 per il limite del container.")
+            raise ValueError(tr("Imposta almeno 4 GiB di memoria virtuale o 0 per il limite del container."))
     elif op == "provider":
         save_profile(cfg, form)
     elif op == "forget":
         name = form.get("provider")
         if name not in cfg["profiles"]:
-            raise ValueError("Profilo assente.")
+            raise ValueError(tr("Profilo assente."))
         del cfg["profiles"][name]
         if cfg["provider"] == name:
             cfg["provider"] = "off"
     elif op in ("remove", "stop"):
         if op == "remove":
             if form.get("confirm") != "1" or status()["phase"] == "offline":
-                raise ValueError("Conferma la rimozione con il supervisore attivo.")
+                raise ValueError(tr("Conferma la rimozione con il supervisore attivo."))
             cfg["remove"] = True
         if cfg["provider"] == "embedded":
             cfg["provider"] = "off"
     else:
-        raise ValueError("Azione non valida.")
+        raise ValueError(tr("Azione non valida."))
     if op != "remove":
         cfg.pop("remove", None)
     cfg["revision"] = secrets.token_hex(16)
@@ -245,11 +246,11 @@ def connection():
     cfg = config()
     provider = cfg["provider"]
     if not enabled():
-        raise ValueError("Modello non pronto.")
+        raise ValueError(tr("Modello non pronto."))
     if provider == "embedded":
         info = status()
         if info.get("revision") != cfg["revision"] or not info.get("token"):
-            raise ValueError("Motore in avvio.")
+            raise ValueError(tr("Motore in avvio."))
         return LOCAL_URL, "Qwen3VL-2B", info["token"], 180
     if provider == "system":
         try:
@@ -262,7 +263,7 @@ def connection():
     try:
         key = cipher().decrypt(profile["token"].encode()).decode() if profile["token"] else ""
     except InvalidToken:
-        raise ValueError("Reinserisci la chiave del provider.") from None
+        raise ValueError(tr("Reinserisci la chiave del provider.")) from None
     return profile["url"], profile["model"], key, profile["timeout"]
 
 
@@ -294,15 +295,15 @@ def analyze(images):
             session.trust_env = False
             response = session.post(url, timeout=(3, timeout), **args)
     if response.status_code != 200:
-        raise ValueError("Servizio visivo non disponibile.")
+        raise ValueError(tr("Servizio visivo non disponibile."))
     obj = response.json()
     if provider == "claude":
         answer = next((p["text"] for p in obj["content"] if p.get("type") == "text"), "")
     else:
         answer = obj["choices"][0]["message"]["content"]
     if not isinstance(answer, str):
-        raise ValueError("Risposta non testuale.")
+        raise ValueError(tr("Risposta non testuale."))
     result = json.loads(answer.strip().strip(chr(96)).removeprefix("json").strip())
     if not isinstance(result, dict):
-        raise ValueError("Formato risposta non valido.")
+        raise ValueError(tr("Formato risposta non valido."))
     return result

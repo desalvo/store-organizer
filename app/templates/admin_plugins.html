@@ -1,41 +1,62 @@
 {% extends "base.html" %}
 {% from "_op.html" import csrf with context %}
-{% block title %}Plugin · Store Organizer{% endblock %}
+{% block title %}{{ tr('Plugin · Store Organizer') }}{% endblock %}
 {% macro controls(key,present,enabled,compatible=true,entry=none,newer=false) %}
 <form method="post" class="op-tools">{{ csrf() }}
 <input type="hidden" name="key" value="{{ key }}">
 {% if entry %}<input type="hidden" name="digest" value="{{ entry.sha256 }}">{% endif %}
 {% if present %}
-  {% if newer %}<button name="op" value="update">Aggiorna alla {{ entry.version }}</button>{% endif %}
-  {% if enabled %}<button name="op" value="disable" class="secondary">Disabilita</button>
-  {% elif compatible %}<button name="op" value="enable">Abilita</button>{% endif %}
+  {% if newer %}<button name="op" value="update">{{ tr('Aggiorna alla') }} {{ entry.version }}</button>{% endif %}
+  {% if enabled %}<button name="op" value="disable" class="secondary">{{ tr('Disabilita') }}</button>
+  {% elif compatible %}<button name="op" value="enable">{{ tr('Abilita') }}</button>{% endif %}
   <input type="hidden" name="confirm" value="1">
-  <button class="danger" name="op" value="remove" data-ask="Disinstallare questo plugin? I dati del magazzino saranno conservati.">Disinstalla</button>
-{% elif compatible %}<button name="op" value="install">Installa</button>{% endif %}
+  <button class="danger" name="op" value="remove" data-ask="{{ tr('Disinstallare questo plugin? I dati del magazzino saranno conservati.') }}">{{ tr('Disinstalla') }}</button>
+{% elif compatible %}<button name="op" value="install">{{ tr('Installa') }}</button>{% endif %}
 </form>
 {% endmacro %}
 {% block content %}
-<header class="stats-header"><p class="eyebrow">Admin · Store Organizer {{ version }}</p><h1>Plugin</h1>
-<p>Installa dal catalogo GitHub, poi abilita il plugin quando vuoi usarlo.</p></header>
-<section class="card"><h2>Catalogo GitHub</h2>
-<p>{{ status }}</p>
-<form class="op-tools" method="post">{{ csrf() }}<button name="op" value="refresh">Aggiorna catalogo</button>
-<a href="https://github.com/desalvo/store-organizer/tree/main/plugins" target="_blank" rel="noopener">Apri su GitHub ↗</a></form>
-<p>I report abilitati compaiono nella pagina <a href="{{ url_for('ops.statistics') }}">Statistiche</a>. Le installazioni rimangono nel database anche dopo il riavvio.</p></section>
+<header class="stats-header"><p class="eyebrow">{{ tr('Admin · Store Organizer') }} {{ version }}</p><h1>{{ tr('Plugin') }}</h1>
+<p>{{ tr('Gestisci le lingue, i plugin inclusi e il catalogo GitHub.') }}</p></header>
+<section class="card" id="language-plugins">
+<h2>{{ tr('Lingue dell’interfaccia') }}</h2>
+<form method="post" class="op-tools">{{ csrf() }}
+  <input type="hidden" name="key" value="language.default">
+  <label>{{ tr('Lingua predefinita') }}<select name="default">
+    <option value="auto" {% if language_default == 'auto' %}selected{% endif %}>{{ tr('Auto · lingua del browser') }}</option>
+    {% for code,label in ui_languages.items() %}<option value="{{ code }}" {% if language_default == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <button name="op" value="default">{{ tr('Salva lingua') }}</button>
+</form>
+<p>{{ tr('Con almeno due lingue attive puoi scegliere la lingua nella barra laterale. La scelta vale per questo browser.') }}</p>
+<div class="language-plugins">
+{% for code,pack in language_plugins.items() %}
+  {% set state = language_states[code] %}
+  <div data-plugin="language.{{ code }}"><strong lang="{{ code }}">{{ pack.name }}</strong>
+    <p>{{ tr('Attivo') if state == 'enabled' else tr('Disattivato') if state == 'disabled' else tr('Disponibile') }}</p>
+    {% if state == 'enabled' and ui_languages|length == 1 %}<small>{{ tr('Mantieni attiva almeno una lingua.') }}</small>
+    {% else %}{{ controls('language.' ~ code, state != 'missing', state == 'enabled') }}{% endif %}
+  </div>
+{% endfor %}
+</div></section>
+<section class="card"><h2>{{ tr('Catalogo GitHub') }}</h2>
+<p>{{ tr(status) }}</p>
+<form class="op-tools" method="post">{{ csrf() }}<button name="op" value="refresh">{{ tr('Aggiorna catalogo') }}</button>
+<a href="https://github.com/desalvo/store-organizer/tree/main/plugins" target="_blank" rel="noopener">{{ tr('Apri su GitHub ↗') }}</a></form>
+<p>{{ tr('I report abilitati compaiono nella pagina') }} <a href="{{ url_for('ops.statistics') }}">{{ tr('Statistiche') }}</a>{{ tr('. Le installazioni rimangono nel database anche dopo il riavvio.') }}</p></section>
 <div class="report-grid">
 {% for key,e in catalog.items() %}
 {% set obj = installed.get(key) %}
-<article class="card" data-plugin="{{ key }}"><p class="eyebrow">Report · v{{ e.version }}</p><h3>{{ e.name }}</h3>
-<p>{{ e.description }}</p><p>Compatibilità {{ e.minimum }} – {{ e.maximum }}</p>
-<strong>{% if obj %}Installato {{ obj.entry.version }} · {{ 'Incompatibile' if not obj.compatible else 'Attivo' if obj.enabled else 'Disattivato' }}
-{% elif registry.compatible(e) %}Disponibile{% else %}Non compatibile{% endif %}</strong>
+<article class="card" data-plugin="{{ key }}"><p class="eyebrow">{{ tr('Report · v') }}{{ e.version }}</p><h3>{{ tr(e.name) }}</h3>
+<p>{{ tr(e.description) }}</p><p>{{ tr('Compatibilità') }} {{ e.minimum }} – {{ e.maximum }}</p>
+<strong>{% if obj %}{{ tr('Installato') }} {{ obj.entry.version }} · {{ tr('Incompatibile') if not obj.compatible else tr('Attivo') if obj.enabled else tr('Disattivato') }}
+{% elif registry.compatible(e) %}{{ tr('Disponibile') }}{% else %}{{ tr('Non compatibile') }}{% endif %}</strong>
 {{ controls(key,obj,obj and obj.enabled,obj.compatible if obj else registry.compatible(e),e,obj and registry.compatible(e) and registry.version(e.version)>registry.version(obj.entry.version)) }}
 </article>
 {% endfor %}</div>
-<section class="card"><h2>Riconoscimento etichette</h2><a class="button-link" href="{{ url_for('store_organizer.admin_vision') }}">Gestisci il plugin AI visivo</a></section>
-<section class="card"><h2>Plugin inclusi nell’immagine</h2>
-<p>La disinstallazione rimuove il plugin dal registro attivo. Il codice incluso nell’immagine rimane disponibile per la reinstallazione. Per i servizi che richiedono credenziali usa <a href="{{ url_for('store_organizer.admin_providers_config') }}">Provider e plugin</a>.</p>
-{% for p in plugins %}<details data-plugin="{{ p.name }}"><summary><strong>{{ p.name }}</strong> · {{ p.type }} · {{ 'Disponibile' if not p.installed else 'Attivo' if p.enabled else 'Disattivato' }}</summary>
-<p>{{ p.description }}</p>
+<section class="card"><h2>{{ tr('Riconoscimento etichette') }}</h2><a class="button-link" href="{{ url_for('store_organizer.admin_vision') }}">{{ tr('Gestisci il plugin AI visivo') }}</a></section>
+<section class="card"><h2>{{ tr('Plugin inclusi nell’immagine') }}</h2>
+<p>{{ tr('La disinstallazione rimuove il plugin dal registro attivo. Il codice incluso nell’immagine rimane disponibile per la reinstallazione. Per i servizi che richiedono credenziali usa') }} <a href="{{ url_for('store_organizer.admin_providers_config') }}">{{ tr('Provider e plugin') }}</a>.</p>
+{% for p in plugins %}<details data-plugin="{{ p.name }}"><summary><strong>{{ p.name }}</strong> · {{ tr(p.type) }} · {{ tr('Disponibile') if not p.installed else tr('Attivo') if p.enabled else tr('Disattivato') }}</summary>
+<p>{{ tr(p.description) }}</p>
 {{ controls(p.name,p.installed,p.enabled) }}</details>{% endfor %}</section>
 {% endblock %}

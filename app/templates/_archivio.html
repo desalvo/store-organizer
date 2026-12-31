@@ -1,5 +1,7 @@
 {% macro icon(name, size=20) -%}
   {% set paths = {
+    "dashboard": "M3 3h7v10H3zM14 3h7v6h-7zM14 13h7v8h-7zM3 17h7v4H3z",
+    "globe": "M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18",
     "pin": "M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
     "chart": "M4 20V10m8 10V4m8 16v-7",
     "download": "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
@@ -40,11 +42,11 @@
 {%- endmacro %}
 
 {% macro close_button() -%}
-  <button type="button" class="dismiss" data-dismiss aria-label="Chiudi">{{ icon('close') }}</button>
+  <button type="button" class="dismiss" data-dismiss aria-label="{{ tr('Chiudi') }}">{{ icon('close') }}</button>
 {%- endmacro %}
 
 {% macro wordmark() -%}
-  <a class="wordmark" href="{{ url_for('store_organizer.index') }}" aria-label="Store Organizer · 🏠 Home">
+  <a class="wordmark" href="{{ url_for('store_organizer.overview') }}" aria-label="Store Organizer · 🏠 {{ tr('Home') }}">
     <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.7" aria-hidden="true"><rect x="3" y="2" width="42" height="44" rx="4"/><path d="M4 23h40M16 12h16M16 33h16"/></svg>
     <span>Store <span>Organizer</span></span>
   </a>
@@ -53,7 +55,7 @@
 {% macro stock_photo(item, large=false) -%}
   {% if item.image_url %}
   <button type="button" class="stock-photo image-button" data-image-src="{{ item.image_url }}"
-          data-image-alt="{{ item.name }}" aria-label="Ingrandisci foto di {{ item.name }}" aria-haspopup="dialog">
+          data-image-alt="{{ item.name }}" aria-label="{{ tr('Ingrandisci foto di') }} {{ item.name }}" aria-haspopup="dialog">
     <span class="no-photo" aria-hidden="true">{{ icon('box', 34) }}</span>
     <img loading="lazy" decoding="async" src="{{ item.image_url }}" alt="{{ item.name }}" referrerpolicy="no-referrer">
     {% if large %}<span class="jump">{{ icon('up',18) }}</span>{% endif %}

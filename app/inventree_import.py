@@ -11,6 +11,7 @@ from urllib.parse import urljoin, urlsplit
 import requests
 
 from .catalog import Article, normalize_barcode
+from .i18n import tr
 
 
 @dataclass
@@ -62,7 +63,7 @@ def read_pages(base_url, token, resource, timeout=15, *, options="", optional=Fa
     base = base_url.rstrip("/")
     origin = urlsplit(base)
     if origin.scheme not in {"https", "http"} or not origin.hostname or origin.username is not None or origin.query or origin.fragment:
-        raise ValueError("URL InvenTree non valido.")
+        raise ValueError(tr("URL InvenTree non valido."))
     seen = set()
     headers = {"Authorization": f"Token {token}", "Accept": "application/json"}
     url = f"{base}/api/{resource}/?limit=100{options}"
@@ -72,26 +73,26 @@ def read_pages(base_url, token, resource, timeout=15, *, options="", optional=Fa
     while url:
         page = urlsplit(url)
         if (page.scheme, page.netloc) != (origin.scheme, origin.netloc):
-            raise ValueError("Paginazione InvenTree fuori dal server configurato.")
+            raise ValueError(tr("Paginazione InvenTree fuori dal server configurato."))
         if page.path != origin.path + f"/api/{resource}/" or page.fragment:
-            raise ValueError("Percorso di paginazione InvenTree non valido.")
+            raise ValueError(tr("Percorso di paginazione InvenTree non valido."))
         if url in seen or len(seen) >= 1000:
-            raise ValueError("Paginazione InvenTree ciclica o oltre 1000 pagine.")
+            raise ValueError(tr("Paginazione InvenTree ciclica o oltre 1000 pagine."))
         seen.add(url)
         response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=False)
         if 300 <= response.status_code < 400:
-            raise ValueError("Usare l’URL diretto di InvenTree senza reindirizzamenti.")
+            raise ValueError(tr("Usare l’URL diretto di InvenTree senza reindirizzamenti."))
         if optional and response.status_code in (403, 404):
             return None, 0
         if response.status_code in (401, 403):
-            raise ValueError(f"Accesso InvenTree negato. Controlla il token e i permessi su {resource}.")
+            raise ValueError(tr('Accesso InvenTree negato. Controlla il token e i permessi su {}.', resource))
         if response.status_code == 404:
-            raise ValueError("Endpoint non trovato. Usa l’URL base di InvenTree, senza /api/part/.")
+            raise ValueError(tr("Endpoint non trovato. Usa l’URL base di InvenTree, senza /api/part/."))
         response.raise_for_status()
         try:
             data = response.json()
         except ValueError as exc:
-            raise ValueError("Il server InvenTree non ha restituito JSON valido.") from exc
+            raise ValueError(tr("Il server InvenTree non ha restituito JSON valido.")) from exc
         if isinstance(data, list):
             rows = data
             url = ""
@@ -100,22 +101,22 @@ def read_pages(base_url, token, resource, timeout=15, *, options="", optional=Fa
             count = data.get("count")
             if count is not None:
                 if type(count) is not int or count < 0 or (expected_count is not None and count != expected_count):
-                    raise ValueError("Il conteggio delle parti InvenTree è cambiato durante la lettura.")
+                    raise ValueError(tr("Il conteggio delle parti InvenTree è cambiato durante la lettura."))
                 expected_count = count
             if data.get("next") and (not isinstance(data["next"], str) or not rows):
-                raise ValueError("Paginazione InvenTree non valida.")
+                raise ValueError(tr("Paginazione InvenTree non valida."))
             url = urljoin(url, data["next"]) if data.get("next") else ""
         else:
-            raise ValueError("Formato risposta InvenTree non valido.")
+            raise ValueError(tr("Formato risposta InvenTree non valido."))
         received += len(rows)
         if any(not isinstance(row, dict) for row in rows):
-            raise ValueError("Record InvenTree non valido.")
+            raise ValueError(tr("Record InvenTree non valido."))
         records.extend(rows)
     if expected_count is not None and received != expected_count:
-        raise ValueError("Importazione incompleta. Il numero di parti non corrisponde al totale InvenTree.")
+        raise ValueError(tr("Importazione incompleta. Il numero di parti non corrisponde al totale InvenTree."))
     ids = [str(row["pk"]) for row in records if row.get("pk") is not None]
     if len(set(ids)) != len(ids):
-        raise ValueError(f"Record duplicato nella paginazione di {resource}. Ripeti l’anteprima.")
+        raise ValueError(tr('Record duplicato nella paginazione di {}. Ripeti l’anteprima.', resource))
     return records, len(seen)
 
 
@@ -131,7 +132,7 @@ def import_from_inventree_api(base_url: str, token: str, timeout: float = 15, *,
             skipped += 1
             continue
         if article.barcode in codes:
-            raise ValueError(f"Codice duplicato dopo la normalizzazione ({article.barcode}). Correggi i dati in InvenTree.")
+            raise ValueError(tr('Codice duplicato dopo la normalizzazione ({}). Correggi i dati in InvenTree.', article.barcode))
         codes.add(article.barcode)
         articles.append(article)
     return ImportPlan(articles, skipped, pages) if plan else articles

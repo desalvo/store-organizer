@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.10 · Build 2026123109 · 31 dicembre 2026
+Versione 0.1.11 · Build 2026123110 · 31 dicembre 2026
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -16,6 +16,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 08 · Plugin e strumenti
 - 09 · Appendice · Rotoli e problemi di stampa
 - 10 · Codici, seriali e ubicazioni
+- 11 · Panoramica, lingue e categorie
 
 ## 01 · Primi passi
 
@@ -373,3 +374,29 @@ Il numero dopo Lotto identifica il batch. Se leggi Nessuna ubicazione, premi Ass
 ### Scarica solo le unità uscite
 
 Apri Scarica per seriale e seleziona i pezzi prelevati. La quantità proposta è quella residua. Se escono anche pezzi privi di seriale, riduci ancora il valore e salva. Con tre pezzi A, B e C, selezionando B rimangono due pezzi, A e C.
+
+## 11 · Panoramica, lingue e categorie
+
+### Leggi la panoramica iniziale
+
+Dopo l’accesso trovi il numero di articoli, le unità in magazzino, le scorte basse e gli esauriti. Premi un indicatore per aprire il dettaglio. Articoli apre il catalogo. Il logo riporta alla panoramica.
+
+### Interpreta i grafici
+
+Il grafico ad anello conta gli articoli una sola volta, anche con più categorie. Le barre giornaliere mostrano aumenti e riduzioni nette per singolo movimento negli ultimi sette giorni UTC. Sono incluse le rettifiche. Gli spostamenti interni a saldo invariato non generano entrate o uscite.
+
+### Controlla ubicazioni e riordino
+
+Apri una delle sei ubicazioni con più pezzi per filtrare l’inventario. Da riordinare elenca fino a sei articoli, partendo dagli esauriti. I valori di acquisto sono separati per valuta. Verifica le unità escluse quando mancano prezzo o valuta.
+
+### Scegli la lingua
+
+Con almeno due lingue attive, apri Lingua nella barra laterale o in Menu sul telefono. La scelta vale per questo browser. Seleziona Auto o Predefinita per tornare alla regola configurata dall’amministratore. I nomi e le note inseriti dagli utenti conservano il testo originale.
+
+### Distingui i percorsi
+
+Ricambi / Relè e Nuovi / Relè sono categorie distinte. Scegli il percorso completo. Per creare una sottocategoria premi + Nuova categoria, indica il nome e seleziona la categoria superiore. Nello stesso ramo il nome deve essere univoco.
+
+### Cambia categoria dopo la creazione
+
+Apri la scheda da Articoli. In Categorie premi Modifica categorie. Cerca il percorso, spunta una o più voci e deseleziona quelle da sostituire. Puoi creare una categoria qui. Premi Salva categorie e verifica i percorsi aggiornati. Quantità, seriali e ubicazioni restano invariati.

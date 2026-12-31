@@ -9,6 +9,7 @@ from flask_login import login_required
 from . import db, locations
 from .database import fetchall
 from .label_print import Label, PROFILES, Stock, export
+from .i18n import tr
 
 printing = Blueprint("printing", __name__)
 
@@ -37,7 +38,7 @@ def resolve(value):
             if batch["batch_code"]:
                 ref += " · " + batch["batch_code"]
             return Label(kind, key, batch["article_name"], ref, batch["location"])
-    raise ValueError("Scheda assente o eliminata. Aggiorna la selezione.")
+    raise ValueError(tr("Scheda assente o eliminata. Aggiorna la selezione."))
 
 
 @printing.get("/print-labels")
@@ -89,9 +90,9 @@ def generate():
     fmt = request.form.get("format", "png")
     copies = request.form.get("copies", "1")
     if not 1 <= len(items) <= 50 or not re.fullmatch("[1-9][0-9]?", copies):
-        return jsonify(error="Seleziona fino a 50 schede e indica un numero intero di copie."), 400
+        return jsonify(error=tr("Seleziona fino a 50 schede e indica un numero intero di copie.")), 400
     if fmt == "preview" and (len(items) != 1 or copies != "1"):
-        return jsonify(error="Seleziona una sola etichetta per l’anteprima."), 400
+        return jsonify(error=tr("Seleziona una sola etichetta per l’anteprima.")), 400
     try:
         stock = Stock.parse(request.form)
         labels = [resolve(item) for item in items]

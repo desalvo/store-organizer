@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "18bef63e90ac81e153aecf33fc80a9e2f0de8488",
+  "baseline_source_commit": "766fb18f6abba592093371d25a831fea2b955e1e",
   "status": "active",
-  "updated_at": "2026-12-31T18:07:23+01:00",
+  "updated_at": "2026-12-31T23:43:53+01:00",
   "last_agent": "Codex",
-  "summary": "Preserve the shelf on the first stock receipt, show shelf paths beside lot numbers, resolve optional item and PN barcodes with an explicit choice on conflicts, dispatch selected serials atomically and add inline category management.",
+  "summary": "Scope category names by parent, edit existing item memberships by path, provide four language plugins and open on a stock overview with seven days of movements.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "All nine jobs for 18bef63 passed. Local checks for 0.1.10 include SQLite, PostgreSQL, Chromium at 390 and 1440 pixels, Bandit, Helm 3/4, PDF links and handoff validation. Check the CI and both tags for this exact revision after push.",
+  "ci_status": "All nine jobs for 766fb18 passed. Local 0.1.11 checks include 192 SQLite and 207 PostgreSQL tests, Chromium desktop and phone, Bandit, Helm 3/4, PDF links and handoff validation. Verify CI, both tags and the OCI revision for this exact commit after push.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -86,7 +86,18 @@
     "app/templates/article_detail.html",
     "app/templates/batch_detail.html",
     "tests/test_stock_codes.py",
-    "https://github.com/desalvo/store-organizer/actions/runs/52950055072"
+    "https://github.com/desalvo/store-organizer/actions/runs/52950055072",
+    "app/plugins/languages.py",
+    "app/plugins/locales/it.json",
+    "app/plugins/locales/en.json",
+    "app/plugins/locales/fr.json",
+    "app/plugins/locales/de.json",
+    "app/templates/_edit_categories.html",
+    "app/templates/overview.html",
+    "app/static/js/language.js",
+    "app/static/css/overview.css",
+    "tests/test_overview_languages.py",
+    "https://github.com/desalvo/store-organizer/actions/runs/53005511621"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -164,7 +175,17 @@
     "app/static/js/stock_codes.js",
     "app/templates/article_detail.html",
     "app/templates/batch_detail.html",
-    "tests/test_stock_codes.py"
+    "tests/test_stock_codes.py",
+    "app/plugins/languages.py",
+    "app/plugins/locales/it.json",
+    "app/plugins/locales/en.json",
+    "app/plugins/locales/fr.json",
+    "app/plugins/locales/de.json",
+    "app/templates/_edit_categories.html",
+    "app/templates/overview.html",
+    "app/static/js/language.js",
+    "app/static/css/overview.css",
+    "tests/test_overview_languages.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

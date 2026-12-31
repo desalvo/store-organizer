@@ -1,67 +1,67 @@
 {% extends "base.html" %}
-{% block title %}Produttori · Store Organizer{% endblock %}
+{% block title %}{{ tr('Produttori · Store Organizer') }}{% endblock %}
 {% block content %}
-<section class="hero"><h1>Produttori</h1><p class="subtitle">Gestisci i produttori collegati agli articoli e i loro riferimenti web.</p>{% if current_user.can_write %}<a class="button-link" href="#new-producer">+ Nuovo produttore</a>{% endif %}</section>
+<section class="hero"><h1>{{ tr('Produttori') }}</h1><p class="subtitle">{{ tr('Gestisci i produttori collegati agli articoli e i loro riferimenti web.') }}</p>{% if current_user.can_write %}<a class="button-link" href="#new-producer">{{ tr('+ Nuovo produttore') }}</a>{% endif %}</section>
 <section class="card">
-  <h2>Produttori registrati</h2>
-  <label for="producer-search">Cerca produttore</label>
-  <input type="search" id="producer-search" placeholder="Nome, contatto, sito o codice MPN" autocomplete="off">
+  <h2>{{ tr('Produttori registrati') }}</h2>
+  <label for="producer-search">{{ tr('Cerca produttore') }}</label>
+  <input type="search" id="producer-search" placeholder="{{ tr('Nome, contatto, sito o codice MPN') }}" autocomplete="off">
   <p id="producer-count" class="hint" role="status" aria-live="polite"></p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Logo</th><th>Produttore</th><th>Articoli</th><th>Quantità totale</th><th>URL</th>{% if current_user.can_write %}<th>Azioni</th>{% endif %}</tr></thead>
+      <thead><tr><th>{{ tr('Logo') }}</th><th>{{ tr('Produttore') }}</th><th>{{ tr('Articoli') }}</th><th>{{ tr('Quantità totale') }}</th><th>URL</th>{% if current_user.can_write %}<th>{{ tr('Azioni') }}</th>{% endif %}</tr></thead>
       <tbody>
       {% for producer in producers %}
         <tr data-producer="{{ producer.terms }}">
           <td>{% if producer.image_url %}<button class="image-button" type="button" data-image-src="{{ producer.image_url }}" data-image-alt="{{ producer.name }}"><img class="brand-thumb" src="{{ producer.image_url }}" alt="{{ producer.name }}"></button>{% endif %}</td>
-          <td><a href="{{ url_for('store_organizer.brand_detail', brand=producer.name) }}"><strong>{{ producer.name }}</strong><br>Apri scheda ↗</a></td>
-          <td><a class="producer-link" href="{{ url_for('store_organizer.index', producer=producer.name) }}">Vedi articoli ({{ producer.article_count }})</a></td>
+          <td><a href="{{ url_for('store_organizer.brand_detail', brand=producer.name) }}"><strong>{{ producer.name }}</strong><br>{{ tr('Apri scheda ↗') }}</a></td>
+          <td><a class="producer-link" href="{{ url_for('store_organizer.index', producer=producer.name) }}">{{ tr('Vedi articoli (') }}{{ producer.article_count }})</a></td>
           <td>{{ producer.total_quantity }}</td>
-          <td>{% if producer.website_url %}<a href="{{ producer.website_url }}" target="_blank" rel="noopener">sito ufficiale</a>{% else %}<span class="muted">-</span>{% endif %}</td>
+          <td>{% if producer.website_url %}<a href="{{ producer.website_url }}" target="_blank" rel="noopener">{{ tr('sito ufficiale') }}</a>{% else %}<span class="muted">-</span>{% endif %}</td>
           {% if current_user.can_write %}<td>
             {% if google_web_plugin_enabled %}
             <form method="post" action="{{ url_for('store_organizer.refresh_brand', brand=producer.name) }}" class="inline-batch-quantity-form">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="compact icon-action" aria-label="Aggiorna da web" data-tip="Completa dal web i dati mancanti del produttore">{{ icon('refresh',19) }}</button>
+              <button type="submit" class="compact icon-action" aria-label="{{ tr('Aggiorna da web') }}" data-tip="{{ tr('Completa dal web i dati mancanti del produttore') }}">{{ icon('refresh',19) }}</button>
             </form>
             {% endif %}
-            <form method="post" action="{{ url_for('store_organizer.delete_producer', name=producer.name) }}" class="inline-batch-quantity-form" data-confirm="Eliminare il produttore?">
+            <form method="post" action="{{ url_for('store_organizer.delete_producer', name=producer.name) }}" class="inline-batch-quantity-form" data-confirm="{{ tr('Eliminare il produttore?') }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="danger compact icon-action" aria-label="Elimina produttore" data-tip="{{ 'Produttore associato ad articoli' if producer.article_count else 'Elimina il produttore' }}" {% if producer.article_count %}disabled title="Produttore associato ad articoli"{% endif %}>{{ icon('trash',19) }}</button>
+              <button type="submit" class="danger compact icon-action" aria-label="{{ tr('Elimina produttore') }}" data-tip="{{ tr('Produttore associato ad articoli') if producer.article_count else tr('Elimina il produttore') }}" {% if producer.article_count %}disabled title="{{ tr('Produttore associato ad articoli') }}"{% endif %}>{{ icon('trash',19) }}</button>
             </form>
           </td>{% endif %}
         </tr>
-      {% else %}<tr><td colspan="6" class="muted">Nessun produttore registrato.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="6" class="muted">{{ tr('Nessun produttore registrato.') }}</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
 </section>
 {% if current_user.can_write %}
 <section class="card">
-  <div class="section-title"><div><p class="eyebrow">Produttore</p><h2 id="new-producer">Nuovo produttore</h2></div></div>
+  <div class="section-title"><div><p class="eyebrow">{{ tr('Produttore') }}</p><h2 id="new-producer">{{ tr('Nuovo produttore') }}</h2></div></div>
   <form method="post" class="manual-article-form" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="new_only" value="1">
     <div class="manual-form-grid">
-      <label>Nome produttore
-        <input name="name" required placeholder="Nome produttore">
+      <label>{{ tr('Nome produttore') }}
+        <input name="name" required placeholder="{{ tr('Nome produttore') }}">
       </label>
-      <label>URL ufficiale
+      <label>{{ tr('URL ufficiale') }}
         <input name="website_url" placeholder="https://...">
       </label>
-      <label>Logo / immagine URL
+      <label>{{ tr('Logo / immagine URL') }}
         <input name="logo_url" placeholder="https://...">
       </label>
-      <label>Carica logo/immagine
+      <label>{{ tr('Carica logo/immagine') }}
         <input type="file" name="logo_file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif">
       </label>
-      <label>URL sorgente
+      <label>{{ tr('URL sorgente') }}
         <input name="source_url" placeholder="https://...">
       </label>
       {% include "_company_web.html" %}
       {% include "_profile_fields.html" %}
     </div>
-    <div class="actions-row"><button type="submit">Salva produttore</button></div>
+    <div class="actions-row"><button type="submit">{{ tr('Salva produttore') }}</button></div>
   </form>
 </section>
 {% endif %}

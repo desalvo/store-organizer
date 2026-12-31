@@ -1,9 +1,9 @@
 <div class="place-picker">
-  <label>Ubicazione
+  <label>{{ tr('Ubicazione') }}
     <select name="location_id">
-      <option value="">Nessuna ubicazione</option>
+      <option value="">{{ tr('Nessuna ubicazione') }}</option>
       {% for option in location_options() %}<option value="{{ option.uid }}" {% if batch and batch.location_id == option.uid %}selected{% endif %}>{{ option.label }}</option>{% endfor %}
     </select>
   </label>
-  <button type="button" class="secondary" data-add-location>+ Nuova ubicazione</button>
+  <button type="button" class="secondary" data-add-location>{{ tr('+ Nuova ubicazione') }}</button>
 </div>

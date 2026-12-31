@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 from . import labels
+from .i18n import tr
 
 
 def _focus(x, y):
@@ -15,7 +16,7 @@ def _focus(x, y):
             return coords
     except (TypeError, ValueError):
         pass
-    raise ValueError("Punto di selezione non valido.")
+    raise ValueError(tr("Punto di selezione non valido."))
 
 
 def _component(binary, focus):
@@ -186,7 +187,7 @@ def _rectify(image, corners):
     scale = min(1, 1599/max(dx, dy))
     width, height = round(dx*scale)+1, round(dy*scale)+1
     if min(width, height) < 32:
-        raise ValueError('Seleziona una superficie più grande per la foto.')
+        raise ValueError(tr('Seleziona una superficie più grande per la foto.'))
     dst = np.float32([[0, 0], [width-1, 0], [width-1, height-1], [0, height-1]])
     return cv2.warpPerspective(image, cv2.getPerspectiveTransform(src, dst), (width, height),
                                borderMode=cv2.BORDER_REPLICATE)
@@ -205,11 +206,11 @@ def _flatten(image, raw):
         corners = [[.06, .06], [.94, .06], [.94, .94], [.06, .94]]
     else:
         if len(raw) > 512:
-            raise ValueError('Selezione troppo lunga.')
+            raise ValueError(tr('Selezione troppo lunga.'))
         try:
             corners = json.loads(raw)
         except (ValueError, RecursionError) as exc:
-            raise ValueError('Selezione non valida.') from exc
+            raise ValueError(tr('Selezione non valida.')) from exc
     return _rectify(image, corners), corners
 
 
@@ -218,7 +219,7 @@ def preview(file, cut=True, enhance=True, x=None, y=None, corners=None):
     import cv2
 
     if not file:
-        raise ValueError("Seleziona una foto.")
+        raise ValueError(tr("Seleziona una foto."))
     focus = _focus(x, y)
     image = labels._resize(labels._decode(file.read(labels.MAX_BYTES + 1)), 1600)
     try:
@@ -232,7 +233,7 @@ def preview(file, cut=True, enhance=True, x=None, y=None, corners=None):
             image = _cutout(image, mask)
         ok, jpg = cv2.imencode(".jpg", labels._resize(image, 1600), [cv2.IMWRITE_JPEG_QUALITY, 92])
     except cv2.error as exc:
-        raise ValueError("Elaborazione non riuscita. Prova con un’altra foto.") from exc
+        raise ValueError(tr("Elaborazione non riuscita. Prova con un’altra foto.")) from exc
     if not ok or jpg.size > labels.MAX_BYTES:
-        raise ValueError("Anteprima troppo grande.")
+        raise ValueError(tr("Anteprima troppo grande."))
     return jpg.tobytes(), mask is not None, corners

@@ -7,7 +7,7 @@
   function fill(data) {
     const target = get('result');
     if (!target.querySelector('#manual-article-form')) {
-      renderManualArticleForm({name:data.name,error:'Verifica i dati proposti e salva la scheda.'},target);
+      renderManualArticleForm({name:data.name,error:tr('Verifica i dati proposti e salva la scheda.')},target);
     }
     const form = target.querySelector('form');
     if (data.shared_url) {
@@ -15,13 +15,13 @@
       const panel = document.createElement('section');
       panel.className = 'shared-product';
       const heading = document.createElement('h3');
-      heading.textContent = 'Dati della pagina condivisa';
+      heading.textContent = tr('Dati della pagina condivisa');
       panel.append(heading);
       const source = document.createElement('a');
       source.href = data.shared_url;
       source.rel = 'noopener noreferrer';
       source.target = '_blank';
-      source.textContent = 'Controlla la fonte ↗';
+      source.textContent = tr('Controlla la fonte ↗');
       panel.append(source);
       for (const [key,value] of Object.entries({shared_url:data.shared_url,final_url:data.final_url,observed:data.observed,
                                                shared_ids:JSON.stringify(data.ids),shared_offer:JSON.stringify(data.offer)})) {
@@ -40,7 +40,7 @@
         const label = document.createElement('label');
         const image = new Image();
         image.src = photo.preview;
-        image.alt = 'Foto da copiare';
+        image.alt = tr('Foto da copiare');
         image.width = 120;
         const include = document.createElement('input');
         include.type = 'checkbox';
@@ -54,10 +54,10 @@
     }
     for (const [k,v] of Object.entries(data)) {
       const field = form.elements.namedItem(k);
-      if (field && v && (!field.value.trim() || field.value === 'Senza categoria' || (k==='provenance' && field.value==='Inserimento manuale') || (k==='currency' && !form.dataset.prefilled))) field.value = v;
+      if (field && v && (!field.value.trim() || field.value === 'Senza categoria' || (k==='provenance' && field.value===tr('Inserimento manuale')) || (k==='currency' && !form.dataset.prefilled))) field.value = v;
     }
     form.dataset.prefilled = '1';
-    status.textContent = 'Dati proposti nella scheda. I campi già compilati sono stati conservati.';
+    status.textContent = tr('Dati proposti nella scheda. I campi già compilati sono stati conservati.');
     form.scrollIntoView({block:'start'});
   }
   const shared = get('amazon-share');
@@ -66,7 +66,7 @@
     const link = shared.value.trim();
     if (!link || read.disabled) return;
     read.disabled = true;
-    status.textContent = 'Lettura della scheda pubblica…';
+    status.textContent = tr('Lettura della scheda pubblica…');
     try {
       const response = await fetch('/api/product-link',{method:'POST',headers:csrfHeaders(),body:new URLSearchParams({link})});
       const data = await response.json();
@@ -74,17 +74,17 @@
       if (data.existing) { window.location.assign(data.existing); return; }
       if (!data.article) {
         if (data.asin) get('barcode').value = data.asin;
-        status.textContent = data.error || 'Scheda non disponibile.';
+        status.textContent = data.error || tr('Scheda non disponibile.');
         return;
       }
       const previous = get('result').querySelector('[name=barcode]')?.value.trim();
       const old = get('result').querySelector('[name=shared_url]')?.value;
       if ((previous && previous !== data.article.barcode) || (old && old !== data.article.shared_url)) {
-        if (!window.confirm('Sostituire la bozza aperta con il prodotto condiviso?')) return;
+        if (!window.confirm(tr('Sostituire la bozza aperta con il prodotto condiviso?'))) return;
         get('result').replaceChildren();
       }
       fill(data.article);
-    } catch { status.textContent = 'Lettura non riuscita. Puoi incollare il testo della scheda.'; }
+    } catch { status.textContent = tr('Lettura non riuscita. Puoi incollare il testo della scheda.'); }
     finally { read.disabled = false; }
   }
   read.addEventListener('click',loadShared);
@@ -97,19 +97,19 @@
   get('icecat-search')?.addEventListener('click', async event => {
     const button = event.currentTarget;
     button.disabled = true;
-    status.textContent = 'Verifica della combinazione marca e codice…';
+    status.textContent = tr('Verifica della combinazione marca e codice…');
     try {
       const response = await fetch('/api/equipment',{method:'POST',headers:csrfHeaders(),
         body:new URLSearchParams({brand:brand(),mpn:mpn()})});
       const data = await response.json();
       if (response.ok) fill(data.article);
-      else status.textContent = data.error || 'Nessuna corrispondenza.';
-    } catch { status.textContent = 'Servizio non disponibile.'; }
+      else status.textContent = data.error || tr('Nessuna corrispondenza.');
+    } catch { status.textContent = tr('Servizio non disponibile.'); }
     finally { button.disabled = false; }
   });
   get('parse-product').addEventListener('click', () => {
     const lines = get('product-text').value.replace(/[\u200e\u200f\u202a-\u202e]/g,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-    if (!lines.length) { status.textContent = 'Incolla prima il testo della scheda.'; return; }
+    if (!lines.length) { status.textContent = tr('Incolla prima il testo della scheda.'); return; }
     const data = {};
     const extra = [];
     const keys = {marca:'brand',produttore:'brand',brand:'brand',manufacturer:'brand',marchio:'brand',

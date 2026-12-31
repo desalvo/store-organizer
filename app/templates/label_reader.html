@@ -1,63 +1,63 @@
 <section class="card label-reader" aria-labelledby="label-title">
-  <p class="eyebrow">Da foto</p>
-  <h2 id="label-title">Leggi l’etichetta</h2>
-  <p class="muted">Aggiungi fino a quattro foto dello stesso articolo. Puoi fotografare separatamente il fronte, il codice e la targhetta.</p>
+  <p class="eyebrow">{{ tr('Da foto') }}</p>
+  <h2 id="label-title">{{ tr('Leggi l’etichetta') }}</h2>
+  <p class="muted">{{ tr('Aggiungi fino a quattro foto dello stesso articolo. Puoi fotografare separatamente il fronte, il codice e la targhetta.') }}</p>
   <form id="photo-form">
     <div class="photo-tools">
-      <label class="button-link" for="take-photo">Scatta foto</label>
+      <label class="button-link" for="take-photo">{{ tr('Scatta foto') }}</label>
       <input id="take-photo" class="photo-input" type="file" capture="environment" accept="image/*">
-      <label class="button-link secondary-link" for="pick-photo">Scegli foto</label>
+      <label class="button-link secondary-link" for="pick-photo">{{ tr('Scegli foto') }}</label>
       <input id="pick-photo" class="photo-input" type="file" multiple accept="image/*">
       <span class="muted" id="photo-count">0 / 4</span>
     </div>
     <div id="photo-list"></div>
     {% if vision_enabled %}
-    <label><input id="use-vision" type="checkbox" data-revision="{{ vision_revision }}"> Autorizzo l’invio di copie ridotte delle foto a {{ vision_destination }} per questa lettura</label>
+    <label><input id="use-vision" type="checkbox" data-revision="{{ vision_revision }}"> {{ tr('Autorizzo l’invio di copie ridotte delle foto a') }} {{ vision_destination }} {{ tr('per questa lettura') }}</label>
     {% endif %}
-    <label><input id="catalog-auto" type="checkbox"> Completa automaticamente dai cataloghi quando viene riconosciuto un solo GTIN o ASIN</label>
-    <p class="hint">Il server legge testo, barcode e QR. Le foto restano temporanee fino alla tua conferma.</p>
-    <button id="analyze" type="submit" disabled>Leggi foto</button>
+    <label><input id="catalog-auto" type="checkbox"> {{ tr('Completa automaticamente dai cataloghi quando viene riconosciuto un solo GTIN o ASIN') }}</label>
+    <p class="hint">{{ tr('Il server legge testo, barcode e QR. Le foto restano temporanee fino alla tua conferma.') }}</p>
+    <button id="analyze" type="submit" disabled>{{ tr('Leggi foto') }}</button>
     <span id="photo-status" role="status" aria-live="polite"></span>
   </form>
   <div id="photo-review" hidden>
-    <h3>Verifica i dati prima di salvare</h3>
-    <p class="hint">Confronta il codice proposto con le cifre stampate. Se hai dubbi, ingrandisci la foto o aggiungi un primo piano a fuoco.</p>
+    <h3>{{ tr('Verifica i dati prima di salvare') }}</h3>
+    <p class="hint">{{ tr('Confronta il codice proposto con le cifre stampate. Se hai dubbi, ingrandisci la foto o aggiungi un primo piano a fuoco.') }}</p>
     <div id="label-evidence"></div>
     <dialog id="label-zoom" aria-labelledby="zoom-title">
       <div class="photo-tools">
         <strong id="zoom-title"></strong>
-        <button id="zoom-size" type="button" class="secondary">Ingrandisci</button>
-        <button id="zoom-close" type="button" autofocus>Chiudi</button>
+        <button id="zoom-size" type="button" class="secondary">{{ tr('Ingrandisci') }}</button>
+        <button id="zoom-close" type="button" autofocus>{{ tr('Chiudi') }}</button>
       </div>
-      <div id="zoom-frame" tabindex="0" role="region" aria-label="Dettaglio della foto">
-        <img alt="Etichetta da confrontare con i dati letti">
+      <div id="zoom-frame" tabindex="0" role="region" aria-label="{{ tr('Dettaglio della foto') }}">
+        <img alt="{{ tr('Etichetta da confrontare con i dati letti') }}">
       </div>
     </dialog>
     <form id="label-save" class="manual-section">
       <div class="manual-form-grid">
-        <label>Codice articolo / SKU<input required name="barcode" maxlength="100"></label>
-        <div><button type="button" class="secondary" id="catalog-code">Cerca codice nei cataloghi</button>
+        <label>{{ tr('Codice articolo / SKU') }}<input required name="barcode" maxlength="100"></label>
+        <div><button type="button" class="secondary" id="catalog-code">{{ tr('Cerca codice nei cataloghi') }}</button>
           <p role="status" id="catalog-status"></p></div>
-        <label>Nome articolo<input required name="name" maxlength="300"></label>
-        <label>Produttore<input name="brand"></label>
-        <label>Modello<input name="model"></label>
+        <label>{{ tr('Nome articolo') }}<input required name="name" maxlength="300"></label>
+        <label>{{ tr('Produttore') }}<input name="brand"></label>
+        <label>{{ tr('Modello') }}<input name="model"></label>
         {% include '_item_codes.html' without context %}
         {% include '_category_picker.html' %}
-        <label>Quantità da aggiungere<input name="quantity" type="number" min="0" value="1" required></label>
+        <label>{{ tr('Quantità da aggiungere') }}<input name="quantity" type="number" min="0" value="1" required></label>
         {% include '_location_picker.html' %}
-        <label>Data del lotto<input name="quantity_date" type="date"></label>
-        <label>Lotto<input name="batch_code"></label>
+        <label>{{ tr('Data del lotto') }}<input name="quantity_date" type="date"></label>
+        <label>{{ tr('Lotto') }}<input name="batch_code"></label>
       </div>
-      <label>Seriali (uno per riga)<textarea name="serial_numbers" rows="2"></textarea></label>
-      <label>Descrizione<textarea name="description" rows="3"></textarea></label>
-      <label>Foto da conservare sulla scheda<select id="photo-cover"></select>
-        <img id="photo-choice" alt="Foto scelta per la scheda" width="112" hidden>
+      <label>{{ tr('Seriali (uno per riga)') }}<textarea name="serial_numbers" rows="2"></textarea></label>
+      <label>{{ tr('Descrizione') }}<textarea name="description" rows="3"></textarea></label>
+      <label>{{ tr('Foto da conservare sulla scheda') }}<select id="photo-cover"></select>
+        <img id="photo-choice" alt="{{ tr('Foto scelta per la scheda') }}" width="112" hidden>
       </label>
       <div id="label-match" role="status"></div>
       <div class="photo-tools">
-        <button type="submit" id="create-label">Conferma e salva articolo</button>
-        <button type="button" id="add-label-batch" hidden>Carica nuovo lotto</button>
-        <button type="button" class="secondary" id="clear-photos">Annulla</button>
+        <button type="submit" id="create-label">{{ tr('Conferma e salva articolo') }}</button>
+        <button type="button" id="add-label-batch" hidden>{{ tr('Carica nuovo lotto') }}</button>
+        <button type="button" class="secondary" id="clear-photos">{{ tr('Annulla') }}</button>
       </div>
     </form>
   </div>

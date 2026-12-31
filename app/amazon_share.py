@@ -7,6 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 from . import company_web
 from .catalog import Article
 from .profiles import web_link
+from .i18n import tr
 
 SHORT = {"amzn.eu","amzn.to","a.co"}
 STORES = {"amazon.it","amazon.com","amazon.fr","amazon.de","amazon.co.uk","amazon.es"}
@@ -118,7 +119,7 @@ class ProductPage(HTMLParser):
 
 def product(url, expected, html, parser=None):
     if re.search(r"captcha|robot check|automated access to amazon data",html[:18000],re.I):
-        raise ValueError("Verifica richiesta da Amazon.")
+        raise ValueError(tr("Verifica richiesta da Amazon."))
     if parser is None:
         parser = ProductPage()
         parser.feed(html)
@@ -126,10 +127,10 @@ def product(url, expected, html, parser=None):
     fields, schema, rows = parser.values, parser.schema, parser.rows
     clean, asin = shared_link(url)
     if not asin or (expected and asin!=expected) or (fields.get("asin") and fields["asin"]!=asin):
-        raise ValueError("Prodotto diverso da quello condiviso.")
+        raise ValueError(tr("Prodotto diverso da quello condiviso."))
     title = fields.get("productTitle","").strip() or company_web.scalar(schema.get("name")) or fields.get("og:title","")
     if not title or re.search(r"^(amazon(\.\w+)?(\s*[:|.-]\s*)?(captcha|sign.in|accedi|login)?|robot check)$",title.strip(),re.I):
-        raise ValueError("Scheda prodotto non disponibile.")
+        raise ValueError(tr("Scheda prodotto non disponibile."))
     def detail(*keys):
         return next((rows[k] for k in keys if rows.get(k)), "")
     brand = company_web.scalar(schema.get("brand")) or detail("marchio","marca","brand","produttore","manufacturer")

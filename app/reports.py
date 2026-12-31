@@ -7,6 +7,7 @@ import json
 
 from . import db
 from .database import fetchall
+from .i18n import tr
 
 
 def price(value):
@@ -147,10 +148,10 @@ def report(args,start,end):
             known_units += qty
         missing += unit is None
         no_photo += not a["image_url"]
-        by_brand[a["brand"] or "Non indicato"] += qty
+        by_brand[a["brand"] or tr("Non indicato")] += qty
         by_stock[a["name"]+" · "+display[key]] += qty
         paths = sorted(names[g] for g in groups[key] if g in names)
-        by_category[paths[0] if paths else "Senza categoria"] += qty
+        by_category[paths[0] if paths else tr("Senza categoria")] += qty
         catalogue.append([display[key],a["name"],", ".join(sorted(db.brand_names(a)))," | ".join(paths),
                           qty,len(batches[key]),obs.get("price"),obs.get("currency")])
         rows.append(dict(code=key,product_code=display[key],name=a["name"],qty=qty,price=number(unit),amount=number(unit*qty if unit is not None else None),
@@ -166,17 +167,17 @@ def report(args,start,end):
             if (acquired and cost is not None and money==currency
                     and (not start or acquired>=start) and (not end or acquired<=end)):
                 purchases.append((str(acquired),key,cost))
-            by_location[batch["location"] or "Senza ubicazione"] += batch["quantity"]
+            by_location[batch["location"] or tr("Senza ubicazione")] += batch["quantity"]
             lots.append([display[key],a["name"],batch["id"],batch["batch_code"],batch["batch_date"],batch["location"],
                          batch["quantity"],batch["purchase_unit_price"],batch["purchase_currency"] or a["currency"] or "EUR",
                          batch["serial_numbers"]])
     rows.sort(key=lambda r:r["qty"])
-    kpi = [("Articoli",len(items)),("Unità",stock),("Valore stimato · "+currency,f"{value:,.2f}"),
-           ("Unità valorizzate",f"{known_units} / {stock}"),("Esauriti",zero),(f"Scorta da 1 a {threshold}",low),
-           ("Lotti",len(lots)-1),("Senza prezzo · "+currency,missing),("Senza foto",no_photo)]
-    charts = [("Giacenza · unità",plot(points,1)),(f"Prezzo medio · {currency}",plot(points,2))]
+    kpi = [("Articoli",len(items)),("Unità",stock),(tr("Valore stimato ·")+" "+currency,f"{value:,.2f}"),
+           ("Unità valorizzate",f"{known_units} / {stock}"),("Esauriti",zero),(tr("Scorta da 1 a {}", threshold),low),
+           ("Lotti",len(lots)-1),(tr("Senza prezzo ·")+" "+currency,missing),("Senza foto",no_photo)]
+    charts = [("Giacenza · unità",plot(points,1)),(tr("Prezzo medio ·")+" "+currency,plot(points,2))]
     if purchases:
-        charts.append((f"Acquisti datati · prezzo per lotto · {currency}",plot(sorted(purchases),2)))
+        charts.append((tr("Acquisti datati · prezzo per lotto ·")+" "+currency,plot(sorted(purchases),2)))
     rankings = [(name,stat.most_common(6)) for name,stat in
                 (("Articoli",by_stock),("Ubicazioni",by_location),("Produttori principali",by_brand),
                  ("Categorie · prima in ordine alfabetico",by_category))]
@@ -253,3 +254,33 @@ def snapshot(args):
     return dict(rows=rows, totals=totals, values_by_currency=sorted(values.items()),
                 by_place=by_place.most_common(6), places=all_places, categories=category_options,
                 threshold=threshold, states={"empty":"Esauriti", "low":"Scorta bassa", "ok":"Sopra soglia"})
+
+def overview_metrics():
+    """Unfiltered, one count per article. The caller holds a consistent snapshot."""
+    from datetime import datetime, timedelta, timezone
+    from werkzeug.datastructures import MultiDict
+
+    now = datetime.now(timezone.utc)
+    result = snapshot(MultiDict())
+    rows, totals = result["rows"], result["totals"]
+    alerts = sorted((r for r in rows if r["state"] != "ok"),
+                    key=lambda r: (r["qty"], r["name"].casefold(), r["barcode"]))[:6]
+    first = now.date() - timedelta(days=6)
+    days = {str(first + timedelta(days=i)): [0, 0] for i in range(7)}
+    # Count changes in balance only. Ignore price-only edits, opening balances
+    # and transfers between locations which leave the overall quantity unchanged.
+    for event in fetchall("""WITH deltas AS (
+        SELECT created_at, reason,
+               quantity-lag(quantity,1,0) OVER (PARTITION BY barcode ORDER BY id) AS delta
+        FROM inventory_history)
+        SELECT substr(CAST(created_at AS TEXT),1,10) AS day,
+          sum(CASE WHEN delta>0 THEN delta ELSE 0 END) AS received,
+          sum(CASE WHEN delta<0 THEN -delta ELSE 0 END) AS issued
+        FROM deltas WHERE reason <> 'apertura' AND CAST(created_at AS TEXT)>=:since
+        GROUP BY substr(CAST(created_at AS TEXT),1,10)""", {"since": str(first)+" 00:00:00"}):
+        if event["day"] in days:
+            days[event["day"]] = [event["received"], event["issued"]]
+    return dict(observed=now.strftime("%d/%m/%Y · %H:%M UTC"), count=len(rows), totals=totals,
+                alerts=alerts, threshold=result["threshold"], places=result["by_place"],
+                values=result["values_by_currency"], days=days, peak=max(max(v) for v in days.values()) or 1,
+                received=sum(v[0] for v in days.values()), issued=sum(v[1] for v in days.values()))

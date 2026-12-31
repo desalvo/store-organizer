@@ -27,9 +27,9 @@
   function showPhoto(number) {
     const reader = new FileReader();
     reading = reader;
-    byId('zoom-title').textContent = 'Foto ' + number;
+    byId('zoom-title').textContent = tr('Foto ') + number;
     frame.classList.remove('expanded');
-    resize.textContent = 'Ingrandisci';
+    resize.textContent = tr('Ingrandisci');
     zoom.showModal();
     reader.onload = () => { if (zoom.open && reading === reader) detail.src = reader.result; };
     reader.onerror = () => { if (reading === reader) zoom.close(); };
@@ -43,7 +43,7 @@
   };
   resize.onclick = () => {
     const expanded = frame.classList.toggle('expanded');
-    resize.textContent = expanded ? 'Adatta' : 'Ingrandisci';
+    resize.textContent = expanded ? tr('Adatta') : tr('Ingrandisci');
     frame.scrollTo(0, 0);
     frame.focus();
   };
@@ -69,12 +69,12 @@
     photos.forEach((photo, index) => {
       const figure = document.createElement('figure');
       const caption = document.createElement('figcaption');
-      caption.textContent = 'Foto ' + (index + 1);
+      caption.textContent = tr('Foto ') + (index + 1);
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'secondary';
       remove.textContent = '×';
-      remove.setAttribute('aria-label', 'Rimuovi foto ' + (index + 1));
+      remove.setAttribute('aria-label', tr('Rimuovi foto ') + (index + 1));
       remove.onclick = () => {
         photos.splice(index, 1);
         draw();
@@ -84,7 +84,7 @@
       rotate.type = 'button';
       rotate.className = 'secondary';
       rotate.textContent = '↻';
-      rotate.setAttribute('aria-label', 'Ruota foto ' + (index + 1) + ' di 90 gradi');
+      rotate.setAttribute('aria-label', tr('Ruota foto ') + (index + 1) + tr(' di 90 gradi'));
       rotate.onclick = async () => {
         if (busy) return;
         lock(true);
@@ -93,7 +93,7 @@
           rotated.cover = photo.cover === photo.blob ? rotated.blob : (await ProductPhoto.prepare(photo.cover, 1)).blob;
           photos[index] = rotated;
           status.textContent = '';
-        } catch { status.textContent = 'Rotazione non riuscita.'; }
+        } catch { status.textContent = tr('Rotazione non riuscita.'); }
         finally { draw(); }
       };
       caption.append(rotate, remove);
@@ -109,11 +109,11 @@
       event.target.value = '';
       if (!files.length || busy) return;
       if (files.length + photos.length > 4) {
-        status.textContent = 'Puoi aggiungere fino a quattro foto.';
+        status.textContent = tr('Puoi aggiungere fino a quattro foto.');
         return;
       }
       lock(true);
-      status.textContent = 'Preparo le foto…';
+      status.textContent = tr('Preparo le foto…');
       try {
         for (const file of files) {
           const photo = await ProductPhoto.review(file);
@@ -121,7 +121,7 @@
         }
         status.textContent = '';
       } catch {
-        status.textContent = 'Foto non leggibile. Prova con un JPEG o PNG più piccolo.';
+        status.textContent = tr('Foto non leggibile. Prova con un JPEG o PNG più piccolo.');
       } finally { draw(); }
     };
   }
@@ -131,7 +131,7 @@
     if (!code) return;
     const link = document.createElement('a');
     link.href = '/articles/' + encodeURIComponent(code);
-    link.textContent = 'Apri articolo';
+    link.textContent = tr('Apri articolo');
     match.append(link);
   }
 
@@ -150,10 +150,10 @@
     cover.parentElement.hidden = Boolean(found);
     save.elements.name.required = !found;
     save.elements.quantity.min = found ? '1' : '0';
-    if (found) existing(found.existing + ' · Giacenza ' + found.quantity +
-      '. Verrà aggiunto solo un lotto. La scheda non cambia.', found.target || code);
+    if (found) existing(found.existing + tr(' · Giacenza ') + found.quantity +
+      tr('. Verrà aggiunto solo un lotto. La scheda non cambia.'), found.target || code);
     else if (conflict) {
-      window.showCodeMatches(match, {error:'Codice condiviso. Scegli una scheda.', matches:conflict.matches});
+      window.showCodeMatches(match, {error:tr('Codice condiviso. Scegli una scheda.'), matches:conflict.matches});
       byId('create-label').hidden = byId('catalog-code').hidden = true;
     } else match.replaceChildren();
     return found || conflict;
@@ -164,24 +164,24 @@
     const code = save.elements.barcode.value.trim();
     const out = byId('catalog-status');
     if (!/^(?:[0-9]{8}|[0-9]{12,14}|B[A-Z0-9]{9})$/i.test(code)) {
-      out.textContent = 'Serve un GTIN numerico o un ASIN.';
+      out.textContent = tr('Serve un GTIN numerico o un ASIN.');
       return;
     }
     const button = event.currentTarget;
     button.disabled = true;
-    out.textContent = 'Ricerca nei cataloghi abilitati…';
+    out.textContent = tr('Ricerca nei cataloghi abilitati…');
     try {
       const response = await fetch('/api/labels/catalog', {method:'POST',
         headers:{'X-CSRFToken':document.querySelector('meta[name=csrf-token]').content},
         body:new URLSearchParams({code})});
       const data = await response.json();
       if (code !== save.elements.barcode.value.trim()) return;
-      if (!data.article) { out.textContent = data.error || 'Nessuna corrispondenza.'; return; }
+      if (!data.article) { out.textContent = data.error || tr('Nessuna corrispondenza.'); return; }
       for (const field of ['name','brand','category','description']) {
         if (!save.elements[field].value.trim() && data.article[field]) save.elements[field].value = data.article[field];
       }
-      out.textContent = 'Fonte · ' + data.source + '. Verifica i dati prima del salvataggio.';
-    } catch { out.textContent = 'Cataloghi non raggiungibili.'; }
+      out.textContent = tr('Fonte · ') + data.source + tr('. Verifica i dati prima del salvataggio.');
+    } catch { out.textContent = tr('Cataloghi non raggiungibili.'); }
     finally { button.disabled = false; }
   });
 
@@ -191,32 +191,32 @@
     save.querySelectorAll('.stock-read').forEach(el => el.remove());
     candidates = data.candidates.barcode || [];
     save.querySelectorAll('.suggestion').forEach(button => button.remove());
-    cover.replaceChildren(new Option('Nessuna foto', ''));
+    cover.replaceChildren(new Option(tr('Nessuna foto'), ''));
     const evidence = byId('label-evidence');
     evidence.replaceChildren();
     for (const item of data.photos) {
-      cover.add(new Option('Foto ' + item.number, String(item.number - 1)));
+      cover.add(new Option(tr('Foto ') + item.number, String(item.number - 1)));
       const compare = document.createElement('button');
       compare.type = 'button';
       compare.className = 'secondary';
-      compare.textContent = 'Confronta foto ' + item.number;
+      compare.textContent = tr('Confronta foto ') + item.number;
       compare.onclick = () => showPhoto(item.number);
       evidence.append(compare);
       const details = document.createElement('details');
       const title = document.createElement('summary');
-      title.textContent = 'Foto ' + item.number + ' · Testo e codici letti';
+      title.textContent = tr('Foto ') + item.number + tr(' · Testo e codici letti');
       const text = document.createElement('pre');
-      text.textContent = [...item.codes.map(c => c.format + ' · ' + c.text), item.text].join('\n') || 'Nessun dato letto';
+      text.textContent = [...item.codes.map(c => c.format + ' · ' + c.text), item.text].join('\n') || tr('Nessun dato letto');
       details.append(title, text);
       evidence.append(details);
     }
     if (data.vision_status === 'ok') {
       const details = document.createElement('details');
       const title = document.createElement('summary');
-      title.textContent = 'Modello visivo · Confronta i suggerimenti con le foto';
+      title.textContent = tr('Modello visivo · Confronta i suggerimenti con le foto');
       const text = document.createElement('pre');
-      const names = {name: 'Nome', brand: 'Marca', model: 'Modello', barcode: 'Codice',
-        batch_code: 'Lotto', serial_numbers: 'Seriali', description: 'Descrizione'};
+      const names = {name: tr('Nome'), brand: tr('Marca'), model: tr('Modello'), barcode: tr('Codice'),
+        batch_code: tr('Lotto'), serial_numbers: tr('Seriali'), description: tr('Descrizione')};
       text.textContent = Object.entries(data.vision_proposals)
         .map(([key, value]) => names[key] + ' · ' + value).join('\n');
       details.append(title, text);
@@ -239,7 +239,7 @@
     }
     const known = checkCode();
     if (!known && byId('catalog-auto').checked && candidates.length === 1) byId('catalog-code').click();
-    status.textContent = data.warnings.join(' ') || 'Lettura completata.';
+    status.textContent = data.warnings.join(' ') || tr('Lettura completata.');
     review.hidden = false;
     review.scrollIntoView({block: 'nearest'});
   }
@@ -249,7 +249,7 @@
     const result = await response.json().catch(() => ({}));
     if (result.matches) window.showCodeMatches(match, result);
     else if (response.status === 409) existing(result.error, result.barcode);
-    if (!response.ok || response.redirected) throw new Error(result.error || 'Controlla i dati e la sessione, poi riprova.');
+    if (!response.ok || response.redirected) throw new Error(result.error || tr('Controlla i dati e la sessione, poi riprova.'));
     return result;
   }
 
@@ -265,8 +265,8 @@
     }
     lock(true);
     status.textContent = body.has('vision')
-      ? 'Lettura locale e analisi visiva in corso. Il modello può richiedere qualche minuto…'
-      : 'Lettura in corso…';
+      ? tr('Lettura locale e analisi visiva in corso. Il modello può richiedere qualche minuto…')
+      : tr('Lettura in corso…');
     try { show(await submit('/api/articles/recognize', body)); }
     catch (error) { status.textContent = error.message; }
     finally { lock(false); }
@@ -289,8 +289,8 @@
     const found = checkCode();
     if (!found?.existing || !save.reportValidity()) return;
     const quantity = save.elements.quantity.value;
-    if (!window.confirm('Aggiungere ' + quantity + ' unità a ' + found.existing + ' (' + (found.target || found.normalized) +
-      ')? Giacenza ' + found.quantity + ' → ' + (found.quantity + Number(quantity)))) return;
+    if (!window.confirm(tr('Aggiungere ') + quantity + tr(' unità a ') + found.existing + ' (' + (found.target || found.normalized) +
+      tr(')? Giacenza ') + found.quantity + ' → ' + (found.quantity + Number(quantity)))) return;
     const body = new FormData();
     for (const field of ['barcode', 'quantity', 'quantity_date', 'batch_code', 'serial_numbers', 'location_id']) {
       body.set(field, save.elements[field].value);

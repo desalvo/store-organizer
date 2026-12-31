@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ status }} · {{ title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="eyebrow">{{ status }}</p>
+  <h1>{{ title }}</h1>
+  {% if detail %}<p>{{ detail }}</p>{% endif %}
+  <a class="button-link" href="{{ url_for('store_organizer.overview') }}">{{ tr('Torna alla panoramica') }}</a>
+</section>
+{% endblock %}

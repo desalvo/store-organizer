@@ -1,8 +1,8 @@
-{% for key, title, example in [('item_barcode','Barcode articolo','EAN, UPC o codice interno'), ('pn_barcode','Barcode PN','Part number del produttore')] %}
+{% for key, title, example in [('item_barcode',tr('Barcode articolo'),tr('EAN, UPC o codice interno')), ('pn_barcode',tr('Barcode PN'),tr('Part number del produttore'))] %}
 <div class="code-field">
-  <label>{{ title }} <small>facoltativo</small>
+  <label>{{ title }} <small>{{ tr('facoltativo') }}</small>
     <input name="{{ key }}" data-code-input maxlength="160" spellcheck="false" autocomplete="off" placeholder="{{ example }}" value="{{ (article[key] or '') if article else '' }}">
   </label>
-  <button type="button" class="secondary compact" data-read-code="{{ key }}">Leggi da foto</button>
+  <button type="button" class="secondary compact" data-read-code="{{ key }}">{{ tr('Leggi da foto') }}</button>
 </div>
 {% endfor %}

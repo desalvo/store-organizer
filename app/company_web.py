@@ -11,8 +11,9 @@ import requests
 import urllib3
 
 from .profiles import web_link
+from .i18n import tr
 
-AGENT = "StoreOrganizer/0.1.10 (https://github.com/desalvo/store-organizer)"
+AGENT = "StoreOrganizer/0.1.11 (https://github.com/desalvo/store-organizer)"
 ERRORS = (ValueError, OSError, urllib3.exceptions.HTTPError, requests.RequestException, RecursionError, AssertionError)
 PAGE_LIMIT = 1024 * 1024
 
@@ -22,17 +23,17 @@ def fetch(url, limit=PAGE_LIMIT, *, allow=None):
     end = time.monotonic() + 9
     for _ in range(4):
         if allow is not None and not allow(url):
-            raise ValueError("Destinazione non consentita.")
+            raise ValueError(tr("Destinazione non consentita."))
         parsed = urlsplit(web_link(url))
         host = parsed.hostname
         tls = parsed.scheme == "https"
         port = 443 if tls else 80
         if not host or parsed.port not in (None, port) or "%" in host:
-            raise ValueError("È necessario un sito web pubblico su porta standard.")
+            raise ValueError(tr("È necessario un sito web pubblico su porta standard."))
         host = host.encode("idna").decode("ascii")
         addresses = [ip_address(info[4][0]) for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
         if not addresses or any(not ip.is_global or ip.is_multicast or ip.is_reserved for ip in addresses):
-            raise ValueError("Sono consentiti solo indirizzi web pubblici.")
+            raise ValueError(tr("Sono consentiti solo indirizzi web pubblici."))
         ip = str(min(addresses, key=lambda a: a.version))
         pool = (urllib3.HTTPSConnectionPool(ip, port, server_hostname=host, assert_hostname=host,
                                             cert_reqs="CERT_REQUIRED", ca_certs=requests.certs.where())
@@ -42,7 +43,7 @@ def fetch(url, limit=PAGE_LIMIT, *, allow=None):
             if parsed.query:
                 path += "?" + parsed.query
             if time.monotonic() >= end or path.startswith("//"):
-                raise ValueError("Indirizzo o tempi di risposta non validi.")
+                raise ValueError(tr("Indirizzo o tempi di risposta non validi."))
             with pool.urlopen("GET", path, redirect=False, retries=False, preload_content=False,
                               timeout=urllib3.Timeout(connect=3, read=4, total=max(0.1,end-time.monotonic())),
                               headers={"Host":parsed.netloc.encode("idna").decode("ascii"), "User-Agent":AGENT,
@@ -50,18 +51,18 @@ def fetch(url, limit=PAGE_LIMIT, *, allow=None):
                 if response.status in (301,302,303,307,308) and response.headers.get("Location"):
                     url = urljoin(url,response.headers["Location"])
                     if tls and urlsplit(url).scheme != "https":
-                        raise ValueError("Reindirizzamento non sicuro.")
+                        raise ValueError(tr("Reindirizzamento non sicuro."))
                     continue
                 if response.status != 200:
-                    raise ValueError("Sito non disponibile.")
+                    raise ValueError(tr("Sito non disponibile."))
                 kind = response.headers.get("Content-Type","").split(";")[0].strip().lower()
                 data = bytearray()
                 for chunk in response.stream(32768, decode_content=False):
                     if len(data) + len(chunk) > limit or time.monotonic() > end:
-                        raise ValueError("Risposta web eccessiva.")
+                        raise ValueError(tr("Risposta web eccessiva."))
                     data.extend(chunk)
                 return url, kind, bytes(data)
-    raise ValueError("Troppi reindirizzamenti.")
+    raise ValueError(tr("Troppi reindirizzamenti."))
 
 
 def scalar(value):
@@ -124,7 +125,7 @@ class Page(HTMLParser):
 def inspect_site(url):
     source, kind, body = fetch(url)
     if kind not in ("text/html","application/xhtml+xml",""):
-        raise ValueError("L’indirizzo deve indicare una pagina web.")
+        raise ValueError(tr("L’indirizzo deve indicare una pagina web."))
     page = Page()
     page.feed(body.decode("utf-8","replace"))
     page.close()
@@ -159,7 +160,7 @@ def wikidata(name):
             response.raise_for_status()
             raw = response.raw.read(2*PAGE_LIMIT+1,decode_content=True)
             if len(raw) > 2*PAGE_LIMIT:
-                raise ValueError("Risposta troppo grande.")
+                raise ValueError(tr("Risposta troppo grande."))
             return json.loads(raw)
     hits = query(action="wbsearchentities", search=name, language="it", uselang="it", limit=5).get("search", [])
     ids = [row["id"] for row in hits if re.fullmatch(r"Q\d+",row.get("id",""))]

@@ -1,6 +1,13 @@
-# Store Organizer 0.1.10 · build 2026123109
+# Store Organizer 0.1.11 · build 2026123110
 
-GitHub main is authoritative. All nine jobs for [0.1.9 at 18bef63](https://github.com/desalvo/store-organizer/actions/runs/52950055072) passed. At publication, 0.1.9 and latest matched the tested linux/amd64 image sha256:3b6b67de39fce4c5ef721ecf4530e1a03359cd5b0eead0e8baf819cff40cf98f. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.10 revision. The current authorization covers main, fixes, full CI and Docker Hub 0.1.10 and latest after the eight checks pass. No Git tag, GitHub Release, deployment or site access.
+GitHub main is authoritative. All nine jobs for [0.1.10 at 766fb18](https://github.com/desalvo/store-organizer/actions/runs/53005511621) passed. At publication, 0.1.10 and latest matched the tested linux/amd64 image sha256:8d7a8f5ba6a6acd5eff475e2e7930a6f9c57a38d816100e011217571db213bdb. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.11 revision. The current authorization covers main, fixes, full CI and Docker Hub 0.1.11 and latest after the eight checks pass. No Git tag, GitHub Release, deployment or site access.
+
+## Panoramica, lingue e categorie 0.1.11
+
+- L’accesso apre la Panoramica. Il catalogo è in /articles e i precedenti filtri sulla radice continuano a funzionare. I grafici usano i dati di inventario, le variazioni di saldo negli ultimi sette giorni UTC e i valori separati per valuta.
+- La migrazione 0.1.11-001 mantiene le associazioni e sostituisce l’unicità globale con quella tra categorie sorelle. La scheda permette di modificare più percorsi o creare una sottocategoria sul momento, con controllo delle modifiche concorrenti.
+- Admin → Plugin gestisce i quattro cataloghi inclusi e la lingua del sito. Auto usa le preferenze del browser. La scelta personale viene salvata in un cookie. I dizionari sono stati preparati con traduzione automatica offline e revisione mirata delle schermate principali. Resta utile una revisione linguistica completa delle voci tecniche.
+- [Riproduzione](docs/RC.md), [utente](docs/user_guide.pdf#page=23) e [amministratore](docs/admin_guide.pdf#page=40). Verificare i tag e la revisione OCI al termine di Actions. Prima di un successivo aggiornamento del sito verificare backup, ripristino e assegnazioni di categoria su una copia.
 
 ## Codici, categorie e ubicazioni 0.1.10
 

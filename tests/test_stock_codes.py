@@ -87,7 +87,7 @@ def test_category_tree_inline_and_delete(login):
 
     root = create(name="Materiali").json["category_id"]
     child = create(name="Relè", parent_id=root, description="Elettromeccanici").json["category_id"]
-    assert create(name="RELÈ").status_code == 409
+    assert create(name="RELÈ", parent_id=root).status_code == 409
     assert create(id=root, name="Materiali", parent_id=child).status_code == 409
     assert create(id=child, name="Relè", parent_id=child).status_code == 409
     data = dict(name="Interruttore", barcode="TEST10", category_id=child, category="Relè")

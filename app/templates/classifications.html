@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Classificazioni · Store Organizer{% endblock %}
+{% block title %}{{ tr('Classificazioni · Store Organizer') }}{% endblock %}
 {% from "_archivio.html" import icon %}
 {% macro render_category_node(category, level=0) %}
 <details class="classification-node" data-search-text="{{ (category.name ~ ' ' ~ (category.description or '') ~ ' ' ~ (category.path or ''))|lower }}" style="--level: {{ level }}">
   <summary class="classification-summary">
     <span class="category-dot" style="background: {{ category.color or 'var(--accent)' }}"></span>
     <strong>{{ category.name }}</strong>
-    {% if category.description %}<span class="muted small">{{ category.description }}</span>{% endif %}
-    <span class="badge">{{ category.article_count }} articoli{% if category.children and category.direct_article_count != category.article_count %} totali{% endif %}</span>
-    {% if category.children %}<span class="badge">{{ category.children|length }} sottocategorie</span>{% if category.direct_article_count %}<span class="badge subtle">{{ category.direct_article_count }} diretti</span>{% endif %}{% endif %}
+    {% if category.description %}<span class="muted small">{{ tr(category.description) if category.description == 'Categoria predefinita per articoli non ancora classificati' else category.description }}</span>{% endif %}
+    <span class="badge">{{ category.article_count }} {{ tr('articoli') }}{% if category.children and category.direct_article_count != category.article_count %} {{ tr('totali') }}{% endif %}</span>
+    {% if category.children %}<span class="badge">{{ category.children|length }} {{ tr('sottocategorie') }}</span>{% if category.direct_article_count %}<span class="badge subtle">{{ category.direct_article_count }} {{ tr('diretti') }}</span>{% endif %}{% endif %}
   </summary>
-  <div class="classification-actions category-chip" draggable="true" data-category-id="{{ category.id }}" data-name="{{ category.name }}" data-description="{{ category.description }}" data-color="{{ category.color }}" data-parent-id="{{ category.parent_id or '' }}" data-child-count="{{ category.children|length }}" data-article-count="{{ category.article_count }}">
-    <span class="muted">Percorso: {{ category.path or category.name }}</span>
-    <button type="button" class="secondary compact edit-category icon-action" aria-label="Modifica" data-tip="Modifica la categoria">{{ icon('edit',19) }}</button>
-    <button type="button" class="danger compact delete-category icon-action" aria-label="Elimina" data-tip="Elimina la categoria">{{ icon('trash',19) }}</button>
+  <div class="classification-actions category-chip" draggable="true" data-category-id="{{ category.id }}" data-name="{{ category.name }}" data-path="{{ category.path }}" data-description="{{ tr(category.description) if category.description == 'Categoria predefinita per articoli non ancora classificati' else category.description }}" data-color="{{ category.color }}" data-parent-id="{{ category.parent_id or '' }}" data-child-count="{{ category.children|length }}" data-article-count="{{ category.article_count }}">
+    <span class="muted">{{ tr('Percorso:') }} {{ category.path or category.name }}</span>
+    <button type="button" class="secondary compact edit-category icon-action" aria-label="{{ tr('Modifica') }}" data-tip="{{ tr('Modifica la categoria') }}">{{ icon('edit',19) }}</button>
+    <button type="button" class="danger compact delete-category icon-action" aria-label="{{ tr('Elimina') }}" data-tip="{{ tr('Elimina la categoria') }}">{{ icon('trash',19) }}</button>
   </div>
   {% if category.children %}
   <div class="classification-children">
@@ -25,47 +25,47 @@
 {% block content %}
 <section class="hero">
   <div>
-    <p class="eyebrow">Classificazione</p>
-    <h1>Categorie e sottocategorie</h1>
-    <p class="subtitle">Gestisci le categorie del magazzino in una struttura ad albero collassabile e ricercabile.</p>
+    <p class="eyebrow">{{ tr('Classificazione') }}</p>
+    <h1>{{ tr('Categorie e sottocategorie') }}</h1>
+    <p class="subtitle">{{ tr('Gestisci le categorie del magazzino in una struttura ad albero collassabile e ricercabile.') }}</p>
   </div>
 </section>
 
 <section class="card category-admin">
   <div class="section-title">
     <div>
-      <p class="eyebrow">Classificazione</p>
-      <h2>Aggiungi o modifica categoria</h2>
-      <p class="hint">Le sottocategorie sono mostrate all'interno della categoria padre. Eliminando una categoria padre vengono eliminate anche le sottocategorie; gli articoli non vengono cancellati e, se restano senza categorie, vengono spostati in “Senza categoria”.</p>
+      <p class="eyebrow">{{ tr('Classificazione') }}</p>
+      <h2>{{ tr('Aggiungi o modifica categoria') }}</h2>
+      <p class="hint">{{ tr("Le sottocategorie sono mostrate all'interno della categoria padre. Eliminando una categoria padre vengono eliminate anche le sottocategorie; gli articoli non vengono cancellati e, se restano senza categorie, vengono spostati in “Senza categoria”.") }}</p>
     </div>
   </div>
   <form id="category-form" class="category-form" autocomplete="off">
     <input type="hidden" id="category-id" name="id">
-    <input id="category-name" name="name" placeholder="Nome categoria" required>
-    <input id="category-description" name="description" placeholder="Descrizione opzionale">
+    <input id="category-name" name="name" placeholder="{{ tr('Nome categoria') }}" required>
+    <input id="category-description" name="description" placeholder="{{ tr('Descrizione opzionale') }}">
     <select id="category-parent-id" name="parent_id">
-      <option value="">Categoria principale</option>
-      {% for parent in categories %}<option value="{{ parent.id }}">Sottocategoria di: {{ parent.path or parent.name }}</option>{% endfor %}
+      <option value="">{{ tr('Categoria principale') }}</option>
+      {% for parent in categories %}<option value="{{ parent.id }}">{{ tr('Sottocategoria di:') }} {{ parent.path or parent.name }}</option>{% endfor %}
     </select>
-    <input id="category-color" name="color" placeholder="Colore opzionale, es. #47d6a9">
-    <button type="submit">Salva categoria</button>
-    <button id="category-reset" type="button" class="secondary">Nuova categoria</button>
+    <input id="category-color" name="color" placeholder="{{ tr('Colore opzionale, es. #47d6a9') }}">
+    <button type="submit">{{ tr('Salva categoria') }}</button>
+    <button id="category-reset" type="button" class="secondary">{{ tr('Nuova categoria') }}</button>
   </form>
 </section>
 
 <section class="card category-admin">
   <div class="section-title">
     <div>
-      <p class="eyebrow">Albero categorie</p>
-      <h2>Categorie configurate</h2>
+      <p class="eyebrow">{{ tr('Albero categorie') }}</p>
+      <h2>{{ tr('Categorie configurate') }}</h2>
     </div>
-    <input id="classification-search" class="classification-search" placeholder="Cerca categoria da modificare o eliminare...">
+    <input id="classification-search" class="classification-search" placeholder="{{ tr('Cerca categoria da modificare o eliminare...') }}">
   </div>
-  <div class="classification-tree" aria-label="Categorie trascinabili e modificabili">
+  <div class="classification-tree" aria-label="{{ tr('Categorie trascinabili e modificabili') }}">
     {% for category in category_tree %}
       {{ render_category_node(category) }}
     {% else %}
-      <p class="hint">Nessuna categoria configurata.</p>
+      <p class="hint">{{ tr('Nessuna categoria configurata.') }}</p>
     {% endfor %}
   </div>
 </section>

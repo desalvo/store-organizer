@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Configurazione autenticazione · Store Organizer{% endblock %}
+{% block title %}{{ tr('Configurazione autenticazione · Store Organizer') }}{% endblock %}
 {% block content %}
 <section class="hero">
   <div>
-    <p class="eyebrow">Admin · sicurezza</p>
-    <h1>Configurazione autenticazione</h1>
-    <p class="subtitle">Gestisci separatamente autenticazione locale, LDAP e SSO/OIDC. Solo utenti Admin possono modificare questi parametri.</p>
+    <p class="eyebrow">{{ tr('Admin · sicurezza') }}</p>
+    <h1>{{ tr('Configurazione autenticazione') }}</h1>
+    <p class="subtitle">{{ tr('Gestisci separatamente autenticazione locale, LDAP e SSO/OIDC. Solo utenti Admin possono modificare questi parametri.') }}</p>
   </div>
 </section>
 <form method="post" class="provider-config">
@@ -14,27 +14,27 @@
   <section class="card provider-group">
     <div class="section-title">
       <div>
-        <p class="eyebrow">{{ group.kind }}</p>
-        <h2>{{ group.title }}</h2>
-        <p class="muted">{{ group.description }}</p>
+        <p class="eyebrow">{{ tr(group.kind) }}</p>
+        <h2>{{ tr(group.title) }}</h2>
+        <p class="muted">{{ tr(group.description) }}</p>
       </div>
-      <span class="badge ok">{{ group.badge }}</span>
+      <span class="badge ok">{{ tr(group.badge) }}</span>
     </div>
     <div class="provider-fields">
       {% for field in group.fields %}
       <div class="provider-field">
         <div>
-          <label for="{{ field.key }}">{{ field.label }}</label>
-          <p class="muted small">{{ field.help }}</p>
+          <label for="{{ field.key }}">{{ tr(field.label) }}</label>
+          <p class="muted small">{{ tr(field.help) }}</p>
         </div>
         {% if field.boolean %}
         <select id="{{ field.key }}" name="{{ field.key }}">
-          <option value="1" {% if field.value == '1' %}selected{% endif %}>Abilitato</option>
-          <option value="0" {% if field.value != '1' %}selected{% endif %}>Disabilitato</option>
+          <option value="1" {% if field.value == '1' %}selected{% endif %}>{{ tr('Abilitato') }}</option>
+          <option value="0" {% if field.value != '1' %}selected{% endif %}>{{ tr('Disabilitato') }}</option>
         </select>
         {% elif field.secret %}
-        <input id="{{ field.key }}" name="{{ field.key }}" type="password" autocomplete="new-password" placeholder="Lascia vuoto per mantenere il valore">
-        {% if field.value %}<label><input type="checkbox" name="clear.{{ field.key }}" value="1"> Rimuovi credenziale salvata</label>{% endif %}
+        <input id="{{ field.key }}" name="{{ field.key }}" type="password" autocomplete="new-password" placeholder="{{ tr('Lascia vuoto per mantenere il valore') }}">
+        {% if field.value %}<label><input type="checkbox" name="clear.{{ field.key }}" value="1"> {{ tr('Rimuovi credenziale salvata') }}</label>{% endif %}
         {% else %}
         <input id="{{ field.key }}" name="{{ field.key }}" value="{{ field.value }}">
         {% endif %}
@@ -43,6 +43,6 @@
     </div>
   </section>
   {% endfor %}
-  <section class="card form-actions"><button type="submit">Salva configurazione autenticazione</button></section>
+  <section class="card form-actions"><button type="submit">{{ tr('Salva configurazione autenticazione') }}</button></section>
 </form>
 {% endblock %}

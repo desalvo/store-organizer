@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Optional
 
 from .paths import project_path
+from .i18n import tr
 
 
 @dataclass(frozen=True)
@@ -47,7 +48,7 @@ class Catalog:
         elif suffix == ".csv":
             self._items = self._load_csv(self.path)
         else:
-            raise ValueError(f"Unsupported catalog format: {self.path.suffix}")
+            raise ValueError(tr('Unsupported catalog format: {}', self.path.suffix))
 
     def get(self, barcode: str) -> Optional[Article]:
         normalized = normalize_barcode(barcode)
@@ -60,7 +61,7 @@ class Catalog:
     def _load_json(path: Path) -> dict[str, Article]:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, list):
-            raise ValueError("JSON catalog must contain a list of articles")
+            raise ValueError(tr("JSON catalog must contain a list of articles"))
         items: dict[str, Article] = {}
         for row in data:
             article = _article_from_mapping(row)
@@ -85,7 +86,7 @@ def normalize_barcode(value: str) -> str:
 def _article_from_mapping(row: dict) -> Article:
     barcode = normalize_barcode(str(row.get("barcode", "")))
     if not barcode:
-        raise ValueError("Article without barcode found in catalog")
+        raise ValueError(tr("Article without barcode found in catalog"))
     return Article(
         barcode=barcode,
         name=str(row.get("name", "")).strip(),

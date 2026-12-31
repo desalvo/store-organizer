@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Database · Store Organizer{% endblock %}
+{% block title %}{{ tr('Database · Store Organizer') }}{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Database</h1>
-  <p class="muted">Il backend database si sceglie all'avvio tramite variabili d'ambiente o file di configurazione Docker/Kubernetes.</p>
-  <div class="table-wrap"><table><thead><tr><th>Parametro</th><th>Valore</th></tr></thead><tbody>
+  <h1>{{ tr('Database') }}</h1>
+  <p class="muted">{{ tr("Il backend database si sceglie all'avvio tramite variabili d'ambiente o file di configurazione Docker/Kubernetes.") }}</p>
+  <div class="table-wrap"><table><thead><tr><th>{{ tr('Parametro') }}</th><th>{{ tr('Valore') }}</th></tr></thead><tbody>
   {% for row in configs %}<tr><td>{{ row.key }}</td><td>{{ row.value }}</td></tr>{% endfor %}
   </tbody></table></div>
 </section>
 <section class="card">
-  <h2>Migrazioni applicate</h2>
-  <div class="table-wrap"><table><thead><tr><th>Versione</th><th>Descrizione</th><th>Applicata il</th></tr></thead><tbody>
-  {% for row in migrations %}<tr><td>{{ row.version }}</td><td>{{ row.description }}</td><td>{{ row.applied_at }}</td></tr>{% endfor %}
+  <h2>{{ tr('Migrazioni applicate') }}</h2>
+  <div class="table-wrap"><table><thead><tr><th>{{ tr('Versione') }}</th><th>{{ tr('Descrizione') }}</th><th>{{ tr('Applicata il') }}</th></tr></thead><tbody>
+  {% for row in migrations %}<tr><td>{{ row.version }}</td><td>{{ tr(row.description) }}</td><td>{{ row.applied_at }}</td></tr>{% endfor %}
   </tbody></table></div>
 </section>
 {% endblock %}

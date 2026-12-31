@@ -1,6 +1,15 @@
 # Store Organizer
 
-Store Organizer **0.1.10** (build **2026123109**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.11** (build **2026123110**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+
+## Panoramica, categorie e lingue nella 0.1.11
+
+- Dopo l’accesso trovi disponibilità, movimenti degli ultimi sette giorni, ubicazioni, riordini e valori per valuta. Apri **Articoli** per il catalogo.
+- La scheda di un articolo già salvato offre **Categorie → Modifica categorie**. Scegli i percorsi, crea le categorie mancanti e premi **Salva categorie**. Due rami possono avere lo stesso nome finale. Per le API usa gli identificativi delle categorie.
+- **Admin → Plugin** gestisce italiano, inglese, francese e tedesco. **Auto** segue il browser. Con più lingue attive la scelta nella barra laterale vale per il singolo browser.
+- Vedi il [manuale utente](docs/user_guide.pdf#page=23) e il [manuale amministratore](docs/admin_guide.pdf#page=40). Prima di aggiornare conserva e verifica un backup completo.
+
+The new landing page shows stock, movements, locations and reorder priorities. Open **Items** to edit category assignments by full path. Manage the four bundled language packs and the default language under **Admin → Plugins**. Auto follows the browser. The sidebar selection overrides the default in that browser.
 
 ## Codici e giacenze nella 0.1.10
 
@@ -35,13 +44,13 @@ Camera and gallery open a side-by-side preview on mobile and desktop. Tap the pr
 
 ## Recover a PostgreSQL pod during a location upgrade
 
-If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.10` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
+If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.11` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
 
 The upgrade preserves the earlier directory as `legacy_locations` and integer batch keys in `legacy_location_id`. It imports `place`, `position`, `notes` and `qr_code`, including empty shelves. The reader resolves unambiguous old QR values locally. Batch links use the shelf number or the recorded path when a reference is missing or inconsistent. Review any unresolved assignments. The application archive restores the active directory and historical batch numbers. Keep a database backup for the original table and constraints.
 
 ## Aggiornamento dell’applicazione
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.10` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.11` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Operations and reporting
 
@@ -326,7 +335,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.10. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.11. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 
@@ -342,7 +351,7 @@ Questa procedura mantiene l'immagine applicativa e i dati. Per tornare alla moda
 
 ## Kubernetes: Docker Hub o immagine locale
 
-I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.10`. Per una nuova installazione esegui questi passaggi.
+I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.11`. Per una nuova installazione esegui questi passaggi.
 
 ```bash
 # Configurare prima il Secret a partire da k8s/secret.example.yaml

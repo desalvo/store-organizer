@@ -10,6 +10,7 @@ from . import amazon_share, company_web, labels
 from .code_utils import is_valid_gtin
 from .company_web import scalar
 from .profiles import web_link
+from .i18n import tr
 
 
 def first_link(value):
@@ -20,7 +21,7 @@ def first_link(value):
 def get_page(link):
     url, expected = amazon_share.shared_link(link)
     if not url and urlsplit(link).hostname in amazon_share.PAGES | amazon_share.SHORT:
-        raise ValueError("Condividi una scheda, non una ricerca.")
+        raise ValueError(tr("Condividi una scheda, non una ricerca."))
     final, kind, body = company_web.fetch(url or link,6*1024*1024,allow=amazon_share.allowed if url else None)
     if kind not in ("text/html","application/xhtml+xml",""):
         raise ValueError
@@ -48,7 +49,7 @@ def get_page(link):
 
 def extract(page,final):
     if len(page.products)>1:
-        raise ValueError("Pagina con più prodotti.")
+        raise ValueError(tr("Pagina con più prodotti."))
     p, meta, props = page.schema, page.values, page.props
     def read(key,*extra):
         return scalar(p.get(key)) or props.get(key,"") or next((meta[k] for k in extra if meta.get(k)), "")
@@ -61,7 +62,7 @@ def extract(page,final):
     title = read("name","og:title","twitter:title")
     price = read("price","product:price:amount","og:price:amount")
     if not title or not (p or ids or price or "product" in meta.get("og:type","").lower() or page.images):
-        raise ValueError("Scheda non disponibile.")
+        raise ValueError(tr("Scheda non disponibile."))
     brand = p.get("brand") or p.get("manufacturer") or {}
     if isinstance(brand,list):
         brand = next(iter(brand),{})

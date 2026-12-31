@@ -12,6 +12,7 @@ from flask_login import current_user, login_required
 from . import db, maintenance as jobs
 from .database import execute, fetchall, fetchone, transaction
 from .routes import _audit, require_admin, require_writer
+from .i18n import tr
 
 ops = Blueprint("ops", __name__)
 
@@ -54,13 +55,13 @@ def day(raw):
             return date.fromisoformat(raw)
     except ValueError:
         pass
-    abort(400, "Data non valida.")
+    abort(400, tr("Data non valida."))
 
 
 def window():
     start, end = [day(request.args[key]) if request.args.get(key) else None for key in ("start","end")]
     if (start and end and end < start) or end == date.max:
-        abort(400, "Intervallo non valido.")
+        abort(400, tr("Intervallo non valido."))
     return start, end
 
 
@@ -104,14 +105,14 @@ def audit_retention():
             jobs.lock()
             db.set_config("audit.days", str(days))
             _audit("audit_retention", details=f"giorni={days}")
-        flash("Conservazione audit aggiornata.", "ok")
+        flash(tr("Conservazione audit aggiornata."), "ok")
     elif request.form.get("op") == "purge":
         cutoff = day(request.form.get("before"))
         if cutoff > jobs.now().date():
             abort(400)
         count = jobs.purge(str(cutoff), current_user.username)
         g.audited = True
-        flash(f"Eliminati {count} eventi precedenti al {cutoff} UTC.","ok")
+        flash(tr('Eliminati {} eventi precedenti al {} UTC.', count, cutoff),"ok")
     else:
         abort(400)
     return redirect(url_for("store_organizer.admin_audit"))
@@ -144,21 +145,35 @@ def document_action(doc_id):
         if not jobs.remove_document(doc_id, current_user.username):
             abort(404)
         g.audited = True
-        flash("Documento eliminato dall’archivio attivo.", "ok")
+        flash(tr("Documento eliminato dall’archivio attivo."), "ok")
     elif op == "retention":
         until = request.form.get("retain_until","")
         if until and not jobs.valid_expiry(until):
-            abort(400, "Scegli una data futura oppure lascia il campo vuoto.")
+            abort(400, tr("Scegli una data futura oppure lascia il campo vuoto."))
         with transaction():
             jobs.lock()
             if not execute("UPDATE batch_documents SET retain_until=:until WHERE id=:id",
                            {"id":doc_id,"until":until}).rowcount:
                 abort(404)
             _audit("document_retention",str(doc_id),until or "senza scadenza")
-        flash("Scadenza aggiornata.", "ok")
+        flash(tr("Scadenza aggiornata."), "ok")
     else:
         abort(400)
     return redirect(url_for("ops.documents"))
+
+
+def _backup_status(status):
+    parts = status.split(" · ")
+    if len(parts) < 3:
+        return tr(status)
+    if parts[2].startswith("Errore "):
+        kind = parts[2][7:].split(".", 1)[0]
+        parts[2] = tr("Errore {}. Controlla spazio, allegati, destinazione e permessi.", kind)
+    else:
+        parts[2] = tr(parts[2])
+    if len(parts) == 5 and parts[4].endswith(" byte"):
+        parts[4] = parts[4][:-4] + tr("byte")
+    return " · ".join(parts)
 
 
 @ops.route("/admin/backups", methods=["GET","POST"])
@@ -175,10 +190,10 @@ def backups():
             jobs.lock()
             if op == "run":
                 if db.get_config("backup.queue"):
-                    abort(409, "È già presente una richiesta in coda.")
+                    abort(409, tr("È già presente una richiesta in coda."))
                 db.set_config("backup.queue",dest)
                 _audit("backup_queue",dest)
-                flash("Backup richiesto. Ricarica la pagina per verificarne l’esito.","ok")
+                flash(tr("Backup richiesto. Ricarica la pagina per verificarne l’esito."),"ok")
             elif op == "schedule":
                 freq = request.form.get("frequency")
                 clock = request.form.get("time","")
@@ -190,7 +205,7 @@ def backups():
                 db.set_config("backup.schedule",json.dumps(cfg))
                 db.set_config("backup.last_slot", jobs.now().isoformat())
                 _audit("backup_schedule",dest,freq)
-                flash("Pianificazione salvata.","ok")
+                flash(tr("Pianificazione salvata."),"ok")
             else:
                 abort(400)
         return redirect(url_for("ops.backups"))
@@ -198,7 +213,7 @@ def backups():
     slot = jobs.latest_slot(cfg, jobs.now())
     upcoming = slot + timedelta(days=1 if cfg["frequency"]=="daily" else 7) if slot else None
     return render_template("backups.html",cfg=cfg,s3=s3,upcoming=upcoming,queue=db.get_config("backup.queue"),
-                           status=db.get_config("backup.status","Nessuna esecuzione registrata."))
+                           status=_backup_status(db.get_config("backup.status","Nessuna esecuzione registrata.")))
 
 
 @ops.get("/statistics")

@@ -1,24 +1,24 @@
 {% if current_user.can_write %}
 <section class="card">
-  <h2>Apparecchiature e schede prodotto</h2>
-  <label>Incolla il link di Amazon o di un altro negozio<input id="amazon-share" type="text" autocomplete="off" placeholder="https://…"></label>
-  <div class="actions-row"><button type="button" id="read-share">Leggi scheda pubblica</button></div>
-  <p class="hint">Incolla solo link pubblici. La scheda conserva la fonte. Controlla codice e prezzo proposti prima di salvare.</p>
+  <h2>{{ tr('Apparecchiature e schede prodotto') }}</h2>
+  <label>{{ tr('Incolla il link di Amazon o di un altro negozio') }}<input id="amazon-share" type="text" autocomplete="off" placeholder="https://…"></label>
+  <div class="actions-row"><button type="button" id="read-share">{{ tr('Leggi scheda pubblica') }}</button></div>
+  <p class="hint">{{ tr('Incolla solo link pubblici. La scheda conserva la fonte. Controlla codice e prezzo proposti prima di salvare.') }}</p>
   {% if icecat_enabled or amazon_enabled %}
   <div class="manual-form-grid">
-    <label>Marca<input id="device-brand" placeholder="Dell"></label>
-    <label>Codice produttore o modello<input id="device-mpn" placeholder="5587-9709"></label>
+    <label>{{ tr('Marca') }}<input id="device-brand" placeholder="{{ tr('Dell') }}"></label>
+    <label>{{ tr('Codice produttore o modello') }}<input id="device-mpn" placeholder="5587-9709"></label>
   </div>
   <div class="actions-row">
-    {% if icecat_enabled %}<button type="button" id="icecat-search">Cerca in Icecat</button>{% endif %}
-    {% if amazon_enabled %}<a class="button-link" id="amazon-search" href="https://www.amazon.it/" target="_blank" rel="noopener noreferrer">Cerca su Amazon.it ↗</a>{% endif %}
+    {% if icecat_enabled %}<button type="button" id="icecat-search">{{ tr('Cerca in Icecat') }}</button>{% endif %}
+    {% if amazon_enabled %}<a class="button-link" id="amazon-search" href="https://www.amazon.it/" target="_blank" rel="noopener noreferrer">{{ tr('Cerca su Amazon.it ↗') }}</a>{% endif %}
   </div>
   {% endif %}
   <details>
-    <summary>Compila dal testo copiato da una scheda prodotto</summary>
-    <p>Incolla il titolo e le caratteristiche, anche da Amazon.it. Il testo viene analizzato sul dispositivo. Verifica i dati prima di salvarli.</p>
-    <label>Testo della scheda<textarea id="product-text" rows="6" maxlength="16000" placeholder="Nome del prodotto&#10;Marca: …&#10;Modello: …&#10;ASIN: …"></textarea></label>
-    <button type="button" id="parse-product">Compila scheda</button>
+    <summary>{{ tr('Compila dal testo copiato da una scheda prodotto') }}</summary>
+    <p>{{ tr('Incolla il titolo e le caratteristiche, anche da Amazon.it. Il testo viene analizzato sul dispositivo. Verifica i dati prima di salvarli.') }}</p>
+    <label>{{ tr('Testo della scheda') }}<textarea id="product-text" rows="6" maxlength="16000" placeholder="{{ tr('Nome del prodotto Marca: … Modello: … ASIN: …') }}"></textarea></label>
+    <button type="button" id="parse-product">{{ tr('Compila scheda') }}</button>
   </details>
   <p id="equipment-status" role="status"></p>
 </section>

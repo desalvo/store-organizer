@@ -18,17 +18,17 @@ function showResult(payload, ok) {
   if (!ok || !payload.found) {
     result.className = 'result error';
     const attempts = (payload.lookups || []).map(x => {
-      const link = x.raw_payload && x.raw_payload.search_url ? ` <a href="${escapeHtml(x.raw_payload.search_url)}" target="_blank" rel="noopener">apri ricerca</a>` : '';
-      return `${escapeHtml(x.source)}: ${escapeHtml(x.error || 'non trovato')}${link}`;
+      const link = x.raw_payload && x.raw_payload.search_url ? ` <a href="${escapeHtml(x.raw_payload.search_url)}" target="_blank" rel="noopener">${escapeHtml(tr("apri ricerca"))}</a>` : '';
+      return `${escapeHtml(x.source)}: ${escapeHtml(x.error || tr('non trovato'))}${link}`;
     }).join('<br>');
-    result.innerHTML = `Articolo non trovato per codice: <code>${escapeHtml(payload.code || input.value)}</code>${attempts ? `<p class="muted">${attempts}</p>` : ''}`;
+    result.innerHTML = `${escapeHtml(tr("Articolo non trovato per codice:"))} <code>${escapeHtml(payload.code || input.value)}</code>${attempts ? `<p class="muted">${attempts}</p>` : ''}`;
     if (payload.manual_required) {
       const code = payload.code || (input ? input.value : '');
       renderManualArticleForm({
         ...payload,
         parsed: payload.parsed || {type: 'barcode', value: code, raw: code},
         query: code,
-        error: payload.error || 'La ricerca via web non ha trovato un articolo registrabile. Compila manualmente i dati del nuovo articolo.'
+        error: payload.error || tr('La ricerca via web non ha trovato un articolo registrabile. Compila manualmente i dati del nuovo articolo.')
       }, result);
     }
     return;
@@ -36,7 +36,7 @@ function showResult(payload, ok) {
   const a = payload.article;
   const img = a.image_url ? `<button type="button" class="image-button" data-image-src="${escapeHtml(a.image_url)}"><img class="product-image" src="${escapeHtml(a.image_url)}" alt="${escapeHtml(a.name)}"></button>` : '';
   const brandImg = a.brand_image_url ? `<img class="brand-thumb" src="${escapeHtml(a.brand_image_url)}" alt="${escapeHtml(a.brand)}">` : '';
-  const attempts = (payload.lookups || []).map(x => `<span class="badge ${x.found ? 'ok' : ''}">${escapeHtml(x.source)}${x.found ? '' : ': non trovato'}</span>`).join('');
+  const attempts = (payload.lookups || []).map(x => `<span class="badge ${x.found ? 'ok' : ''}">${escapeHtml(x.source)}${x.found ? '' : tr(': non trovato')}</span>`).join('');
   const persisted = payload.persisted ? '<span class="badge ok">salvato nel DB locale</span>' : '<span class="badge">già nel DB locale</span>';
   result.className = 'result';
   result.innerHTML = `
@@ -44,14 +44,14 @@ function showResult(payload, ok) {
       ${img}
       <div>
         <h3 class="article-name">${escapeHtml(a.name)}</h3>
-        <div class="muted">Fonte: <strong>${escapeHtml(payload.source || '-')}</strong> · Codice: <code>${escapeHtml(a.product_code || a.barcode)}</code></div>
-        <span class="badge">Produttore: ${escapeHtml(a.brand || 'non indicata')} ${brandImg}</span>
-        <span class="badge">Provenienza: ${escapeHtml(a.provenance || '-')}</span>
-        <span class="badge">Categoria: ${escapeHtml(a.category || '-')}</span>
-        <span class="badge">Quantità: ${escapeHtml(a.quantity ?? 0)}</span>
+        <div class="muted">${escapeHtml(tr("Fonte:"))} <strong>${escapeHtml(payload.source || '-')}</strong> ${escapeHtml(tr("· Codice:"))} <code>${escapeHtml(a.product_code || a.barcode)}</code></div>
+        <span class="badge">${escapeHtml(tr("Produttore:"))} ${escapeHtml(a.brand || tr('non indicata'))} ${brandImg}</span>
+        <span class="badge">${escapeHtml(tr("Provenienza:"))} ${escapeHtml(a.provenance || '-')}</span>
+        <span class="badge">${escapeHtml(tr("Categoria:"))} ${escapeHtml(a.categories?.[0]?.path || a.category || '-')}</span>
+        <span class="badge">${escapeHtml(tr("Quantità:"))} ${escapeHtml(a.quantity ?? 0)}</span>
         <span class="badge">${escapeHtml(a.price || '-')} ${escapeHtml(a.currency || '')}</span>
         ${persisted}
-        <p>${escapeHtml(a.description || 'Nessuna descrizione disponibile.')}</p>
+        <p>${escapeHtml(a.description || tr('Nessuna descrizione disponibile.'))}</p>
         <div>${attempts}</div>
       </div>
     </div>`;
@@ -75,14 +75,14 @@ function renderProviderSearchLinks(context) {
   const links = Array.isArray(context.search_links) ? context.search_links : [];
   if (links.length) {
     const items = links.map(item => {
-      const label = escapeHtml(item.source || item.plugin || 'Provider');
+      const label = escapeHtml(item.source || item.plugin || tr('Provider'));
       const url = escapeHtml(item.search_url || '');
       return url ? `<li><a href="${url}" target="_blank" rel="noopener">${label}</a></li>` : '';
     }).filter(Boolean).join('');
-    return items ? `<div class="provider-search-links"><strong>Link di verifica provider</strong><ul>${items}</ul></div>` : '';
+    return items ? `<div class="provider-search-links"><strong>${escapeHtml(tr("Link di verifica provider"))}</strong><ul>${items}</ul></div>` : '';
   }
   const google = context.google || context;
-  return google.search_url ? `<a class="button secondary" href="${escapeHtml(google.search_url)}" target="_blank" rel="noopener">Apri ricerca web</a>` : '';
+  return google.search_url ? `<a class="button secondary" href="${escapeHtml(google.search_url)}" target="_blank" rel="noopener">${escapeHtml(tr("Apri ricerca web"))}</a>` : '';
 }
 
 function renderGoogleNameResult(payload) {
@@ -92,9 +92,9 @@ function renderGoogleNameResult(payload) {
     const a = payload.article || {};
     const providerLinks = renderProviderSearchLinks(payload);
     googleNameResult.innerHTML = `
-      <strong>Articolo trovato e disponibile nel database</strong>
-      <p><a href="/articles/${encodeURIComponent(a.barcode || '')}">${escapeHtml(a.name || a.barcode || 'Dettaglio articolo')}</a></p>
-      <p class="muted">Fonte: ${escapeHtml(payload.source || '-')} · Codice: <code>${escapeHtml(a.product_code || a.barcode || '')}</code></p>
+      <strong>${escapeHtml(tr("Articolo trovato e disponibile nel database"))}</strong>
+      <p><a href="/articles/${encodeURIComponent(a.barcode || '')}">${escapeHtml(a.name || a.barcode || tr('Dettaglio articolo'))}</a></p>
+      <p class="muted">${escapeHtml(tr("Fonte:"))} ${escapeHtml(payload.source || '-')} ${escapeHtml(tr("· Codice:"))} <code>${escapeHtml(a.product_code || a.barcode || '')}</code></p>
       ${providerLinks}`;
     return;
   }
@@ -102,8 +102,8 @@ function renderGoogleNameResult(payload) {
   const link = renderProviderSearchLinks(payload);
   googleNameResult.className = payload.manual_required ? 'result error' : 'result';
   googleNameResult.innerHTML = `
-    <strong>${escapeHtml(payload.error || 'Ricerca Google pronta')}</strong>
-    ${google.query ? `<p class="muted">Query: <code>${escapeHtml(google.query)}</code></p>` : ''}
+    <strong>${escapeHtml(payload.error || tr('Ricerca Google pronta'))}</strong>
+    ${google.query ? `<p class="muted">${escapeHtml(tr("Query:"))} <code>${escapeHtml(google.query)}</code></p>` : ''}
     ${link}`;
 }
 
@@ -116,71 +116,71 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
   const providerLinks = renderProviderSearchLinks(context);
   targetElement.className = 'result error';
   targetElement.innerHTML = `
-    <strong>Nuova scheda articolo</strong>
-    <p class="muted">${escapeHtml(context.error || 'Non è stato possibile registrare automaticamente l’articolo. Verifica i dati in rete e completa la scheda.')}</p>
-    ${google.query ? `<p class="muted">Query web proposta: <code>${escapeHtml(google.query)}</code></p>` : ''}
+    <strong>${escapeHtml(tr("Nuova scheda articolo"))}</strong>
+    <p class="muted">${escapeHtml(context.error || tr('Non è stato possibile registrare automaticamente l’articolo. Verifica i dati in rete e completa la scheda.'))}</p>
+    ${google.query ? `<p class="muted">${escapeHtml(tr("Query web proposta:"))} <code>${escapeHtml(google.query)}</code></p>` : ''}
     ${providerLinks}
     <form id="manual-article-form" class="manual-article-form" enctype="multipart/form-data">
       <div data-conflicts role="alert"></div>
       <section class="manual-section">
-        <h3>Dati articolo</h3>
+        <h3>${escapeHtml(tr("Dati articolo"))}</h3>
         <div class="manual-form-grid">
-          <label>Codice / SKU
-            <input name="barcode" required value="${escapeHtml(initialBarcode)}" placeholder="EAN, GTIN, UPC o codice interno">
+          <label>${escapeHtml(tr("Codice / SKU"))}
+            <input name="barcode" required value="${escapeHtml(initialBarcode)}" placeholder="${escapeHtml(tr("EAN, GTIN, UPC o codice interno"))}">
           </label>
-          <label>Nome articolo
-            <input name="name" required value="${escapeHtml(initialName)}" placeholder="Nome articolo">
+          <label>${escapeHtml(tr("Nome articolo"))}
+            <input name="name" required value="${escapeHtml(initialName)}" placeholder="${escapeHtml(tr("Nome articolo"))}">
           </label>
           <span data-codes-slot></span>
-          <label>Provenienza
-            <input name="provenance" value="Inserimento manuale">
+          <label>${escapeHtml(tr("Provenienza"))}
+            <input name="provenance" value="${escapeHtml(tr('Inserimento manuale'))}">
           </label>
-          <label>Immagine prodotto URL
+          <label>${escapeHtml(tr("Immagine prodotto URL"))}
             <input name="image_url" placeholder="https://...">
           </label>
           <div data-photo-picker></div>
-          <label>Quantità
+          <label>${escapeHtml(tr("Quantità"))}
             <input name="quantity" type="number" min="0" value="0">
           </label>
           <div data-place-slot></div>
-          <label>Tag del lotto<input name="batch_code"></label>
-          <label>Seriali del lotto, uno per riga<textarea name="serial_numbers" rows="2"></textarea></label>
-          <label>Data quantità
+          <label>${escapeHtml(tr("Tag del lotto"))}<input name="batch_code"></label>
+          <label>${escapeHtml(tr("Seriali del lotto, uno per riga"))}<textarea name="serial_numbers" rows="2"></textarea></label>
+          <label>${escapeHtml(tr("Data quantità"))}
             <input name="quantity_date" type="date">
           </label>
-          <label>Prezzo unitario di acquisto
+          <label>${escapeHtml(tr("Prezzo unitario di acquisto"))}
             <input name="purchase_unit_price" inputmode="decimal" placeholder="es. 19.90">
           </label>
-          <label>Prezzo
+          <label>${escapeHtml(tr("Prezzo"))}
             <input name="price" placeholder="es. 19.90">
           </label>
-          <label>Valuta
+          <label>${escapeHtml(tr("Valuta"))}
             <input name="currency" value="EUR">
           </label>
         </div>
-        <label>Descrizione
-          <textarea name="description" rows="3" placeholder="Descrizione, specifiche o note"></textarea>
+        <label>${escapeHtml(tr("Descrizione"))}
+          <textarea name="description" rows="3" placeholder="${escapeHtml(tr("Descrizione, specifiche o note"))}"></textarea>
         </label>
       </section>
       <section class="manual-section brand-manual-section">
-        <h3>Dati produttore</h3>
-        <p class="muted">Inserisci il nome del produttore: l’app genera prima una ricerca Google di supporto. Se non trovi dati utili, completa manualmente i campi disponibili.</p>
+        <h3>${escapeHtml(tr("Dati produttore"))}</h3>
+        <p class="muted">${escapeHtml(tr("Inserisci il nome del produttore: l’app genera prima una ricerca Google di supporto. Se non trovi dati utili, completa manualmente i campi disponibili."))}</p>
         <div class="manual-form-grid">
-          <label>Produttore
-            <input name="brand" id="manual-brand-name" placeholder="Nome produttore">
+          <label>${escapeHtml(tr("Produttore"))}
+            <input name="brand" id="manual-brand-name" placeholder="${escapeHtml(tr("Nome produttore"))}">
           </label>
-          <label>Sito / URL produttore
+          <label>${escapeHtml(tr("Sito / URL produttore"))}
             <input name="brand_url" id="manual-brand-url" placeholder="https://...">
           </label>
-          <label>Logo / immagine produttore URL
+          <label>${escapeHtml(tr("Logo / immagine produttore URL"))}
             <input name="brand_image_url" id="manual-brand-logo-url" placeholder="https://...">
           </label>
         </div>
-        <button type="button" id="manual-brand-search" class="button secondary">Cerca produttore su Google</button>
+        <button type="button" id="manual-brand-search" class="button secondary">${escapeHtml(tr("Cerca produttore su Google"))}</button>
         <div id="manual-brand-google-result" class="muted manual-brand-result"></div>
       </section>
       <div class="actions-row">
-        <button type="submit">Salva nuovo articolo</button>
+        <button type="submit">${escapeHtml(tr("Salva nuovo articolo"))}</button>
       </div>
     </form>`;
 
@@ -199,52 +199,52 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
   const confirmBrandCandidate = async (candidate) => {
     const brand = (brandInput.value || '').trim();
     if (!brand || !candidate.url) return;
-    brandResult.textContent = 'Conferma produttore in corso...';
+    brandResult.textContent = tr('Conferma produttore in corso...');
     const response = await fetch('/api/brands/confirm', {
       method: 'POST',
       headers: csrfHeaders({'Content-Type': 'application/json'}),
       body: JSON.stringify({name: brand, website_url: candidate.url, source_url: candidate.url, logo_url: candidate.logo_url || ''})
     });
-    const payload = await response.json().catch(() => ({status: 'error', error: 'Risposta non valida'}));
+    const payload = await response.json().catch(() => ({status: 'error', error: tr('Risposta non valida')}));
     if (!response.ok || payload.status !== 'ok') {
-      brandResult.textContent = payload.error || 'Conferma produttore non riuscita.';
+      brandResult.textContent = payload.error || tr('Conferma produttore non riuscita.');
       return;
     }
     const saved = payload.brand || {};
     if (brandUrlInput) brandUrlInput.value = saved.website_url || candidate.url || '';
     if (brandLogoInput) brandLogoInput.value = saved.logo_url || candidate.logo_url || '';
-    brandResult.innerHTML = `Produttore confermato: <strong>${escapeHtml(saved.name || brand)}</strong>${saved.website_url ? ` · <a href="${escapeHtml(saved.website_url)}" target="_blank" rel="noopener">sito</a>` : ''}`;
+    brandResult.innerHTML = `${escapeHtml(tr("Produttore confermato:"))} <strong>${escapeHtml(saved.name || brand)}</strong>${saved.website_url ? ` · <a href="${escapeHtml(saved.website_url)}" target="_blank" rel="noopener">${escapeHtml(tr("sito"))}</a>` : ''}`;
   };
   const runBrandSearch = async () => {
     const brand = (brandInput.value || '').trim();
     if (!brand) {
-      brandResult.textContent = 'Inserisci prima il nome del produttore.';
+      brandResult.textContent = tr('Inserisci prima il nome del produttore.');
       return;
     }
-    brandResult.textContent = 'Ricerca Google dei dati produttore in corso...';
+    brandResult.textContent = tr('Ricerca Google dei dati produttore in corso...');
     const response = await fetch(`/api/brands/assist?q=${encodeURIComponent(brand)}`);
-    const payload = await response.json().catch(() => ({status: 'error', error: 'Risposta non valida'}));
+    const payload = await response.json().catch(() => ({status: 'error', error: tr('Risposta non valida')}));
     if (!response.ok || payload.status !== 'ok') {
-      brandResult.textContent = payload.error || 'Ricerca produttore non disponibile.';
+      brandResult.textContent = payload.error || tr('Ricerca produttore non disponibile.');
       return;
     }
     if (payload.brand) {
       if (brandUrlInput) brandUrlInput.value = payload.brand.website_url || '';
       if (brandLogoInput) brandLogoInput.value = payload.brand.logo_url || '';
-      brandResult.innerHTML = `Produttore già registrato: <strong>${escapeHtml(payload.brand.name)}</strong>`;
+      brandResult.innerHTML = `${escapeHtml(tr("Produttore già registrato:"))} <strong>${escapeHtml(payload.brand.name)}</strong>`;
       return;
     }
-    const googleLink = payload.google && payload.google.search_url ? `<p><a href="${escapeHtml(payload.google.search_url)}" target="_blank" rel="noopener">Apri ricerca Google completa</a></p>` : '';
+    const googleLink = payload.google && payload.google.search_url ? `<p><a href="${escapeHtml(payload.google.search_url)}" target="_blank" rel="noopener">${escapeHtml(tr("Apri ricerca Google completa"))}</a></p>` : '';
     if (!payload.candidates || !payload.candidates.length) {
-      brandResult.innerHTML = `Nessun risultato automatico disponibile. Completa manualmente sito e logo produttore.${googleLink}`;
+      brandResult.innerHTML = `${tr("Nessun risultato automatico disponibile. Completa manualmente sito e logo produttore.")}${googleLink}`;
       return;
     }
-    brandResult.innerHTML = `<p>Scegli il link da usare per registrare il produttore oppure completa manualmente.</p>${googleLink}`;
+    brandResult.innerHTML = `<p>${escapeHtml(tr("Scegli il link da usare per registrare il produttore oppure completa manualmente."))}</p>${googleLink}`;
     payload.candidates.forEach(candidate => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'secondary compact brand-candidate-button';
-      button.textContent = `Usa ${candidate.title || candidate.url}`;
+      button.textContent = `${tr("Usa")} ${candidate.title || candidate.url}`;
       button.addEventListener('click', () => confirmBrandCandidate(candidate));
       const line = document.createElement('div');
       line.className = 'brand-candidate-row';
@@ -263,20 +263,21 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
   manualForm.addEventListener('submit', async event => {
     event.preventDefault();
     const formData = new FormData(manualForm);
+    if (formData.get('provenance') === tr('Inserimento manuale')) formData.set('provenance', 'Inserimento manuale');
     const response = await fetch('/api/articles/manual', {
       method: 'POST',
       headers: csrfHeaders(),
       body: formData
     });
-    const data = await response.json().catch(() => ({status: 'error', error: 'Risposta non valida'}));
+    const data = await response.json().catch(() => ({status: 'error', error: tr('Risposta non valida')}));
     if (!response.ok || data.status !== 'ok') {
       if (data.matches) { window.showCodeMatches(manualForm.querySelector('[data-conflicts]'), data); return; }
-      alert(data.error || 'Inserimento manuale non riuscito');
+      alert(data.error || tr('Inserimento manuale non riuscito'));
       return;
     }
     sessionStorage.setItem('storeOrganizerLookupResult', JSON.stringify({
       ok: true,
-      payload: {found: true, source: 'Inserimento manuale', article: data.article, persisted: true, lookups: []}
+      payload: {found: true, source: tr('Inserimento manuale'), article: data.article, persisted: true, lookups: []}
     }));
     rememberScroll();
     location.reload();
@@ -350,7 +351,7 @@ if (form) {
     const code = input.value.trim();
     if (!code) return;
     result.className = 'result empty';
-    result.textContent = 'Ricerca in corso nel database locale, servizi pubblici e provider configurati...';
+    result.textContent = tr('Ricerca in corso nel database locale, servizi pubblici e provider configurati...');
     const response = await fetch('/api/product-code', {method:'POST', headers:csrfHeaders(), body:new URLSearchParams({code})});
     const payload = await response.json().catch(() => ({ found: false, code }));
     if (payload.target) return location.assign(payload.target);
@@ -371,12 +372,12 @@ if (googleNameForm) {
     const name = googleNameInput.value.trim();
     if (!name) return;
     googleNameResult.className = 'result empty';
-    googleNameResult.textContent = 'Ricerca Google e verifica EAN/GTIN in corso...';
+    googleNameResult.textContent = tr('Ricerca Google e verifica EAN/GTIN in corso...');
     const response = await fetch(`/api/google/name-lookup?q=${encodeURIComponent(name)}`, {method: "POST", headers: csrfHeaders()});
-    const payload = await response.json().catch(() => ({found: false, error: 'Risposta non valida'}));
+    const payload = await response.json().catch(() => ({found: false, error: tr('Risposta non valida')}));
     if (!response.ok) {
       googleNameResult.className = 'result error';
-      googleNameResult.textContent = payload.error || 'Ricerca Google non disponibile.';
+      googleNameResult.textContent = payload.error || tr('Ricerca Google non disponibile.');
       return;
     }
     if (payload.found) {
@@ -414,7 +415,7 @@ if (inventreeForm) {
   const invalidate = () => { revision = ''; confirmImport.hidden = true; };
   inventreeForm.addEventListener('input', () => {
     invalidate();
-    importResult.textContent = 'Premi Mostra anteprima per verificare la selezione.';
+    importResult.textContent = tr('Premi Mostra anteprima per verificare la selezione.');
   });
   inventreeForm.addEventListener('submit', async event => {
     event.preventDefault();
@@ -426,48 +427,48 @@ if (inventreeForm) {
     else body.set('preview', '1');
     invalidate();
     importResult.className = 'result empty';
-    importResult.textContent = commit ? 'Importazione in corso…' : 'Lettura delle parti in corso…';
+    importResult.textContent = commit ? tr('Importazione in corso…') : tr('Lettura delle parti in corso…');
     Array.from(inventreeForm.elements).forEach(el => { el.disabled = true; });
     try {
       const response = await fetch('/api/import/inventree', { method: 'POST', body, headers: csrfHeaders() });
       const data = await response.json();
-      if (!response.ok || data.status !== 'ok') throw new Error(data.error || 'Import fallito');
+      if (!response.ok || data.status !== 'ok') throw new Error(data.error || tr('Import fallito'));
       importResult.className = 'result';
-      importResult.textContent = (commit ? 'Importazione completata. ' : 'Anteprima. ') +
-        'Nuovi ' + data.created + ' · Aggiornati ' + data.updated + ' · Senza codice ' + data.skipped +
-        ' · Mantenuti ' + data.preserved + ' · Pagine ' + data.pages;
+      importResult.textContent = (commit ? tr('Importazione completata. ') : tr('Anteprima. ')) +
+        tr('Nuovi ') + data.created + tr(' · Aggiornati ') + data.updated + tr(' · Senza codice ') + data.skipped +
+        tr(' · Mantenuti ') + data.preserved + tr(' · Pagine ') + data.pages;
       if (data.batches !== undefined) {
         const note = message => {
           const line = document.createElement('p');
           line.textContent = message;
           importResult.append(line);
         };
-        note(data.units + ' unità · ' + data.batches + ' lotti · ' + data.locations + ' lotti con ubicazione');
-        note(data.location_count + ' ubicazioni in origine · ' + data.producer_count + ' produttori · ' +
-          (commit ? data.logos_copied + ' loghi copiati' : data.logos + ' loghi da copiare'));
-        if (data.logo_failures?.length) note('Loghi non copiati per ' + data.logo_failures.slice(0, 15).join(', '));
-        note(data.manufacturers + ' schede con produttore · ' + data.suppliers + ' con fornitore · ' +
-          (commit ? data.copied + ' foto copiate' : data.photos + ' foto da copiare'));
-        if (data.renamed) note(data.renamed + (commit ? ' codici sostituiti.' : ' codici da sostituire.'));
-        if (data.fallback) note(data.fallback + ' articoli senza codice prodotto. Uso INV seguito dal numero parte.');
-        if (data.protected) note('Giacenze locali preservate su ' + data.protected + ' articoli.');
-        if (data.fractional) note('Quantità frazionarie o fuori limite su ' + data.fractional +
-          ' articoli. Valori originali nella scheda InvenTree, esclusi dal carico.');
+        note(data.units + tr(' unità · ') + data.batches + tr(' lotti · ') + data.locations + tr(' lotti con ubicazione'));
+        note(data.location_count + tr(' ubicazioni in origine · ') + data.producer_count + tr(' produttori · ') +
+          (commit ? data.logos_copied + tr(' loghi copiati') : data.logos + tr(' loghi da copiare')));
+        if (data.logo_failures?.length) note(tr('Loghi non copiati per ') + data.logo_failures.slice(0, 15).join(', '));
+        note(data.manufacturers + tr(' schede con produttore · ') + data.suppliers + tr(' con fornitore · ') +
+          (commit ? data.copied + tr(' foto copiate') : data.photos + tr(' foto da copiare')));
+        if (data.renamed) note(data.renamed + (commit ? tr(' codici sostituiti.') : tr(' codici da sostituire.')));
+        if (data.fallback) note(data.fallback + tr(' articoli senza codice prodotto. Uso INV seguito dal numero parte.'));
+        if (data.protected) note(tr('Giacenze locali preservate su ') + data.protected + tr(' articoli.'));
+        if (data.fractional) note(tr('Quantità frazionarie o fuori limite su ') + data.fractional +
+          tr(' articoli. Valori originali nella scheda InvenTree, esclusi dal carico.'));
         data.warnings.forEach(note);
-        if (data.photo_failures?.length) note('Foto non copiate per ' + data.photo_failures.length +
-          ' articoli. Verifica accesso ai media e formato. Primi codici · ' + data.photo_failures.slice(0, 15).join(', '));
+        if (data.photo_failures?.length) note(tr('Foto non copiate per ') + data.photo_failures.length +
+          tr(' articoli. Verifica accesso ai media e formato. Primi codici · ') + data.photo_failures.slice(0, 15).join(', '));
       }
       if (commit) inventreeForm.querySelector('#inventree-token').value = '';
       else if (data.sample.length || data.producer_count || data.location_count) {
         const list = document.createElement('ul');
         data.sample.forEach(item => {
           const line = document.createElement('li');
-          line.textContent = (item.update ? 'Aggiorna' : 'Crea') + ' · ' + item.code + ' (' + item.code_source + ')' +
-            (item.renamed ? ' · sostituzione codice' : '') + ' · ' +
+          line.textContent = (item.update ? tr('Aggiorna') : tr('Crea')) + ' · ' + item.code + ' (' + item.code_source + ')' +
+            (item.renamed ? tr(' · sostituzione codice') : '') + ' · ' +
             (item.update && item.previous !== item.name ? item.previous + ' → ' : '') + item.name;
           if (item.brand) line.textContent += ' · ' + item.brand;
           if (item.quantity) line.textContent += ' · +' + item.quantity;
-          if (item.stock_preserved) line.textContent += ' · senza carico';
+          if (item.stock_preserved) line.textContent += tr(' · senza carico');
           if (item.location) line.textContent += ' · ' + item.location;
           list.append(line);
         });
@@ -510,7 +511,7 @@ document.querySelectorAll('.qty-date-input').forEach(inputEl => {
 function availableCategories() {
   const fromChips = Array.from(document.querySelectorAll('.category-chip')).map(chip => ({
     id: chip.dataset.categoryId,
-    name: chip.dataset.name || ''
+    name: chip.dataset.path || chip.dataset.name || ''
   }));
   const fromOptions = Array.from(document.querySelectorAll('#category-options option')).map(option => ({
     id: option.dataset.categoryId || '',
@@ -524,10 +525,8 @@ function findCategoryIdByName(name) {
   const normalized = String(name || '').trim().toLowerCase();
   if (!normalized) return '';
   const categories = availableCategories();
-  const exact = categories.find(cat => cat.name.toLowerCase() === normalized);
-  if (exact) return exact.id;
-  const prefix = categories.find(cat => cat.name.toLowerCase().startsWith(normalized));
-  return prefix ? prefix.id : '';
+  const exact = categories.filter(cat => cat.name.toLowerCase() === normalized);
+  return exact.length === 1 ? exact[0].id : '';
 }
 
 async function saveArticleCategories(barcode, ids, sourceElement = null) {
@@ -537,8 +536,8 @@ async function saveArticleCategories(barcode, ids, sourceElement = null) {
     body: JSON.stringify({category_ids: ids})
   });
   if (!response.ok) {
-    const payload = await response.json().catch(() => ({error: 'Aggiornamento categorie non riuscito'}));
-    alert(payload.error || 'Aggiornamento categorie non riuscito');
+    const payload = await response.json().catch(() => ({error: tr('Aggiornamento categorie non riuscito')}));
+    alert(payload.error || tr('Aggiornamento categorie non riuscito'));
     return false;
   }
   rememberOpenCategoryFrom(sourceElement);
@@ -596,7 +595,7 @@ document.querySelectorAll('.remove-category').forEach(button => {
     const removeId = pill.dataset.categoryId;
     const ids = (zone.dataset.categoryIds || '').split(',').filter(Boolean).filter(id => id !== removeId);
     if (ids.length < 1) {
-      alert('Ogni articolo deve conservare almeno una categoria. Aggiungi prima un’altra categoria e poi rimuovi questa.');
+      alert(tr('Ogni articolo deve conservare almeno una categoria. Aggiungi prima un’altra categoria e poi rimuovi questa.'));
       return;
     }
     await saveArticleCategories(zone.dataset.barcode, ids, zone);
@@ -606,12 +605,12 @@ document.querySelectorAll('.remove-category').forEach(button => {
 document.querySelectorAll('.delete-article').forEach(button => {
   button.addEventListener('click', async () => {
     const barcode = button.dataset.barcode;
-    if (!confirm(`Eliminare l'articolo ${barcode}? I lotti vuoti saranno rimossi. I documenti resteranno in archivio. L'operazione non è reversibile.`)) return;
+    if (!confirm(`${tr("Eliminare l'articolo")} ${barcode}${tr("? I lotti vuoti saranno rimossi. I documenti resteranno in archivio. L'operazione non è reversibile.")}`)) return;
     const response = await fetch(`/api/articles/${encodeURIComponent(barcode)}`,
       { method: 'DELETE', headers: csrfHeaders({'X-Confirm-Delete': encodeURIComponent(barcode)}) });
     if (!response.ok) {
-      const payload = await response.json().catch(() => ({error: 'Eliminazione non riuscita'}));
-      alert(payload.error || 'Eliminazione non riuscita');
+      const payload = await response.json().catch(() => ({error: tr('Eliminazione non riuscita')}));
+      alert(payload.error || tr('Eliminazione non riuscita'));
       return;
     }
     if (button.dataset.return) location.assign(button.dataset.return);
@@ -632,8 +631,8 @@ if (categoryForm) {
       body: JSON.stringify(payload)
     });
     if (!response.ok) {
-      const data = await response.json().catch(() => ({error: 'Salvataggio categoria non riuscito'}));
-      alert(data.error || 'Salvataggio categoria non riuscito');
+      const data = await response.json().catch(() => ({error: tr('Salvataggio categoria non riuscito')}));
+      alert(data.error || tr('Salvataggio categoria non riuscito'));
       return;
     }
     location.reload();
@@ -667,13 +666,13 @@ document.querySelectorAll('.delete-category').forEach(button => {
     const chip = button.closest('.category-chip');
     const childCount = Number(chip.dataset.childCount || '0');
     const articleCount = Number(chip.dataset.articleCount || '0');
-    const message = `Eliminare la categoria ${chip.dataset.name}?\n\n` +
-      `Verranno eliminate anche ${childCount} sottocategorie. Le associazioni degli articoli (${articleCount}) saranno rimosse; gli articoli senza altre categorie verranno spostati in “Senza categoria”.`;
+    const message = `${tr("Eliminare la categoria")} ${chip.dataset.path || chip.dataset.name}?\n\n` +
+      `${tr("Verranno eliminate anche")} ${childCount} ${tr("sottocategorie. Le associazioni degli articoli (")}${articleCount}${tr(") saranno rimosse; gli articoli senza altre categorie verranno spostati in “Senza categoria”.")}`;
     if (!confirm(message)) return;
     const response = await fetch(`/api/categories/${encodeURIComponent(chip.dataset.categoryId)}`, { method: 'DELETE', headers: csrfHeaders() });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      alert(payload.error || 'La categoria non può essere eliminata.');
+      alert(payload.error || tr('La categoria non può essere eliminata.'));
       return;
     }
     location.reload();

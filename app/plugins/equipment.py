@@ -12,6 +12,7 @@ from app.external_services import LookupResult
 from app.profiles import web_link
 from .base import PluginInfo
 from .product_codes import text
+from ..i18n import tr
 
 MARKET = "APJ6JRA9NG5V4"
 EQUIPMENT = {
@@ -71,12 +72,12 @@ class EquipmentPlugin:
 
     def lookup(self, parsed):
         if not self.supports(parsed):
-            return LookupResult(False,self.source,error="Codice non supportato.")
+            return LookupResult(False,self.source,error=tr("Codice non supportato."))
         if self.key=="amazon_it":
-            return LookupResult(False,self.source,error="Verifica nel browser",
+            return LookupResult(False,self.source,error=tr("Verifica nel browser"),
                                 raw_payload={"search_url":amazon_url(parsed)})
         if not any(self.option(k) for k,_,_ in SETTINGS[self.key]):
-            return LookupResult(False,self.source,error="Configurazione mancante.")
+            return LookupResult(False,self.source,error=tr("Configurazione mancante."))
         code = parsed["value"]
         try:
             if self.key=="icecat":
@@ -86,7 +87,7 @@ class EquipmentPlugin:
             return self.keepa(code,parsed["type"]=="asin")
         except (requests.RequestException,ValueError,TypeError,KeyError,AttributeError,IndexError,RecursionError):
             # Neither provider bodies nor exception messages (which can include keys) leave this adapter.
-            return LookupResult(False,self.source,error="Nessuna scheda univoca o provider non disponibile.")
+            return LookupResult(False,self.source,error=tr("Nessuna scheda univoca o provider non disponibile."))
 
     def icecat(self, code, brand=""):
         params = dict(lang="IT",content="generalinfo,image")
@@ -130,7 +131,7 @@ class EquipmentPlugin:
             raise ValueError
         headers = {"x-amz-access-token":response.json()["access_token"],
                    "x-amz-date":datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
-                   "User-Agent":"StoreOrganizer/0.1.10 (Language=Python)"}
+                   "User-Agent":"StoreOrganizer/0.1.11 (Language=Python)"}
         kind = "ASIN" if asin else {8:"EAN",12:"UPC",13:"EAN",14:"GTIN"}[len(code)]
         data = self.request("https://sellingpartnerapi-eu.amazon.com/catalog/2022-04-01/items",
                             dict(marketplaceIds=MARKET,identifiers=code,identifiersType=kind,

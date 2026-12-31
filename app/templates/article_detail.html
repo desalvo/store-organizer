@@ -4,29 +4,29 @@
 <section class="hero detail-hero">
   {% if article.image_url %}<button class="image-button" type="button" data-image-src="{{ article.image_url }}" data-image-alt="{{ article.name }}"><img class="detail-image" src="{{ article.image_url }}" alt="{{ article.name }}"></button>{% endif %}
   <div>
-    <p class="eyebrow">Dettaglio articolo</p>
+    <p class="eyebrow">{{ tr('Dettaglio articolo') }}</p>
     <h1>{{ article.name }}</h1>
-    <a href="{{ url_for('ops.statistics', barcode=article.barcode) }}">Andamento giacenze e prezzi ↗</a>
-    <p class="subtitle"><code>{{ article.product_code or article.barcode }}</code> · {{ article.provenance or 'Provenienza non indicata' }}</p>
-    <a class="button-link" href="{{ url_for('printing.studio', item='article:' ~ article.barcode) }}">Esporta etichetta</a>
+    <a href="{{ url_for('ops.statistics', barcode=article.barcode) }}">{{ tr('Andamento giacenze e prezzi ↗') }}</a>
+    <p class="subtitle"><code>{{ article.product_code or article.barcode }}</code> · {{ tr(article.provenance) if article.provenance in ('Inserimento manuale','Etichetta verificata') else article.provenance or tr('Provenienza non indicata') }}</p>
+    <a class="button-link" href="{{ url_for('printing.studio', item='article:' ~ article.barcode) }}">{{ tr('Esporta etichetta') }}</a>
   </div>
 </section>
 
 {% if current_user.can_write %}
 <section id="stock-editor" class="card">
   <div class="section-title">
-    <h2>Modifica giacenza</h2>
+    <h2>{{ tr('Modifica giacenza') }}</h2>
     <button type="button" class="danger delete-article" data-barcode="{{ article.barcode }}"
-            data-return="{{ url_for('store_organizer.index') }}" {% if article.quantity %}disabled aria-describedby="stock-block"{% endif %}>Elimina articolo</button>
+            data-return="{{ url_for('store_organizer.index') }}" {% if article.quantity %}disabled aria-describedby="stock-block"{% endif %}>{{ tr('Elimina articolo') }}</button>
   </div>
-  {% if article.quantity %}<p id="stock-block">Per eliminare la scheda, la giacenza deve essere zero.</p>{% endif %}
+  {% if article.quantity %}<p id="stock-block">{{ tr('Per eliminare la scheda, la giacenza deve essere zero.') }}</p>{% endif %}
   <form method="post" action="{{ url_for('store_organizer.edit_stock', barcode=article.barcode) }}" data-stock-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="revision" value="{{ stock_revision }}">
     <div class="stock-amounts">
     {% if article.batches|length > 1 %}
       {% for b in article.batches %}
-      <div><label>{{ b.batch_code or 'Lotto #' ~ b.id }} · {{ b.location or b.batch_date or 'Senza ubicazione' }}
+      <div><label>{{ b.batch_code or tr('Lotto #') ~ b.id }} · {{ b.location or b.batch_date or tr('Senza ubicazione') }}
         {% if b.serial_numbers %}<small>{{ b.serial_numbers|truncate(56) }}</small>{% endif %}
         <input type="number" inputmode="numeric" name="batch_{{ b.id }}" min="0" max="2147483647" required value="{{ b.quantity }}">
       </label>
@@ -34,81 +34,82 @@
       </div>
       {% endfor %}
     {% else %}
-      <label>Quantità disponibile<input type="number" inputmode="numeric" name="quantity" min="0" max="2147483647" required value="{{ article.quantity }}"></label>
+      <label>{{ tr('Quantità disponibile') }}<input type="number" inputmode="numeric" name="quantity" min="0" max="2147483647" required value="{{ article.quantity }}"></label>
       {% if article.batches %}
         {% with lot=article.batches[0], amount_name='quantity', field_name='out_' ~ article.batches[0].id %}{% include '_serial_out.html' %}{% endwith %}
       {% else %}
         {% include '_location_picker.html' %}
-        <label>Seriali del primo lotto, uno per riga<textarea rows="2" name="serial_numbers"></textarea></label>
+        <label>{{ tr('Seriali del primo lotto, uno per riga') }}<textarea rows="2" name="serial_numbers"></textarea></label>
       {% endif %}
     {% endif %}
     </div>
-    <div class="actions-row"><button type="submit">Salva giacenza</button> <strong>Totale <output>{{ article.quantity }}</output></strong></div>
+    <div class="actions-row"><button type="submit">{{ tr('Salva giacenza') }}</button> <strong>{{ tr('Totale') }} <output>{{ article.quantity }}</output></strong></div>
   </form>
 </section>
 {% endif %}
 <section class="card article-detail-card">
   <div class="detail-grid">
     <div>
-      <h2>Dati principali</h2>
+      <h2>{{ tr('Dati principali') }}</h2>
       <dl class="info-list">
-        <dt>Codice prodotto</dt><dd><code>{{ article.product_code or article.barcode }}</code>{% if article.inventree.code_source %} · {{ article.inventree.code_source }}{% endif %}</dd>
-        {% for key, title in [('item_barcode','Barcode articolo'),('pn_barcode','Barcode PN')] %}
+        <dt>{{ tr('Codice prodotto') }}</dt><dd><code>{{ article.product_code or article.barcode }}</code>{% if article.inventree.code_source %} · {{ article.inventree.code_source }}{% endif %}</dd>
+        {% for key, title in [('item_barcode',tr('Barcode articolo')),('pn_barcode',tr('Barcode PN'))] %}
           {% if article[key] %}<dt>{{ title }}</dt><dd><code>{{ article[key] }}</code></dd>{% endif %}
         {% endfor %}
-        <dt>Nome</dt><dd>{{ article.name }}</dd>
-        <dt>Produttore</dt><dd>{% if article.brand %}<a href="{{ url_for('store_organizer.brand_detail', brand=article.brand) }}">{{ article.brand }}</a>{% else %}-{% endif %}</dd>
-        <dt>Provenienza</dt><dd>{{ article.provenance or '-' }}</dd>
-        <dt>Fonte</dt><dd>{{ article.source or '-' }}</dd>
-        <dt>Quantità totale</dt><dd><strong>{{ article.quantity or article.batch_total or 0 }}</strong></dd>
-        <dt>Prezzo</dt><dd>{{ article.price or '-' }} {{ article.currency or '' }}</dd>
+        <dt>{{ tr('Nome') }}</dt><dd>{{ article.name }}</dd>
+        <dt>{{ tr('Produttore') }}</dt><dd>{% if article.brand %}<a href="{{ url_for('store_organizer.brand_detail', brand=article.brand) }}">{{ article.brand }}</a>{% else %}-{% endif %}</dd>
+        <dt>{{ tr('Provenienza') }}</dt><dd>{{ tr(article.provenance) if article.provenance in ('Inserimento manuale','Etichetta verificata') else article.provenance or '-' }}</dd>
+        <dt>{{ tr('Fonte') }}</dt><dd>{{ tr(article.source) if article.source in ('Inserimento manuale','Etichetta verificata','local') else article.source or '-' }}</dd>
+        <dt>{{ tr('Quantità totale') }}</dt><dd><strong>{{ article.quantity or article.batch_total or 0 }}</strong></dd>
+        <dt>{{ tr('Prezzo') }}</dt><dd>{{ article.price or '-' }} {{ article.currency or '' }}</dd>
       </dl>
     </div>
     <div>
-      <h2>Categorie</h2>
-      {% for cat in article.categories %}<span class="category-pill">{{ cat.path or cat.name }}</span>{% else %}<p class="hint">Nessuna categoria associata.</p>{% endfor %}
-      <h2>Descrizione</h2>
-      <p>{{ article.description or 'Nessuna descrizione disponibile.' }}</p>
+      <h2 id="article-categories">{{ tr('Categorie') }}</h2>
+      {% for cat in article.categories %}<span class="category-pill">{{ cat.path or cat.name }}</span>{% else %}<p class="hint">{{ tr('Nessuna categoria associata.') }}</p>{% endfor %}
+      {% if current_user.can_write %}{% include "_edit_categories.html" %}{% endif %}
+      <h2>{{ tr('Descrizione') }}</h2>
+      <p>{{ article.description or tr('Nessuna descrizione disponibile.') }}</p>
     </div>
   </div>
 </section>
 
 {% if article.shared.url %}
 <section class="card">
-  <h2>Pagina di origine</h2>
-  <a href="{{ article.shared.url }}" target="_blank" rel="noopener noreferrer">Apri link condiviso ↗</a>
-  {% if article.shared.final and article.shared.final != article.shared.url %} · <a href="{{ article.shared.final }}" target="_blank" rel="noopener noreferrer">Pagina prodotto ↗</a>{% endif %}
+  <h2>{{ tr('Pagina di origine') }}</h2>
+  <a href="{{ article.shared.url }}" target="_blank" rel="noopener noreferrer">{{ tr('Apri link condiviso ↗') }}</a>
+  {% if article.shared.final and article.shared.final != article.shared.url %} · <a href="{{ article.shared.final }}" target="_blank" rel="noopener noreferrer">{{ tr('Pagina prodotto ↗') }}</a>{% endif %}
   <dl class="profile">
-    {% if article.shared.observed %}<dt>Rilevazione</dt><dd>{{ article.shared.observed }}</dd>{% endif %}
+    {% if article.shared.observed %}<dt>{{ tr('Rilevazione') }}</dt><dd>{{ article.shared.observed }}</dd>{% endif %}
     {% for group in [article.shared.ids,article.shared.offer] %}{% for k,v in group.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}{% endfor %}
   </dl>
-  {% for image in article.shared.photos %}<button class="image-button" type="button" data-image-src="{{ image }}"><img src="{{ image }}" width="120" alt="Foto prodotto {{ loop.index }}"></button>{% endfor %}
+  {% for image in article.shared.photos %}<button class="image-button" type="button" data-image-src="{{ image }}"><img src="{{ image }}" width="120" alt="{{ tr('Foto prodotto') }} {{ loop.index }}"></button>{% endfor %}
 </section>
 {% endif %}
 {% if current_user.can_write %}
 <section class="card" id="edit-article">
-  <div class="section-title"><div><p class="eyebrow">Modifica articolo</p><h2>Codici, fotografia e dati articolo</h2></div></div>
+  <div class="section-title"><div><p class="eyebrow">{{ tr('Modifica articolo') }}</p><h2>{{ tr('Codici, fotografia e dati articolo') }}</h2></div></div>
   <form method="post" enctype="multipart/form-data" action="{{ url_for('store_organizer.update_article_details_route', barcode=article.barcode) }}" class="manual-article-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="manual-form-grid">
       {% include "_item_codes.html" %}
-      <label>Nome articolo
+      <label>{{ tr('Nome articolo') }}
         <input name="name" required value="{{ article.name }}">
       </label>
       <div>
         <div data-photo-picker></div>
         {% if article.image_url %}
-        <button type="button" class="secondary" id="edit-current-photo" data-source="{{ article.image_url }}">Modifica foto attuale</button>
+        <button type="button" class="secondary" id="edit-current-photo" data-source="{{ article.image_url }}">{{ tr('Modifica foto attuale') }}</button>
         {% endif %}
       </div>
-      <details><summary>Indirizzo immagine · facoltativo</summary>
-        <label>URL fotografia prodotto<input name="image_url" value="{{ article.image_url }}" placeholder="https://..."></label>
+      <details><summary>{{ tr('Indirizzo immagine · facoltativo') }}</summary>
+        <label>{{ tr('URL fotografia prodotto') }}<input name="image_url" value="{{ article.image_url }}" placeholder="https://..."></label>
       </details>
     </div>
-    <label>Descrizione
+    <label>{{ tr('Descrizione') }}
       <textarea name="description" rows="4">{{ article.description }}</textarea>
     </label>
-    <div class="actions-row"><button type="submit">Salva dati articolo</button></div>
+    <div class="actions-row"><button type="submit">{{ tr('Salva dati articolo') }}</button></div>
   </form>
 </section>
 {% endif %}
@@ -116,77 +117,77 @@
 {% if article.inventree %}
 {% set inv = article.inventree %}
 <section class="card inventory-source">
-  <p class="eyebrow">InvenTree · Parte #{{ inv.part }}</p>
-  <h2>Riferimenti e specifiche</h2>
+  <p class="eyebrow">{{ tr('InvenTree · Parte #') }}{{ inv.part }}</p>
+  <h2>{{ tr('Riferimenti e specifiche') }}</h2>
   <dl class="info-list">
-    {% for label, value in [('IPN', inv.ipn), ('Revisione', inv.revision), ('Categoria', inv.category), ('Ubicazione predefinita', inv.default_location), ('Unità', inv.units), ('Scorta minima', inv.minimum), ('Parole chiave', inv.keywords)] %}
+    {% for label, value in [('IPN', inv.ipn), (tr('Revisione'), inv.revision), (tr('Categoria'), inv.category), (tr('Ubicazione predefinita'), inv.default_location), (tr('Unità'), inv.units), (tr('Scorta minima'), inv.minimum), (tr('Parole chiave'), inv.keywords)] %}
       {% if value %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endif %}
     {% endfor %}
-    {% for m in inv.manufacturers %}<dt>Produttore · MPN</dt><dd>{% if m.name %}<a href="{{ url_for('store_organizer.index', producer=m.name) }}">{{ m.name }}</a>{% endif %} {{ m.code }}</dd>{% endfor %}
-    {% for s in inv.suppliers %}<dt>Fornitore · SKU</dt><dd>{{ s.name }} {{ s.code }}</dd>{% endfor %}
+    {% for m in inv.manufacturers %}<dt>{{ tr('Produttore · MPN') }}</dt><dd>{% if m.name %}<a href="{{ url_for('store_organizer.index', producer=m.name) }}">{{ m.name }}</a>{% endif %} {{ m.code }}</dd>{% endfor %}
+    {% for s in inv.suppliers %}<dt>{{ tr('Fornitore · SKU') }}</dt><dd>{{ s.name }} {{ s.code }}</dd>{% endfor %}
     {% for p in inv.parameters %}<dt>{{ p.name }}</dt><dd>{{ p.value }} {{ p.unit }}</dd>{% endfor %}
   </dl>
   {% if inv.stock %}
-  <details><summary>Giacenze di origine all’ultima lettura · {{ inv.stock|length }} righe</summary>
-    {% for r in inv.stock %}<p>#{{ r.pk }} · {{ r.quantity }} {{ inv.units }} · {{ r.location or 'Senza ubicazione' }} · {{ r.batch_code }} {{ r.serial_numbers }} {{ r.status }} {{ r.expiry }}</p>{% endfor %}
+  <details><summary>{{ tr('Giacenze di origine all’ultima lettura ·') }} {{ inv.stock|length }} {{ tr('righe') }}</summary>
+    {% for r in inv.stock %}<p>#{{ r.pk }} · {{ r.quantity }} {{ inv.units }} · {{ r.location or tr('Senza ubicazione') }} · {{ r.batch_code }} {{ r.serial_numbers }} {{ r.status }} {{ r.expiry }}</p>{% endfor %}
   </details>
   {% endif %}
 </section>
 {% endif %}
 <section class="card" id="batches">
   <div class="section-title">
-    <div><p class="eyebrow">Giacenze</p><h2>Batch quantità</h2></div>
-    <span class="badge ok">Totale: {{ article.quantity or article.batch_total or 0 }}</span>
+    <div><p class="eyebrow">{{ tr('Giacenze') }}</p><h2>{{ tr('Batch quantità') }}</h2></div>
+    <span class="badge ok">{{ tr('Totale:') }} {{ article.quantity or article.batch_total or 0 }}</span>
   </div>
   <div class="batch-cards">
     {% for batch in article.batches %}
     <article class="batch-card">
-      <h3><a href="{{ url_for('.batch_detail',batch_id=batch.id) }}">Lotto #{{ batch.id }}{% if batch.batch_code %} · {{ batch.batch_code }}{% endif %}</a></h3>
-      <p class="lot-place"><strong>Ubicazione</strong>
+      <h3><a href="{{ url_for('.batch_detail',batch_id=batch.id) }}">{{ tr('Lotto #') }}{{ batch.id }}{% if batch.batch_code %} · {{ batch.batch_code }}{% endif %}</a></h3>
+      <p class="lot-place"><strong>{{ tr('Ubicazione') }}</strong>
         {% if batch.location and batch.location_id %}<a href="{{ url_for('.location_detail', uid=batch.location_id) }}">{{ batch.location }}</a>
-        {% else %}{{ batch.location or 'Nessuna ubicazione' }}{% endif %}
+        {% else %}{{ batch.location or tr('Nessuna ubicazione') }}{% endif %}
       </p>
-      <p><strong>Quantità</strong> {{ batch.quantity }}{% if batch.batch_date %} · {{ batch.batch_date }}{% endif %}{% if batch.purchase_unit_price %} · Prezzo unitario {{ batch.purchase_unit_price }}{% endif %}</p>
+      <p><strong>{{ tr('Quantità') }}</strong> {{ batch.quantity }}{% if batch.batch_date %} · {{ batch.batch_date }}{% endif %}{% if batch.purchase_unit_price %} {{ tr('· Prezzo unitario') }} {{ batch.purchase_unit_price }}{% endif %}</p>
       {% if current_user.can_write %}
-      <a href="{{ url_for('.batch_detail',batch_id=batch.id) }}#edit-batch">{{ 'Modifica ubicazione e seriali' if batch.location else 'Assegna ubicazione' }}</a>
+      <a href="{{ url_for('.batch_detail',batch_id=batch.id) }}#edit-batch">{{ tr('Modifica ubicazione e seriali') if batch.location else tr('Assegna ubicazione') }}</a>
       {% endif %}
-      {% if batch.serial_numbers %}<p class="muted small">Seriali/identificativi presenti: {{ batch.serial_numbers.splitlines()|length }}</p>{% endif %}
-      {% if batch.documents %}<p class="muted small">Documenti: {{ batch.documents|length }}</p>{% endif %}
-      {% if current_user.can_write and batch.quantity %}<a class="button-link secondary-link" href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}#transfer">{{ icon('move',18) }} Sposta giacenza</a>{% endif %}
-      {% if batch.notes and batch.notes != "Batch creato da aggiornamento quantità" %}<p>{{ batch.notes }}</p>{% endif %}
+      {% if batch.serial_numbers %}<p class="muted small">{{ tr('Seriali/identificativi presenti:') }} {{ batch.serial_numbers.splitlines()|length }}</p>{% endif %}
+      {% if batch.documents %}<p class="muted small">{{ tr('Documenti:') }} {{ batch.documents|length }}</p>{% endif %}
+      {% if current_user.can_write and batch.quantity %}<a class="button-link secondary-link" href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}#transfer">{{ icon('move',18) }} {{ tr('Sposta giacenza') }}</a>{% endif %}
+      {% if batch.notes and batch.notes != "Batch creato da aggiornamento quantità" %}<p>{{ tr(batch.notes) if batch.notes in ('Batch iniziale da inserimento manuale','Batch creato da aggiornamento quantità','Batch iniziale creato automaticamente') else batch.notes }}</p>{% endif %}
     </article>
-    {% else %}<p class="hint">Nessun batch registrato.</p>{% endfor %}
+    {% else %}<p class="hint">{{ tr('Nessun batch registrato.') }}</p>{% endfor %}
   </div>
 </section>
 
 {% if current_user.can_write %}
 <section class="card" id="new-batch">
-  <div class="section-title"><div><p class="eyebrow">Nuovo batch</p><h2>Aggiungi quantità con data e seriali</h2></div></div>
+  <div class="section-title"><div><p class="eyebrow">{{ tr('Nuovo batch') }}</p><h2>{{ tr('Aggiungi quantità con data e seriali') }}</h2></div></div>
   <form method="post" action="{{ url_for('store_organizer.create_batch', barcode=article.barcode) }}" class="manual-article-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="manual-form-grid">
-      <label>Quantità
+      <label>{{ tr('Quantità') }}
         <input name="quantity" type="number" min="0" value="1" required>
       </label>
-      <label>Data batch
+      <label>{{ tr('Data batch') }}
         <input name="batch_date" type="date">
       </label>
-      <label>Tag (opzionale)
-        <input name="batch_code" placeholder="es. Lotto 2026-001, scaffale A3">
+      <label>{{ tr('Tag (opzionale)') }}
+        <input name="batch_code" placeholder="{{ tr('es. Lotto 2026-001, scaffale A3') }}">
       </label>
-      <label>Prezzo unitario di acquisto (opzionale)
-        <input name="purchase_unit_price" inputmode="decimal" placeholder="es. 19.90">
+      <label>{{ tr('Prezzo unitario di acquisto (opzionale)') }}
+        <input name="purchase_unit_price" inputmode="decimal" placeholder="{{ tr('es. 19.90') }}">
       </label>
-      <label>Valuta di acquisto<input name="purchase_currency" maxlength="3" pattern="[a-zA-Z]{3}" placeholder="EUR" value="{{ article.currency or "EUR" }}"></label>
+      <label>{{ tr('Valuta di acquisto') }}<input name="purchase_currency" maxlength="3" pattern="[a-zA-Z]{3}" placeholder="EUR" value="{{ article.currency or "EUR" }}"></label>
     </div>
-    <label>Numeri identificativi o seriali, uno per riga
-      <textarea name="serial_numbers" rows="4" placeholder="SN001\nSN002\n..."></textarea>
+    <label>{{ tr('Numeri identificativi o seriali, uno per riga') }}
+      <textarea name="serial_numbers" rows="4" placeholder="SN001&#10;SN002&#10;..."></textarea>
     </label>
     {% include '_location_picker.html' %}
-    <label>Note batch
+    <label>{{ tr('Note batch') }}
       <textarea name="notes" rows="3"></textarea>
     </label>
-    <div class="actions-row"><button type="submit">Aggiungi batch</button></div>
+    <div class="actions-row"><button type="submit">{{ tr('Aggiungi batch') }}</button></div>
   </form>
 </section>
 {% endif %}

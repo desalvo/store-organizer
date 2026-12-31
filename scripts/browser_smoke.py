@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def exercise(browser, width, height):
-    context = browser.new_context(base_url="http://127.0.0.1:8000", viewport={"width": width, "height": height})
+    context = browser.new_context(locale="it-IT", base_url="http://127.0.0.1:8000", viewport={"width": width, "height": height})
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -16,6 +16,10 @@ def exercise(browser, width, height):
     page.fill("input[name=username]", "admin")
     page.fill("input[name=password]", os.environ["ADMIN_INITIAL_PASSWORD"])
     page.click("button[type=submit]")
+    expect(page.locator("h1")).to_have_text("Panoramica")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    nav = "#sidebar" if width >= 900 else ".phone-tabs"
+    page.locator(nav+' a[href="/articles"]').click()
     expect(page.locator("h1")).to_have_text("Magazzino")
     expect(page.locator(".drawer")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -28,7 +32,7 @@ def exercise(browser, width, height):
     page.wait_for_url("**/admin/vision?profile=claude")
     expect(page.locator("input[name=key]")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.goto("/")
+    page.goto("/articles")
     code = "T" + uuid.uuid4().hex[:12]
     name = f"Prova {width}"
     response = context.request.post("/api/articles/manual", headers={"X-CSRFToken": token},
@@ -38,7 +42,7 @@ def exercise(browser, width, height):
     page.fill("#barcode", code)
     page.press("#barcode", "Enter")
     expect(page.locator("#result .article-name")).to_have_text(name)
-    page.goto("/")
+    page.goto("/articles")
     page.fill("#query", code)
     page.press("#query", "Enter")
     inventory = page.locator(".stock-item").filter(has_text=name)
@@ -177,7 +181,7 @@ def exercise(browser, width, height):
     page.goto("/locations")
     page.fill("#place-search", code)
     expect(page.locator(".place-card:visible")).to_have_count(1)
-    page.goto("/")
+    page.goto("/articles")
     page.locator('[data-open="scan"]').click()
     expect(page.locator("#scan")).to_be_visible()
     assert page.locator("#scan").evaluate("el => el.scrollWidth <= el.clientWidth")
@@ -354,7 +358,7 @@ def exercise(browser, width, height):
     page.reload()
     expect(page.locator("#batches .lot-place")).to_contain_text("Deposito / Iniziale " + code)
     post("/api/articles/" + sample + "/categories", category_ids=[child])
-    page.goto("/")
+    page.goto("/articles")
     if width < 900:
         page.click("#nav-toggle")
     page.locator('#sidebar .side-categories summary').click()
@@ -443,6 +447,29 @@ def exercise(browser, width, height):
     expect(draft.locator("[name=price]")).to_have_value("30.50")
     expect(draft.locator("[name=item_barcode]")).to_have_value("00009")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.goto("/articles/"+code)
+    page.locator(".category-editor summary").click()
+    editor = page.locator("#edit-categories")
+    old = editor.locator("input[type=checkbox]:checked")
+    expect(old).to_have_count(1)
+    parent = old.input_value()
+    old.uncheck()
+    editor.locator("input[type=search]").fill("Schede")
+    editor.locator("[data-add-category]").click()
+    page.select_option("#new-category [name=parent_id]", parent)
+    page.click("#new-category [type=submit]")
+    expect(page.locator("#new-category")).to_be_hidden()
+    expect(editor.locator("input:checked")).to_have_count(1)
+    editor.locator("[type=submit]").click()
+    expect(page.locator(".category-pill").first).to_have_text(str(width)+" / Schede")
+    page.goto("/")
+    for language, title in [("de","Übersicht"),("fr","Vue d’ensemble"),("en","Overview"),("default","Panoramica")]:
+        if width < 900:
+            page.locator("#nav-toggle").click()
+        page.select_option("#ui-choice",language)
+        expect(page.locator("h1")).to_have_text(title)
+        expect(page.locator("html")).to_have_attribute("lang", "it" if language == "default" else language)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.goto("/admin/import/inventree")
     expect(page.locator("#import-confirm")).to_be_hidden()
     expect(page.locator("#import-mode")).to_have_value("fill")

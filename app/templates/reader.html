@@ -1,33 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Lettore · Store Organizer{% endblock %}
+{% block title %}{{ tr('Lettore · Store Organizer') }}{% endblock %}
 {% block content %}
-<header class="stats-header"><p class="eyebrow">Barcode e QR</p><h1>Lettore</h1></header>
+<header class="stats-header"><p class="eyebrow">{{ tr('Barcode e QR') }}</p><h1>{{ tr('Lettore') }}</h1></header>
 <section class="card">
   <form id="reader" class="manual-article-form" action="{{ url_for('.read_code') }}" method="post" autocomplete="off" data-new="{{ url_for('.article_lookup_page') }}">
-    <label>Operazione
+    <label>{{ tr('Operazione') }}
       <select name="mode">
-        <option value="local">Cerca in magazzino</option>
-        {% if current_user.can_write %}<option value="intake">Cerca e inserisci articolo</option>{% endif %}
-        <option value="place">Apri ubicazione per nome o codice</option>
-        <option value="batch">Apri lotto per ID o tag</option>
+        <option value="local">{{ tr('Cerca in magazzino') }}</option>
+        {% if current_user.can_write %}<option value="intake">{{ tr('Cerca e inserisci articolo') }}</option>{% endif %}
+        <option value="place">{{ tr('Apri ubicazione per nome o codice') }}</option>
+        <option value="batch">{{ tr('Apri lotto per ID o tag') }}</option>
       </select>
     </label>
-    <p class="hint" id="reader-hint">I QR di lotti e ubicazioni sono riconosciuti automaticamente.</p>
-    <label>Codice<input name="code" maxlength="4096" spellcheck="false" autocapitalize="off" autofocus placeholder="Scansiona o digita il codice"></label>
-    <div class="actions-row"><button type="submit">{{ icon('barcode') }} Leggi codice</button>
-      <label><input id="reader-tab" type="checkbox"> Il lettore termina con Tab</label>
+    <p class="hint" id="reader-hint">{{ tr('I QR di lotti e ubicazioni sono riconosciuti automaticamente.') }}</p>
+    <label>{{ tr('Codice') }}<input name="code" maxlength="4096" spellcheck="false" autocapitalize="off" autofocus placeholder="{{ tr('Scansiona o digita il codice') }}"></label>
+    <div class="actions-row"><button type="submit">{{ icon('barcode') }} {{ tr('Leggi codice') }}</button>
+      <label><input id="reader-tab" type="checkbox"> {{ tr('Il lettore termina con Tab') }}</label>
     </div>
-    <p class="hint">Usa un lettore USB, Bluetooth o Wi-Fi in modalità tastiera con suffisso Invio o Tab. Il cursore deve essere nel campo Codice.</p>
+    <p class="hint">{{ tr('Usa un lettore USB, Bluetooth o Wi-Fi in modalità tastiera con suffisso Invio o Tab. Il cursore deve essere nel campo Codice.') }}</p>
     <div class="photo-tools">
-      <label class="button-link" for="reader-camera">Scatta foto</label>
+      <label class="button-link" for="reader-camera">{{ tr('Scatta foto') }}</label>
       <input id="reader-camera" class="photo-input" type="file" capture="environment" accept="image/*">
-      <label class="button-link secondary-link" for="reader-file">Scegli dalla galleria</label>
+      <label class="button-link secondary-link" for="reader-file">{{ tr('Scegli dalla galleria') }}</label>
       <input id="reader-file" class="photo-input" type="file" accept="image/*">
     </div>
-    <p class="hint">Puoi cercare anche per barcode articolo, PN, lotto o seriale. Fotografa un codice o un QR. Se la foto ne contiene più di uno, scegli quale usare.</p>
+    <p class="hint">{{ tr('Puoi cercare anche per barcode articolo, PN, lotto o seriale. Fotografa un codice o un QR. Se la foto ne contiene più di uno, scegli quale usare.') }}</p>
     <div id="reader-result" role="status" aria-live="polite"></div>
   </form>
-  {% if current_user.can_write %}<p><a href="{{ url_for('.article_lookup_page') }}#label-title">Leggi anche il testo dell’etichetta da una o più foto ↗</a></p>{% endif %}
+  {% if current_user.can_write %}<p><a href="{{ url_for('.article_lookup_page') }}#label-title">{{ tr('Leggi anche il testo dell’etichetta da una o più foto ↗') }}</a></p>{% endif %}
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/reader.js') }}"></script>{% endblock %}

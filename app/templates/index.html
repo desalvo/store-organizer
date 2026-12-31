@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% from "_archivio.html" import stock_photo %}
-{% block title %}Articoli · Store Organizer{% endblock %}
+{% block title %}{{ tr('Articoli · Store Organizer') }}{% endblock %}
 {% block content %}
 <div class="catalog">
   <header class="drawer catalog-title">
-    <h1>Magazzino</h1>
+    <h1>{{ tr('Magazzino') }}</h1>
     {% if current_user.can_write %}
       <div class="intake">
-        <button type="button" class="secondary" data-open="scan" aria-label="Leggi etichetta">{{ icon('scan',20) }} <span>Leggi etichetta</span></button>
-        <a class="button-link" aria-label="Nuovo articolo" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',20) }} <span>Nuovo articolo</span></a>
+        <button type="button" class="secondary" data-open="scan" aria-label="{{ tr('Leggi etichetta') }}">{{ icon('scan',20) }} <span>{{ tr('Leggi etichetta') }}</span></button>
+        <a class="button-link" aria-label="{{ tr('Nuovo articolo') }}" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',20) }} <span>{{ tr('Nuovo articolo') }}</span></a>
       </div>
       <dialog id="scan" class="sheet" aria-labelledby="label-title">
         {{ close_button() }}
@@ -16,17 +16,17 @@
       </dialog>
     {% endif %}
   </header>
-  <div class="stock-metrics" aria-label="Totali di tutti i risultati">
-    <div><strong>{{ total }}</strong> Articoli</div>
-    <div><strong>{{ totals.units }}</strong> Unità</div>
-    <div class="low" title="Da 1 a {{ threshold }} unità"><strong>{{ totals.low }}</strong> Scorta bassa</div>
-    <div class="out"><strong>{{ totals.empty }}</strong> Esauriti</div>
-    <a href="{{ url_for('ops.warehouse') }}" aria-label="Disponibilità, apri inventario">
+  <div class="stock-metrics" aria-label="{{ tr('Totali di tutti i risultati') }}">
+    <div><strong>{{ total }}</strong> {{ tr('Articoli') }}</div>
+    <div><strong>{{ totals.units }}</strong> {{ tr('Unità') }}</div>
+    <div class="low" title="{{ tr('Da 1 a') }} {{ threshold }} {{ tr('unità') }}"><strong>{{ totals.low }}</strong> {{ tr('Scorta bassa') }}</div>
+    <div class="out"><strong>{{ totals.empty }}</strong> {{ tr('Esauriti') }}</div>
+    <a href="{{ url_for('ops.warehouse') }}" aria-label="{{ tr('Disponibilità, apri inventario') }}">
       <span class="meter" aria-hidden="true">
         {% for count in (totals.available, totals.low, totals.empty) %}
         <progress value="{{ count }}" max="{{ total or 1 }}"></progress>
         {% endfor %}
-      </span>Disponibilità {{ icon('arrow',16) }}
+      </span>{{ tr('Disponibilità') }} {{ icon('arrow',16) }}
     </a>
   </div>
   <div class="catalog-tools">
@@ -34,62 +34,62 @@
       <input type="hidden" name="view" value="{{ view }}">
       {% if producer %}<input type="hidden" name="producer" value="{{ producer }}">{% endif %}
       <input type="hidden" name="category" value="{{ selected }}">
-      <button aria-label="Cerca" type="submit">{{ icon('search',21) }}</button>
-      <input type="search" id="query" name="q" value="{{ query }}" placeholder="Nome, marca, barcode, PN o seriale" aria-label="Cerca articoli">
+      <button aria-label="{{ tr('Cerca') }}" type="submit">{{ icon('search',21) }}</button>
+      <input type="search" id="query" name="q" value="{{ query }}" placeholder="{{ tr('Nome, marca, barcode, PN o seriale') }}" aria-label="{{ tr('Cerca articoli') }}">
       <kbd>/</kbd>
     </form>
     <button type="button" data-open="category-picker">
-      <span>{% if selected_path %}{{ selected_path }}{% elif selected %}Categoria selezionata{% else %}Tutte le categorie{% endif %}</span>{{ icon('down',15) }}
+      <span>{% if selected_path %}{{ selected_path }}{% elif selected %}{{ tr('Categoria selezionata') }}{% else %}{{ tr('Tutte le categorie') }}{% endif %}</span>{{ icon('down',15) }}
     </button>
-    <button type="button" data-open="filter-panel" aria-label="Filtri">{{ icon('filter',18) }}<span>Filtri{% if min_qty %} •{% endif %}</span></button>
+    <button type="button" data-open="filter-panel" aria-label="{{ tr('Filtri') }}">{{ icon('filter',18) }}<span>{{ tr('Filtri') }}{% if min_qty %} •{% endif %}</span></button>
     <div class="view-switch">
-      {% for mode, name in [('grid','Griglia'),('list','Elenco')] %}
+      {% for mode, name in [('grid',tr('Griglia')),('list',tr('Elenco'))] %}
         <a href="{{ inventory_url(view=mode) }}" aria-label="{{ name }}" title="{{ name }}" {% if view == mode %}aria-current="true"{% endif %}>{{ icon(mode,18) }}</a>
       {% endfor %}
     </div>
   </div>
-  <dialog id="category-picker" class="sheet" aria-label="Categorie">
-    {{ close_button() }}<h2>Categorie</h2>
+  <dialog id="category-picker" class="sheet" aria-label="{{ tr('Categorie') }}">
+    {{ close_button() }}<h2>{{ tr('Categorie') }}</h2>
     {% include "_category_nav.html" %}
   </dialog>
-  <dialog id="filter-panel" class="sheet" aria-label="Filtri">
-    {{ close_button() }}<h2>Filtri</h2>
+  <dialog id="filter-panel" class="sheet" aria-label="{{ tr('Filtri') }}">
+    {{ close_button() }}<h2>{{ tr('Filtri') }}</h2>
     <div class="phone-options">
-      <button type="button" class="secondary" data-open="category-picker">{{ selected_path or 'Tutte le categorie' }} {{ icon('down',15) }}</button>
-      <a href="{{ inventory_url(view='grid' if view == 'list' else 'list') }}">Mostra {{ 'griglia' if view == 'list' else 'elenco' }}</a>
+      <button type="button" class="secondary" data-open="category-picker">{{ selected_path or tr('Tutte le categorie') }} {{ icon('down',15) }}</button>
+      <a href="{{ inventory_url(view='grid' if view == 'list' else 'list') }}">{{ tr('Mostra') }} {{ 'griglia' if view == 'list' else 'elenco' }}</a>
     </div>
-    <label>Quantità maggiore di
+    <label>{{ tr('Quantità maggiore di') }}
       <input form="search" class="qty-filter" name="min_qty" type="number" min="0" value="{{ min_qty }}">
     </label>
     <p id="filter-preview" role="status" class="hint"></p>
-    <label>Categorie per pagina
+    <label>{{ tr('Categorie per pagina') }}
       <input form="search" name="category_page_size" type="number" min="1" max="100" list="page-size-presets" value="{{ pagination.category_page_size }}">
     </label>
-    <label>Articoli per categoria
+    <label>{{ tr('Articoli per categoria') }}
       <input form="search" name="article_page_size" type="number" min="1" max="100" list="page-size-presets" value="{{ pagination.article_page_size }}">
     </label>
     <datalist id="page-size-presets"><option value="10"><option value="50"><option value="100"></datalist>
-    <button type="submit" form="search">Applica filtri</button>
-    <a href="{{ url_for('store_organizer.index', view=view) }}">Azzera filtri</a>
+    <button type="submit" form="search">{{ tr('Applica filtri') }}</button>
+    <a href="{{ url_for('store_organizer.index', view=view) }}">{{ tr('Azzera filtri') }}</a>
   </dialog>
   {% if producer %}
-    <p class="producer-chip">Produttore <strong>{{ producer }}</strong>
-      <a href="{{ inventory_url(producer='', page=1, category_page=1) }}">Rimuovi filtro ×</a>
+    <p class="producer-chip">{{ tr('Produttore') }} <strong>{{ producer }}</strong>
+      <a href="{{ inventory_url(producer='', page=1, category_page=1) }}">{{ tr('Rimuovi filtro ×') }}</a>
     </p>
   {% endif %}
   {% if query or min_qty or selected %}
-    <p class="hint">{{ query }} {% if min_qty %} · Quantità maggiore di {{ min_qty }}{% endif %}
-      <a href="{{ url_for('store_organizer.index', view=view) }}">Azzera filtri</a>
+    <p class="hint">{{ query }} {% if min_qty %} {{ tr('· Quantità maggiore di') }} {{ min_qty }}{% endif %}
+      <a href="{{ url_for('store_organizer.index', view=view) }}">{{ tr('Azzera filtri') }}</a>
     </p>
   {% endif %}
   <div class="catalog-layout">
-  <section id="inventory-list" class="stock-{{ view }}" aria-label="Inventario">
+  <section id="inventory-list" class="stock-{{ view }}" aria-label="{{ tr('Inventario') }}">
     {% if view == 'list' and articles %}
-      <div class="stock-head"><span>Articolo</span><span>Ubicazione</span><span>Stato</span><span>Unità</span></div>
+      <div class="stock-head"><span>{{ tr('Articolo') }}</span><span>{{ tr('Ubicazione') }}</span><span>{{ tr('Stato') }}</span><span>{{ tr('Unità') }}</span></div>
     {% endif %}
     {% for item in articles %}
       {% set detail = url_for('store_organizer.article_detail', barcode=item.barcode) %}
-      {% set category = item.categories[0].name if item.categories else 'Senza categoria' %}
+      {% set category = item.categories[0].path if item.categories else tr('Senza categoria') %}
       {% set qty = item.quantity or 0 %}
       {% set places = item.stock_places %}
       {% set code = item.product_code or item.barcode %}
@@ -101,41 +101,41 @@
             <small>{% if view == 'grid' %}{{ category }} / {% endif %}{{ code }}</small>
           </span>
           <span class="row-place">{{ places[:2]|map(attribute=0)|join(', ') or '—' }}{% if places|length > 2 %} +{{ places|length - 2 }}{% endif %}</span>
-          {% if not qty %}<span class="availability out">Esaurito</span>
-          {% elif qty <= threshold %}<span class="availability low">Scorta bassa</span>
-          {% else %}<span class="availability ok">Disponibile</span>{% endif %}
+          {% if not qty %}<span class="availability out">{{ tr('Esaurito') }}</span>
+          {% elif qty <= threshold %}<span class="availability low">{{ tr('Scorta bassa') }}</span>
+          {% else %}<span class="availability ok">{{ tr('Disponibile') }}</span>{% endif %}
           <b>{{ qty }}</b>
         </button>
-        <button type="button" class="stock-open" data-open="stock-{{ loop.index }}" aria-haspopup="dialog" aria-label="Giacenze e lotti di {{ item.name }}">{{ icon('right',17) }}</button>
+        <button type="button" class="stock-open" data-open="stock-{{ loop.index }}" aria-haspopup="dialog" aria-label="{{ tr('Giacenze e lotti di') }} {{ item.name }}">{{ icon('right',17) }}</button>
       </div>
       {% if view == 'list' %}
       <template id="preview-stock-{{ loop.index }}">
         <div class="feature-photo">{{ stock_photo(item,true) }}</div>
         <div class="stock-detail">
           <div class="feature-key">{{ category }}<code>{{ code }}</code></div>
-          <h2><a href="{{ detail }}" title="Scheda articolo">{{ item.name }}</a></h2>
-          <button type="button" data-open="stock-{{ loop.index }}" class="stock-balance">Giacenza totale <span><b>{{ qty }}</b> unità</span></button>
+          <h2><a href="{{ detail }}" title="{{ tr('Scheda articolo') }}">{{ item.name }}</a></h2>
+          <button type="button" data-open="stock-{{ loop.index }}" class="stock-balance">{{ tr('Giacenza totale') }} <span><b>{{ qty }}</b> {{ tr('unità') }}</span></button>
           <div class="distribution">
             {% for place, count in places %}
             <div>{{ icon('pin',17) }}<span>{{ place }}</span><progress value="{{ count }}" max="{{ qty or 1 }}" aria-label="{{ place }}"></progress>{{ count }}</div>
             {% endfor %}
           </div>
-          <a class="button-link" href="{{ url_for('printing.studio', item='article:' ~ item.barcode) }}">{{ icon('printer') }} Esporta etichetta</a>
+          <a class="button-link" href="{{ url_for('printing.studio', item='article:' ~ item.barcode) }}">{{ icon('printer') }} {{ tr('Esporta etichetta') }}</a>
           {% if current_user.can_write and qty %}
             {% set lots = item.batches|selectattr('quantity')|list %}
             {% if lots|length == 1 %}
-            <a class="button-link secondary-link" href="{{ url_for('store_organizer.batch_detail', batch_id=lots[0].id) }}#transfer">{{ icon('move') }} Sposta giacenza</a>
+            <a class="button-link secondary-link" href="{{ url_for('store_organizer.batch_detail', batch_id=lots[0].id) }}#transfer">{{ icon('move') }} {{ tr('Sposta giacenza') }}</a>
             {% elif lots %}
-            <button type="button" class="secondary" data-open="move-{{ loop.index }}">{{ icon('move') }} Sposta giacenza</button>
+            <button type="button" class="secondary" data-open="move-{{ loop.index }}">{{ icon('move') }} {{ tr('Sposta giacenza') }}</button>
             {% endif %}
           {% endif %}
         </div>
       </template>
       {% if current_user.can_write and qty and lots|length > 1 %}
-      <dialog class="sheet" id="move-{{ loop.index }}" aria-label="Sposta giacenza">
-        {{ close_button() }}<h2>Scegli il lotto di partenza</h2>
+      <dialog class="sheet" id="move-{{ loop.index }}" aria-label="{{ tr('Sposta giacenza') }}">
+        {{ close_button() }}<h2>{{ tr('Scegli il lotto di partenza') }}</h2>
         {% for lot in lots %}
-        <a href="{{ url_for('store_organizer.batch_detail', batch_id=lot.id) }}#transfer">{{ lot.location or 'Senza ubicazione' }} · {{ lot.batch_code or lot.batch_date or lot.id }} · {{ lot.quantity }} pz {{ icon('right',17) }}</a>
+        <a href="{{ url_for('store_organizer.batch_detail', batch_id=lot.id) }}#transfer">{{ lot.location or tr('Senza ubicazione') }} · {{ lot.batch_code or lot.batch_date or lot.id }} · {{ lot.quantity }} {{ tr('pz') }} {{ icon('right',17) }}</a>
         {% endfor %}
       </dialog>
       {% endif %}
@@ -145,58 +145,58 @@
         <p class="eyebrow">{{ category }}</p><h2>{{ item.name }}</h2>
         <div class="stock-summary">
           {{ stock_photo(item) }}
-          <div><code>{{ item.product_code or item.barcode }}</code><strong>{{ item.quantity or 0 }} pz</strong>{{ item.brand or '' }}</div>
+          <div><code>{{ item.product_code or item.barcode }}</code><strong>{{ item.quantity or 0 }} {{ tr('pz') }}</strong>{{ item.brand or '' }}</div>
         </div>
-        <p class="muted">Giacenze per lotto</p>
+        <p class="muted">{{ tr('Giacenze per lotto') }}</p>
         {% if item.batches and current_user.can_write %}
         <form data-stock-form class="quick-quantity" action="{{ url_for('store_organizer.edit_stock', barcode=item.barcode) }}" method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="revision" value="{{ stock_revision_for(item) }}">
           {% for batch in item.batches %}
           <div><a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}">{{ batch.batch_code or batch.batch_date or batch.id }}{% if batch.location %} · {{ batch.location }}{% endif %}</a>
-            <input aria-label="Quantità lotto {{ batch.batch_code or batch.id }}" type="number" inputmode="numeric" min="0" max="2147483647" required name="{{ 'batch_' ~ batch.id if item.batches|length > 1 else 'quantity' }}" value="{{ batch.quantity }}"></div>
+            <input aria-label="{{ tr('Quantità lotto') }} {{ batch.batch_code or batch.id }}" type="number" inputmode="numeric" min="0" max="2147483647" required name="{{ 'batch_' ~ batch.id if item.batches|length > 1 else 'quantity' }}" value="{{ batch.quantity }}"></div>
           {% with lot=batch, amount_name=('batch_' ~ batch.id if item.batches|length > 1 else 'quantity'), field_name='out_' ~ batch.id %}{% include '_serial_out.html' %}{% endwith %}
           {% endfor %}
-          <div><strong>Totale <output>{{ item.quantity }}</output></strong><button type="submit">Salva giacenza</button></div>
+          <div><strong>{{ tr('Totale') }} <output>{{ item.quantity }}</output></strong><button type="submit">{{ tr('Salva giacenza') }}</button></div>
         </form>
         {% else %}
         {% for batch in item.batches %}
-          <a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}"><code>{{ batch.batch_code or batch.batch_date or batch.id }}{% if batch.location %} · {{ batch.location }}{% endif %}</code><b>{{ batch.quantity }} pz</b></a>
-        {% else %}<p>Nessun lotto registrato</p>{% endfor %}{% endif %}
-        {% if current_user.can_write %}<a class="button-link" href="{{ detail }}#stock-editor">Modifica giacenza{% if not item.quantity %} o elimina{% endif %}</a>
-        <a class="button-link secondary-link" href="{{ detail }}#new-batch">{{ icon('plus') }} Aggiungi lotto</a>{% endif %}
-        <a class="button-link" href="{{ url_for('printing.studio', item='article:' ~ item.barcode) }}">{{ icon('printer') }} Esporta etichetta</a>
-        <a class="full-detail" href="{{ detail }}">Scheda articolo {{ icon('up',18) }}</a>
+          <a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}"><code>{{ batch.batch_code or batch.batch_date or batch.id }}{% if batch.location %} · {{ batch.location }}{% endif %}</code><b>{{ batch.quantity }} {{ tr('pz') }}</b></a>
+        {% else %}<p>{{ tr('Nessun lotto registrato') }}</p>{% endfor %}{% endif %}
+        {% if current_user.can_write %}<a class="button-link" href="{{ detail }}#stock-editor">{{ tr('Modifica giacenza') }}{% if not item.quantity %} {{ tr('o elimina') }}{% endif %}</a>
+        <a class="button-link secondary-link" href="{{ detail }}#new-batch">{{ icon('plus') }} {{ tr('Aggiungi lotto') }}</a>{% endif %}
+        <a class="button-link" href="{{ url_for('printing.studio', item='article:' ~ item.barcode) }}">{{ icon('printer') }} {{ tr('Esporta etichetta') }}</a>
+        <a class="full-detail" href="{{ detail }}">{{ tr('Scheda articolo') }} {{ icon('up',18) }}</a>
       </dialog>
     {% else %}
-      <div class="no-items"><h3>Nessun articolo trovato.</h3>
-        {% if not (query or selected or min_qty) and current_user.can_write %}<p>Fotografa l’etichetta del primo articolo oppure inserisci il suo codice.</p>{% endif %}
+      <div class="no-items"><h3>{{ tr('Nessun articolo trovato.') }}</h3>
+        {% if not (query or selected or min_qty) and current_user.can_write %}<p>{{ tr('Fotografa l’etichetta del primo articolo oppure inserisci il suo codice.') }}</p>{% endif %}
       </div>
     {% endfor %}
     {% if view == 'list' and articles %}
-    <div class="stock-footer">{{ articles|length }} di {{ total }} articoli <span>{{ icon('list',15) }} Elenco</span></div>
+    <div class="stock-footer">{{ articles|length }} {{ tr('di') }} {{ total }} {{ tr('articoli') }} <span>{{ icon('list',15) }} {{ tr('Elenco') }}</span></div>
     {% endif %}
   </section>
   {% if view == 'list' and articles %}
-  <section id="featured" aria-label="Articolo selezionato" aria-live="polite"></section>
+  <section id="featured" aria-label="{{ tr('Articolo selezionato') }}" aria-live="polite"></section>
   {% endif %}
   </div>
   {% if pages > 1 %}
-    <nav class="pagination-bar" aria-label="Articoli">
-      {% if page > 1 %}<a href="{{ inventory_url(page=page-1) }}#inventory-list">Precedente</a>{% endif %}
+    <nav class="pagination-bar" aria-label="{{ tr('Articoli') }}">
+      {% if page > 1 %}<a href="{{ inventory_url(page=page-1) }}#inventory-list">{{ tr('Precedente') }}</a>{% endif %}
       <span>{{ page }} / {{ pages }}</span>
-      {% if page < pages %}<a href="{{ inventory_url(page=page+1) }}#inventory-list">Successiva</a>{% endif %}
+      {% if page < pages %}<a href="{{ inventory_url(page=page+1) }}#inventory-list">{{ tr('Successiva') }}</a>{% endif %}
     </nav>
   {% endif %}
   <datalist id="category-options">
-    {% for category in categories %}<option value="{{ category.name }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
+    {% for category in categories %}<option value="{{ category.path }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
   </datalist>
   <details class="management" id="management" {% if request.args.get('manage') %}open{% endif %}>
-    <summary>Gestione per categoria e lotto</summary>
+    <summary>{{ tr('Gestione per categoria e lotto') }}</summary>
     <div class="pagination-bar">
-      <span class="muted">Categorie: {{ pagination.total_categories }} · pagina {{ pagination.category_page }} di {{ pagination.total_category_pages }}</span>
-      {% if pagination.category_page > 1 %}<a href="{{ inventory_url(category_page=pagination.category_page-1, manage=1) }}#management">Pagina precedente</a>{% endif %}
-      {% if pagination.category_page < pagination.total_category_pages %}<a href="{{ inventory_url(category_page=pagination.category_page+1, manage=1) }}#management">Pagina successiva</a>{% endif %}
+      <span class="muted">{{ tr('Categorie:') }} {{ pagination.total_categories }} {{ tr('· pagina') }} {{ pagination.category_page }} {{ tr('di') }} {{ pagination.total_category_pages }}</span>
+      {% if pagination.category_page > 1 %}<a href="{{ inventory_url(category_page=pagination.category_page-1, manage=1) }}#management">{{ tr('Pagina precedente') }}</a>{% endif %}
+      {% if pagination.category_page < pagination.total_category_pages %}<a href="{{ inventory_url(category_page=pagination.category_page+1, manage=1) }}#management">{{ tr('Pagina successiva') }}</a>{% endif %}
     </div>
   {% for group in groups %}
   <details class="category-group" id="category-group-{{ group.id }}" data-category-id="{{ group.id }}">
@@ -209,7 +209,7 @@
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Articolo</th><th>Produttore e provenienza</th><th>Categorie</th><th>Lotti e quantità</th><th>Fonte</th>{% if current_user.can_write %}<th>Azioni</th>{% endif %}</tr>
+          <tr><th>{{ tr('Articolo') }}</th><th>{{ tr('Produttore e provenienza') }}</th><th>{{ tr('Categorie') }}</th><th>{{ tr('Lotti e quantità') }}</th><th>{{ tr('Fonte') }}</th>{% if current_user.can_write %}<th>{{ tr('Azioni') }}</th>{% endif %}</tr>
         </thead>
         <tbody>
           {% for article in group.articles %}
@@ -228,25 +228,25 @@
             <td>
               <div class="category-dropzone" data-barcode="{{ article.barcode }}" data-category-ids="{{ article.category_ids|join(',') }}">
                 {% for cat in article.categories %}
-                <span class="category-pill" data-category-id="{{ cat.id }}">{{ cat.path or cat.name }}{% if current_user.can_write %}<button type="button" class="remove-category" aria-label="Rimuovi categoria">×</button>{% endif %}</span>
+                <span class="category-pill" data-category-id="{{ cat.id }}">{{ cat.path or cat.name }}{% if current_user.can_write %}<button type="button" class="remove-category" aria-label="{{ tr('Rimuovi categoria') }}">×</button>{% endif %}</span>
                 {% else %}
-                <span class="muted">Trascina qui una categoria</span>
+                <span class="muted">{{ tr('Trascina qui una categoria') }}</span>
                 {% endfor %}
                 {% if current_user.can_write %}
-                <input class="article-category-search" list="category-options" data-barcode="{{ article.barcode }}" placeholder="Aggiungi categoria...">
+                <input class="article-category-search" list="category-options" data-barcode="{{ article.barcode }}" placeholder="{{ tr('Aggiungi categoria...') }}">
                 {% endif %}
               </div>
             </td>
             <td class="batch-summary-cell">
-              <strong>Totale: {{ article.quantity or article.batch_total or 0 }}</strong>
+              <strong>{{ tr('Totale:') }} {{ article.quantity or article.batch_total or 0 }}</strong>
               <div class="batch-list-mini">
                 {% for batch in article.batches %}
                 <div class="inline-batch-edit">
                   <div class="batch-mini-meta">
-                    <a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}">Data: {{ batch.batch_date or '-' }}</a>
-                    {% if batch.batch_code %}<span class="batch-tag">Tag: {{ batch.batch_code }}</span>{% endif %}
-                    {% if batch.purchase_unit_price %}<span class="batch-tag">Prezzo acquisto: {{ batch.purchase_unit_price }}</span>{% endif %}
-                    {% if not current_user.can_write %}<span class="muted small">Quantità: {{ batch.quantity }}</span>{% endif %}
+                    <a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}">{{ tr('Data:') }} {{ batch.batch_date or '-' }}</a>
+                    {% if batch.batch_code %}<span class="batch-tag">{{ tr('Tag:') }} {{ batch.batch_code }}</span>{% endif %}
+                    {% if batch.purchase_unit_price %}<span class="batch-tag">{{ tr('Prezzo acquisto:') }} {{ batch.purchase_unit_price }}</span>{% endif %}
+                    {% if not current_user.can_write %}<span class="muted small">{{ tr('Quantità:') }} {{ batch.quantity }}</span>{% endif %}
                   </div>
                   {% if current_user.can_write %}
                   <div class="batch-actions-vertical">
@@ -255,31 +255,31 @@
                       <input type="hidden" name="return_to" value="{{ request.full_path }}">
                       <input type="hidden" name="revision" value="{{ batch_revision(batch) }}">
                       {% with lot=batch, amount_name='quantity', field_name='remove_serials' %}{% include '_serial_out.html' %}{% endwith %}
-                      <input class="small-number" name="quantity" type="number" min="0" value="{{ batch.quantity }}" aria-label="Quantità batch {{ batch.id }}">
-                      <button type="submit" class="compact icon-action" aria-label="Salva" data-tip="Salva la giacenza del lotto">{{ icon('save',19) }}</button>
+                      <input class="small-number" name="quantity" type="number" min="0" value="{{ batch.quantity }}" aria-label="{{ tr('Quantità batch') }} {{ batch.id }}">
+                      <button type="submit" class="compact icon-action" aria-label="{{ tr('Salva') }}" data-tip="{{ tr('Salva la giacenza del lotto') }}">{{ icon('save',19) }}</button>
                     </form>
-                    <form method="post" action="{{ url_for('store_organizer.delete_batch_route', batch_id=batch.id) }}" class="inline-batch-quantity-form preserve-scroll-form preserve-open-category" data-confirm="Eliminare questo batch?">
+                    <form method="post" action="{{ url_for('store_organizer.delete_batch_route', batch_id=batch.id) }}" class="inline-batch-quantity-form preserve-scroll-form preserve-open-category" data-confirm="{{ tr('Eliminare questo batch?') }}">
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="hidden" name="return_to" value="{{ request.full_path }}">
-                      <button type="submit" class="danger compact icon-action" aria-label="Elimina" data-tip="Elimina il lotto">{{ icon('trash',19) }}</button>
+                      <button type="submit" class="danger compact icon-action" aria-label="{{ tr('Elimina') }}" data-tip="{{ tr('Elimina il lotto') }}">{{ icon('trash',19) }}</button>
                     </form>
                   </div>
                   {% endif %}
                 </div>{% if not loop.last %}<br>{% endif %}
-                {% else %}<span class="muted">Nessun batch registrato</span>{% endfor %}
+                {% else %}<span class="muted">{{ tr('Nessun batch registrato') }}</span>{% endfor %}
               </div>
             </td>
             <td>{{ article.source }}</td>
-            {% if current_user.can_write %}<td><a class="button-link secondary-link compact icon-action" aria-label="Aggiungi lotto" data-tip="Aggiungi un lotto" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}#new-batch">{{ icon('plus',19) }}</a> <button type="button" class="danger compact delete-article icon-action" aria-label="Elimina articolo" data-tip="{{ 'Scarica prima la giacenza' if article.quantity else 'Elimina articolo' }}" data-barcode="{{ article.barcode }}" {% if article.quantity %}disabled title="Giacenza presente"{% endif %}>{{ icon('trash',19) }}</button></td>{% endif %}
+            {% if current_user.can_write %}<td><a class="button-link secondary-link compact icon-action" aria-label="{{ tr('Aggiungi lotto') }}" data-tip="{{ tr('Aggiungi un lotto') }}" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}#new-batch">{{ icon('plus',19) }}</a> <button type="button" class="danger compact delete-article icon-action" aria-label="{{ tr('Elimina articolo') }}" data-tip="{{ tr('Scarica prima la giacenza') if article.quantity else tr('Elimina articolo') }}" data-barcode="{{ article.barcode }}" {% if article.quantity %}disabled title="{{ tr('Giacenza presente') }}"{% endif %}>{{ icon('trash',19) }}</button></td>{% endif %}
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    {% if group.article_hidden %}<p class="hint pagination-note">Mostrati {{ group.articles|length }} articoli su {{ group.article_total }}. Aumenta “Articoli per categoria” per visualizzarne di più.</p>{% endif %}
+    {% if group.article_hidden %}<p class="hint pagination-note">{{ tr('Mostrati') }} {{ group.articles|length }} {{ tr('articoli su') }} {{ group.article_total }}{{ tr('. Aumenta “Articoli per categoria” per visualizzarne di più.') }}</p>{% endif %}
   </details>
   {% else %}
-  <p class="hint">Nessun articolo trovato.</p>
+  <p class="hint">{{ tr('Nessun articolo trovato.') }}</p>
   {% endfor %}
 </details>
 </div>

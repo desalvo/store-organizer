@@ -12,6 +12,7 @@ from . import db
 from .backup import backup_dir, build_full_backup
 from .database import database_backend, execute, fetchone, fetchall, transaction
 from .paths import project_path
+from .i18n import tr
 
 KINDS = ("DDT", "Bolla di consegna", "Scontrino", "Fattura", "Ordine", "Altro")
 DEFAULT = {"frequency": "off", "time": "02:00", "weekday": 0, "destination": "volume"}
@@ -60,7 +61,7 @@ def remove_document(doc_id, actor, expired_on=None):
         folder = root / "batches" / str(int(doc["batch_id"]))
         name = doc["stored_filename"]
         if not name or Path(name).name != name or folder.resolve() != folder:
-            raise ValueError("Percorso documento non valido.")
+            raise ValueError(tr("Percorso documento non valido."))
         execute("DELETE FROM batch_documents WHERE id=:id", {"id":doc_id})
         db.add_audit_log(actor, "document_expire" if expired_on else "document_delete", str(doc_id))
         (folder / name).unlink(missing_ok=True)
@@ -82,21 +83,21 @@ def store_backup(destination, stamp):
     with build_full_backup(strict=True) as buf:
         with zipfile.ZipFile(buf) as zf:
             if zf.testzip() is not None:
-                raise ValueError("ZIP non valido.")
+                raise ValueError(tr("ZIP non valido."))
         size = buf.seek(0, 2)
         buf.seek(0)
         if destination == "s3":
             import boto3
             endpoint = os.getenv("SO_BACKUP_S3_ENDPOINT") or None
             if endpoint and not endpoint.startswith("https://"):
-                raise ValueError("S3 richiede HTTPS.")
+                raise ValueError(tr("S3 richiede HTTPS."))
             bucket = os.environ["SO_BACKUP_S3_BUCKET"]
             prefix = os.getenv("SO_BACKUP_S3_PREFIX", "store-organizer").strip("/")
             key = f"{prefix}/{name}" if prefix else name
             client = boto3.client("s3", endpoint_url=endpoint)
             client.upload_fileobj(buf, bucket, key, ExtraArgs={"ContentType":"application/zip"})
             if client.head_object(Bucket=bucket, Key=key)["ContentLength"] != size:
-                raise ValueError("Oggetto incompleto.")
+                raise ValueError(tr("Oggetto incompleto."))
         elif destination == "volume":
             folder = backup_dir()
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -109,12 +110,12 @@ def store_backup(destination, stamp):
                     dest.flush()
                     os.fsync(dest.fileno())
                 if tmp.stat().st_size != size:
-                    raise ValueError("Copia incompleta.")
+                    raise ValueError(tr("Copia incompleta."))
                 tmp.replace(out)
             finally:
                 tmp.unlink(missing_ok=True)
         else:
-            raise ValueError("Destinazione sconosciuta.")
+            raise ValueError(tr("Destinazione sconosciuta."))
     return name, size
 
 
@@ -128,7 +129,7 @@ def tick(stamp=None):
         try:
             remove_document(row["id"], "system", day)
         except (ValueError, OSError):
-            logging.error("Errore di scadenza documento %s", row["id"])
+            logging.error(tr("Errore di scadenza documento %s"), row["id"])
     with transaction():
         lock()
         cfg = schedule()
@@ -161,7 +162,7 @@ def loop(event):
         try:
             tick()
         except Exception as exc:
-            logging.error("Manutenzione interrotta (%s)", type(exc).__name__)
+            logging.error(tr("Manutenzione interrotta (%s)"), type(exc).__name__)
         if event.wait(45):
             return
 

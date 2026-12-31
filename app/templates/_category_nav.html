@@ -1,7 +1,7 @@
 <div class="rail-cats" data-category-nav data-selected="{{ selected }}">
-  <input type="search" aria-label="Cerca categoria" placeholder="Cerca categoria…" autocomplete="off">
+  <input type="search" aria-label="{{ tr('Cerca categoria') }}" placeholder="{{ tr('Cerca categoria…') }}" autocomplete="off">
   <small role="status" aria-live="polite"></small>
-  <a class="category-all" href="{{ inventory_url(category='', page=1, category_page=1) }}" {% if not selected %}aria-current="true"{% endif %}>Tutte <small>{{ total_found }}</small></a>
+  <a class="category-all" href="{{ inventory_url(category='', page=1, category_page=1) }}" {% if not selected %}aria-current="true"{% endif %}>{{ tr('Tutte') }} <small>{{ total_found }}</small></a>
   <div class="category-tree"></div>
   <div class="category-hits" hidden></div>
   <noscript>{% for c in filters %}<a href="{{ inventory_url(category=c.id, page=1, category_page=1) }}">{{ c.path }}</a>{% endfor %}</noscript>

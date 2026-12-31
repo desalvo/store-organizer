@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}{{ title }} · Store Organizer{% endblock %}
+{% block title %}{{ tr(title) }} · Store Organizer{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>{{ title }}</h1>
+  <h1>{{ tr(title) }}</h1>
   <form method="post" class="config-form">
     {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
     {% for row in configs %}
@@ -13,7 +13,7 @@
         <input id="{{ row.key }}" name="{{ row.key }}" value="{{ row.value }}">
       {% endif %}
     {% endfor %}
-    <button type="submit">Salva configurazione</button>
+    <button type="submit">{{ tr('Salva configurazione') }}</button>
   </form>
 </section>
 {% endblock %}

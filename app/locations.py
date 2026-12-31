@@ -2,6 +2,7 @@
 from uuid import uuid4
 
 from .database import database_backend, execute, fetchall, fetchone, transaction
+from .i18n import tr
 
 
 def normalize(value):
@@ -11,7 +12,7 @@ def normalize(value):
 def fields(name, position="", notes=""):
     name, position, notes = (str(value or "").strip() for value in (name, position, notes))
     if not name:
-        raise ValueError("Il nome dell’ubicazione è obbligatorio.")
+        raise ValueError(tr("Il nome dell’ubicazione è obbligatorio."))
     label = " / ".join(filter(None, (position, name)))
     return dict(name=name, position=position, notes=notes, label=label, norm=normalize(label))
 
@@ -43,9 +44,9 @@ def get(uid, lock=False):
 def save(values, uid=None):
     if uid:
         if not get(uid, lock=True):
-            raise ValueError("Ubicazione non trovata.")
+            raise ValueError(tr("Ubicazione non trovata."))
         if fetchone("SELECT uid FROM locations WHERE norm=:norm AND uid<>:uid", dict(values, uid=uid)):
-            raise ValueError("Esiste già un’ubicazione con lo stesso nome e posizione.")
+            raise ValueError(tr("Esiste già un’ubicazione con lo stesso nome e posizione."))
         params = dict(values, uid=uid)
         execute("""UPDATE locations SET name=:name, position=:position, notes=:notes, label=:label,
                    norm=:norm WHERE uid=:uid""", params)
@@ -56,16 +57,16 @@ def save(values, uid=None):
             VALUES(:uid,:name,:position,:notes,:label,:norm) ON CONFLICT(norm) DO NOTHING RETURNING uid""",
             dict(values, uid=uid))
         if not inserted:
-            raise ValueError("Esiste già un’ubicazione con lo stesso nome e posizione.")
+            raise ValueError(tr("Esiste già un’ubicazione con lo stesso nome e posizione."))
     return get(uid)
 
 
 @transaction()
 def remove(uid):
     if not get(uid, lock=True):
-        raise ValueError("Ubicazione non trovata.")
+        raise ValueError(tr("Ubicazione non trovata."))
     if fetchone("SELECT id FROM article_batches WHERE location_id=:uid LIMIT 1", {"uid":uid}):
-        raise ValueError("Sposta prima i lotti collegati a questa ubicazione.")
+        raise ValueError(tr("Sposta prima i lotti collegati a questa ubicazione."))
     execute("DELETE FROM locations WHERE uid=:uid", {"uid":uid})
 
 
@@ -77,7 +78,7 @@ def ensure(values, external_id=None, enrich=True):
     if not found:
         found = fetchone("SELECT * FROM locations WHERE norm=:norm", values)
         if found and external_id and found["external_id"] and found["external_id"] != external_id:
-            raise ValueError("Due ubicazioni InvenTree hanno lo stesso percorso. Distinguile prima dell’importazione.")
+            raise ValueError(tr("Due ubicazioni InvenTree hanno lo stesso percorso. Distinguile prima dell’importazione."))
     if not found:
         found = save(values)
     if external_id and not found["external_id"]:
@@ -91,7 +92,7 @@ def assignment(uid, legacy=""):
     if uid:
         place = get(uid, lock=True)
         if not place:
-            raise ValueError("Ubicazione inesistente. Aggiorna l’elenco.")
+            raise ValueError(tr("Ubicazione inesistente. Aggiorna l’elenco."))
     elif legacy and legacy.strip():
         place = ensure(from_label(legacy))
     else:

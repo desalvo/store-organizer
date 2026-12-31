@@ -16,6 +16,7 @@ from . import db, labels, locations as places, profiles
 from .database import execute, fetchall, transaction
 from .catalog import Article, normalize_barcode
 from .inventree_import import _article_from_inventree_part, _first, read_pages, media_files, is_blank_image, product_code, technical_code
+from .i18n import tr
 
 
 def fingerprint(obj):
@@ -75,7 +76,7 @@ def stock_record(row, locations):
         if not quantity.is_finite() or quantity < 0 or quantity > 2147483647:
             raise ValueError
     except (InvalidOperation, ValueError):
-        raise ValueError("Quantità InvenTree non valida o fuori intervallo. Nessun dato scritto.") from None
+        raise ValueError(tr("Quantità InvenTree non valida o fuori intervallo. Nessun dato scritto.")) from None
     if not quantity or row.get("in_stock") is False:
         return None
     loc = key(row.get("location"))
@@ -174,7 +175,7 @@ def location_directory(records, stock, parts):
         values = places.from_label(label, notes)
         previous = result.get(values["norm"])
         if previous and previous["ref"] and ref and previous["ref"] != ref:
-            raise ValueError(f"Percorso duplicato in InvenTree: {label}. Controlla le ubicazioni.")
+            raise ValueError(tr('Percorso duplicato in InvenTree: {}. Controlla le ubicazioni.', label))
         if not previous or (ref and not previous["ref"]):
             result[values["norm"]] = dict(values=values, ref=ref)
     for ref, row in by_id.items():
@@ -271,7 +272,7 @@ def read_inventory(base, token, stock, photos, *, catalog=False):
     for row in rows or []:
         pk = key(row.get("part"))
         if not pk or not key(row.get("pk")):
-            raise ValueError("Riga di giacenza priva di identificativo o parte. Importazione annullata.")
+            raise ValueError(tr("Riga di giacenza priva di identificativo o parte. Importazione annullata."))
         record = stock_record(row, locations)
         if record:
             by_part[pk].append(record)
@@ -279,7 +280,7 @@ def read_inventory(base, token, stock, photos, *, catalog=False):
     for part in parts:
         pk = key(part.get("pk"))
         if not pk and not catalog:
-            raise ValueError("Identificativo parte mancante. Scegli Solo catalogo per un’API ridotta.")
+            raise ValueError(tr("Identificativo parte mancante. Scegli Solo catalogo per un’API ridotta."))
         category = categories.get(key(part.get("category")), {})
         if category and not detail(part, "category"):
             part["category_detail"] = category
@@ -425,21 +426,21 @@ def prepare(inventory, mode):
             data.update(product_code=previous["product_code"], code_source=previous["code_source"])
             candidate = normalize_barcode(data["product_code"])
         if candidate in products or (existing and code != candidate and candidate in local and mode != "new"):
-            raise ValueError(f"{candidate} già in uso. Nessuna scheda unita.")
+            raise ValueError(tr('{} già in uso. Nessuna scheda unita.', candidate))
         products.add(candidate)
         rename = (code!=candidate and mode!="new" and
                   (code==technical or (previous.get("code_source")=="InvenTree" and data["code_source"]!="InvenTree")))
         target = candidate if rename else code
         if rename and db.fetchone("SELECT id FROM inventory_history WHERE barcode=:target LIMIT 1",
                                   {"target": target}):
-            raise ValueError(f"{target} già in uso o presente nello storico. Nessuna scheda unita.")
+            raise ValueError(tr('{} già in uso o presente nello storico. Nessuna scheda unita.', target))
         if target in codes or code in codes:
-            raise ValueError(f"Codice duplicato dopo la normalizzazione ({target}). Correggi i dati in InvenTree.")
+            raise ValueError(tr('Codice duplicato dopo la normalizzazione ({}). Correggi i dati in InvenTree.', target))
         codes.update((target,code))
         revision.append((asdict(entry), current, batches[code]))
         if current:
             if previous and (previous.get("source"), previous.get("part")) != (source, data["part"]):
-                raise ValueError(f"{code} è già associato a una parte diversa. Nessun dato scritto.")
+                raise ValueError(tr('{} è già associato a una parte diversa. Nessun dato scritto.', code))
             if mode == "new" or (mode == "fill" and not previous and current["source"] != "InvenTree"):
                 summary["preserved"] += 1
                 continue
@@ -535,16 +536,7 @@ def _category_chain(entry):
         return None
     parent = None
     for name in names:
-        local_name = name
-        existing = db.fetchone("SELECT id,parent_id FROM categories WHERE name=:name", {"name": name})
-        if existing and existing["parent_id"] != parent:
-            local_name = f"{name} · {parent or 'InvenTree'}"
-        execute("INSERT INTO categories (name,parent_id) VALUES (:name,:p) ON CONFLICT(name) DO NOTHING",
-                {"name": local_name, "p": parent})
-        row = db.fetchone("SELECT id,parent_id FROM categories WHERE name=:name", {"name": local_name})
-        if row["parent_id"] != parent:
-            raise ValueError(f"Conflitto nella gerarchia di {name}. Verifica le categorie locali.")
-        parent = row["id"]
+        parent = db.ensure_category(name, parent)
     return parent
 
 
@@ -554,7 +546,7 @@ def _save_entry(entry, linked):
         _move_code(entry.former,article.barcode)
     leaf = _category_chain(entry)
     old = db.fetchone("SELECT raw_payload,category,source,inventree_data FROM articles WHERE barcode=:code", {"code": article.barcode})
-    db.upsert_article(article, source="InvenTree", raw_payload=old["raw_payload"] if old else None)
+    db.upsert_article(article, source="InvenTree", raw_payload=old["raw_payload"] if old else None, category_id=leaf)
     search = [entry.metadata.get(k, "") for k in ("ipn", "product_code", "category", "keywords", "default_location")]
     search.extend(entry.metadata["aliases"] + entry.metadata["identifiers"])
     for field in ("manufacturers", "suppliers", "parameters"):
@@ -566,16 +558,15 @@ def _save_entry(entry, linked):
         if maker["name"]:
             execute("INSERT INTO brands (name) VALUES (:name) ON CONFLICT(name) DO NOTHING", {"name": maker["name"]})
     if article.category:
-        category = db.fetchone("SELECT id FROM categories WHERE name=:name", {"name": article.category})
-        cid = leaf or (category["id"] if category else db.upsert_category(article.category))
-        links = fetchall("SELECT c.id,c.name FROM categories c JOIN article_categories a ON c.id=a.category_id "
+        cid = leaf or db.ensure_category(article.category)
+        links = fetchall("SELECT c.id,c.name,c.parent_id FROM categories c JOIN article_categories a ON c.id=a.category_id "
                          "WHERE a.article_barcode=:code", {"code": article.barcode})
         if cid and cid not in [r["id"] for r in links]:
             exclude = {"Senza categoria"}
             if leaf and (not old or (old["source"] == "InvenTree" and not old["inventree_data"]
                                      and old["category"] == article.category and len(links) == 1)):
                 exclude.add(article.category)
-            db.assign_article_categories(article.barcode, [r["id"] for r in links if r["name"] not in exclude] + [cid])
+            db.assign_article_categories(article.barcode, [r["id"] for r in links if r["parent_id"] or r["name"] not in exclude] + [cid])
     if not entry.load:
         return
     for s in entry.stock:

@@ -1,38 +1,38 @@
 {% extends "base.html" %}
-{% block title %}Ricerca e nuovo articolo · Store Organizer{% endblock %}
+{% block title %}{{ tr('Ricerca e nuovo articolo · Store Organizer') }}{% endblock %}
 {% block content %}
 <section class="hero">
   <div>
-    <p class="eyebrow">Barcode · QR code · Nuovo articolo</p>
-    <h1>Ricerca e inserimento articoli</h1>
-    <p class="subtitle">Cerca un articolo tramite codice, reader barcode/QR o nome. Se viene recuperato dal web viene salvato nel database locale; altrimenti puoi inserirlo manualmente.</p>
+    <p class="eyebrow">{{ tr('Barcode · QR code · Nuovo articolo') }}</p>
+    <h1>{{ tr('Ricerca e inserimento articoli') }}</h1>
+    <p class="subtitle">{{ tr('Cerca un articolo tramite codice, reader barcode/QR o nome. Se viene recuperato dal web viene salvato nel database locale; altrimenti puoi inserirlo manualmente.') }}</p>
   </div>
 </section>
 
 <section class="card lookup-card">
   <form id="lookup-form" autocomplete="off">
-    <label for="barcode">Barcode, QR, GTIN, ISBN, ASIN o link prodotto Amazon</label>
+    <label for="barcode">{{ tr('Barcode, QR, GTIN, ISBN, ASIN o link prodotto Amazon') }}</label>
     <div class="input-row">
-      <input id="barcode" name="barcode" type="text" autofocus placeholder="Scansiona o inserisci il codice e premi Invio">
-      <button type="submit">Cerca codice</button>
+      <input id="barcode" name="barcode" type="text" autofocus placeholder="{{ tr('Scansiona o inserisci il codice e premi Invio') }}">
+      <button type="submit">{{ tr('Cerca codice') }}</button>
     </div>
-    <p class="hint">La ricerca controlla prima il database locale. Se recupera dati da web, li registra automaticamente.</p>
+    <p class="hint">{{ tr('La ricerca controlla prima il database locale. Se recupera dati da web, li registra automaticamente.') }}</p>
   </form>
   {% if google_web_plugin_enabled %}
   <form id="google-name-form" class="input-row search-row" autocomplete="off">
-    <input id="google-name" name="name" type="text" placeholder="Nome articolo da cercare manualmente in Google">
-    <button type="submit" class="secondary">Cerca nome su Google</button>
+    <input id="google-name" name="name" type="text" placeholder="{{ tr('Nome articolo da cercare manualmente in Google') }}">
+    <button type="submit" class="secondary">{{ tr('Cerca nome su Google') }}</button>
   </form>
-  <div id="google-name-result" class="result empty">Puoi cercare in Google anche solo il nome dell'articolo, senza barcode.</div>
+  <div id="google-name-result" class="result empty">{{ tr("Puoi cercare in Google anche solo il nome dell'articolo, senza barcode.") }}</div>
   {% endif %}
-  <div id="result" class="result empty">Nessuna ricerca effettuata.</div>
+  <div id="result" class="result empty">{{ tr('Nessuna ricerca effettuata.') }}</div>
 </section>
 
 {% include "_equipment.html" %}
 {% include "label_reader.html" %}
 
 <datalist id="category-options">
-  {% for category in categories %}<option value="{{ category.name }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
+  {% for category in categories %}<option value="{{ category.path }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
 </datalist>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>

@@ -40,7 +40,7 @@
     const visible = [...document.querySelectorAll('.stock-item')].filter(item =>
       threshold === '' || Number(item.dataset.qty) > Number(threshold));
     document.getElementById('filter-preview').textContent =
-      visible.length + ' articoli corrispondenti su questa pagina';
+      visible.length + tr(' articoli corrispondenti su questa pagina');
   });
   filters?.addEventListener('close', () => {
     filters.querySelectorAll('input').forEach(field => { field.value = field.defaultValue; });
@@ -55,7 +55,7 @@
 
 
 (() => {
-  const fold = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('it').trim();
+  const fold = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(document.documentElement.lang).trim();
   const producer = document.getElementById('producer-search');
   if (producer) {
     const rows = [...document.querySelectorAll('tr[data-producer]')];
@@ -67,7 +67,7 @@
         if (!row.hidden) shown++;
       }
       document.getElementById('producer-count').textContent = shown ?
-        shown + ' produttori · Seleziona Vedi articoli per filtrare il magazzino.' : 'Nessun produttore trovato.';
+        shown + tr(' produttori · Seleziona Vedi articoli per filtrare il magazzino.') : tr('Nessun produttore trovato.');
     };
     producer.addEventListener('input', search);
     producer.addEventListener('keydown', event => {
@@ -83,7 +83,7 @@
 
   const data = document.getElementById('category-data');
   if (!data) return;
-  const nodes = JSON.parse(data.textContent).sort((a,b) => a.name.localeCompare(b.name, 'it', {numeric:true}));
+  const nodes = JSON.parse(data.textContent).sort((a,b) => a.name.localeCompare(b.name, document.documentElement.lang, {numeric:true}));
   const index = new Map(nodes.map(n => [n.id, n]));
   const children = new Map();
   for (const n of nodes) {
@@ -133,7 +133,7 @@
         branch.className = 'category-branch';
         const expand = open => {
           toggle.setAttribute('aria-expanded', String(open));
-          toggle.setAttribute('aria-label', (open ? 'Chiudi ' : 'Espandi ') + n.name);
+          toggle.setAttribute('aria-label', (open ? tr('Chiudi ') : tr('Espandi ')) + n.name);
           if (open && !branch.childElementCount) build(n.id, branch);
           branch.hidden = !open;
         };
@@ -155,8 +155,8 @@
       const results = nodes.filter(n => parts.every(part => n.term.includes(part)));
       const rank = n => n.label === term ? 0 : n.label.startsWith(term) ? 1 : n.label.includes(term) ? 2 : 3;
       results.sort((a,b) => rank(a) - rank(b));
-      status.textContent = results.length ? (results.length > 12 ? 'Prime 12 su ' : 'Risultati · ') + results.length :
-        'Nessuna categoria trovata';
+      status.textContent = results.length ? (results.length > 12 ? tr('Prime 12 su ') : tr('Risultati · ')) + results.length :
+        tr('Nessuna categoria trovata');
       for (const n of results.slice(0,12)) hits.append(link(n,true));
     };
     input.addEventListener('input', search);
@@ -312,7 +312,7 @@ document.addEventListener('submit', event => {
     if (!trigger) return;
     const source = trigger.querySelector('img');
     img.src = trigger.dataset.imageSrc;
-    img.alt = trigger.dataset.imageAlt || source?.alt || 'Foto prodotto';
+    img.alt = trigger.dataset.imageAlt || source?.alt || tr('Foto prodotto');
     document.getElementById('picture-title').textContent = img.alt;
     modal.showModal();
     zoom(1);

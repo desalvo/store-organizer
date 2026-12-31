@@ -18,6 +18,7 @@ from .database import database_backend, transaction, fetchall
 from .db import list_articles, list_categories, list_config, list_migrations, list_users
 from .metadata import APP_BUILD, APP_CREATOR, APP_LICENSE, APP_NAME, APP_VERSION
 from .paths import project_path
+from .i18n import tr
 
 TABLES = (
     "articles", "categories", "brands", "article_categories", "locations", "article_batches",
@@ -61,7 +62,7 @@ def _write_sqlite(zf, conn):
         with closing(sqlite3.connect(snapshot)) as target:
             conn.connection.driver_connection.backup(target)
             if target.execute("PRAGMA quick_check").fetchone() != ("ok",):
-                raise RuntimeError("Verifica del backup SQLite fallita.")
+                raise RuntimeError(tr("Verifica del backup SQLite fallita."))
         zf.write(snapshot, "database/store_organizer.sqlite3")
 
 
@@ -70,7 +71,7 @@ def backup_dir():
     uploads = project_path(os.getenv("SO_UPLOAD_DIR", "uploads")).resolve()
     path = project_path(os.getenv("SO_BACKUP_DIR") or str(data / ".backups")).resolve()
     if any(root.is_relative_to(path) for root in (data, uploads)) or path.is_relative_to(uploads):
-        raise ValueError("Configurare una directory riservata ai backup.")
+        raise ValueError(tr("Configurare una directory riservata ai backup."))
     return path
 
 
@@ -143,7 +144,7 @@ def build_full_backup(*, strict=False):
             for doc in documents if strict else []:
                 name = f"uploads/batches/{doc['batch_id']}/{doc['stored_filename']}"
                 if name not in manifest["file_sha256"] or zf.getinfo(name).file_size != doc["size_bytes"]:
-                    raise ValueError("Documento mancante o modificato durante la copia.")
+                    raise ValueError(tr("Documento mancante o modificato durante la copia."))
             zf.writestr("manifest.json", _json(manifest))
         buffer.seek(0)
         return buffer

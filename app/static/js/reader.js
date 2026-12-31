@@ -12,8 +12,8 @@
   tab.onchange = () => { localStorage.setItem('reader-tab', tab.checked ? '1' : '0'); ready(); };
   mode.onchange = () => {
     help.textContent = mode.value === 'intake'
-      ? 'Se il codice è nuovo, vengono interrogati i provider attivi. Una scheda trovata viene salvata automaticamente.'
-      : 'Consultazione locale. I QR di lotti e ubicazioni sono riconosciuti automaticamente.';
+      ? tr('Se il codice è nuovo, vengono interrogati i provider attivi. Una scheda trovata viene salvata automaticamente.')
+      : tr('Consultazione locale. I QR di lotti e ubicazioni sono riconosciuti automaticamente.');
     ready();
   };
   code.addEventListener('keydown', e => {
@@ -39,14 +39,14 @@
     const data = new FormData(form);
     submit.disabled = true;
     mode.disabled = code.readOnly = true;
-    status.textContent = 'Lettura in corso…';
+    status.textContent = tr('Lettura in corso…');
     try {
       if (file) data.set('photo', await photo(file), 'code.jpg');
       const response = await fetch(form.action,{method:'POST', headers:{'X-CSRFToken':csrf},body:data});
       const result = await response.json();
       if (result.choices) {
         code.value = '';
-        status.textContent = 'Seleziona un codice, poi premi Leggi codice.';
+        status.textContent = tr('Seleziona un codice, poi premi Leggi codice.');
         for (const value of result.choices) {
           const item = document.createElement('button');
           item.className = 'reader-choice';
@@ -62,7 +62,7 @@
             queueMicrotask(() => read(null));
             return;
           }
-          status.textContent = 'Verifica il codice, poi premi Leggi codice.';
+          status.textContent = tr('Verifica il codice, poi premi Leggi codice.');
         }
       } else if (result.matches) {
         window.showCodeMatches(status, result);
@@ -72,16 +72,16 @@
         sessionStorage.setItem('storeOrganizerLookupResult',JSON.stringify({payload:result,ok:response.ok}));
         location.assign(form.dataset.new);
       } else {
-        status.textContent = result.error || 'Codice non riconosciuto.';
+        status.textContent = result.error || tr('Codice non riconosciuto.');
         if (result.search) {
           const link = document.createElement('a');
           link.href = result.search;
-          link.textContent = 'Cerca anche tra lotti e seriali';
+          link.textContent = tr('Cerca anche tra lotti e seriali');
           status.append(' ',link);
         }
       }
     } catch {
-      status.textContent = 'Lettura non riuscita. Controlla immagine, sessione e connessione.';
+      status.textContent = tr('Lettura non riuscita. Controlla immagine, sessione e connessione.');
     } finally {
       submit.disabled = mode.disabled = code.readOnly = false;
       if (!file || code.value) ready();

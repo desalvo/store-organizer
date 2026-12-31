@@ -458,6 +458,38 @@
   {
     "id": "SO-042",
     "title": "Verify the authorized 0.1.10 push, full CI, Docker Hub tags and OCI revision",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53005511621"
+    ]
+  },
+  {
+    "id": "SO-043",
+    "title": "Scope category names by parent, edit existing item memberships by path, provide four language plugins and open on a stock overview with seven days of movements.",
+    "status": "done",
+    "evidence": [
+      "app/plugins/languages.py",
+      "app/plugins/locales/it.json",
+      "app/plugins/locales/en.json",
+      "app/plugins/locales/fr.json",
+      "app/plugins/locales/de.json",
+      "app/templates/_edit_categories.html",
+      "app/templates/overview.html",
+      "app/static/js/language.js",
+      "app/static/css/overview.css",
+      "app/reports.py",
+      "tests/test_overview_languages.py",
+      "app/db.py",
+      "app/routes.py",
+      "scripts/browser_smoke.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-044",
+    "title": "Verify the authorized 0.1.11 push, full CI, Docker Hub tags and OCI revision",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",

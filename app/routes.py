@@ -61,6 +61,7 @@ from .db import (
 from .paths import project_path
 from .plugins import PluginManager, registry
 from .metadata import APP_BUILD, APP_CREATOR, APP_LICENSE, APP_NAME, APP_VERSION
+from .i18n import tr
 
 bp = Blueprint("store_organizer", __name__)
 catalog = Catalog()
@@ -72,9 +73,9 @@ def require_admin(view):
     def wrapped(*args, **kwargs):
         if not admin_required():
             if request.path.startswith("/api/"):
-                return jsonify(error="Ruolo Admin richiesto."), 403
-            flash("Accesso amministrativo richiesto.", "error")
-            return redirect(url_for("store_organizer.index"))
+                return jsonify(error=tr("Ruolo Admin richiesto.")), 403
+            flash(tr("Accesso amministrativo richiesto."), "error")
+            return redirect(url_for("store_organizer.overview"))
         return view(*args, **kwargs)
     return wrapped
 
@@ -84,9 +85,9 @@ def require_writer(view):
     def wrapped(*args, **kwargs):
         if not current_user.is_authenticated or not getattr(current_user, "can_write", False):
             if request.path.startswith("/api/"):
-                return jsonify(error="Ruolo Writer o Admin richiesto."), 403
-            flash("Ruolo Writer o Admin richiesto per modificare il magazzino.", "error")
-            return redirect(url_for("store_organizer.index"))
+                return jsonify(error=tr("Ruolo Writer o Admin richiesto.")), 403
+            flash(tr("Ruolo Writer o Admin richiesto per modificare il magazzino."), "error")
+            return redirect(url_for("store_organizer.overview"))
         return view(*args, **kwargs)
     return wrapped
 
@@ -322,21 +323,31 @@ def stock_error(exc):
 def _choices(rows):
     for row in rows:
         row["url"] = url_for(".article_detail", barcode=row["barcode"])
-    return jsonify(error="Il codice corrisponde a più articoli. Scegli la scheda corretta.",
+    return jsonify(error=tr("Il codice corrisponde a più articoli. Scegli la scheda corretta."),
                    found=False, matches=rows), 409
 
 
 def _initial_category(data):
+    """Prefer a stable ID from the picker. Never guess which same-named leaf was intended."""
+    db._lock_categories()
     name = (data.get("category") or "").strip()
     if data.get("category_id"):
         raw = str(data["category_id"])
         found = db.get_category(int(raw)) if re.fullmatch(r"[1-9][0-9]{0,8}", raw) else None
-        if not found or found["name"] != name:
-            raise stock_codes.Conflict("La categoria è cambiata. Selezionala di nuovo.")
+        if not found or (name and name not in (found["name"], found["path"])):
+            raise stock_codes.Conflict(tr("La categoria è cambiata. Selezionala di nuovo."))
+        return found
     if not name:
-        return "Senza categoria"
-    return next((r["name"] for r in fetchall("SELECT name FROM categories")
-                 if r["name"].casefold() == name.casefold()), name)
+        return db.get_category(db.ensure_default_category())
+    matches = [r for r in list_categories() if name.casefold() in
+               (r["name"].casefold(), r["path"].casefold())]
+    if len(matches) > 1:
+        raise stock_codes.Conflict(tr("Più categorie hanno questo nome. Seleziona il percorso completo."))
+    if matches:
+        return matches[0]
+    if " / " in name:
+        raise stock_codes.Conflict(tr("Percorso non trovato. Seleziona una categoria o creala prima di salvare."))
+    return db.get_category(db.ensure_category(name))
 
 
 @bp.app_template_global("batch_revision")
@@ -346,11 +357,26 @@ def _batch_revision(batch):
 
 def _expected(batch, data):
     if "revision" in data and data["revision"] != _batch_revision(batch):
-        raise stock_codes.Conflict("Il lotto è cambiato. Ricontrolla quantità e seriali.")
+        raise stock_codes.Conflict(tr("Il lotto è cambiato. Ricontrolla quantità e seriali."))
     return db.batch_state(batch)
 
 
 @bp.get("/")
+@login_required
+def overview():
+    # Keep previously shared catalog URLs and query filters functional.
+    if request.args.keys() & {"q","category","page","producer","manage","view","min_qty",
+                              "category_page","article_page_size","category_page_size",
+                              "category_page_size_mode","article_page_size_mode",
+                              "category_page_size_custom","article_page_size_custom"}:
+        return index()
+    from .reports import overview_metrics
+    with transaction(snapshot=True):
+        metrics = overview_metrics()
+    return render_template("overview.html", **metrics)
+
+
+@bp.get("/articles")
 @login_required
 def index():
     query = request.args.get("q", "").strip()
@@ -487,7 +513,7 @@ def classifications_page():
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("store_organizer.index"))
+        return redirect(url_for("store_organizer.overview"))
     error = ""
     if request.method == "POST":
         username = request.form.get("username", "").strip()
@@ -498,7 +524,7 @@ def login():
             session.permanent = True
             login_user(user)
             _audit("login_success", username)
-            return redirect(url_for("store_organizer.index"))
+            return redirect(url_for("store_organizer.overview"))
         _audit("login_failure", username)
         error = "Credenziali non valide o utente disabilitato."
     return render_template("login.html", error=error, sso_enabled=sso_enabled())
@@ -515,11 +541,11 @@ def logout():
 @bp.get("/login/sso")
 def sso_login():
     if not sso_enabled():
-        flash("SSO non configurato.", "error")
+        flash(tr("SSO non configurato."), "error")
         return redirect(url_for("store_organizer.login"))
     response = sso_login_redirect()
     if response is None:
-        flash("Impossibile avviare SSO. Verifica le impostazioni del provider.", "error")
+        flash(tr("Impossibile avviare SSO. Verifica le impostazioni del provider."), "error")
         return redirect(url_for("store_organizer.login"))
     return response
 
@@ -531,14 +557,14 @@ def sso_callback():
         session.clear()
         session.permanent = True
         login_user(user)
-        return redirect(url_for("store_organizer.index"))
-    flash("Login SSO non riuscito.", "error")
+        return redirect(url_for("store_organizer.overview"))
+    flash(tr("Login SSO non riuscito."), "error")
     return redirect(url_for("store_organizer.login"))
 
 
 @bp.get("/health")
 def health():
-    return jsonify({"status": "ok", "service": "Store Organizer"})
+    return jsonify({"status": "ok", "service": tr("Store Organizer")})
 
 
 @bp.get("/ready")
@@ -577,7 +603,7 @@ def admin_vision():
         op = request.form.get("action")
         if op == "test":
             if request.form.get("revision") != cfg["revision"] or not vision.enabled():
-                flash("Configurazione cambiata o servizio non pronto.", "error")
+                flash(tr("Configurazione cambiata o servizio non pronto."), "error")
             else:
                 try:
                     import base64
@@ -588,21 +614,21 @@ def admin_vision():
                     encoded = base64.b64encode(cv2.imencode(".jpg", image)[1]).decode()
                     result = vision.analyze([encoded])
                     found = any(isinstance(v, str) and "SO457" in v.upper() for v in result.values())
-                    flash("Prova riuscita. Letto SO457." if found else "Risposta ricevuta, codice SO457 non riconosciuto.",
+                    flash(tr("Prova riuscita. Letto SO457.") if found else tr("Risposta ricevuta, codice SO457 non riconosciuto."),
                           "success" if found else "error")
                     _audit("vision_test", cfg["provider"])
                 except (requests.RequestException, KeyError, ValueError, TypeError, IndexError, AttributeError, RecursionError):
-                    flash("Prova fallita. Controlla modello, URL, credenziali e timeout.", "error")
+                    flash(tr("Prova fallita. Controlla modello, URL, credenziali e timeout."), "error")
         else:
             try:
                 vision.configure(request.form)
             except ValueError as exc:
                 flash(str(exc), "error")
             except OSError:
-                flash("Impossibile scrivere sul volume dati.", "error")
+                flash(tr("Impossibile scrivere sul volume dati."), "error")
             else:
                 _audit("vision_" + op, cfg["provider"])
-                flash("Preferenze salvate. Controlla lo stato del motore.", "success")
+                flash(tr("Preferenze salvate. Controlla lo stato del motore."), "success")
         return redirect(url_for("store_organizer.admin_vision"))
     names = {k: v for k, v in vision.PROVIDERS.items() if k != "embedded" and
              (k != "system" or vision.system_enabled())}
@@ -630,7 +656,7 @@ def admin_auth_config():
     if request.method == "POST":
         _save_fields(groups)
         _audit("config_update", "authentication")
-        flash("Configurazione autenticazione salvata.", "ok")
+        flash(tr("Configurazione autenticazione salvata."), "ok")
         return redirect(url_for("store_organizer.admin_auth_config"))
     return render_template("admin_auth.html", groups=groups)
 
@@ -699,7 +725,7 @@ def admin_providers_config():
     if request.method == "POST":
         _save_fields(groups)
         _audit("config_update", "providers")
-        flash("Configurazione provider salvata.", "ok")
+        flash(tr("Configurazione provider salvata."), "ok")
         return redirect(url_for("store_organizer.admin_providers_config"))
     return render_template("admin_providers.html", groups=groups)
 
@@ -916,7 +942,7 @@ def admin_articles_config():
     if request.method == "POST":
         set_config("articles.delete_zero_quantity_batches", "1" if request.form.get("articles.delete_zero_quantity_batches") == "1" else "0")
         _audit("config_update", "articles")
-        flash("Configurazione articoli salvata.", "ok")
+        flash(tr("Configurazione articoli salvata."), "ok")
         return redirect(url_for("store_organizer.admin_articles_config"))
     values = {row["key"]: row["value"] for row in list_config("articles") if row["key"] in keys}
     return render_template("admin_articles.html", values=values)
@@ -953,7 +979,7 @@ def admin_users():
             is_active=request.form.get("is_active") == "1",
         )
         _audit("user_upsert", request.form.get("username", ""))
-        flash("Utente salvato.", "ok")
+        flash(tr("Utente salvato."), "ok")
         return redirect(url_for("store_organizer.admin_users"))
     return render_template("admin_users.html", users=list_users())
 
@@ -986,9 +1012,10 @@ def api_list_articles():
 def article_detail(barcode: str):
     article = db_get_article(db.resolve_article_code(barcode))
     if not article:
-        flash("Articolo non trovato.", "error")
+        flash(tr("Articolo non trovato."), "error")
         return redirect(url_for("store_organizer.index"))
-    return render_template("article_detail.html", article=article, stock_revision=_stock_revision(article))
+    return render_template("article_detail.html", article=article, stock_revision=_stock_revision(article),
+                           categories=list_categories() if current_user.can_write else [])
 
 
 _PRODUCER_LOGO_ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif"}
@@ -1031,16 +1058,16 @@ def _xml_local_name(tag: str) -> str:
 
 def _sanitize_svg_logo(data: bytes) -> bytes:
     if b"<!ENTITY" in data[:4096].upper() or b"<!DOCTYPE" in data[:4096].upper():
-        raise ValueError("SVG con doctype o entity non ammesso")
+        raise ValueError(tr("SVG con doctype o entity non ammesso"))
     try:
         root = ET.fromstring(data)
     except ET.ParseError as exc:
-        raise ValueError("SVG non valido") from exc
+        raise ValueError(tr("SVG non valido")) from exc
     if _xml_local_name(root.tag) != "svg":
-        raise ValueError("Il file SVG deve avere un elemento radice svg")
+        raise ValueError(tr("Il file SVG deve avere un elemento radice svg"))
     for element in list(root.iter()):
         if _xml_local_name(element.tag) in _SVG_FORBIDDEN_TAGS:
-            raise ValueError("SVG con contenuto attivo non ammesso")
+            raise ValueError(tr("SVG con contenuto attivo non ammesso"))
         for attr in list(element.attrib):
             attr_name = attr.lower()
             attr_value = (element.attrib.get(attr) or "").strip().lower()
@@ -1051,7 +1078,7 @@ def _sanitize_svg_logo(data: bytes) -> bytes:
                 del element.attrib[attr]
                 continue
             if "javascript:" in attr_value:
-                raise ValueError("SVG con URL javascript non ammesso")
+                raise ValueError(tr("SVG con URL javascript non ammesso"))
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
@@ -1060,9 +1087,9 @@ def _store_producer_logo_bytes(data: bytes, producer_name: str, ext: str) -> str
     if ext == ".jpeg":
         ext = ".jpg"
     if ext not in _PRODUCER_LOGO_ALLOWED_EXTENSIONS:
-        raise ValueError("Formato logo non ammesso")
+        raise ValueError(tr("Formato logo non ammesso"))
     if not data or len(data) > _PRODUCER_LOGO_MAX_BYTES:
-        raise ValueError("Logo produttore vuoto o troppo grande")
+        raise ValueError(tr("Logo produttore vuoto o troppo grande"))
     if ext == ".svg":
         data = _sanitize_svg_logo(data)
     slug = secure_filename(producer_name or "producer") or "producer"
@@ -1118,9 +1145,9 @@ def _store_article_image_bytes(data: bytes, article_name: str, ext: str) -> str:
     if ext == ".jpeg":
         ext = ".jpg"
     if ext not in _PRODUCER_LOGO_ALLOWED_EXTENSIONS:
-        raise ValueError("Formato immagine articolo non ammesso")
+        raise ValueError(tr("Formato immagine articolo non ammesso"))
     if not data or len(data) > _PRODUCER_LOGO_MAX_BYTES:
-        raise ValueError("Immagine articolo vuota o troppo grande")
+        raise ValueError(tr("Immagine articolo vuota o troppo grande"))
     if ext == ".svg":
         data = _sanitize_svg_logo(data)
     slug = secure_filename(article_name or "article") or "article"
@@ -1194,7 +1221,7 @@ def _selected_location(data):
     uid = data.get("location_id")
     if data.get("location") or ("location_id" in data and (
             not isinstance(uid, str) or (uid and not locations.get(uid)))):
-        abort(400, description="Seleziona un’ubicazione dall’elenco.")
+        abort(400, description=tr("Seleziona un’ubicazione dall’elenco."))
     return uid
 
 
@@ -1239,7 +1266,7 @@ def save_location(uid=None):
         return redirect(url_for(".location_detail", uid=uid) if uid else url_for(".locations_page"))
     if inline:
         return jsonify(uid=place["uid"], label=place["label"]), 201
-    flash("Ubicazione salvata.", "ok")
+    flash(tr("Ubicazione salvata."), "ok")
     return redirect(url_for(".location_detail", uid=place["uid"]))
 
 
@@ -1254,7 +1281,7 @@ def delete_location(uid):
     except ValueError as exc:
         flash(str(exc), "error")
         return redirect(url_for(".location_detail", uid=uid))
-    flash("Ubicazione eliminata.", "ok")
+    flash(tr("Ubicazione eliminata."), "ok")
     return redirect(url_for(".locations_page"))
 
 
@@ -1282,7 +1309,7 @@ def producers_page():
             abort(403)
         name = request.form.get("name", "").strip()
         if not name:
-            flash("Nome produttore obbligatorio.", "error")
+            flash(tr("Nome produttore obbligatorio."), "error")
         else:
             logo_url = request.form.get("logo_url", "").strip()
             logo_file = request.files.get("logo_file")
@@ -1292,12 +1319,12 @@ def producers_page():
                 else:
                     logo_url = _localize_producer_logo(logo_url, name)
             except Exception as exc:
-                flash(f"Logo produttore non copiato localmente: {exc}", "error")
+                flash(tr('Logo produttore non copiato localmente: {}', exc), "error")
                 return redirect(url_for("store_organizer.producers_page"))
             with transaction():
                 old = get_brand(name) or {}
                 if old and request.form.get("new_only"):
-                    flash("Produttore già registrato. Completa i campi dalla sua scheda.", "error")
+                    flash(tr("Produttore già registrato. Completa i campi dalla sua scheda."), "error")
                     return redirect(url_for(".brand_detail", brand=name))
                 upsert_brand(name,
                     website_url=profiles.web_link(request.form.get("website_url")) or old.get("website_url"),
@@ -1306,7 +1333,7 @@ def producers_page():
                     raw_payload={"source": "producer_management"})
                 profiles.save(name, old, {k:v for k,v in request.form.items() if v.strip()})
             _audit("producer_upsert", name)
-            flash("Produttore salvato.", "ok")
+            flash(tr("Produttore salvato."), "ok")
         return redirect(url_for("store_organizer.producers_page"))
     return render_template("producers.html", producers=list_brands(), fields=profiles.FIELDS)
 
@@ -1326,7 +1353,7 @@ def delete_producer(name: str):
 def brand_detail(brand: str):
     summary = get_brand_summary(brand)
     if not summary:
-        flash("Produttore non trovato.", "error")
+        flash(tr("Produttore non trovato."), "error")
         return redirect(url_for("store_organizer.index"))
     return render_template("brand_detail.html", brand=summary, fields=profiles.FIELDS)
 
@@ -1351,7 +1378,7 @@ def update_brand_route(brand: str):
         else:
             logo_url = _localize_producer_logo(logo_url, name)
     except Exception as exc:
-        flash(f"Logo produttore non copiato localmente: {exc}", "error")
+        flash(tr('Logo produttore non copiato localmente: {}', exc), "error")
         return redirect(url_for("store_organizer.brand_detail", brand=name))
     if old_logo and (clear_logo or (logo_url and logo_url != old_logo)):
         _delete_local_producer_logo_url(old_logo)
@@ -1359,10 +1386,10 @@ def update_brand_route(brand: str):
         updated = update_brand_metadata(name, website_url=website_url, logo_url=logo_url, source_url=source_url, clear_logo=clear_logo)
         profiles.save(name, old, request.form)
     if not updated:
-        flash("Produttore non trovato o nome non valido.", "error")
+        flash(tr("Produttore non trovato o nome non valido."), "error")
         return redirect(url_for("store_organizer.index"))
     _audit("brand_update", name, website_url)
-    flash("URL e logo del produttore aggiornati.", "ok")
+    flash(tr("URL e logo del produttore aggiornati."), "ok")
     return redirect(url_for("store_organizer.brand_detail", brand=name))
 
 
@@ -1376,10 +1403,10 @@ def delete_brand_logo_route(brand: str):
     old = get_brand(name) or {}
     updated = update_brand_metadata(name, website_url=old.get("website_url"), source_url=old.get("source_url"), clear_logo=True)
     if not updated:
-        flash("Produttore non trovato o nome non valido.", "error")
+        flash(tr("Produttore non trovato o nome non valido."), "error")
         return redirect(url_for("store_organizer.index"))
     _audit("brand_logo_delete", name)
-    flash("Logo del produttore eliminato.", "ok")
+    flash(tr("Logo del produttore eliminato."), "ok")
     return redirect(url_for("store_organizer.brand_detail", brand=name))
 
 
@@ -1396,7 +1423,7 @@ def _web_logo(url):
     _, content_type, image = company_web.fetch(url, _PRODUCER_LOGO_MAX_BYTES)
     ext = _PRODUCER_LOGO_ALLOWED_TYPES.get(content_type)
     if not ext:
-        raise ValueError("Formato logo non supportato.")
+        raise ValueError(tr("Formato logo non supportato."))
     if ext == ".svg":
         image = _sanitize_svg_logo(image)
     return image, ext, content_type
@@ -1408,13 +1435,13 @@ def _web_logo(url):
 def company_preview():
     import base64
     if not _web_enabled():
-        return jsonify(error="Ricerca web disattivata in Amministrazione."), 403
+        return jsonify(error=tr("Ricerca web disattivata in Amministrazione.")), 403
     name = request.form.get("name","").strip()
     url = profiles.web_link(request.form.get("url"))
     try:
         if request.form.get("url"):
             if not url:
-                return jsonify(error="Verifica l’URL del sito."), 400
+                return jsonify(error=tr("Verifica l’URL del sito.")), 400
             data = company_web.inspect_site(url)
             preview = ""
             if data.get("logo_url"):
@@ -1425,10 +1452,10 @@ def company_preview():
                     data.pop("logo_url")
             return jsonify(data=data, preview=preview)
         if not name or len(name)>200:
-            return jsonify(error="Inserisci il nome del produttore."), 400
+            return jsonify(error=tr("Inserisci il nome del produttore.")), 400
         return jsonify(candidates=_web_candidates(name,request.form.get("provider")))
     except company_web.ERRORS:
-        return jsonify(error="Fonte non raggiungibile o non consentita. Prova un altro sito."), 422
+        return jsonify(error=tr("Fonte non raggiungibile o non consentita. Prova un altro sito.")), 422
 
 
 def _complete_producer(name, website, data, logo):
@@ -1439,7 +1466,7 @@ def _complete_producer(name, website, data, logo):
             fetchone("SELECT name FROM brands WHERE name=:name FOR UPDATE", {"name":name})
         row = get_brand(name)
         if row.get("website_url") and row["website_url"] != website:
-            raise ValueError("Il sito è cambiato durante la ricerca. Riprova.")
+            raise ValueError(tr("Il sito è cambiato durante la ricerca. Riprova."))
         changes = {k:v for k,v in data.items() if k in profiles.FIELDS and v and not profiles.read(row).get(k)}
         if changes:
             profiles.save(name,row,changes,fill=True)
@@ -1478,7 +1505,7 @@ def refresh_brand(brand: str):
         if not website:
             candidates = _web_candidates(name,"google")
             if len(candidates)!=1:
-                flash("Seleziona il sito corretto nella ricerca web e conferma il completamento.", "error")
+                flash(tr("Seleziona il sito corretto nella ricerca web e conferma il completamento."), "error")
                 return back
             website = candidates[0]["url"]
         data = company_web.inspect_site(website)
@@ -1487,11 +1514,11 @@ def refresh_brand(brand: str):
             try:
                 logo = _web_logo(data["logo_url"])
             except company_web.ERRORS:
-                flash("Logo non disponibile. Gli altri dati sono stati verificati.", "error")
+                flash(tr("Logo non disponibile. Gli altri dati sono stati verificati."), "error")
         count = _complete_producer(name,website,data,logo)
-        flash(f"Campi completati dal web · {count}. Dati esistenti conservati.", "ok")
+        flash(tr('Campi completati dal web · {}. Dati esistenti conservati.', count), "ok")
     except company_web.ERRORS:
-        flash("Impossibile completare la scheda. Verifica il sito e riprova.", "error")
+        flash(tr("Impossibile completare la scheda. Verifica il sito e riprova."), "error")
     return back
 
 
@@ -1520,17 +1547,17 @@ def update_article_details_route(barcode: str):
         if article:
             stock_codes.save(article["barcode"], request.form)
     if not article:
-        flash("Articolo non trovato.", "error")
+        flash(tr("Articolo non trovato."), "error")
         return redirect(url_for("store_organizer.index"))
     _audit("article_update", barcode, "name_description_image")
-    flash("Dati articolo aggiornati.", "ok")
+    flash(tr("Dati articolo aggiornati."), "ok")
     return redirect(url_for("store_organizer.article_detail", barcode=barcode))
 
 
 def _quantity(value):
     raw = str(value).strip()
     if not re.fullmatch(r"[0-9]{1,10}", raw) or int(raw) > 2147483647:
-        abort(400, description="La quantità deve essere un intero non negativo.")
+        abort(400, description=tr("La quantità deve essere un intero non negativo."))
     return int(raw)
 
 
@@ -1551,10 +1578,10 @@ def create_batch(barcode: str):
         purchase_currency=_purchase_currency(request.form),
     )
     if not batch:
-        flash("Impossibile creare il batch: articolo non trovato.", "error")
+        flash(tr("Impossibile creare il batch: articolo non trovato."), "error")
     else:
         _audit("batch_create", str(batch["id"]), barcode)
-        flash("Batch aggiunto correttamente.", "ok")
+        flash(tr("Batch aggiunto correttamente."), "ok")
     return redirect(url_for("store_organizer.article_detail", barcode=barcode))
 
 
@@ -1579,7 +1606,7 @@ def update_batch(batch_id: int):
         expected=_expected(existing, request.form),
     )
     _audit("batch_update", str(batch_id), "deleted" if batch and batch.get("deleted") else "updated")
-    flash("Batch eliminato perché la quantità è 0." if batch and batch.get("deleted") else "Batch aggiornato.", "ok")
+    flash(tr("Batch eliminato perché la quantità è 0.") if batch and batch.get("deleted") else tr("Batch aggiornato."), "ok")
     target_barcode = (batch or existing).get("article_barcode")
     return redirect(request.form.get("return_to") or url_for("store_organizer.article_detail", barcode=target_barcode))
 
@@ -1590,11 +1617,11 @@ def update_batch(batch_id: int):
 def delete_batch_route(batch_id: int):
     existing = get_article_batch(batch_id)
     if not existing:
-        flash("Batch non trovato.", "error")
+        flash(tr("Batch non trovato."), "error")
         return redirect(request.form.get("return_to") or url_for("store_organizer.index"))
     deleted = delete_article_batch(batch_id)
     _audit("batch_delete", str(batch_id), existing.get("article_barcode", ""))
-    flash("Batch eliminato." if deleted else "Batch non eliminato.", "ok" if deleted else "error")
+    flash(tr("Batch eliminato.") if deleted else tr("Batch non eliminato."), "ok" if deleted else "error")
     return redirect((request.form.get("return_to") or url_for("store_organizer.article_detail", barcode=existing["article_barcode"])) + "#inventory-list")
 
 
@@ -1615,7 +1642,7 @@ def update_batch_quantity(batch_id: int):
         delete_if_zero=get_config("articles.delete_zero_quantity_batches", "0") == "1",
     )
     _audit("batch_quantity_update", str(batch_id), "deleted" if batch and batch.get("deleted") else str(request.form.get("quantity", "")))
-    flash("Batch eliminato perché la quantità è 0." if batch and batch.get("deleted") else "Quantità batch aggiornata.", "ok")
+    flash(tr("Batch eliminato perché la quantità è 0.") if batch and batch.get("deleted") else tr("Quantità batch aggiornata."), "ok")
     if batch and batch.get("deleted"):
         return redirect(url_for(".article_detail", barcode=existing["article_barcode"], _anchor="batches"))
     return redirect((request.form.get("return_to") or request.referrer or url_for("store_organizer.index")) + "#inventory-list")
@@ -1627,7 +1654,7 @@ def update_batch_quantity(batch_id: int):
 def api_update_batch(batch_id: int):
     existing = get_article_batch(batch_id)
     if not existing:
-        return jsonify({"status": "error", "error": "Batch non trovato."}), 404
+        return jsonify({"status": "error", "error": tr("Batch non trovato.")}), 404
     payload = request.get_json(silent=True) or request.form
     batch = update_article_batch(
         batch_id,
@@ -1653,7 +1680,7 @@ def api_update_batch(batch_id: int):
 def batch_detail(batch_id: int):
     batch = get_article_batch(batch_id)
     if not batch:
-        flash("Batch non trovato.", "error")
+        flash(tr("Batch non trovato."), "error")
         return redirect(url_for("store_organizer.index"))
     return render_template("batch_detail.html", batch=batch,prices=_batch_offer(batch))
 
@@ -1692,7 +1719,7 @@ def batch_offer(batch_id):
             signed = signer.dumps([batch_id, current_user.get_id(), inventree_inventory.fingerprint(state), item])
             return render_template("batch_detail.html",batch=batch,prices=state,proposal=item,proof=signed)
         except company_web.ERRORS:
-            flash("Offerta non leggibile. Nessuna modifica salvata.", "error")
+            flash(tr("Offerta non leggibile. Nessuna modifica salvata."), "error")
             return redirect(url_for(".batch_detail",batch_id=batch_id,_anchor="offer"))
     if action not in ("save","reset","confirm") or (action=="save" and not link):
         abort(400)
@@ -1716,7 +1743,7 @@ def batch_offer(batch_id):
                    dict(id=batch_id,value=json.dumps({"link":"" if action=="reset" else link,
                                                      "history":state["history"]},ensure_ascii=False)))
         _audit("batch_offer_"+action,str(batch_id))
-    flash("Offerta aggiornata. Prezzo d’acquisto e giacenza invariati.", "ok")
+    flash(tr("Offerta aggiornata. Prezzo d’acquisto e giacenza invariati."), "ok")
     return redirect(url_for(".batch_detail",batch_id=batch_id,_anchor="offer"))
 
 
@@ -1729,7 +1756,7 @@ def upload_batch_document(batch_id: int):
         abort(404)
     file = request.files.get("document")
     if not file or not file.filename:
-        flash("Seleziona un documento PDF o JPG.", "error")
+        flash(tr("Seleziona un documento PDF o JPG."), "error")
         return redirect(url_for("store_organizer.batch_detail", batch_id=batch_id))
     filename = secure_filename(file.filename)
     ext = os.path.splitext(filename)[1].lower()
@@ -1742,7 +1769,7 @@ def upload_batch_document(batch_id: int):
     head = file.stream.read(8)
     file.stream.seek(0)
     if ext not in types or not head.startswith(types[ext][0]):
-        flash("Seleziona un PDF, JPG o PNG valido.", "error")
+        flash(tr("Seleziona un PDF, JPG o PNG valido."), "error")
         return redirect(url_for("store_organizer.batch_detail", batch_id=batch_id))
     upload_dir = project_path(os.getenv("SO_UPLOAD_DIR", "uploads")) / "batches" / str(batch_id)
     upload_dir.mkdir(parents=True, exist_ok=True)
@@ -1757,7 +1784,7 @@ def upload_batch_document(batch_id: int):
         path.unlink(missing_ok=True)
         raise
     _audit("batch_document_upload", str(doc["id"]), f"lotto={batch_id}")
-    flash("Documento caricato correttamente.", "ok")
+    flash(tr("Documento caricato correttamente."), "ok")
     return redirect(url_for("store_organizer.batch_detail", batch_id=batch_id))
 
 
@@ -1795,9 +1822,9 @@ def batch_qr(batch_id: int):
 def google_search_url():
     query = (request.args.get("q") or request.args.get("name") or "").strip()
     if not query:
-        return jsonify({"status": "error", "error": "Nome articolo o query obbligatoria."}), 400
+        return jsonify({"status": "error", "error": tr("Nome articolo o query obbligatoria.")}), 400
     if not _is_plugin_enabled("google_web_search", "lookup"):
-        return jsonify({"status": "error", "error": "Plugin Google Web Search non abilitato."}), 403
+        return jsonify({"status": "error", "error": tr("Plugin Google Web Search non abilitato.")}), 403
     link = _google_search_link_for(query, "article_name")
     return jsonify({"status": "ok", **link})
 
@@ -1807,9 +1834,9 @@ def google_search_url():
 def google_brand_search_url():
     brand = (request.args.get("q") or request.args.get("brand") or "").strip()
     if not brand:
-        return jsonify({"status": "error", "error": "Nome produttore obbligatorio."}), 400
+        return jsonify({"status": "error", "error": tr("Nome produttore obbligatorio.")}), 400
     if not _is_plugin_enabled("google_web_search", "lookup"):
-        return jsonify({"status": "error", "error": "Plugin Google Web Search non abilitato."}), 403
+        return jsonify({"status": "error", "error": tr("Plugin Google Web Search non abilitato.")}), 403
     link = _google_search_link_for(f"{brand} brand logo", "brand_name")
     return jsonify({"status": "ok", **link})
 
@@ -1819,7 +1846,7 @@ def google_brand_search_url():
 def api_brand_assist():
     brand = (request.args.get("q") or request.args.get("brand") or "").strip()
     if not brand:
-        return jsonify({"status": "error", "error": "Nome produttore obbligatorio."}), 400
+        return jsonify({"status": "error", "error": tr("Nome produttore obbligatorio.")}), 400
     existing = get_brand(brand)
     link = _google_search_link_for(f"{brand} sito ufficiale logo", "brand_name") if _is_plugin_enabled("google_web_search", "lookup") else {"query": brand, "search_url": ""}
     candidates = _google_brand_candidates(brand) if _is_plugin_enabled("google_web_search", "lookup") else []
@@ -1836,14 +1863,14 @@ def api_brand_confirm():
     logo_url = (payload.get("logo_url") or "").strip()
     source_url = (payload.get("source_url") or website_url).strip()
     if not name:
-        return jsonify({"status": "error", "error": "Nome produttore obbligatorio."}), 400
+        return jsonify({"status": "error", "error": tr("Nome produttore obbligatorio.")}), 400
     if website_url and not logo_url:
         logo_url = _extract_logo_from_url(website_url)
     if logo_url:
         try:
             logo_url = _localize_producer_logo(logo_url, name)
         except Exception as exc:
-            return jsonify({"status": "error", "error": f"Logo produttore non copiato localmente: {exc}"}), 400
+            return jsonify({"status": "error", "error": tr('Logo produttore non copiato localmente: {}', exc)}), 400
     brand = upsert_brand(name, website_url=website_url, logo_url=logo_url, source_url=source_url, raw_payload={"confirmed_by": "user"})
     _audit("brand_confirm", name, website_url)
     return jsonify({"status": "ok", "brand": brand})
@@ -1854,7 +1881,7 @@ def api_brand_confirm():
 def google_name_lookup():
     name = (request.args.get("q") or request.args.get("name") or "").strip()
     if not name:
-        return jsonify({"status": "error", "error": "Nome articolo obbligatorio."}), 400
+        return jsonify({"status": "error", "error": tr("Nome articolo obbligatorio.")}), 400
     search_links = plugin_manager.search_links(name)
     link = next((item for item in search_links if item.get("plugin") == "google_web_search"), _google_search_link_for(name, "article_name"))
     parsed = parse_code_payload(name)
@@ -1887,7 +1914,7 @@ def google_name_lookup():
         return jsonify({
             "found": False,
             "manual_required": bool(getattr(current_user, "can_write", False)),
-            "error": "Sono stati rilevati possibili codici EAN/GTIN dai risultati Google o dalle pagine candidate, ma nessun provider ha trovato automaticamente l'articolo.",
+            "error": tr("Sono stati rilevati possibili codici EAN/GTIN dai risultati Google o dalle pagine candidate, ma nessun provider ha trovato automaticamente l'articolo."),
             "parsed": parsed,
             "lookups": lookup_attempts,
             "google": link,
@@ -1897,7 +1924,7 @@ def google_name_lookup():
     return jsonify({
         "found": False,
         "manual_required": bool(getattr(current_user, "can_write", False)),
-        "error": "Nessun EAN/GTIN rilevato automaticamente nel nome, nei risultati Google disponibili o nelle pagine candidate. Inserisci manualmente i dati se necessario.",
+        "error": tr("Nessun EAN/GTIN rilevato automaticamente nel nome, nei risultati Google disponibili o nelle pagine candidate. Inserisci manualmente i dati se necessario."),
         "parsed": parsed,
         "google": link,
         "search_links": search_links,
@@ -1914,7 +1941,7 @@ def shared_product():
     link = shared_products.first_link(value)
     url, asin = amazon_share.shared_link(link)
     if not link or (request.path.endswith("amazon-share") and not url):
-        return jsonify(error="Incolla il link di condivisione a un prodotto."),400
+        return jsonify(error=tr("Incolla il link di condivisione a un prodotto.")),400
     if asin and (local := db_get_article(asin)):
         return jsonify(existing=url_for(".article_detail",barcode=local["barcode"]))
     try:
@@ -1923,7 +1950,7 @@ def shared_product():
             return jsonify(existing=url_for(".article_detail",barcode=local["barcode"]))
         return jsonify(article=shared_products.preview(article))
     except company_web.ERRORS:
-        return jsonify(asin=asin,error="Pagina pubblica non disponibile o ambigua. Incolla il testo della scheda oppure usa un catalogo abilitato."),422
+        return jsonify(asin=asin,error=tr("Pagina pubblica non disponibile o ambigua. Incolla il testo della scheda oppure usa un catalogo abilitato.")),422
 
 
 @bp.post("/api/equipment")
@@ -1935,12 +1962,12 @@ def equipment_preview():
     brand = request.form.get("brand","").strip()
     code = request.form.get("mpn","").strip()
     if not brand or not code or len(brand)>128 or len(code)>128:
-        return jsonify(error="Indica marca e codice produttore."),400
+        return jsonify(error=tr("Indica marca e codice produttore.")),400
     try:
         result = EquipmentPlugin(plugin_manager.lookup_service,"icecat").icecat(code,brand)
         return jsonify(article=result.article.__dict__)
     except (ValueError,TypeError,AttributeError,KeyError,requests.RequestException):
-        return jsonify(error="Nessuna corrispondenza esatta. Verifica marca, MPN e configurazione Icecat."),422
+        return jsonify(error=tr("Nessuna corrispondenza esatta. Verifica marca, MPN e configurazione Icecat.")),422
 
 
 @bp.post("/api/labels/catalog")
@@ -1950,14 +1977,14 @@ def label_catalog():
     code = request.form.get("code","").strip()
     parsed = parse_code_payload(code)
     if parsed["type"] not in ("barcode","asin"):
-        return jsonify(error="GTIN o ASIN non valido. Verifica il codice."), 400
+        return jsonify(error=tr("GTIN o ASIN non valido. Verifica il codice.")), 400
     code = parsed["value"]
     if stock_codes.matches(code):
-        return jsonify(error="Articolo già presente nel magazzino."), 409
+        return jsonify(error=tr("Articolo già presente nel magazzino.")), 409
     _, results = plugin_manager.lookup(code)
     match = next((r for r in results if r.found and r.article),None)
     if not match:
-        return jsonify(error="Nessuna corrispondenza nei cataloghi attivi.")
+        return jsonify(error=tr("Nessuna corrispondenza nei cataloghi attivi."))
     return jsonify(source=match.source,article={key:getattr(match.article,key) for key in
                                               ("name","brand","category","description")})
 
@@ -1975,7 +2002,7 @@ def scan_product_code():
 def get_article(code: str):
     parsed = parse_code_payload(code)
     if parsed["type"] == "empty":
-        return jsonify({"found": False, "error": "Codice vuoto o non valido"}), 400
+        return jsonify({"found": False, "error": tr("Codice vuoto o non valido")}), 400
 
     rows = stock_codes.matches(code, parsed["value"])
     if len(rows) > 1:
@@ -1987,14 +2014,14 @@ def get_article(code: str):
                 batch["documents"] = []
         return jsonify({
             "found": True,
-            "source": local_article.get("source") or "database locale",
+            "source": local_article.get("source") or tr("database locale"),
             "article": local_article,
-            "lookups": [{"found": True, "source": "database locale"}],
+            "lookups": [{"found": True, "source": tr("database locale")}],
             "parsed": parsed,
         })
 
     if not getattr(current_user, "can_write", False):
-        return jsonify({"found": False, "code": code, "error": "Ruolo Writer o Admin richiesto per recuperare e registrare nuovi articoli dal web", "parsed": parsed, "manual_required": False}), 403
+        return jsonify({"found": False, "code": code, "error": tr("Ruolo Writer o Admin richiesto per recuperare e registrare nuovi articoli dal web"), "parsed": parsed, "manual_required": False}), 403
 
     parsed, external_results = plugin_manager.lookup(code)
     first_match = next((result for result in external_results if result.found and result.article), None)
@@ -2023,14 +2050,14 @@ def get_article(code: str):
         "lookups": [result.to_dict() for result in external_results],
         "parsed": parsed,
         "manual_required": bool(getattr(current_user, "can_write", False)),
-        "error": "Nessun provider web ha trovato dati sufficienti. Compila manualmente il nuovo articolo.",
+        "error": tr("Nessun provider web ha trovato dati sufficienti. Compila manualmente il nuovo articolo."),
     }), 404
 
 
 def _purchase_currency(payload):
     currency = (payload.get("purchase_currency") or "").strip().upper()
     if currency and not re.fullmatch("[A-Z]{3}",currency):
-        abort(400, "Valuta non valida.")
+        abort(400, tr("Valuta non valida."))
     return currency
 
 
@@ -2050,7 +2077,7 @@ def edit_stock(barcode):
             abort(404)
         article = db_get_article(barcode)
         if request.form.get("revision") != _stock_revision(article):
-            flash("Giacenze cambiate nel frattempo. Ricontrolla i valori.", "error")
+            flash(tr("Giacenze cambiate nel frattempo. Ricontrolla i valori."), "error")
         else:
             batches = article["batches"]
             if batches:
@@ -2076,7 +2103,7 @@ def edit_stock(barcode):
                                         location_id=_selected_location(request.form),
                                         serial_numbers=request.form.get("serial_numbers", ""))
             _audit("article_stock", barcode, f"{article['quantity']} -> {db_get_article(barcode)['quantity']}")
-            flash("Giacenza aggiornata.", "ok")
+            flash(tr("Giacenza aggiornata."), "ok")
     return redirect(url_for("store_organizer.article_detail", barcode=barcode))
 
 
@@ -2095,7 +2122,7 @@ def set_quantity(barcode: str):
     except ValueError as exc:
         return jsonify(error=str(exc)), 409
     if not saved:
-        return jsonify(error="Articolo non trovato."), 404
+        return jsonify(error=tr("Articolo non trovato.")), 404
     _audit("article_stock",barcode,str(saved["quantity"]))
     return jsonify(status="ok", barcode=barcode, quantity=saved["quantity"], quantity_date=saved["quantity_date"])
 
@@ -2108,7 +2135,7 @@ def api_delete_article(barcode: str):
     try:
         with transaction():
             if confirmation != barcode:
-                return jsonify(error="Conferma esplicita richiesta per eliminare l’articolo."), 409
+                return jsonify(error=tr("Conferma esplicita richiesta per eliminare l’articolo.")), 409
             deleted = delete_article(barcode)
             if deleted:
                 _audit("article_delete", barcode)
@@ -2117,25 +2144,55 @@ def api_delete_article(barcode: str):
     return jsonify({"status": "ok" if deleted else "not_found", "deleted": deleted, "barcode": barcode}), (200 if deleted else 404)
 
 
+def _replace_categories(barcode, raw_ids, expected=None):
+    if not isinstance(raw_ids, list) or not all(re.fullmatch(r"[1-9][0-9]{0,8}", str(x)) for x in raw_ids):
+        raise ValueError(tr("Seleziona categorie valide."))
+    ids = sorted({int(x) for x in raw_ids})
+    with transaction():
+        db._lock_categories()
+        key = normalize_barcode(barcode)
+        if not db.fetchone("SELECT barcode FROM articles WHERE barcode=:key", {"key":key}):
+            abort(404)
+        if expected is not None and expected != ",".join(map(str, db.get_article_category_ids(key))):
+            raise stock_codes.Conflict(tr("Le categorie sono cambiate. Controlla la scheda e riprova."))
+        if any(not db.get_category(cid) for cid in ids):
+            raise stock_codes.Conflict(tr("La categoria è cambiata. Selezionala di nuovo."))
+        assign_article_categories(key, ids)
+        db.execute("""UPDATE articles SET category=(SELECT name FROM categories WHERE id=:id),
+                      updated_at=CURRENT_TIMESTAMP WHERE barcode=:key""", {"key":key, "id":ids[0]})
+        _audit("article_categories_update", key, ",".join(map(str,ids)))
+
+
+@bp.post("/articles/<path:barcode>/categories")
+@login_required
+@require_writer
+def edit_categories(barcode):
+    try:
+        _replace_categories(barcode, request.form.getlist("category_ids"), request.form.get("previous", "-"))
+    except ValueError as exc:
+        flash(str(exc), "error")
+    else:
+        flash(tr("Categorie dell’articolo aggiornate."), "ok")
+    return redirect(url_for(".article_detail", barcode=barcode, _anchor="article-categories"), 303)
+
+
 @bp.post("/api/articles/<path:barcode>/categories")
 @login_required
 @require_writer
 def api_assign_article_categories(barcode: str):
-    payload = request.get_json(silent=True) or request.form
+    payload = request.get_json(silent=True) if request.is_json else request.form
     raw_ids = payload.get("category_ids", []) if hasattr(payload, "get") else []
+    if not request.is_json and len(request.form.getlist("category_ids")) > 1:
+        raw_ids = request.form.getlist("category_ids")
     if isinstance(raw_ids, str):
-        raw_ids = [item for item in raw_ids.replace(";", ",").split(",") if item.strip()]
+        raw_ids = [item.strip() for item in raw_ids.replace(";", ",").split(",") if item.strip()]
     try:
-        with transaction():
-            assign_article_categories(barcode, raw_ids)
-            db.execute("""UPDATE articles SET category=(SELECT c.name FROM categories c
-                          JOIN article_categories ac ON ac.category_id=c.id WHERE ac.article_barcode=:key
-                          ORDER BY c.id LIMIT 1) WHERE barcode=:key""", {"key":normalize_barcode(barcode)})
+        _replace_categories(barcode, raw_ids)
+    except stock_codes.Conflict:
+        raise
     except ValueError as exc:
         return jsonify({"status": "error", "error": str(exc)}), 400
-    _audit("article_categories_update", barcode, ",".join(str(x) for x in raw_ids))
-    article = db_get_article(barcode)
-    return jsonify({"status": "ok", "article": article})
+    return jsonify({"status": "ok", "article": db_get_article(barcode)})
 
 
 @bp.get("/api/categories")
@@ -2151,14 +2208,14 @@ def api_upsert_category():
     payload = request.get_json(silent=True) or request.form
     name = (payload.get("name") or "").strip()
     if not name:
-        return jsonify({"status": "error", "error": "Il nome categoria è obbligatorio."}), 400
+        return jsonify({"status": "error", "error": tr("Il nome categoria è obbligatorio.")}), 400
     category_id_raw = payload.get("id") or None
     category_id = int(category_id_raw) if str(category_id_raw or "").strip().isdigit() else None
     parent_raw = (payload.get("parent_id") or "").strip() if hasattr(payload.get("parent_id"), "strip") else payload.get("parent_id")
     parent_id = int(parent_raw) if str(parent_raw or "").strip().isdigit() else None
     if any(str(payload.get(k) or "").strip() and not re.fullmatch(r"[1-9][0-9]{0,8}", str(payload[k]))
            for k in ("parent_id","id")):
-        return jsonify(error="Selezione categoria non valida."), 400
+        return jsonify(error=tr("Selezione categoria non valida.")), 400
     saved_id = db.save_category(name=name, description=(payload.get("description") or "").strip(), color=(payload.get("color") or "").strip(), category_id=category_id, parent_id=parent_id)
     _audit("category_upsert", str(saved_id or ""), name)
     return jsonify({"status": "ok", "category_id": saved_id, "category":db.get_category(saved_id)})
@@ -2198,7 +2255,7 @@ def preview_product_photo():
 @require_writer
 def recognize_article():
     if request.form.get("vision") == "1" and request.form.get("vision_revision", "") != vision.config()["revision"]:
-        return jsonify(error="Il provider è cambiato. Ricarica e verifica la destinazione prima di inviare le foto."), 409
+        return jsonify(error=tr("Il provider è cambiato. Ricarica e verifica la destinazione prima di inviare le foto.")), 409
     try:
         result = labels.recognize(request.files.getlist("photos"), use_vision=request.form.get("vision") == "1")
     except ValueError as exc:
@@ -2229,16 +2286,16 @@ def add_label_batch():
     quantity = _quantity(data.get("quantity"))
     serials = data.get("serial_numbers", "").strip()
     if not quantity or not barcode:
-        return jsonify(error="Per caricare un lotto serve una quantità positiva."), 400
+        return jsonify(error=tr("Per caricare un lotto serve una quantità positiva.")), 400
     with transaction():
         stock = label_stock(barcode, lock=True)
         if (not stock or stock["name"] != data.get("existing")
                 or str(stock["quantity"]) != data.get("previous")
                 or str(stock["last_batch"]) != data.get("last_batch")):
-            return jsonify(error="Scheda o giacenza cambiata. Ripeti la lettura prima di caricare il lotto.",
+            return jsonify(error=tr("Scheda o giacenza cambiata. Ripeti la lettura prima di caricare il lotto."),
                            barcode=barcode), 409
         if stock["quantity"] + quantity > 2147483647:
-            return jsonify(error="La quantità totale supera il limite consentito."), 400
+            return jsonify(error=tr("La quantità totale supera il limite consentito.")), 400
         if serials:
             submitted = [part.strip().casefold() for part in serials.splitlines() if part.strip()]
             rows = fetchall("SELECT serial_numbers FROM article_batches WHERE article_barcode=:barcode",
@@ -2246,7 +2303,7 @@ def add_label_batch():
             used = {part.strip().casefold() for row in rows
                     for part in (row["serial_numbers"] or "").splitlines() if part.strip()}
             if len(set(submitted)) != len(submitted) or used.intersection(submitted):
-                return jsonify(error="Seriale già presente. Verifica i lotti dell’articolo.", barcode=barcode), 409
+                return jsonify(error=tr("Seriale già presente. Verifica i lotti dell’articolo."), barcode=barcode), 409
         batch = create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials,
                                      batch_code=data.get("batch_code", "").strip(), location_id=location_id)
         _audit("batch_label_create", str(batch["id"]), barcode)
@@ -2263,12 +2320,12 @@ def save_label_article():
     barcode = normalize_barcode(data.get("barcode", ""))
     name = data.get("name", "").strip()
     if not barcode or not name:
-        return jsonify(error="Compila il codice e il nome articolo."), 400
+        return jsonify(error=tr("Compila il codice e il nome articolo.")), 400
     quantity = _quantity(data.get("quantity", 0))
     serials = data.get("serial_numbers", "").strip()
     lot = data.get("batch_code", "").strip()
     if not quantity and (lot or serials or location_id):
-        return jsonify(error="Indica la quantità per salvare il lotto con ubicazione e seriali."), 400
+        return jsonify(error=tr("Indica la quantità per salvare il lotto con ubicazione e seriali.")), 400
     description = data.get("description", "").strip()
     model = data.get("model", "").strip()
     raw_code = data.get("barcode", "").strip()
@@ -2283,12 +2340,12 @@ def save_label_article():
             return _choices(rows)
         owner = rows[0]["barcode"] if rows else barcode
         if owner != barcode:
-            return jsonify(error="Codice già associato a una scheda.", barcode=owner), 409
+            return jsonify(error=tr("Codice già associato a una scheda."), barcode=owner), 409
         inserted = fetchone("INSERT INTO articles (barcode, name) VALUES (:code, :name) "
                             "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",
                             {"code": barcode, "name": name})
         if not inserted:
-            return jsonify(error="Codice già presente. Apri la scheda per aggiungere un lotto.", barcode=barcode), 409
+            return jsonify(error=tr("Codice già presente. Apri la scheda per aggiungere un lotto."), barcode=barcode), 409
         image_url = ""
         file = request.files.get("image_file")
         if file and file.filename:
@@ -2297,11 +2354,12 @@ def save_label_article():
             except ValueError as exc:
                 abort(400, description=str(exc))
             image_url = _store_article_image_bytes(jpeg, name, ".jpg")
+        category = _initial_category(data)
         article = Article(barcode, name, brand=data.get("brand", "").strip(),
-                          category=_initial_category(data),
+                          category=category["name"],
                           description="\n".join(filter(None, lines)), image_url=image_url,
                           provenance="Etichetta verificata")
-        upsert_article(article, source="Etichetta verificata")
+        upsert_article(article, source="Etichetta verificata", category_id=category["id"])
         stock_codes.save(barcode, data)
         if quantity:
             create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials, batch_code=lot, location_id=location_id)
@@ -2317,16 +2375,16 @@ def api_create_manual_article():
     barcode = normalize_barcode((payload.get("barcode") or payload.get("sku") or "").strip())
     name = (payload.get("name") or "").strip()
     if not barcode or not name:
-        return jsonify({"status": "error", "error": "Codice/SKU e nome articolo sono obbligatori."}), 400
+        return jsonify({"status": "error", "error": tr("Codice/SKU e nome articolo sono obbligatori.")}), 400
     location_id = _selected_location(payload)
     quantity = _quantity(payload.get("quantity", 0))
     if not quantity and (location_id or (payload.get("serial_numbers") or "").strip()):
-        return jsonify(error="Indica la quantità per salvare ubicazione e seriali."), 400
+        return jsonify(error=tr("Indica la quantità per salvare ubicazione e seriali.")), 400
     shared_url = profiles.web_link(payload.get("shared_url"))
     shared = {}
     if shared_url:
         if db_get_article(barcode):
-            return jsonify(error="Codice già presente. La scheda è stata conservata."),409
+            return jsonify(error=tr("Codice già presente. La scheda è stata conservata.")),409
         shared = {"url":shared_url, "final":profiles.web_link(payload.get("final_url")),
                   "code":payload.get("barcode","").strip()[:140], "photos":[]}
         for key in ("ids","offer"):
@@ -2350,7 +2408,7 @@ def api_create_manual_article():
             else:
                 image_url = _localize_article_image(image_url, name)
     except Exception as exc:
-        return jsonify({"status": "error", "error": f"Immagine articolo non copiata localmente: {exc}"}), 400
+        return jsonify({"status": "error", "error": tr('Immagine articolo non copiata localmente: {}', exc)}), 400
     if shared:
         from concurrent.futures import ThreadPoolExecutor
         urls = list(dict.fromkeys(request.form.getlist("shared_image")))[:5]
@@ -2362,12 +2420,12 @@ def api_create_manual_article():
         if not image_url and shared["photos"]:
             image_url = shared["photos"].pop(0)
         if unavailable:
-            flash("Alcune immagini della pagina non erano più disponibili.", "error")
+            flash(tr("Alcune immagini della pagina non erano più disponibili."), "error")
     article = Article(
         barcode=barcode,
         name=name,
         brand=(payload.get("brand") or "").strip(),
-        category=_initial_category(payload),
+        category="",
         provenance=(payload.get("provenance") or "Inserimento manuale").strip(),
         price=(payload.get("price") or "").strip(),
         currency=(payload.get("currency") or "EUR").strip() or "EUR",
@@ -2379,7 +2437,7 @@ def api_create_manual_article():
     try:
         brand_logo = _localize_producer_logo(article.brand_image_url, article.brand) if article.brand else ""
     except company_web.ERRORS:
-        return jsonify(error="Logo non disponibile. Rimuovi l’URL del logo e riprova."),400
+        return jsonify(error=tr("Logo non disponibile. Rimuovi l’URL del logo e riprova.")),400
     with transaction():
         if location_id and not locations.get(location_id,lock=True):
             abort(409)
@@ -2387,15 +2445,16 @@ def api_create_manual_article():
         if len(rows) > 1:
             return _choices(rows)
         if rows:
-            return jsonify(error="Codice già associato a una scheda. Scegli un altro codice principale.",
+            return jsonify(error=tr("Codice già associato a una scheda. Scegli un altro codice principale."),
                            barcode=rows[0]["barcode"]), 409
         inserted = fetchone("INSERT INTO articles (barcode,name) VALUES (:code,:name) "
                             "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",dict(code=barcode,name=name))
         if not inserted:
-            return jsonify(error="Codice già presente. La scheda è stata conservata."),409
+            return jsonify(error=tr("Codice già presente. La scheda è stata conservata.")),409
         existing = (get_brand(article.brand) or {}) if article.brand else {}
-        article = replace(article,brand_image_url=existing.get("logo_url") or brand_logo)
-        upsert_article(article, source="Link condiviso" if shared else "Inserimento manuale", raw_payload={"manual": True}, quantity=0)
+        category = _initial_category(payload)
+        article = replace(article,category=category["name"],brand_image_url=existing.get("logo_url") or brand_logo)
+        upsert_article(article, source="Link condiviso" if shared else "Inserimento manuale", raw_payload={"manual": True}, quantity=0, category_id=category["id"])
         stock_codes.save(barcode, payload)
         if shared:
             db.execute("UPDATE articles SET shared_data=:data WHERE barcode=:barcode",
@@ -2419,7 +2478,7 @@ def api_create_manual_article():
 @require_admin
 def import_inventree_page():
     if not _is_plugin_enabled("inventree", "import"):
-        flash("Plugin InvenTree non abilitato. Un amministratore può abilitarlo da Admin → Provider lookup.", "error")
+        flash(tr("Plugin InvenTree non abilitato. Un amministratore può abilitarlo da Admin → Provider lookup."), "error")
         return redirect(url_for("store_organizer.index"))
     return render_template("import_inventree.html")
 
@@ -2438,9 +2497,9 @@ def import_inventree():
     mode = payload.get("mode", "fill" if full else "update")
     preview = str(payload.get("preview", "0")) == "1"
     if scope not in ("catalog", "full") or mode not in (("fill", "new", "update") if full else ("new", "update")):
-        return jsonify(error="Modalità di importazione non valida."), 400
+        return jsonify(error=tr("Modalità di importazione non valida.")), 400
     if full and not preview and not payload.get("revision"):
-        return jsonify(error="Conferma l’anteprima prima di importare le giacenze."), 409
+        return jsonify(error=tr("Conferma l’anteprima prima di importare le giacenze.")), 409
     try:
         plan = plugin_manager.import_items("inventree", base_url=base_url, token=token, plan=True, full=full,
                                            stock=str(payload.get("stock", "1")) == "1",
@@ -2454,13 +2513,13 @@ def import_inventree():
                                                      _producer_logo_upload_dir(), _producer_logo_public_url)
         return jsonify(status="ok", **result)
     except inventree_inventory.Changed:
-        return jsonify(error="Dati o giacenze cambiati. Genera una nuova anteprima."), 409
+        return jsonify(error=tr("Dati o giacenze cambiati. Genera una nuova anteprima.")), 409
     except requests.RequestException:
-        return jsonify(error="Connessione a InvenTree non riuscita."), 502
+        return jsonify(error=tr("Connessione a InvenTree non riuscita.")), 502
     except ValueError as exc:
         return jsonify({"status": "error", "error": str(exc)}), 400
     except OSError:
-        return jsonify(error="Impossibile salvare le foto. Controlla spazio e permessi sul volume upload."), 500
+        return jsonify(error=tr("Impossibile salvare le foto. Controlla spazio e permessi sul volume upload.")), 500
 
 
 @bp.post("/api/import/csv")
@@ -2484,11 +2543,16 @@ def import_csv():
 @login_required
 @require_admin
 def admin_plugins():
+    from .plugins import languages
     builtins = {p["name"]:p for p in plugin_manager.list_plugins()}
     op, key = request.form.get("op"),request.form.get("key","")
     if request.method == "POST":
         try:
-            if op == "refresh":
+            if key.startswith(languages.PREFIX):
+                languages.change(key, op, request.form.get("default"))
+                _audit("language_"+op, key, request.form.get("default", ""))
+                flash(tr("Impostazioni delle lingue aggiornate."), "ok")
+            elif op == "refresh":
                 _,message = registry.catalog(refresh=True)
                 flash(message, "ok")
                 _audit("plugin_refresh")
@@ -2518,17 +2582,18 @@ def admin_plugins():
                     else:
                         registry.change(key,op,item,body)
                     _audit("plugin_"+op,key,item["version"] if item else "")
-                flash("Stato plugin aggiornato.", "ok")
+                flash(tr("Stato plugin aggiornato."), "ok")
         except (ValueError,OSError,TypeError,RecursionError):
             _audit("plugin_rejected")
-            flash("Pacchetto non disponibile, incompatibile o non valido. Stato precedente conservato.","error")
+            flash(tr("Pacchetto non disponibile, incompatibile o non valido. Stato precedente conservato."),"error")
         return redirect(url_for("store_organizer.admin_plugins"))
     catalog,status = registry.catalog()
     installed = registry.installed()
     for key,obj in installed.items():
         catalog.setdefault(key,obj["entry"])
     return render_template("admin_plugins.html", plugins=list(builtins.values()), installed=installed,
-                           catalog=catalog,status=status,registry=registry,version=APP_VERSION)
+                           catalog=catalog,status=status,registry=registry,version=APP_VERSION,
+                           language_plugins=languages.plugins(), language_states=languages.settings().states)
 
 
 def _read_doc(slug: str) -> tuple[str, str]:
@@ -2635,7 +2700,7 @@ def docs_pdf(slug: str):
     project_root = Path(__file__).resolve().parents[1]
     pdf_map = {"brochure":project_root / "docs/brochure.pdf", "user_guide": project_root / "docs/user_guide.pdf", "admin_guide": project_root / "docs/admin_guide.pdf", "agid_production_guide": project_root / "docs/agid_production_guide.pdf"}
     if slug not in pdf_map or not pdf_map[slug].exists():
-        return jsonify({"error": "PDF non disponibile"}), 404
+        return jsonify({"error": tr("PDF non disponibile")}), 404
     return send_file(pdf_map[slug], as_attachment=False, mimetype="application/pdf")
 
 
@@ -2673,11 +2738,11 @@ def batch_transfer(batch_id):
             _audit("batch_transfer", str(batch_id),
                    f"{source or '-'} -> {destination}, qty={amount}, lot={target}")
     except LookupError:
-        abort(409, description="Il lotto è cambiato. Ricarica la scheda prima di trasferire.")
+        abort(409, description=tr("Il lotto è cambiato. Ricarica la scheda prima di trasferire."))
     except ValueError as exc:
         flash(str(exc), "error")
         return redirect(url_for(".batch_detail", batch_id=batch_id, _anchor="transfer"))
-    flash(f"Trasferite {amount} unità nel lotto #{target}. Totale articolo invariato.", "ok")
+    flash(tr('Trasferite {} unità nel lotto #{}. Totale articolo invariato.', amount, target), "ok")
     return redirect(url_for(".batch_detail", batch_id=target))
 
 
@@ -2694,11 +2759,11 @@ def _local_scan(code, mode):
         key = db.resolve_article_code(article[1])
         if db_get_article(key):
             return jsonify(target=url_for(".article_detail", barcode=key))
-        return jsonify(error="Articolo inesistente o eliminato."), 404
+        return jsonify(error=tr("Articolo inesistente o eliminato.")), 404
     compact = re.fullmatch(r"SOL:([0-9]{1,39})", code, re.I)
     if compact:
         if int(compact[1]) >= 2**128:
-            return jsonify(error="Identificativo ubicazione non valido."), 400
+            return jsonify(error=tr("Identificativo ubicazione non valido.")), 400
         code = f"STORE-ORGANIZER-LOCATION:{int(compact[1]):032x}"
     batch = re.fullmatch(r"(?:SOB|STORE-ORGANIZER-BATCH):(\d{1,18})", code, re.I)
     place = re.fullmatch(r"(?:https?://[^/?#]+)?(?:/[^/?#]+)*/locations/([0-9a-f]{32})/?", code, re.I)
@@ -2708,12 +2773,12 @@ def _local_scan(code, mode):
         bid = int(batch[1] if batch else code)
         if get_article_batch(bid):
             return jsonify(target=url_for(".batch_detail", batch_id=bid))
-        return jsonify(error="Lotto inesistente o eliminato."), 404
+        return jsonify(error=tr("Lotto inesistente o eliminato.")), 404
     if place:
         uid = place[1].lower()
         if locations.get(uid):
             return jsonify(target=url_for(".location_detail", uid=uid))
-        return jsonify(error="Ubicazione inesistente o eliminata."), 404
+        return jsonify(error=tr("Ubicazione inesistente o eliminata.")), 404
     if mode != "batch":
         # Treat historical QR contents strictly as local lookup keys. Never open
         # or fetch their original URLs. Numeric IDs alone need explicit place mode.
@@ -2722,25 +2787,25 @@ def _local_scan(code, mode):
         matches = fetchall("""SELECT uid FROM locations WHERE legacy_qr=:code
                            OR legacy_id=:number LIMIT 2""", {"code":code, "number":number})
         if len(matches) > 1:
-            return jsonify(error="QR storico ambiguo. Leggi il nuovo QR dell’ubicazione."), 409
+            return jsonify(error=tr("QR storico ambiguo. Leggi il nuovo QR dell’ubicazione.")), 409
         if matches:
             if mode != "place" and stock_codes.matches(code):
-                return jsonify(error="Codice condiviso. Seleziona Ubicazione o cerca l’articolo."), 409
+                return jsonify(error=tr("Codice condiviso. Seleziona Ubicazione o cerca l’articolo.")), 409
             return jsonify(target=url_for(".location_detail", uid=matches[0]["uid"]))
         if old:
-            return jsonify(error="Ubicazione inesistente o eliminata."), 404
+            return jsonify(error=tr("Ubicazione inesistente o eliminata.")), 404
     if mode == "batch":
         matches = fetchall("SELECT id FROM article_batches WHERE batch_code=:code LIMIT 2", {"code":code})
         if len(matches) == 1:
             return jsonify(target=url_for(".batch_detail", batch_id=matches[0]["id"]))
-        return jsonify(error="Tag assente o ambiguo. Leggi il QR del lotto."), 404
+        return jsonify(error=tr("Tag assente o ambiguo. Leggi il QR del lotto.")), 404
     if mode == "place":
         key = code
         matches = fetchall("""SELECT uid FROM locations WHERE uid=:key OR lower(label)=lower(:key)
                            OR lower(name)=lower(:key) LIMIT 2""", {"key":key})
         if len(matches) == 1:
             return jsonify(target=url_for(".location_detail", uid=matches[0]["uid"]))
-        return jsonify(error="Ubicazione assente o ambigua. Leggi il QR o il percorso completo."), 404
+        return jsonify(error=tr("Ubicazione assente o ambigua. Leggi il QR o il percorso completo.")), 404
     return None
 
 
@@ -2758,7 +2823,7 @@ def read_code():
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
         if not choices:
-            return jsonify(error="Nessun simbolo leggibile. Avvicina il codice o scegli un’altra foto."), 404
+            return jsonify(error=tr("Nessun simbolo leggibile. Avvicina il codice o scegli un’altra foto.")), 404
         # The user checks the decoded value before any possible provider call.
         return jsonify(choices=choices)
     code = request.form.get("code","").strip()
@@ -2775,11 +2840,11 @@ def read_code():
         return jsonify(target=url_for(".article_detail", barcode=rows[0]["barcode"]))
     if parsed["type"] == "qr_url" or (parsed["type"] == "qr_text" and
             (len(code)>180 or "://" in code or not normalize_barcode(code))):
-        return jsonify(error="QR non riconosciuto. Per una pagina prodotto usa Nuovo articolo."), 400
+        return jsonify(error=tr("QR non riconosciuto. Per una pagina prodotto usa Nuovo articolo.")), 400
     value = parsed["value"]
     key = db.resolve_article_code(value)
     if fetchone("SELECT barcode FROM articles WHERE barcode=:key", {"key":key}):
         return jsonify(target=url_for(".article_detail", barcode=key))
     if mode == "intake":
         return get_article(code)
-    return jsonify(error="Codice assente in archivio.", search=url_for(".index", q=value)), 404
+    return jsonify(error=tr("Codice assente in archivio."), search=url_for(".index", q=value)), 404

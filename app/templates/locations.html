@@ -1,38 +1,38 @@
 {% extends "base.html" %}
-{% block title %}Ubicazioni · Store Organizer{% endblock %}
+{% block title %}{{ tr('Ubicazioni · Store Organizer') }}{% endblock %}
 {% block content %}
-<section class="hero"><div><p class="eyebrow">Magazzino</p><h1>Ubicazioni</h1></div>
-  {% if current_user.can_write %}<a class="button-link" href="#add-location">+ Nuova ubicazione</a>{% endif %}
+<section class="hero"><div><p class="eyebrow">{{ tr('Magazzino') }}</p><h1>{{ tr('Ubicazioni') }}</h1></div>
+  {% if current_user.can_write %}<a class="button-link" href="#add-location">{{ tr('+ Nuova ubicazione') }}</a>{% endif %}
 </section>
 <section class="card">
-  <label>Cerca ubicazione<input id="place-search" type="search" placeholder="Nome, posizione o note"></label>
-  <p id="place-count" role="status" class="hint">{{ places|length }} ubicazioni</p>
+  <label>{{ tr('Cerca ubicazione') }}<input id="place-search" type="search" placeholder="{{ tr('Nome, posizione o note') }}"></label>
+  <p id="place-count" role="status" class="hint">{{ places|length }} {{ tr('ubicazioni') }}</p>
   <div class="place-grid">
     {% for p in places %}<article class="place-card" data-place="{{ p.label }} {{ p.notes }}">
       <a class="place-body" href="{{ url_for('.location_detail',uid=p.uid) }}">
-      <small>{{ p.position or 'Magazzino' }}</small><strong>{{ p.name }}</strong>
-      <span>{{ p.lots }} lotti · {{ p.units }} unità</span><span>Apri scheda e QR ↗</span>
+      <small>{{ p.position or tr('Magazzino') }}</small><strong>{{ p.name }}</strong>
+      <span>{{ p.lots }} {{ tr('lotti ·') }} {{ p.units }} {{ tr('unità') }}</span><span>{{ tr('Apri scheda e QR ↗') }}</span>
       </a>
       {% if current_user.can_write %}
       <div class="place-actions">
-        <a href="{{ url_for('.location_detail',uid=p.uid) }}#edit-location">Modifica</a>
+        <a href="{{ url_for('.location_detail',uid=p.uid) }}#edit-location">{{ tr('Modifica') }}</a>
         <form method="post" action="{{ url_for('.delete_location',uid=p.uid) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="danger compact" data-ask="Eliminare questa ubicazione e disattivare il suo QR?" {% if p.lots %}disabled{% endif %}>Elimina</button>
+          <button type="submit" class="danger compact" data-ask="{{ tr('Eliminare questa ubicazione e disattivare il suo QR?') }}" {% if p.lots %}disabled{% endif %}>{{ tr('Elimina') }}</button>
         </form>
       </div>
-      {% if p.lots %}<small>Per eliminarla, sposta prima i lotti associati.</small>{% endif %}
+      {% if p.lots %}<small>{{ tr('Per eliminarla, sposta prima i lotti associati.') }}</small>{% endif %}
       {% endif %}
     </article>{% endfor %}
   </div>
 </section>
 {% if current_user.can_write %}
 <section class="card" id="add-location">
-  <h2>Nuova ubicazione</h2>
+  <h2>{{ tr('Nuova ubicazione') }}</h2>
   <form method="post" class="manual-article-form" action="{{ url_for('.save_location') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="manual-form-grid">{% include '_location_fields.html' %}</div>
-    <div class="actions-row"><button type="submit">Crea ubicazione</button></div>
+    <div class="actions-row"><button type="submit">{{ tr('Crea ubicazione') }}</button></div>
   </form>
 </section>
 {% endif %}

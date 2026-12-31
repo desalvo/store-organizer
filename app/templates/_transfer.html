@@ -1,37 +1,37 @@
 {% if batch.transfer_path and current_user.can_write %}
-  <p>Documenti dei lotti d’origine
+  <p>{{ tr('Documenti dei lotti d’origine') }}
   {% for parent in batch.transfer_path.split() if parent.isdigit() %}
-    <a href="{{ url_for('ops.documents',batch=parent) }}">Archivio #{{ parent }}</a>
+    <a href="{{ url_for('ops.documents',batch=parent) }}">{{ tr('Archivio #') }}{{ parent }}</a>
   {% endfor %}</p>
 {% endif %}
 {% if current_user.can_write and batch.quantity > 0 %}
 <details class="config-section" id="transfer">
-  <summary><strong>{{ icon('move',18) }} Sposta giacenza</strong></summary>
-  <form method="post" class="manual-article-form" action="{{ url_for('store_organizer.batch_transfer',batch_id=batch.id) }}" data-confirm="Confermi il trasferimento della quantità indicata?">
+  <summary><strong>{{ icon('move',18) }} {{ tr('Sposta giacenza') }}</strong></summary>
+  <form method="post" class="manual-article-form" action="{{ url_for('store_organizer.batch_transfer',batch_id=batch.id) }}" data-confirm="{{ tr('Confermi il trasferimento della quantità indicata?') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="available" value="{{ batch.quantity }}">
     <input type="hidden" name="origin" value="{{ batch.location_id or '' }}">
-    <p>Da {{ batch.location or 'ubicazione non assegnata' }} · {{ batch.quantity }} disponibili. Per spostare solo una parte, riduci la quantità. Verrà creato un lotto collegato.</p>
-    <label>Quantità da trasferire
+    <p>{{ tr('Da') }} {{ batch.location or tr('ubicazione non assegnata') }} · {{ batch.quantity }} {{ tr('disponibili. Per spostare solo una parte, riduci la quantità. Verrà creato un lotto collegato.') }}</p>
+    <label>{{ tr('Quantità da trasferire') }}
       <input type="number" name="quantity" min="1" max="{{ batch.quantity }}" required value="{{ batch.quantity }}">
     </label>
     <div class="place-picker">
-      <label>Destinazione
+      <label>{{ tr('Destinazione') }}
         <select name="location_id" required>
-          <option value="">Scegli ubicazione</option>
+          <option value="">{{ tr('Scegli ubicazione') }}</option>
           {% for option in location_options() if option.uid != batch.location_id %}<option value="{{ option.uid }}">{{ option.label }}</option>{% endfor %}
         </select>
       </label>
-      <button type="button" class="secondary" data-add-location>+ Nuova ubicazione</button>
+      <button type="button" class="secondary" data-add-location>{{ tr('+ Nuova ubicazione') }}</button>
     </div>
     {% if batch.serial_numbers %}
-    <fieldset><legend>Seriali da trasferire se sposti solo una parte</legend>
+    <fieldset><legend>{{ tr('Seriali da trasferire se sposti solo una parte') }}</legend>
       {% for serial in batch.serial_numbers.splitlines() if serial.strip() %}
         <label><input type="checkbox" name="serial" value="{{ serial.strip() }}"> {{ serial.strip() }}</label>
       {% endfor %}
     </fieldset>
     {% endif %}
-    <button type="submit">Conferma trasferimento</button>
+    <button type="submit">{{ tr('Conferma trasferimento') }}</button>
   </form>
 </details>
 {% endif %}

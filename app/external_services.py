@@ -10,6 +10,7 @@ import requests
 from .catalog import Article
 from .code_utils import parse_code_payload
 from .db import get_config
+from .i18n import tr
 
 DEFAULT_TIMEOUT = float(os.getenv("SO_LOOKUP_TIMEOUT", "5"))
 USER_AGENT = os.getenv("SO_USER_AGENT", "StoreOrganizer/1.0 (+https://example.local; barcode lookup demo)")
@@ -43,9 +44,9 @@ class ExternalLookupService:
     def lookup(self, value: str) -> list[LookupResult]:
         parsed = parse_code_payload(value)
         if parsed["type"] == "empty":
-            return [LookupResult(False, "validation", error="Codice vuoto o non valido")]
+            return [LookupResult(False, "validation", error=tr("Codice vuoto o non valido"))]
         if parsed["type"] != "barcode":
-            return [LookupResult(False, "QR parser", error=f"Payload QR non associabile a un GTIN/EAN/UPC: {parsed['type']}")]
+            return [LookupResult(False, "QR parser", error=tr('Payload QR non associabile a un GTIN/EAN/UPC: {}', parsed['type']))]
 
         providers = []
         if _enabled("provider.wikidata.enabled", "1"):
@@ -68,7 +69,7 @@ class ExternalLookupService:
             if result.found:
                 break
         if not results:
-            results.append(LookupResult(False, "plugin-manager", error="Nessun plugin lookup abilitato"))
+            results.append(LookupResult(False, "plugin-manager", error=tr("Nessun plugin lookup abilitato")))
         return results
 
     def _lookup_wikidata_gtin(self, parsed: dict[str, str]) -> LookupResult:
@@ -200,44 +201,44 @@ LIMIT 5
         barcode = parsed.get("value") or parsed.get("raw", "")
         template = get_config("provider.barcodefinder_web.url", "https://www.barcodefinder.info/{barcode}") or "https://www.barcodefinder.info/{barcode}"
         search_url = template.format(barcode=quote_plus(barcode), upc=quote_plus(barcode), gtin=quote_plus(barcode))
-        return LookupResult(False, "BarcodeFinder Web", error="Provider pubblico manuale: aprire il link per verificare il risultato UPC/EAN.", raw_payload={"search_url": search_url})
+        return LookupResult(False, "BarcodeFinder Web", error=tr("Provider pubblico manuale: aprire il link per verificare il risultato UPC/EAN."), raw_payload={"search_url": search_url})
 
     def _lookup_shoppingscraper_gtin_link(self, parsed: dict[str, str]) -> LookupResult:
         barcode = parsed.get("value") or parsed.get("raw", "")
         template = get_config("provider.shoppingscraper.url", "https://shoppingscraper.com/tools/gtin-lookup?gtin={barcode}") or "https://shoppingscraper.com/tools/gtin-lookup?gtin={barcode}"
         search_url = template.format(barcode=quote_plus(barcode), upc=quote_plus(barcode), gtin=quote_plus(barcode))
-        return LookupResult(False, "ShoppingScraper GTIN Free", error="Provider free manuale con quota gratuita limitata: aprire il link per verificare UPC/EAN/GTIN.", raw_payload={"search_url": search_url})
+        return LookupResult(False, "ShoppingScraper GTIN Free", error=tr("Provider free manuale con quota gratuita limitata: aprire il link per verificare UPC/EAN/GTIN."), raw_payload={"search_url": search_url})
 
     def _lookup_dynamsoft_upc_link(self, parsed: dict[str, str]) -> LookupResult:
         barcode = parsed.get("value") or parsed.get("raw", "")
         template = get_config("provider.dynamsoft.url", "https://www.dynamsoft.com/tools/upc-barcode-lookup/?barcode={barcode}") or "https://www.dynamsoft.com/tools/upc-barcode-lookup/?barcode={barcode}"
         search_url = template.format(barcode=quote_plus(barcode), upc=quote_plus(barcode), gtin=quote_plus(barcode))
-        return LookupResult(False, "Dynamsoft UPC/EAN Lookup", error="Provider free manuale: aprire il link per verificare nome, produttore e immagine.", raw_payload={"search_url": search_url})
+        return LookupResult(False, "Dynamsoft UPC/EAN Lookup", error=tr("Provider free manuale: aprire il link per verificare nome, produttore e immagine."), raw_payload={"search_url": search_url})
 
 
     def _lookup_ean_search_web_link(self, parsed: dict[str, str]) -> LookupResult:
         barcode = parsed.get("value") or parsed.get("raw", "")
         template = get_config("provider.eansearch.url", "https://www.ean-search.org/?q={barcode}") or "https://www.ean-search.org/?q={barcode}"
         search_url = template.format(barcode=quote_plus(barcode), ean=quote_plus(barcode), gtin=quote_plus(barcode), upc=quote_plus(barcode))
-        return LookupResult(False, "EAN-Search.org", error="Provider free/manuale: aprire il link per verificare EAN/GTIN/UPC/ISBN sul database pubblico.", raw_payload={"search_url": search_url})
+        return LookupResult(False, "EAN-Search.org", error=tr("Provider free/manuale: aprire il link per verificare EAN/GTIN/UPC/ISBN sul database pubblico."), raw_payload={"search_url": search_url})
 
     def _lookup_scanbot_ean_link(self, parsed: dict[str, str]) -> LookupResult:
         barcode = parsed.get("value") or parsed.get("raw", "")
         template = get_config("provider.scanbot.url", "https://scanbot.io/lookup-tool/?barcode={barcode}") or "https://scanbot.io/lookup-tool/?barcode={barcode}"
         search_url = template.format(barcode=quote_plus(barcode), ean=quote_plus(barcode), gtin=quote_plus(barcode), upc=quote_plus(barcode))
-        return LookupResult(False, "Scanbot EAN/UPC Lookup", error="Provider free manuale: aprire il link per verificare nome prodotto, produttore e immagine.", raw_payload={"search_url": search_url})
+        return LookupResult(False, "Scanbot EAN/UPC Lookup", error=tr("Provider free manuale: aprire il link per verificare nome prodotto, produttore e immagine."), raw_payload={"search_url": search_url})
 
     def _lookup_gs1_verified_link(self, parsed: dict[str, str]) -> LookupResult:
         barcode = parsed.get("value") or parsed.get("raw", "")
         template = get_config("provider.gs1_verified.url", "https://www.gs1.org/services/verified-by-gs1?gtin={barcode}") or "https://www.gs1.org/services/verified-by-gs1?gtin={barcode}"
         search_url = template.format(barcode=quote_plus(barcode), ean=quote_plus(barcode), gtin=quote_plus(barcode), upc=quote_plus(barcode))
-        return LookupResult(False, "Verified by GS1", error="Provider free/manuale ufficiale GS1: aprire il link per verificare GTIN/EAN/UPC e dati aziendali disponibili.", raw_payload={"search_url": search_url})
+        return LookupResult(False, "Verified by GS1", error=tr("Provider free/manuale ufficiale GS1: aprire il link per verificare GTIN/EAN/UPC e dati aziendali disponibili."), raw_payload={"search_url": search_url})
 
     def _lookup_go_upc_link(self, parsed: dict[str, str]) -> LookupResult:
         barcode = parsed.get("value") or parsed.get("raw", "")
         template = get_config("provider.goupc.url", "https://go-upc.com/search?q={barcode}") or "https://go-upc.com/search?q={barcode}"
         search_url = template.format(barcode=quote_plus(barcode), ean=quote_plus(barcode), gtin=quote_plus(barcode), upc=quote_plus(barcode))
-        return LookupResult(False, "Go-UPC Web", error="Provider manuale: aprire il link per cercare dati prodotto e immagini via EAN/UPC/ISBN.", raw_payload={"search_url": search_url})
+        return LookupResult(False, "Go-UPC Web", error=tr("Provider manuale: aprire il link per cercare dati prodotto e immagini via EAN/UPC/ISBN."), raw_payload={"search_url": search_url})
 
     def _lookup_open_food_facts(self, parsed: dict[str, str]) -> LookupResult:
         barcode = parsed["value"]
@@ -317,7 +318,7 @@ LIMIT 5
             data = response.json()
             candidate = _duckduckgo_candidate(data)
             if not candidate:
-                return LookupResult(False, "DuckDuckGo Instant Answer", error="Nessun Instant Answer utile; disponibile link ricerca manuale.", raw_payload={"query": query, "search_url": search_url, "api": "instant_answer"})
+                return LookupResult(False, "DuckDuckGo Instant Answer", error=tr("Nessun Instant Answer utile; disponibile link ricerca manuale."), raw_payload={"query": query, "search_url": search_url, "api": "instant_answer"})
             title = candidate.get("title") or value or raw
             description = candidate.get("description") or ""
             url = candidate.get("url") or search_url
@@ -353,7 +354,7 @@ LIMIT 5
         return LookupResult(
             False,
             "Google Web Search",
-            error="Ricerca Google disponibile come link manuale; nessuna Custom Search Engine/API è usata. La ricerca per nome può rilevare EAN/GTIN se abilitata lato applicazione.",
+            error=tr("Ricerca Google disponibile come link manuale; nessuna Custom Search Engine/API è usata. La ricerca per nome può rilevare EAN/GTIN se abilitata lato applicazione."),
             raw_payload={"query": query, "search_url": search_url},
         )
 
@@ -418,7 +419,7 @@ def _binding(row: dict[str, Any], name: str) -> str:
 def _parse_opengtindb_text(text: str) -> dict[str, str]:
     result: dict[str, str] = {}
     if not text:
-        return {"error": "empty response"}
+        return {"error": tr("empty response")}
     lowered = text.lower()
     if "not found" in lowered or "error" in lowered or lowered.startswith("0"):
         result["error"] = text[:200]

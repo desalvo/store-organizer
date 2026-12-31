@@ -1,7 +1,7 @@
 {% from "_archivio.html" import icon, wordmark, close_button %}
-{% set inventory = request.endpoint == 'store_organizer.index' %}
+{% set inventory = request.endpoint == 'store_organizer.index' or filters is defined and inventory_url is defined %}
 <!doctype html>
-<html lang="it">
+<html lang="{{ ui_lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,86 +17,102 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/locations.css') }}">
   {% block styles %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/lists.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/overview.css') }}">
+  <script type="application/json" id="ui-language">{{ language_catalog|tojson }}</script>
+  <script src="{{ url_for('static', filename='js/language.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/archivio.js') }}"></script>
 </head>
 <body class="{{ 'signed' if current_user.is_authenticated else 'guest' }}">
-  <a href="#main" class="skip">Vai al contenuto</a>
+  <a href="#main" class="skip">{{ tr('Vai al contenuto') }}</a>
   {% if current_user.is_authenticated %}
     {% set initials = current_user.display_name.split() %}
     {% set avatar = (initials[0][:1] ~ initials[-1][:1] if initials|length > 1 else current_user.display_name[:2])|upper %}
     <header class="phone-bar">
       {{ wordmark() }}
-      <button type="button" class="avatar" data-open="profile" aria-label="Profilo">{{ avatar }}</button>
+      <button type="button" class="avatar" data-open="profile" aria-label="{{ tr('Profilo') }}">{{ avatar }}</button>
     </header>
     {% set links = [
-      ('store_organizer.index','box','Articoli'), ('ops.warehouse','list','Inventario'),
-      ('store_organizer.code_reader','scan','Lettore'), ('printing.studio','printer','Etichette')] %}
+      ('store_organizer.index','box',tr('Articoli')), ('ops.warehouse','list',tr('Inventario')),
+      ('store_organizer.code_reader','scan',tr('Lettore')), ('printing.studio','printer',tr('Etichette'))] %}
     {% macro nav_item(endpoint, glyph, title, hint=None) %}
       <a href="{{ url_for(endpoint) }}" {% if hint %}title="{{ hint }}"{% endif %} {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ icon(glyph,20) }} {{ title }}</a>
     {% endmacro %}
-    <nav class="phone-tabs" aria-label="Accesso rapido">
+    <nav class="phone-tabs" aria-label="{{ tr('Accesso rapido') }}">
       {% for link in links %}{{ nav_item(*link) }}{% endfor %}
-      <button type="button" aria-label="Menu" aria-controls="sidebar" aria-expanded="false" id="nav-toggle">{{ icon('menu') }} Menu</button>
+      <button type="button" aria-label="{{ tr('Menu') }}" aria-controls="sidebar" aria-expanded="false" id="nav-toggle">{{ icon('menu') }} {{ tr('Menu') }}</button>
     </nav>
-    <aside id="sidebar" aria-label="Navigazione">
+    <aside id="sidebar" aria-label="{{ tr('Navigazione') }}">
       {{ wordmark() }}
-      <nav aria-label="Menu principale">
-        <strong class="rail-section">Magazzino</strong>
+      <nav aria-label="{{ tr('Menu principale') }}">
+        <strong class="rail-section">{{ tr('Magazzino') }}</strong>
+        {{ nav_item('store_organizer.overview','dashboard',tr('Panoramica')) }}
         {% for link in links %}{{ nav_item(*link) }}{% endfor %}
-        <strong class="rail-section">Organizzazione</strong>
-        {{ nav_item('store_organizer.locations_page','pin','Ubicazioni') }}
-        {% if current_user.can_write %}{{ nav_item('store_organizer.classifications_page','layers','Gestione categorie') }}{% endif %}
-        {{ nav_item('store_organizer.producers_page','building','Produttori','Operatori') }}
-        <strong class="rail-section">Strumenti</strong>
-        {{ nav_item('ops.statistics','chart','Statistiche') }}
-        {% if current_user.can_write %}{{ nav_item('ops.documents','folder','Documenti') }}{% endif %}
-        {{ nav_item('store_organizer.docs_index','book','Manuali') }}
+        <strong class="rail-section">{{ tr('Organizzazione') }}</strong>
+        {{ nav_item('store_organizer.locations_page','pin',tr('Ubicazioni')) }}
+        {% if current_user.can_write %}{{ nav_item('store_organizer.classifications_page','layers',tr('Gestione categorie')) }}{% endif %}
+        {{ nav_item('store_organizer.producers_page','building',tr('Produttori'),tr('Operatori')) }}
+        <strong class="rail-section">{{ tr('Strumenti') }}</strong>
+        {{ nav_item('ops.statistics','chart',tr('Statistiche')) }}
+        {% if current_user.can_write %}{{ nav_item('ops.documents','folder',tr('Documenti')) }}{% endif %}
+        {{ nav_item('store_organizer.docs_index','book',tr('Manuali')) }}
         {% if current_user.is_admin %}
-        <button type="button" data-open="administration">{{ icon('setup',20) }} Admin</button>
+        <button type="button" data-open="administration">{{ icon('setup',20) }} {{ tr('Admin') }}</button>
         {% endif %}
       </nav>
       {% if inventory %}
         <script type="application/json" id="category-data">{{ filters|tojson }}</script>
         <details class="side-categories">
-          <summary>{{ icon('layers',18) }} Categorie {{ icon('down',16) }}</summary>
+          <summary>{{ icon('layers',18) }} {{ tr('Categorie') }} {{ icon('down',16) }}</summary>
           {% include "_category_nav.html" %}
         </details>
       {% elif current_user.can_write and request.endpoint != 'store_organizer.article_lookup_page' %}
-        <a class="button-link" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',18) }} Nuovo articolo</a>
+        <a class="button-link" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',18) }} {{ tr('Nuovo articolo') }}</a>
+      {% endif %}
+      {% if ui_languages|length > 1 %}
+      <form class="language-switch" method="post" action="{{ url_for('switch_language') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="/">
+        <label for="ui-choice">{{ icon('globe',18) }} {{ tr('Lingua') }}</label>
+        <select id="ui-choice" name="language">
+          <option value="default" {% if language_choice not in ui_languages %}selected{% endif %}>{{ 'Auto' if language_default == 'auto' else tr('Predefinita') }} · {{ ui_languages[ui_lang] }}</option>
+          {% for code,label in ui_languages.items() %}<option value="{{ code }}" lang="{{ code }}" {% if language_choice == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <noscript><button>{{ tr('Applica') }}</button></noscript>
+      </form>
       {% endif %}
       <button type="button" class="user-toggle" data-open="profile">
         <span class="avatar">{{ avatar }}</span><span>{{ current_user.display_name }}
-        <small>{{ 'Amministratore' if current_user.is_admin else 'Scrittura' if current_user.can_write else 'Lettura' }}</small></span>{{ icon('down',16) }}
+        <small>{{ tr('Amministratore') if current_user.is_admin else tr('Scrittura') if current_user.can_write else tr('Lettura') }}</small></span>{{ icon('down',16) }}
       </button>
     </aside>
     <dialog id="image-modal" aria-labelledby="picture-title">
       <div class="picture-toolbar"><strong id="picture-title"></strong>
-        <button type="button" id="picture-minus" aria-label="Riduci">{{ icon('minus') }}</button>
-        <button type="button" id="picture-fit">Adatta</button>
-        <button type="button" id="picture-plus" aria-label="Ingrandisci">{{ icon('plus') }}</button>
-        <button type="button" data-dismiss autofocus aria-label="Chiudi immagine">{{ icon('close') }}</button>
+        <button type="button" id="picture-minus" aria-label="{{ tr('Riduci') }}">{{ icon('minus') }}</button>
+        <button type="button" id="picture-fit">{{ tr('Adatta') }}</button>
+        <button type="button" id="picture-plus" aria-label="{{ tr('Ingrandisci') }}">{{ icon('plus') }}</button>
+        <button type="button" data-dismiss autofocus aria-label="{{ tr('Chiudi immagine') }}">{{ icon('close') }}</button>
       </div>
-      <div id="picture-view" tabindex="0" role="region" aria-label="Dettaglio immagine">
+      <div id="picture-view" tabindex="0" role="region" aria-label="{{ tr('Dettaglio immagine') }}">
         <img id="image-modal-img" referrerpolicy="no-referrer" alt="">
       </div>
     </dialog>
-    <dialog id="profile" class="sheet" aria-label="Profilo">
-      {{ close_button() }}<p class="eyebrow">{{ current_user.role }}</p><h2>{{ current_user.display_name }}</h2>
-      <a href="{{ url_for('store_organizer.app_info') }}">{{ icon('circle') }} Informazioni</a>
+    <dialog id="profile" class="sheet" aria-label="{{ tr('Profilo') }}">
+      {{ close_button() }}<p class="eyebrow">{{ tr(current_user.role) }}</p><h2>{{ current_user.display_name }}</h2>
+      <a href="{{ url_for('store_organizer.app_info') }}">{{ icon('circle') }} {{ tr('Informazioni') }}</a>
       <form method="post" action="{{ url_for('store_organizer.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="secondary">Logout</button>
+        <button type="submit" class="secondary">{{ tr('Logout') }}</button>
       </form>
     </dialog>
     {% if current_user.is_admin %}
-      <dialog id="administration" class="sheet" aria-label="Admin">
-        {{ close_button() }}<h2>Admin</h2>
-        <a href="{{ url_for('store_organizer.admin_home') }}">{{ icon('setup') }} Pannello Admin</a>
-        <a href="{{ url_for('store_organizer.admin_vision') }}">{{ icon('scan') }} Intelligenza artificiale</a>
-        <a href="{{ url_for('store_organizer.admin_plugins') }}">{{ icon('layers') }} Plugin</a>
-        <a href="{{ url_for('ops.backups') }}">{{ icon('box') }} Backup</a>
-        <a href="{{ url_for('store_organizer.admin_audit') }}">{{ icon('book') }} Audit</a>
-        {% if inventree_plugin_enabled %}<a href="{{ url_for('store_organizer.import_inventree_page') }}">{{ icon('move') }} Import InvenTree</a>{% endif %}
+      <dialog id="administration" class="sheet" aria-label="{{ tr('Admin') }}">
+        {{ close_button() }}<h2>{{ tr('Admin') }}</h2>
+        <a href="{{ url_for('store_organizer.admin_home') }}">{{ icon('setup') }} {{ tr('Pannello Admin') }}</a>
+        <a href="{{ url_for('store_organizer.admin_vision') }}">{{ icon('scan') }} {{ tr('Intelligenza artificiale') }}</a>
+        <a href="{{ url_for('store_organizer.admin_plugins') }}">{{ icon('layers') }} {{ tr('Plugin') }}</a>
+        <a href="{{ url_for('ops.backups') }}">{{ icon('box') }} {{ tr('Backup') }}</a>
+        <a href="{{ url_for('store_organizer.admin_audit') }}">{{ icon('book') }} {{ tr('Audit') }}</a>
+        {% if inventree_plugin_enabled %}<a href="{{ url_for('store_organizer.import_inventree_page') }}">{{ icon('move') }} {{ tr('Import InvenTree') }}</a>{% endif %}
       </dialog>
     {% endif %}
   {% else %}
@@ -104,7 +120,7 @@
   {% endif %}
   <main id="main" class="{{ 'inventory' if inventory else 'page' }}">
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}<div role="status" class="flash {{ category }}">{{ message }}</div>{% endfor %}
+      {% for category, message in messages %}<div role="status" class="flash {{ category }}">{{ tr(message) }}</div>{% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
@@ -112,21 +128,21 @@
     {% if inventory or request.endpoint == 'store_organizer.article_lookup_page' %}<template id="manual-place">{% include '_location_picker.html' %}</template>{% endif %}
     <template id="manual-codes">{% include '_item_codes.html' without context %}{% include '_category_picker.html' %}</template>
     <dialog id="new-category" aria-labelledby="create-category-title">
-      <h2 id="create-category-title">Nuova categoria</h2>
+      <h2 id="create-category-title">{{ tr('Nuova categoria') }}</h2>
       <form method="post" action="{{ url_for('store_organizer.api_upsert_category') }}">
-        <label>Nome<input name="name" required maxlength="160" autocomplete="off"></label>
-        <label>Categoria superiore<select name="parent_id"><option value="">Nessuna · categoria principale</option></select></label>
-        <label>Descrizione facoltativa<textarea name="description" rows="2"></textarea></label>
+        <label>{{ tr('Nome') }}<input name="name" required maxlength="160" autocomplete="off"></label>
+        <label>{{ tr('Categoria superiore') }}<select name="parent_id"><option value="">{{ tr('Nessuna · categoria principale') }}</option></select></label>
+        <label>{{ tr('Descrizione facoltativa') }}<textarea name="description" rows="2"></textarea></label>
         <p role="alert"></p>
-        <div class="actions-row"><button type="submit">Crea e seleziona</button><button type="button" class="secondary" data-dismiss>Annulla</button></div>
+        <div class="actions-row"><button type="submit">{{ tr('Crea e seleziona') }}</button><button type="button" class="secondary" data-dismiss>{{ tr('Annulla') }}</button></div>
       </form>
     </dialog>
     <dialog id="new-location" aria-labelledby="create-place-title">
-      <h2 id="create-place-title">Nuova ubicazione</h2>
+      <h2 id="create-place-title">{{ tr('Nuova ubicazione') }}</h2>
       <form method="post" action="{{ url_for('store_organizer.inline_location') }}">
         {% include '_location_fields.html' without context %}
         <p role="alert"></p>
-        <div class="actions-row"><button type="submit">Crea e seleziona</button><button type="button" class="secondary" data-cancel-place>Annulla</button></div>
+        <div class="actions-row"><button type="submit">{{ tr('Crea e seleziona') }}</button><button type="button" class="secondary" data-cancel-place>{{ tr('Annulla') }}</button></div>
       </form>
     </dialog>
     {% include "_product_photo.html" %}

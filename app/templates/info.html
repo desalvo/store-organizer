@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Informazioni · Store Organizer{% endblock %}
+{% block title %}{{ tr('Informazioni · Store Organizer') }}{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Informazioni sull’applicazione</h1>
+  <h1>{{ tr('Informazioni sull’applicazione') }}</h1>
   <dl class="info-list">
-    <dt>Nome applicazione</dt><dd>{{ app_name }}</dd>
-    <dt>Versione</dt><dd>{{ version }}</dd>
-    <dt>Build</dt><dd>{{ build }}</dd>
-    <dt>Creatore</dt><dd>{{ creator }}</dd>
-    <dt>Licenza</dt><dd>{{ license_name }}</dd>
+    <dt>{{ tr('Nome applicazione') }}</dt><dd>{{ app_name }}</dd>
+    <dt>{{ tr('Versione') }}</dt><dd>{{ version }}</dd>
+    <dt>{{ tr('Build') }}</dt><dd>{{ build }}</dd>
+    <dt>{{ tr('Creatore') }}</dt><dd>{{ creator }}</dd>
+    <dt>{{ tr('Licenza') }}</dt><dd>{{ license_name }}</dd>
   </dl>
-  <p class="muted">Store Organizer consente di ricercare, registrare e organizzare articoli di magazzino tramite barcode, QR code, provider esterni e import da InvenTree.</p>
+  <p class="muted">{{ tr('Store Organizer consente di ricercare, registrare e organizzare articoli di magazzino tramite barcode, QR code, provider esterni e import da InvenTree.') }}</p>
 </section>
 {% endblock %}

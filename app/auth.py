@@ -18,6 +18,7 @@ from werkzeug.security import check_password_hash
 
 from .database import execute, transaction
 from .db import get_config, get_user_by_id, get_user_by_username
+from .i18n import tr
 
 login_manager = LoginManager()
 login_manager.login_view = "store_organizer.login"
@@ -159,7 +160,7 @@ def _sso_client():
     scope = get_config("auth.sso.scope", "openid email profile")
     if issuer:
         if "openid" not in scope.split() or not _trusted_endpoint(issuer):
-            raise ValueError("Configurazione OIDC non valida.")
+            raise ValueError(tr("Configurazione OIDC non valida."))
         endpoints = {"server_metadata_url": issuer.rstrip("/") + "/.well-known/openid-configuration"}
     else:
         endpoints = dict(authorize_url=get_config("auth.sso.authorize_url"),
@@ -177,7 +178,7 @@ def _sso_client():
             _trusted_endpoint(metadata.get(key, ""))
             for key in ("authorization_endpoint", "token_endpoint", "jwks_uri")
         ):
-            raise ValueError("Metadati OIDC non validi.")
+            raise ValueError(tr("Metadati OIDC non validi."))
     return client, issuer
 
 

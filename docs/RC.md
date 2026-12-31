@@ -199,3 +199,10 @@ Riproduzione su PostgreSQL con due worker e dati sintetici, a 390 e 1440 pixel. 
 4. Creare una sottocategoria dalla scheda senza perdere i campi compilati. Rinominare e cancellare il ramo di prova. Verificare che gli articoli rimangano classificati. Ripetere con una posizione libera e una usata. Solo quella libera si può eliminare.
 
 `python -m pytest -q tests/test_stock_codes.py tests/test_location_upgrade.py` copre anche il ripristino con `SO_TEST_POSTGRES_URL` su istanza dedicata. `python scripts/browser_smoke.py` usa un’istanza locale usa e getta. La CI verifica anche il riavvio del container sullo schema storico. Le prove non danno informazioni sul contenuto del database di un impianto reale.
+
+## 0.1.11 · Build 2026123110
+
+- Run `python -m pytest -q tests/test_overview_languages.py` with SQLite and repeat with `SO_TEST_POSTGRES_URL` pointing to a disposable PostgreSQL instance. The tests rebuild the historical global constraint, preserve IDs on repeated startup, exercise same-name InvenTree paths, reject ambiguous names and check replacing assignments on a saved item. Verify that a stale form leaves memberships intact.
+- Check the overview against unfiltered inventory. Use an empty warehouse, an exhausted item, multiple memberships, two currencies and changes in both directions. The UTC chart excludes opening balances. The catalog moved to `/articles`. Existing filters at `/` still open the catalog.
+- In the container job run `scripts/browser_smoke.py` on the disposable instance. Create a child on a saved item, replace its former category and switch languages on desktop and phone. Check that the selector disappears with only one language enabled. The site default remains available in Admin → Plugin.
+- Local tests used synthetic inventory. Catalogs were prepared offline with machine translation and targeted review. The live cluster, physical printers and an independent linguistic review are outside these tests.

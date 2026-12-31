@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Intelligenza artificiale · Store Organizer{% endblock %}
+{% block title %}{{ tr('Intelligenza artificiale · Store Organizer') }}{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/vision.css') }}">{% endblock %}
 {% macro fields() %}
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -8,97 +8,97 @@
 {% block content %}
 <div class="vision-area">
   <header class="vision-cover">
-    <a href="{{ url_for('store_organizer.admin_home') }}">← Amministrazione</a>
-    <h1>Intelligenza artificiale</h1>
-    <p>Lettura etichette · {{ destination }}</p>
+    <a href="{{ url_for('store_organizer.admin_home') }}">{{ tr('← Amministrazione') }}</a>
+    <h1>{{ tr('Intelligenza artificiale') }}</h1>
+    <p>{{ tr('Lettura etichette ·') }} {{ destination }}</p>
   </header>
   <div class="vision-columns">
     <section class="card">
-      <span class="vision-kicker">01 / Nel tuo server</span>
-      <h2>Motore locale</h2>
-      <p>Qwen3-VL-2B · llama.cpp · CPU</p>
+      <span class="vision-kicker">{{ tr('01 / Nel tuo server') }}</span>
+      <h2>{{ tr('Motore locale') }}</h2>
+      <p>{{ tr('Qwen3-VL-2B · llama.cpp · CPU') }}</p>
       <div class="vision-status" data-status-url="{{ url_for('store_organizer.admin_vision_status') }}" aria-live="polite">
-        <strong id="state" data-phase="{{ info.phase }}">{{ info.detail or 'Supervisore non disponibile' }}</strong>
+        <strong id="state" data-phase="{{ info.phase }}">{{ info.detail or tr('Supervisore non disponibile') }}</strong>
         <progress id="progress" max="100" value="{{ info.progress }}" {% if info.phase != 'download' %}hidden{% endif %}></progress>
-        <span id="space">{{ info.free }} GiB liberi · {{ (info.installed | join(', ') | upper) or 'Nessun modello' }}</span>
+        <span id="space">{{ info.free }} {{ tr('GiB liberi ·') }} {{ (info.installed | join(', ') | upper) or tr('Nessun modello') }}</span>
         <code>{{ info.path }}</code>
       </div>
       <form method="post">
         {{ fields() }}
-        <label>Modello da installare o attivare
-          <select name="variant">{% for value, label in models.items() %}<option value="{{ value }}" {% if value == cfg.variant %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <label>{{ tr('Modello da installare o attivare') }}
+          <select name="variant">{% for value, label in models.items() %}<option value="{{ value }}" {% if value == cfg.variant %}selected{% endif %}>{{ tr(label) }}</option>{% endfor %}</select>
         </label>
         <div class="vision-pair">
-          <label>Thread CPU<input name="threads" type="number" min="1" max="16" required value="{{ cfg.threads }}"></label>
-          <label>Inattività in secondi<input name="idle" type="number" min="0" max="86400" required value="{{ cfg.idle }}"></label>
+          <label>{{ tr('Thread CPU') }}<input name="threads" type="number" min="1" max="16" required value="{{ cfg.threads }}"></label>
+          <label>{{ tr('Inattività in secondi') }}<input name="idle" type="number" min="0" max="86400" required value="{{ cfg.idle }}"></label>
         </div>
-        <label>Limite memoria virtuale in GiB<input name="ram" type="number" min="0" max="64" required value="{{ cfg.ram }}"></label>
-        <p>Usa 0 per lasciare il limite al container, oppure almeno 4 GiB. Con inattività 0 il modello resta caricato.</p>
+        <label>{{ tr('Limite memoria virtuale in GiB') }}<input name="ram" type="number" min="0" max="64" required value="{{ cfg.ram }}"></label>
+        <p>{{ tr('Usa 0 per lasciare il limite al container, oppure almeno 4 GiB. Con inattività 0 il modello resta caricato.') }}</p>
         <div class="vision-buttons">
-          <button name="action" value="install">Installa e attiva</button>
-          <button name="action" value="start" class="secondary">Avvia</button>
-          <button name="action" value="update" class="secondary">Verifica e aggiorna</button>
-          <button name="action" value="stop" class="secondary" formnovalidate>Ferma</button>
+          <button name="action" value="install">{{ tr('Installa e attiva') }}</button>
+          <button name="action" value="start" class="secondary">{{ tr('Avvia') }}</button>
+          <button name="action" value="update" class="secondary">{{ tr('Verifica e aggiorna') }}</button>
+          <button name="action" value="stop" class="secondary" formnovalidate>{{ tr('Ferma') }}</button>
         </div>
-        <p>Il download avviene da Hugging Face. I pesi già validi vengono riutilizzati. Cambiando variante, quella precedente viene rimossa dopo l’avvio.</p>
+        <p>{{ tr('Il download avviene da Hugging Face. I pesi già validi vengono riutilizzati. Cambiando variante, quella precedente viene rimossa dopo l’avvio.') }}</p>
       </form>
       <details>
-        <summary>Rimuovi il plugin locale</summary>
+        <summary>{{ tr('Rimuovi il plugin locale') }}</summary>
         <form method="post">
           {{ fields() }}
-          <label class="vision-tick"><input type="checkbox" required name="confirm" value="1"> Elimina i pesi locali dal volume. Articoli, foto e profili restano disponibili.</label>
-          <button class="danger" name="action" value="remove">Rimuovi i pesi</button>
+          <label class="vision-tick"><input type="checkbox" required name="confirm" value="1"> {{ tr('Elimina i pesi locali dal volume. Articoli, foto e profili restano disponibili.') }}</label>
+          <button class="danger" name="action" value="remove">{{ tr('Rimuovi i pesi') }}</button>
         </form>
       </details>
     </section>
     <div>
       <section class="card">
-        <span class="vision-kicker">02 / Destinazione</span>
-        <h2>Provider</h2>
+        <span class="vision-kicker">{{ tr('02 / Destinazione') }}</span>
+        <h2>{{ tr('Provider') }}</h2>
         <form method="get" class="vision-picker">
-          <label>Profilo
+          <label>{{ tr('Profilo') }}
             <select name="profile" id="vision-profile">
               {% for name, label in providers.items() %}
-              <option value="{{ name }}" {% if selected == name %}selected{% endif %}>{{ label }}</option>
+              <option value="{{ name }}" {% if selected == name %}selected{% endif %}>{{ tr(label) }}</option>
               {% endfor %}
             </select>
           </label>
-          <button type="submit" class="secondary">Apri</button>
+          <button type="submit" class="secondary">{{ tr('Apri') }}</button>
         </form>
         <form method="post">
           {{ fields() }}
           <input type="hidden" name="provider" value="{{ selected }}">
           {% if selected not in ('off','system') %}
             {% if selected in cloud %}
-              <p>Le foto autorizzate saranno inviate a {{ providers[selected] }} via API. Il servizio può comportare costi.</p>
+              <p>{{ tr('Le foto autorizzate saranno inviate a') }} {{ tr(providers[selected]) }} {{ tr('via API. Il servizio può comportare costi.') }}</p>
               <code>{{ cloud[selected] }}</code>
             {% else %}
-              <label>URL del servizio
+              <label>{{ tr('URL del servizio') }}
                 <input type="url" required name="url" value="{{ profile.url or '' }}" placeholder="{{ 'http://ollama:11434' if selected == 'ollama' else 'https://server.example.org/v1/chat/completions' }}">
               </label>
-              <p>Usa un server fidato con modello visivo compatibile con Chat Completions. Per Ollama basta l’URL di base.</p>
+              <p>{{ tr('Usa un server fidato con modello visivo compatibile con Chat Completions. Per Ollama basta l’URL di base.') }}</p>
             {% endif %}
-            <label>Nome modello<input name="model" value="{{ profile.model or '' }}" required maxlength="180" placeholder="{{ 'qwen3-vl:2b' if selected == 'ollama' else 'ID del modello visivo' }}"></label>
-            <label>Chiave API {{ '· salvata' if profile.token else '· HTTPS' }}<input type="password" name="key" autocomplete="new-password" placeholder="Lascia vuoto per mantenere la chiave"></label>
+            <label>{{ tr('Nome modello') }}<input name="model" value="{{ profile.model or '' }}" required maxlength="180" placeholder="{{ 'qwen3-vl:2b' if selected == 'ollama' else tr('ID del modello visivo') }}"></label>
+            <label>{{ tr('Chiave API') }} {{ tr('· salvata') if profile.token else '· HTTPS' }}<input type="password" name="key" autocomplete="new-password" placeholder="{{ tr('Lascia vuoto per mantenere la chiave') }}"></label>
             {% if profile.token and selected not in cloud %}
-            <label class="vision-tick"><input type="checkbox" name="clear" value="1"> Cancella la chiave salvata</label>
+            <label class="vision-tick"><input type="checkbox" name="clear" value="1"> {{ tr('Cancella la chiave salvata') }}</label>
             {% endif %}
-            <label>Timeout in secondi<input name="timeout" type="number" min="5" max="180" required value="{{ profile.timeout or 120 }}"></label>
+            <label>{{ tr('Timeout in secondi') }}<input name="timeout" type="number" min="5" max="180" required value="{{ profile.timeout or 120 }}"></label>
           {% endif %}
           <div class="vision-buttons">
-            <button name="action" value="provider">Attiva {{ providers[selected] }}</button>
-            {% if profile %}<button name="action" value="forget" formnovalidate class="secondary">Elimina profilo</button>{% endif %}
+            <button name="action" value="provider">{{ tr('Attiva') }} {{ tr(providers[selected]) }}</button>
+            {% if profile %}<button name="action" value="forget" formnovalidate class="secondary">{{ tr('Elimina profilo') }}</button>{% endif %}
           </div>
         </form>
       </section>
       <section class="card">
-        <span class="vision-kicker">03 / Collaudo</span>
-        <h2>Prova di lettura</h2>
-        <p>Invia un’etichetta sintetica SO457 a <strong>{{ destination }}</strong>. Il test non salva articoli o fotografie.</p>
+        <span class="vision-kicker">{{ tr('03 / Collaudo') }}</span>
+        <h2>{{ tr('Prova di lettura') }}</h2>
+        <p>{{ tr('Invia un’etichetta sintetica SO457 a') }} <strong>{{ destination }}</strong>{{ tr('. Il test non salva articoli o fotografie.') }}</p>
         <form method="post">{{ fields() }}
-          <button name="action" value="test" {% if not available %}disabled{% endif %}>Prova il motore attivo</button>
+          <button name="action" value="test" {% if not available %}disabled{% endif %}>{{ tr('Prova il motore attivo') }}</button>
         </form>
-        <p>Per le tue foto apri <a href="{{ url_for('store_organizer.index') }}">Magazzino</a> e scegli Leggi etichetta. L’invio richiede consenso a ogni lettura.</p>
+        <p>{{ tr('Per le tue foto apri') }} <a href="{{ url_for('store_organizer.index') }}">{{ tr('Magazzino') }}</a> {{ tr('e scegli Leggi etichetta. L’invio richiede consenso a ogni lettura.') }}</p>
       </section>
     </div>
   </div>

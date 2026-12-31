@@ -4,73 +4,73 @@
 <section class="hero detail-hero">
   {% if brand.image_url %}<button class="image-button" type="button" data-image-src="{{ brand.image_url }}" data-image-alt="{{ brand.name }}"><img class="detail-image brand-detail-image" src="{{ brand.image_url }}" alt="{{ brand.name }}"></button>{% endif %}
   <div>
-    <p class="eyebrow">Dettaglio produttore</p>
+    <p class="eyebrow">{{ tr('Dettaglio produttore') }}</p>
     <h1>{{ brand.name }}</h1>
-    <a class="button-link" href="{{ url_for('store_organizer.index', producer=brand.name) }}">Vedi articoli in magazzino</a>
-    <p class="subtitle">{{ brand.article_count }} articoli · quantità totale {{ brand.total_quantity }}{% if brand.website_url %} · <a href="{{ brand.website_url }}" target="_blank" rel="noopener">sito produttore</a>{% endif %}</p>
+    <a class="button-link" href="{{ url_for('store_organizer.index', producer=brand.name) }}">{{ tr('Vedi articoli in magazzino') }}</a>
+    <p class="subtitle">{{ brand.article_count }} {{ tr('articoli · quantità totale') }} {{ brand.total_quantity }}{% if brand.website_url %} · <a href="{{ brand.website_url }}" target="_blank" rel="noopener">{{ tr('sito produttore') }}</a>{% endif %}</p>
   </div>
 </section>
 
 <section class="card">
-  <a href="{{ url_for('.producers_page') }}">← Tutti i produttori</a>
-  <h2>Profilo</h2>
+  <a href="{{ url_for('.producers_page') }}">{{ tr('← Tutti i produttori') }}</a>
+  <h2>{{ tr('Profilo') }}</h2>
   <dl class="profile">
-    {% if brand.website_url %}<dt>Sito ufficiale</dt><dd><a href="{{ brand.website_url }}" rel="noopener noreferrer" target="_blank">{{ brand.website_url }}</a></dd>{% endif %}
-    {% if brand.source_url and brand.source_url != brand.website_url %}<dt>Fonte</dt><dd><a href="{{ brand.source_url }}" rel="noopener noreferrer" target="_blank">{{ brand.source_url }}</a></dd>{% endif %}
-    {% for key, title in fields.items() if brand.profile.get(key) %}<dt>{{ title }}</dt><dd>{{ brand.profile[key] }}</dd>{% endfor %}
+    {% if brand.website_url %}<dt>{{ tr('Sito ufficiale') }}</dt><dd><a href="{{ brand.website_url }}" rel="noopener noreferrer" target="_blank">{{ brand.website_url }}</a></dd>{% endif %}
+    {% if brand.source_url and brand.source_url != brand.website_url %}<dt>{{ tr('Fonte') }}</dt><dd><a href="{{ brand.source_url }}" rel="noopener noreferrer" target="_blank">{{ brand.source_url }}</a></dd>{% endif %}
+    {% for key, title in fields.items() if brand.profile.get(key) %}<dt>{{ tr(title) }}</dt><dd>{{ brand.profile[key] }}</dd>{% endfor %}
   </dl>
 </section>
 {% if current_user.can_write %}
 <section class="card">
   <div class="section-title">
-    <div><p class="eyebrow">Dati produttore</p><h2>Modifica scheda</h2></div>
+    <div><p class="eyebrow">{{ tr('Dati produttore') }}</p><h2>{{ tr('Modifica scheda') }}</h2></div>
   </div>
   <form method="post" action="{{ url_for('store_organizer.update_brand_route', brand=brand.name) }}" class="manual-article-form" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="name" value="{{ brand.name }}">
     <div class="manual-form-grid">
-      <label>URL ufficiale produttore
+      <label>{{ tr('URL ufficiale produttore') }}
         <input name="website_url" value="{{ brand.website_url or '' }}" placeholder="https://...">
       </label>
-      <label>Logo / immagine produttore URL
+      <label>{{ tr('Logo / immagine produttore URL') }}
         <input name="logo_url" value="{{ brand.image_url or '' }}" placeholder="https://...">
       </label>
-      <label>Carica logo/immagine
+      <label>{{ tr('Carica logo/immagine') }}
         <input type="file" name="logo_file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif">
       </label>
-      <label>URL sorgente
+      <label>{{ tr('URL sorgente') }}
         <input name="source_url" value="{{ brand.source_url or brand.website_url or '' }}" placeholder="https://...">
       </label>
       {% include "_company_web.html" %}
       {% include "_profile_fields.html" %}
     </div>
-    <div class="actions-row"><button type="submit">Salva scheda</button></div>
+    <div class="actions-row"><button type="submit">{{ tr('Salva scheda') }}</button></div>
   </form>
   {% if brand.image_url %}
-  <form method="post" action="{{ url_for('store_organizer.delete_brand_logo_route', brand=brand.name) }}" class="input-row" data-confirm="Eliminare il logo del produttore?">
+  <form method="post" action="{{ url_for('store_organizer.delete_brand_logo_route', brand=brand.name) }}" class="input-row" data-confirm="{{ tr('Eliminare il logo del produttore?') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="danger compact">Elimina logo</button>
+    <button type="submit" class="danger compact">{{ tr('Elimina logo') }}</button>
   </form>
   {% endif %}
 </section>
 {% if google_web_plugin_enabled %}<section class="card">
   <div class="section-title">
-    <div><p class="eyebrow">Ricerca web</p><h2>Completamento automatico</h2></div>
+    <div><p class="eyebrow">{{ tr('Ricerca web') }}</p><h2>{{ tr('Completamento automatico') }}</h2></div>
   </div>
-  <p class="hint">Usa il sito salvato o cerca una corrispondenza univoca. Vengono salvati solo i campi mancanti, logo compreso.</p>
+  <p class="hint">{{ tr('Usa il sito salvato o cerca una corrispondenza univoca. Vengono salvati solo i campi mancanti, logo compreso.') }}</p>
   <form method="post" action="{{ url_for('store_organizer.refresh_brand', brand=brand.name) }}" class="input-row">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit">Completa dal web</button>
+    <button type="submit">{{ tr('Completa dal web') }}</button>
   </form>
 </section>{% endif %}
 {% endif %}
 
 <section class="card">
-  <h2>Articoli del produttore</h2>
-  {% if brand.source_url %}<p class="hint">Fonte dati produttore: <a href="{{ brand.source_url }}" target="_blank" rel="noopener">{{ brand.source_url }}</a></p>{% endif %}
+  <h2>{{ tr('Articoli del produttore') }}</h2>
+  {% if brand.source_url %}<p class="hint">{{ tr('Fonte dati produttore:') }} <a href="{{ brand.source_url }}" target="_blank" rel="noopener">{{ brand.source_url }}</a></p>{% endif %}
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Immagine</th><th>Codice</th><th>Nome</th><th>Categorie</th><th>Quantità</th><th>Fonte</th></tr></thead>
+      <thead><tr><th>{{ tr('Immagine') }}</th><th>{{ tr('Codice') }}</th><th>{{ tr('Nome') }}</th><th>{{ tr('Categorie') }}</th><th>{{ tr('Quantità') }}</th><th>{{ tr('Fonte') }}</th></tr></thead>
       <tbody>
       {% for article in brand.articles %}
         <tr>

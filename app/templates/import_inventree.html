@@ -1,52 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Import InvenTree · Store Organizer{% endblock %}
+{% block title %}{{ tr('Import InvenTree · Store Organizer') }}{% endblock %}
 {% block content %}
 <section class="hero">
   <div>
-    <p class="eyebrow">Plugin import · InvenTree</p>
-    <h1>Import da InvenTree</h1>
-    <p class="subtitle">Importa articoli da una istanza InvenTree usando l’API REST e registra i dati nel database locale di Store Organizer.</p>
+    <p class="eyebrow">{{ tr('Plugin import · InvenTree') }}</p>
+    <h1>{{ tr('Import da InvenTree') }}</h1>
+    <p class="subtitle">{{ tr('Importa articoli da una istanza InvenTree usando l’API REST e registra i dati nel database locale di Store Organizer.') }}</p>
   </div>
 </section>
 <section class="card config-panel">
   <div class="section-title">
     <div>
-      <p class="eyebrow">Connessione temporanea</p>
-      <h2>Parametri import</h2>
-      <p class="muted">Il token API viene usato solo per questa operazione e non viene salvato dall’applicazione.</p>
+      <p class="eyebrow">{{ tr('Connessione temporanea') }}</p>
+      <h2>{{ tr('Parametri import') }}</h2>
+      <p class="muted">{{ tr('Il token API viene usato solo per questa operazione e non viene salvato dall’applicazione.') }}</p>
     </div>
-    <span class="badge ok">plugin attivo</span>
+    <span class="badge ok">{{ tr('plugin attivo') }}</span>
   </div>
   <form id="inventree-form" class="stacked-form" autocomplete="off">
     {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-    <label for="inventree-url">URL InvenTree</label>
+    <label for="inventree-url">{{ tr('URL InvenTree') }}</label>
     <input id="inventree-url" name="base_url" type="url" required placeholder="https://inventree.example.org">
-    <label for="inventree-token">API token InvenTree</label>
-    <input id="inventree-token" name="token" type="password" required placeholder="Token API">
-    <label for="import-scope">Dati da importare</label>
+    <label for="inventree-token">{{ tr('API token InvenTree') }}</label>
+    <input id="inventree-token" name="token" type="password" required placeholder="{{ tr('Token API') }}">
+    <label for="import-scope">{{ tr('Dati da importare') }}</label>
     <select name="scope" id="import-scope">
-      <option value="full">Inventario completo</option>
-      <option value="catalog">Solo catalogo · API di base</option>
+      <option value="full">{{ tr('Inventario completo') }}</option>
+      <option value="catalog">{{ tr('Solo catalogo · API di base') }}</option>
     </select>
     <div id="import-options" class="import-options">
-      <label><input type="checkbox" checked id="copy-stock"> Carica giacenze, lotti, seriali e ubicazioni nelle schede vuote</label>
+      <label><input type="checkbox" checked id="copy-stock"> {{ tr('Carica giacenze, lotti, seriali e ubicazioni nelle schede vuote') }}</label>
     </div>
     <div class="import-options">
-      <label><input type="checkbox" checked id="copy-photos"> Copia foto e loghi dei produttori sul volume degli upload</label>
+      <label><input type="checkbox" checked id="copy-photos"> {{ tr('Copia foto e loghi dei produttori sul volume degli upload') }}</label>
     </div>
-    <label for="import-mode">Articoli con codice già presente</label>
+    <label for="import-mode">{{ tr('Articoli con codice già presente') }}</label>
     <select name="mode" id="import-mode">
-      <option value="fill">Completa le precedenti importazioni InvenTree e crea le nuove schede</option>
-      <option value="new">Mantieni le schede locali e crea solo i nuovi articoli</option>
-      <option value="update">Aggiorna anche le schede esistenti</option>
+      <option value="fill">{{ tr('Completa le precedenti importazioni InvenTree e crea le nuove schede') }}</option>
+      <option value="new">{{ tr('Mantieni le schede locali e crea solo i nuovi articoli') }}</option>
+      <option value="update">{{ tr('Aggiorna anche le schede esistenti') }}</option>
     </select>
-    <button type="submit" id="import-preview">Mostra anteprima</button>
-    <div id="import-result" class="result empty" role="status">Nessun import eseguito.</div>
-    <button type="submit" id="import-confirm" hidden>Conferma importazione</button>
-    <p class="hint">L’inventario completo comprende le schede produttore e le ubicazioni anche vuote. I lotti esistenti, le giacenze già importate e le foto locali restano protetti. Controlla il riepilogo prima di confermare.</p>
+    <button type="submit" id="import-preview">{{ tr('Mostra anteprima') }}</button>
+    <div id="import-result" class="result empty" role="status">{{ tr('Nessun import eseguito.') }}</div>
+    <button type="submit" id="import-confirm" hidden>{{ tr('Conferma importazione') }}</button>
+    <p class="hint">{{ tr('L’inventario completo comprende le schede produttore e le ubicazioni anche vuote. I lotti esistenti, le giacenze già importate e le foto locali restano protetti. Controlla il riepilogo prima di confermare.') }}</p>
   </form>
-  <p>Inserisci l’URL base, senza /api/part/. Per recuperare dati mancanti o sostituire i codici tecnici usa Inventario completo e Completa le precedenti importazioni.
-  <a href="{{ url_for('store_organizer.docs_view', slug='admin_guide', q='InvenTree') }}">Procedura completa</a></p>
+  <p>{{ tr('Inserisci l’URL base, senza /api/part/. Per recuperare dati mancanti o sostituire i codici tecnici usa Inventario completo e Completa le precedenti importazioni.') }}
+  <a href="{{ url_for('store_organizer.docs_view', slug='admin_guide', q='InvenTree') }}">{{ tr('Procedura completa') }}</a></p>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}

@@ -15,6 +15,7 @@ import requests
 from . import vision
 from .catalog import normalize_barcode
 from .code_utils import extract_gtins, is_valid_gtin
+from .i18n import tr
 
 MAX_PHOTOS = 4
 MAX_BYTES = 5 * 1024 * 1024
@@ -42,16 +43,16 @@ def _decode(raw):
     import numpy as np
 
     if not raw or len(raw) > MAX_BYTES:
-        raise ValueError("Ogni foto deve essere non vuota e di massimo 5 MiB.")
+        raise ValueError(tr("Ogni foto deve essere non vuota e di massimo 5 MiB."))
     if not (raw.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")) or
             (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP")):
-        raise ValueError("Carica foto JPEG, PNG o WebP.")
+        raise ValueError(tr("Carica foto JPEG, PNG o WebP."))
     try:
         image = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
     except cv2.error as exc:
-        raise ValueError("Immagine illeggibile o superiore a 20 megapixel.") from exc
+        raise ValueError(tr("Immagine illeggibile o superiore a 20 megapixel.")) from exc
     if image is None or min(image.shape[:2]) < 32 or image.shape[0] * image.shape[1] > MAX_PIXELS:
-        raise ValueError("Immagine illeggibile o dimensioni non valide.")
+        raise ValueError(tr("Immagine illeggibile o dimensioni non valide."))
     return image
 
 
@@ -137,10 +138,10 @@ def _ocr(gray, *, language=None, sparse=False):
 
     executable = shutil.which("tesseract")
     if not executable:
-        raise RuntimeError("Tesseract non installato")
+        raise RuntimeError(tr("Tesseract non installato"))
     lang = language or os.getenv("SO_OCR_LANG", "ita+eng")
     if not re.fullmatch(r"[a-zA-Z_]+(?:\+[a-zA-Z_]+)*", lang):
-        raise RuntimeError("Lingua OCR non valida")
+        raise RuntimeError(tr("Lingua OCR non valida"))
     data = cv2.imencode(".png", gray)[1].tobytes()
     # All arguments come from this module or trusted server settings.
     run = subprocess.run(  # nosec B603
@@ -438,9 +439,9 @@ def recognize(files, *, use_vision=False):
     from .blurred_ean import recover
 
     if not 1 <= len(files) <= MAX_PHOTOS:
-        raise ValueError("Seleziona da 1 a 4 foto dello stesso articolo.")
+        raise ValueError(tr("Seleziona da 1 a 4 foto dello stesso articolo."))
     if use_vision and not vision_enabled():
-        raise ValueError("Modello visivo non configurato.")
+        raise ValueError(tr("Modello visivo non configurato."))
     options = {}
     photos, notes, images = [], [], []
 

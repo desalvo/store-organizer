@@ -23,7 +23,7 @@
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
     if (!blob || blob.size > 3800000) throw new Error('size');
     const preview = new Image();
-    preview.alt = 'Anteprima etichetta';
+    preview.alt = tr('Anteprima etichetta');
     preview.src = canvas.toDataURL('image/jpeg', 0.5);
     return {blob, preview, original: file, turns};
   }
@@ -71,7 +71,7 @@
         result.setAttribute('aria-busy','true');
         corners[i] = [x,y].map(a => Math.min(1,Math.max(0,a)));
         paint();
-        message('Regola gli angoli della superficie.');
+        message(tr('Regola gli angoli della superficie.'));
       }
       handles.forEach((button,i) => {
         button.onpointerdown = e => {
@@ -97,7 +97,7 @@
         cut.disabled = flatten.checked;
         cut.checked = flatten.checked ? false : previousCut;
         help.textContent = flatten.checked ?
-          'Trascina i quattro angoli sulla faccia piana da raddrizzare oppure usa i tasti freccia. La lettura usa lo scatto intero.' :
+          tr('Trascina i quattro angoli sulla faccia piana da raddrizzare oppure usa i tasti freccia. La lettura usa lo scatto intero.') :
           defaultHelp;
         paint();
         render();
@@ -113,7 +113,7 @@
         proposed = null;
         result.setAttribute('aria-busy', 'true');
         result.src = original.src;
-        message('Preparo l’anteprima sul server locale…');
+        message(tr('Preparo l’anteprima sul server locale…'));
         try {
           let blob = photo.blob, isolated = false;
           if (cut.checked || enhance.checked || flatten.checked) {
@@ -153,13 +153,13 @@
           proposed = blob;
           use.disabled = false;
           if (cut.checked && !isolated) {
-            message('Contorno incerto. Ho mantenuto tutta la foto. Tocca il prodotto o prova su uno sfondo uniforme.');
+            message(tr('Contorno incerto. Ho mantenuto tutta la foto. Tocca il prodotto o prova su uno sfondo uniforme.'));
           } else {
-            message((flatten.checked ? 'Prospettiva corretta' : isolated ? 'Prodotto isolato' : 'Inquadratura intera') +
-              (enhance.checked ? ' · Contrasto e nitidezza migliorati.' : ' · Colori originali.'));
+            message((flatten.checked ? tr('Prospettiva corretta') : isolated ? tr('Prodotto isolato') : tr('Inquadratura intera')) +
+              (enhance.checked ? tr(' · Contrasto e nitidezza migliorati.') : tr(' · Colori originali.')));
           }
         } catch {
-          if (current === serial) message('Anteprima non disponibile. Puoi usare l’originale o sostituire la foto.');
+          if (current === serial) message(tr('Anteprima non disponibile. Puoi usare l’originale o sostituire la foto.'));
         } finally {
           if (current === serial) result.setAttribute('aria-busy', 'false');
         }
@@ -178,7 +178,7 @@
         original.removeAttribute('src');
         result.removeAttribute('src');
         cut.checked = enhance.checked = true;
-        message('Apro la foto…');
+        message(tr('Apro la foto…'));
         try {
           const raw = await prepare(source);
           if (current !== serial) return;
@@ -187,7 +187,7 @@
           keep.disabled = cut.disabled = enhance.disabled = flatten.disabled = false;
           render();
         } catch {
-          if (current === serial) message('Foto non leggibile. Scegli un’altra immagine JPEG, PNG o WebP.');
+          if (current === serial) message(tr('Foto non leggibile. Scegli un’altra immagine JPEG, PNG o WebP.'));
         }
       }
       function choose(cover) {
@@ -258,9 +258,9 @@
         thumb.src = await urlFor(choice.cover);
         approved = choice.cover;
         thumb.hidden = reset.hidden = false;
-        hint.textContent = 'Foto pronta. Salva l’articolo per confermare.';
+        hint.textContent = tr('Foto pronta. Salva l’articolo per confermare.');
       } catch {
-        hint.textContent = 'Foto non disponibile. Puoi scegliere un’immagine dalla galleria.';
+        hint.textContent = tr('Foto non disponibile. Puoi scegliere un’immagine dalla galleria.');
       } finally {
         loading = false;
       }
@@ -284,7 +284,7 @@
       approved = null;
       thumb.removeAttribute('src');
       thumb.hidden = reset.hidden = true;
-      hint.textContent = 'Nessuna nuova foto selezionata.';
+      hint.textContent = tr('Nessuna nuova foto selezionata.');
     };
     form.addEventListener('formdata', event => {
       if (approved) event.formData.set('image_file', approved, 'product.jpg');

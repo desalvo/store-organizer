@@ -12,14 +12,14 @@
         if (response.ok && !response.redirected) {
           const info = await response.json();
           state.dataset.phase = info.phase;
-          state.textContent = info.detail || 'Supervisore non disponibile';
-          document.getElementById('space').textContent = info.free + ' GiB liberi · ' +
-            (info.installed.join(', ').toUpperCase() || 'Nessun modello');
+          state.textContent = info.detail || tr('Supervisore non disponibile');
+          document.getElementById('space').textContent = info.free + tr(' GiB liberi · ') +
+            (info.installed.join(', ').toUpperCase() || tr('Nessun modello'));
           bar.hidden = info.phase !== 'download';
           bar.value = info.progress;
           test.disabled = !info.enabled;
         }
-      } catch { state.textContent = 'Stato non disponibile. Riprovo tra poco.'; }
+      } catch { state.textContent = tr('Stato non disponibile. Riprovo tra poco.'); }
     }
     window.setTimeout(refresh, 3000);
   }

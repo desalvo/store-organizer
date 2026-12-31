@@ -20,8 +20,8 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = up ? '▲' : '▼';
-        button.title = (up ? 'Aumenta' : 'Diminuisci') + ' di 1';
-        button.setAttribute('aria-label', button.title + ' · ' + (input.getAttribute('aria-label') || label?.textContent.trim() || 'Quantità'));
+        button.title = (up ? tr('Aumenta') : tr('Diminuisci')) + tr(' di 1');
+        button.setAttribute('aria-label', button.title + ' · ' + (input.getAttribute('aria-label') || label?.textContent.trim() || tr('Quantità')));
         button.addEventListener('click', () => {
           if (input.disabled || input.readOnly) return;
           if (up) input.stepUp(); else input.stepDown();
@@ -38,14 +38,14 @@
   if (transfer && location.hash === '#transfer') transfer.open = true;
   const search = document.getElementById('place-search');
   search?.addEventListener('input', () => {
-    const fold = value => value.toLocaleLowerCase('it').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const fold = value => value.toLocaleLowerCase(document.documentElement.lang).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const filter = fold(search.value.trim());
     let count = 0;
     for (const card of document.querySelectorAll('[data-place]')) {
       card.hidden = !fold(card.dataset.place).includes(filter);
       if (!card.hidden) count++;
     }
-    document.getElementById('place-count').textContent = count ? count + ' ubicazioni' : 'Nessuna ubicazione trovata';
+    document.getElementById('place-count').textContent = count ? count + tr(' ubicazioni') : tr('Nessuna ubicazione trovata');
   });
   document.getElementById('print-place')?.addEventListener('click', () => window.print());
   const dialog = document.getElementById('new-location');
@@ -72,7 +72,7 @@
       const response = await fetch(form.action, {method:'POST', body:new FormData(form),
         headers:{'X-CSRFToken':document.querySelector('meta[name=csrf-token]').content}});
       const place = await response.json();
-      if (!response.ok) throw new Error(place.error || 'Salvataggio non riuscito');
+      if (!response.ok) throw new Error(place.error || tr('Salvataggio non riuscito'));
       const selectors = Array.from(document.querySelectorAll('.place-picker select'));
       const template = document.getElementById('manual-place');
       if (template) selectors.push(template.content.querySelector('select'));

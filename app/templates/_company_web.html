@@ -1,17 +1,17 @@
 {% if google_web_plugin_enabled %}
 <div class="company-web" data-web-url="{{ url_for('.company_preview') }}">
-  <p class="hint">La ricerca invia il nome al servizio scelto. Puoi anche leggere direttamente il sito ufficiale inserendo il suo URL.</p>
+  <p class="hint">{{ tr('La ricerca invia il nome al servizio scelto. Puoi anche leggere direttamente il sito ufficiale inserendo il suo URL.') }}</p>
   <div class="actions-row">
-    <button type="button" data-search-company="google">Cerca sul web</button>
-    <button type="button" data-search-company="wikidata" class="secondary">Cerca su Wikidata</button>
-    <button type="button" data-read-company class="secondary">Leggi sito</button>
+    <button type="button" data-search-company="google">{{ tr('Cerca sul web') }}</button>
+    <button type="button" data-search-company="wikidata" class="secondary">{{ tr('Cerca su Wikidata') }}</button>
+    <button type="button" data-read-company class="secondary">{{ tr('Leggi sito') }}</button>
   </div>
   <p role="status" aria-live="polite"></p>
   <div class="web-results"></div>
   <div class="web-proposal" hidden>
-    <img hidden width="96" height="96" alt="Logo proposto">
+    <img hidden width="96" height="96" alt="{{ tr('Logo proposto') }}">
     <dl class="profile"></dl>
-    <button type="button" data-fill-company>Compila solo i campi vuoti</button>
+    <button type="button" data-fill-company>{{ tr('Compila solo i campi vuoti') }}</button>
   </div>
 </div>
 {% endif %}

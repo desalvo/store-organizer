@@ -6,7 +6,7 @@ from app.catalog import Article
 
 
 def catalog(client, **params):
-    response = client.get("/", query_string=params)
+    response = client.get("/articles", query_string=params)
     assert response.status_code == 200
     return response.get_data(as_text=True)
 

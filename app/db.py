@@ -11,6 +11,7 @@ from werkzeug.security import generate_password_hash
 from . import location_upgrade, locations, profiles, stock_codes
 from .catalog import Article, normalize_barcode
 from .database import database_backend, execute, fetchall, fetchone, transaction
+from .i18n import tr
 
 
 def _bool(value: bool) -> int:
@@ -44,6 +45,8 @@ def init_db() -> None:
                    WHERE EXISTS (SELECT 1 FROM locations WHERE uid=article_batches.location_id
                    AND label<>coalesce(article_batches.location,''))""")
         _mark_migration("0.1.10-001", "Optional item and part number barcodes")
+    if not _migration_applied("0.1.11-001"):
+        _mark_migration("0.1.11-001", "Scope category names to their parent")
     _backfill_categories_from_legacy_field()
     if not _migration_applied("0.1.3-002"):
         execute("""UPDATE batch_documents SET
@@ -96,7 +99,7 @@ def create_schema() -> tuple[bool, bool]:
         f"""
         CREATE TABLE IF NOT EXISTS categories (
             id {category_id_sql},
-            name TEXT UNIQUE NOT NULL,
+            name TEXT NOT NULL,
             description TEXT DEFAULT '',
             color TEXT DEFAULT '',
             parent_id INTEGER,
@@ -227,8 +230,30 @@ def create_schema() -> tuple[bool, bool]:
         label TEXT NOT NULL, norm TEXT NOT NULL UNIQUE, external_id TEXT UNIQUE)""")
     numeric_key = database_backend() == "postgresql" and locations.preserve_numeric_key()
     _ensure_schema_columns()
+    _scope_category_names()
     execute("CREATE INDEX IF NOT EXISTS stock_location ON article_batches(location_id)")
     return numeric_key, legacy_directory
+
+
+def _scope_category_names():
+    """Retain IDs, timestamps, memberships and the SQLite allocator on upgrades."""
+    if database_backend() == "postgresql":
+        execute("ALTER TABLE categories DROP CONSTRAINT IF EXISTS categories_name_key")
+    elif any(r["origin"] == "u" and r["unique"] for r in fetchall("PRAGMA index_list(categories)")):
+        previous = fetchone("SELECT seq FROM sqlite_sequence WHERE name='categories'")
+        execute("""CREATE TABLE categories_scoped (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+            description TEXT DEFAULT '', color TEXT DEFAULT '', parent_id INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
+        execute("""INSERT INTO categories_scoped
+            SELECT id,name,description,color,parent_id,created_at,updated_at FROM categories""")
+        execute("DROP TABLE categories")
+        execute("ALTER TABLE categories_scoped RENAME TO categories")
+        if previous:
+            execute("UPDATE sqlite_sequence SET seq=max(seq,:seq) WHERE name='categories'", previous)
+    # NULL parents also need a unique sibling set. Retain old case-only variants.
+    execute("CREATE UNIQUE INDEX IF NOT EXISTS categories_siblings ON categories (coalesce(parent_id,0),name)")
 
 
 def _ensure_schema_columns() -> None:
@@ -338,7 +363,7 @@ def _backfill_categories_from_legacy_field() -> None:
         if get_article_category_ids(row["barcode"]):
             continue
         category_name = str(row.get("category") or "").strip()
-        category_id = upsert_category(category_name) if category_name else default_id
+        category_id = ensure_category(category_name) if category_name else default_id
         if category_id:
             assign_article_categories(row["barcode"], [category_id])
 
@@ -450,7 +475,7 @@ def list_config(section: str | None = None) -> list[dict]:
 
 
 @transaction()
-def upsert_article(article: Article, source: str = "local", raw_payload: object | None = None, quantity: int | None = None) -> None:
+def upsert_article(article: Article, source: str = "local", raw_payload: object | None = None, quantity: int | None = None, *, category_id: int | None = None) -> None:
     payload = json.dumps(raw_payload or {}, ensure_ascii=False) if not isinstance(raw_payload, str) else raw_payload
     data = asdict(article)
     data.setdefault("provenance", "")
@@ -458,7 +483,7 @@ def upsert_article(article: Article, source: str = "local", raw_payload: object 
     data.setdefault("quantity_date", "")
     data["barcode"] = normalize_barcode(article.barcode)
     if not data["barcode"]:
-        raise ValueError("Codice articolo mancante.")
+        raise ValueError(tr("Codice articolo mancante."))
     current = _lock_stock(data["barcode"])
     if current:
         data["quantity_date"] = current["quantity_date"]
@@ -491,8 +516,8 @@ def upsert_article(article: Article, source: str = "local", raw_payload: object 
     existing = get_article_category_ids(article.barcode)
     if not existing:
         category_name = article.category.strip()
-        found = fetchone("SELECT id FROM categories WHERE name = :name", {"name": category_name})
-        category_id = found["id"] if found else (upsert_category(category_name) if category_name else ensure_default_category())
+        if category_id is None:
+            category_id = ensure_category(category_name) if category_name else ensure_default_category()
         if category_id:
             assign_article_categories(article.barcode, [category_id])
     if data["quantity"] > 0 and not fetchall("SELECT id FROM article_batches WHERE article_barcode = :barcode", {"barcode": normalize_barcode(article.barcode)}):
@@ -531,12 +556,12 @@ def update_article_quantity(barcode: str, quantity: int, quantity_date: str | No
         return None
     batches = list_article_batches(normalized)
     if len(batches) > 1:
-        raise ValueError("Articolo con più batch. Aggiornare la quantità del singolo batch.")
+        raise ValueError(tr("Articolo con più batch. Aggiornare la quantità del singolo batch."))
     date = current["quantity_date"] if quantity_date is None else quantity_date[:10]
     if batches:
         stock_codes.remaining(batches[0], quantity, [])
         if serial_numbers:
-            raise stock_codes.Conflict("Per aggiungere seriali modifica il lotto esistente.")
+            raise stock_codes.Conflict(tr("Per aggiungere seriali modifica il lotto esistente."))
         if location_id is not None:
             uid, label = locations.assignment(location_id)
             execute("UPDATE article_batches SET location_id=:uid,location=:label WHERE id=:id",
@@ -550,7 +575,7 @@ def update_article_quantity(barcode: str, quantity: int, quantity_date: str | No
         create_article_batch(normalized, quantity, date, serial_numbers=serial_numbers,
                              location_id=location_id or "", notes="Batch creato da aggiornamento quantità")
     elif location_id or serial_numbers:
-        raise stock_codes.Conflict("Indica una quantità positiva per creare il primo lotto.")
+        raise stock_codes.Conflict(tr("Indica una quantità positiva per creare il primo lotto."))
     else:
         execute("UPDATE articles SET quantity=0, quantity_date=:date, updated_at=CURRENT_TIMESTAMP WHERE barcode=:barcode",
                 {"barcode": normalized, "date": date})
@@ -720,59 +745,65 @@ def get_category(category_id: int) -> Optional[dict]:
     return item
 
 
-@transaction()
-def save_category(name, description, color, category_id, parent_id):
-    # Serialise tree changes so two concurrent moves cannot create a cycle.
+def _lock_categories():
     if database_backend() == "postgresql":
         execute("LOCK TABLE categories IN SHARE ROW EXCLUSIVE MODE")
-    if category_id is not None and not get_category(category_id):
-        raise stock_codes.Conflict("Categoria non trovata. Aggiorna la pagina.")
-    if parent_id is not None and not get_category(parent_id):
-        raise stock_codes.Conflict("Categoria superiore non trovata.")
-    if category_id and parent_id in _category_descendant_ids(category_id):
-        raise stock_codes.Conflict("Una categoria non può dipendere da sé o da una sua sottocategoria.")
-    if any(row["name"].casefold() == name.casefold() and row["id"] != category_id
-           for row in fetchall("SELECT id,name FROM categories")):
-        raise stock_codes.Conflict("Nome categoria già in uso. Seleziona quella esistente o scegli un altro nome.")
+
+
+def _sibling(name, parent_id, exclude=None):
+    rows = fetchall("""SELECT id,name FROM categories
+        WHERE coalesce(parent_id,0)=coalesce(:parent,0) ORDER BY id""", {"parent":parent_id})
+    matches = [r for r in rows if r["id"] != exclude and r["name"].strip().casefold() == name.casefold()]
+    if matches:
+        return next((r["id"] for r in matches if r["name"] == name), matches[0]["id"])
+    return None
+
+
+@transaction()
+def save_category(name, description, color, category_id, parent_id):
+    _lock_categories()
+    if _sibling(name.strip(), parent_id, category_id):
+        raise stock_codes.Conflict(tr("Questa categoria esiste già nello stesso percorso. Scegli un altro nome o una categoria superiore diversa."))
     return upsert_category(name, description, color, category_id, parent_id)
 
 
+@transaction()
+def ensure_category(name, parent_id=None, description="", color=""):
+    """Reusing a category must not overwrite its metadata or change its path."""
+    _lock_categories()
+    return _sibling(name.strip(), parent_id) or upsert_category(name, description, color, parent_id=parent_id)
+
+
+@transaction()
 def upsert_category(name: str, description: str = "", color: str = "", category_id: int | None = None, parent_id: int | None = None) -> int | None:
     name = (name or "").strip()
     if not name:
         return None
-    if parent_id is not None and str(parent_id).strip().isdigit():
-        parent_id = int(parent_id)
-    else:
-        parent_id = None
-    if category_id and parent_id == int(category_id):
-        parent_id = None
+    _lock_categories()
+    parent_id = int(parent_id) if parent_id else None
+    if category_id is not None and not get_category(category_id):
+        raise stock_codes.Conflict(tr("Categoria non trovata. Aggiorna la pagina."))
+    if parent_id is not None and not get_category(parent_id):
+        raise stock_codes.Conflict(tr("Categoria superiore non trovata."))
+    if category_id and parent_id in _category_descendant_ids(category_id):
+        raise stock_codes.Conflict(tr("Una categoria non può dipendere da sé o da una sua sottocategoria."))
+    other = _sibling(name, parent_id, category_id)
+    if other and category_id:
+        raise stock_codes.Conflict(tr("Nome categoria già in uso in questo percorso."))
+    category_id = category_id or other
+    params = dict(id=category_id, name=name, description=description or "", color=color or "", parent_id=parent_id)
     if category_id:
         execute("""UPDATE articles SET category=:name WHERE category=(SELECT name FROM categories WHERE id=:id)
-                AND barcode IN (SELECT article_barcode FROM article_categories WHERE category_id=:id)""",
-                {"id":category_id,"name":name})
-        execute(
-            "UPDATE categories SET name=:name, description=:description, color=:color, parent_id=:parent_id, updated_at=CURRENT_TIMESTAMP WHERE id=:id",
-            {"id": int(category_id), "name": name, "description": description or "", "color": color or "", "parent_id": parent_id},
-        )
-    else:
-        execute(
-            """
-            INSERT INTO categories (name, description, color, parent_id)
-            VALUES (:name, :description, :color, :parent_id)
-            ON CONFLICT(name) DO UPDATE SET description=EXCLUDED.description, color=EXCLUDED.color, parent_id=EXCLUDED.parent_id, updated_at=CURRENT_TIMESTAMP
-            """,
-            {"name": name, "description": description or "", "color": color or "", "parent_id": parent_id},
-        )
-    row = fetchone("SELECT id FROM categories WHERE name = :name", {"name": name})
-    return int(row["id"]) if row else None
+                AND barcode IN (SELECT article_barcode FROM article_categories WHERE category_id=:id)""", params)
+        execute("""UPDATE categories SET name=:name, description=:description, color=:color,
+                parent_id=:parent_id, updated_at=CURRENT_TIMESTAMP WHERE id=:id""", params)
+        return category_id
+    return fetchone("""INSERT INTO categories (name,description,color,parent_id)
+                        VALUES (:name,:description,:color,:parent_id) RETURNING id""", params)["id"]
 
 
 def ensure_default_category() -> int:
-    category_id = upsert_category("Senza categoria", "Categoria predefinita per articoli non ancora classificati", "")
-    if category_id is None:
-        raise ValueError("Impossibile creare la categoria predefinita")
-    return category_id
+    return ensure_category("Senza categoria", description="Categoria predefinita per articoli non ancora classificati")
 
 
 def get_article_category_ids(barcode: str) -> list[int]:
@@ -795,7 +826,7 @@ def assign_article_categories(barcode: str, category_ids: Iterable[int], require
         if cid not in ids and get_category(cid):
             ids.append(cid)
     if require_at_least_one and not ids:
-        raise ValueError("Ogni articolo deve conservare almeno una categoria.")
+        raise ValueError(tr("Ogni articolo deve conservare almeno una categoria."))
     execute("DELETE FROM article_categories WHERE article_barcode = :barcode", {"barcode": normalized})
     for cid in ids:
         execute(
@@ -824,7 +855,7 @@ def _category_descendant_ids(category_id: int) -> list[int]:
 def _ensure_articles_have_category(barcodes: list[str]) -> None:
     if not barcodes:
         return
-    default_id = upsert_category("Senza categoria", "Articoli non ancora classificati", "#8aa0b8")
+    default_id = ensure_default_category()
     for barcode in sorted(set(barcodes)):
         existing = fetchone("SELECT COUNT(*) AS count FROM article_categories WHERE article_barcode = :barcode", {"barcode": barcode})
         if int(existing["count"] if existing else 0) == 0 and default_id:
@@ -840,7 +871,7 @@ def delete_category(category_id: int) -> tuple[bool, str]:
     if database_backend() == "postgresql":
         execute("LOCK TABLE categories IN SHARE ROW EXCLUSIVE MODE")
     if not fetchone("SELECT id FROM categories WHERE id = :id", {"id": category_id}):
-        return False, "Categoria non trovata."
+        return False, tr("Categoria non trovata.")
     ids = _category_descendant_ids(category_id)
     article_rows = []
     for cid in ids:
@@ -857,7 +888,7 @@ def delete_category(category_id: int) -> tuple[bool, str]:
             JOIN article_categories ac ON ac.category_id=c.id WHERE ac.article_barcode=:key
             ORDER BY c.id LIMIT 1) WHERE barcode=:key""", {"key":barcode})
     child_count = max(0, len(ids) - 1)
-    return True, f"Categoria eliminata. Sottocategorie eliminate: {child_count}."
+    return True, tr("Categoria eliminata. Sottocategorie eliminate: {}.", child_count)
 
 
 @transaction()
@@ -868,7 +899,7 @@ def delete_article(barcode: str) -> bool:
         return False
     if locked["quantity"] or fetchone(
             "SELECT id FROM article_batches WHERE article_barcode=:code AND quantity<>0 LIMIT 1", {"code": normalized}):
-        raise ValueError("Eliminazione bloccata. L’articolo ha ancora una giacenza.")
+        raise ValueError(tr("Eliminazione bloccata. L’articolo ha ancora una giacenza."))
     record_stock(normalized, "eliminazione")
     execute("DELETE FROM article_batches WHERE article_barcode = :barcode", {"barcode": normalized})
     execute("DELETE FROM article_categories WHERE article_barcode = :barcode", {"barcode": normalized})
@@ -933,11 +964,11 @@ def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", ser
     existing = get_article_batch(batch_id)
     if not existing or existing["article_barcode"] != barcode or (expected is not None and
             batch_state(existing) != expected):
-        raise stock_codes.Conflict("Il lotto è cambiato. Ricarica la scheda prima di confermare.")
+        raise stock_codes.Conflict(tr("Il lotto è cambiato. Ricarica la scheda prima di confermare."))
     quantity_int = int(quantity or 0)
     if removed_serials is not None:
         if serial_numbers is not None:
-            raise stock_codes.Conflict("Scegli lo scarico oppure la modifica dei seriali.")
+            raise stock_codes.Conflict(tr("Scegli lo scarico oppure la modifica dei seriali."))
         serial_numbers = stock_codes.remaining(existing, quantity_int, removed_serials)
     elif serial_numbers is None:
         serial_numbers = stock_codes.remaining(existing, quantity_int, [])
@@ -1104,9 +1135,9 @@ def list_brands() -> list[dict]:
 def delete_brand(name: str) -> tuple[bool, str]:
     normalized = (name or "").strip()
     if list_articles_by_brand(normalized):
-        return False, "Il produttore è ancora associato ad articoli. Modifica prima gli articoli collegati."
+        return False, tr("Il produttore è ancora associato ad articoli. Modifica prima gli articoli collegati.")
     result = execute("DELETE FROM brands WHERE name = :name", {"name": normalized})
-    return bool(getattr(result, "rowcount", 0)), "Produttore eliminato."
+    return bool(getattr(result, "rowcount", 0)), tr("Produttore eliminato.")
 
 
 def update_brand_metadata(name: str, website_url: str = "", logo_url: str = "", source_url: str = "", clear_logo: bool = False) -> dict | None:
@@ -1221,7 +1252,7 @@ def transfer_batch(batch_id, destination, amount, expected, origin, selected):
             or (batch["location_id"] or "") != origin or batch["quantity"] != expected):
         raise LookupError
     if not uid or uid == origin or not 0 < amount <= expected:
-        raise ValueError("Scegli una diversa ubicazione e una quantità disponibile.")
+        raise ValueError(tr("Scegli una diversa ubicazione e una quantità disponibile."))
     params = dict(batch, uid=uid, label=label, amount=amount)
     if amount == expected:
         execute("""UPDATE article_batches SET location_id=:uid, location=:label,
@@ -1232,7 +1263,7 @@ def transfer_batch(batch_id, destination, amount, expected, origin, selected):
             or (serials and (len(serials) != len({s.casefold() for s in serials})
                              or len(serials) > expected or len(selected) > amount
                              or len(serials) - len(selected) > expected - amount))):
-        raise ValueError("Verifica i seriali selezionati e le quantità nelle due ubicazioni.")
+        raise ValueError(tr("Verifica i seriali selezionati e le quantità nelle due ubicazioni."))
     moved = set(selected)
     params.update(remaining="\n".join(s for s in serials if s not in moved),
                   moved="\n".join(s for s in serials if s in moved),

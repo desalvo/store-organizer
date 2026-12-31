@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Panoramica · Store Organizer') }}{% endblock %}
+{% block content %}
+<div class="overview">
+  <header class="ov-title">
+    <div><p class="eyebrow">{{ tr('Magazzino ·') }} {{ observed }}</p><h1>{{ tr('Panoramica') }}</h1></div>
+    <div class="ov-actions">
+      <a class="button-link secondary-link" href="{{ url_for('store_organizer.index') }}">{{ icon('box',17) }} {{ tr('Articoli') }}</a>
+      {% if current_user.can_write %}<a class="button-link" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',17) }} {{ tr('Nuovo articolo') }}</a>{% endif %}
+    </div>
+  </header>
+  <div class="ov-kpis">
+    {% for label,n,glyph,url,tone in [
+        (tr('Articoli'),count,'layers',url_for('store_organizer.index'),'dark'),
+        (tr('Unità disponibili'),totals.units,'box',url_for('ops.warehouse'),'good'),
+        (tr('Scorta bassa'),totals.low,'chart',url_for('ops.warehouse',stock='low'),'low'),
+        (tr('Esauriti'),totals.empty,'minus',url_for('ops.warehouse',stock='empty'),'empty')] %}
+    <a class="ov-metric {{ tone }}" href="{{ url }}"><span>{{ icon(glyph,18) }} {{ label }}</span><strong>{{ n }}</strong>{{ icon('up',17) }}</a>
+    {% endfor %}
+  </div>
+  {% if not count %}
+    <section class="ov-panel ov-start">
+      <h2>{{ tr('Il magazzino è vuoto') }}</h2>
+      <p>{% if current_user.can_write %}{{ tr('Inserisci il primo articolo per visualizzare scorte e movimenti.') }}{% else %}{{ tr('I grafici si aggiorneranno al primo carico.') }}{% endif %}</p>
+    </section>
+  {% endif %}
+  <div class="ov-grid">
+    <section class="ov-panel">
+      <h2>{{ tr('Disponibilità') }}</h2>
+      <div class="ov-health">
+        <div class="ov-ring" aria-hidden="true" style="--green:{{ 100*totals.ok/(count or 1) }}%;--amber:{{ 100*(totals.ok+totals.low)/(count or 1) }}%" {% if not count %}data-blank{% endif %}>
+          <div><strong>{{ count }}</strong>{{ tr('Articoli') }}</div>
+        </div>
+        <div class="ov-key">
+        {% for status,label in [('ok',tr('Sopra soglia')),('low',tr('Scorta bassa')),('empty',tr('Esauriti'))] %}
+          <a class="{{ status }}" href="{{ url_for('ops.warehouse',stock=status) }}"><i></i><span>{{ label }}</span><b>{{ totals[status] }}</b></a>
+        {% endfor %}
+        </div>
+      </div>
+      <p class="ov-note">{{ tr('Scorta bassa da 1 a') }} {{ threshold }} {{ tr('unità.') }}</p>
+    </section>
+    <section class="ov-panel">
+      <div class="ov-heading"><h2>{{ tr('Movimenti') }}</h2><a href="{{ url_for('ops.statistics') }}">{{ tr('Statistiche') }} {{ icon('arrow',15) }}</a></div>
+      <div class="ov-legend"><span>{{ tr('Ultimi 7 giorni') }}</span><b><i></i>{{ tr('Entrate') }} {{ received }}</b><b><i></i>{{ tr('Uscite') }} {{ issued }}</b></div>
+      <div class="ov-trend">
+      {% for date, pair in days.items() %}
+        <div class="ov-day">
+          <div aria-hidden="true">{% for amount in pair %}<span style="height:{{ 100*amount/peak }}%">{% if amount %}<small>{{ amount }}</small>{% endif %}</span>{% endfor %}</div>
+          <time datetime="{{ date }}">{{ date[8:] }}{{ '.' if ui_lang == 'de' else '/' }}{{ date[5:7] }}</time>
+          <span class="ov-sr">{{ tr('Entrate') }} {{ pair[0] }} {{ tr('· Uscite') }} {{ pair[1] }}</span>
+        </div>
+      {% endfor %}
+      </div>
+      <p class="ov-note">{{ tr('Variazioni di giacenza registrate, incluse le rettifiche.') }}</p>
+    </section>
+    <section class="ov-panel">
+      <div class="ov-heading"><h2>{{ tr('Ubicazioni') }}</h2><a href="{{ url_for('ops.warehouse') }}">{{ tr('Inventario') }} {{ icon('arrow',15) }}</a></div>
+      <p class="ov-note">{{ tr('Prime sei per quantità ·') }} {{ totals.lots }} {{ tr('lotti') }}</p>
+      {% for (uid,label), n in places %}
+      <a class="ov-bar" href="{{ url_for('ops.warehouse',place=uid) }}">
+        <span>{{ label if uid != '-' else tr('Senza ubicazione') }}</span><b>{{ n }}</b>
+        <progress value="{{ n }}" max="{{ places[0][1] }}" aria-label="{{ label if uid != '-' else tr('Senza ubicazione') }}"></progress>
+      </a>
+      {% else %}<p>{{ tr('Nessuna unità in magazzino.') }}</p>{% endfor %}
+      {% if totals.unplaced %}<a class="ov-note ov-warning" href="{{ url_for('ops.warehouse',place='-') }}">{{ tr('Unità senza ubicazione ·') }} {{ totals.unplaced }} {{ icon('arrow',15) }}</a>{% endif %}
+    </section>
+    <section class="ov-panel">
+      <div class="ov-heading"><h2>{{ tr('Da riordinare') }}</h2><a href="{{ url_for('ops.warehouse',stock='empty') }}">{{ tr('Esauriti') }} {{ icon('arrow',15) }}</a></div>
+      {% for row in alerts %}
+      <a class="ov-item" href="{{ url_for('store_organizer.article_detail',barcode=row.barcode) }}">
+        <span>{{ row.name }}<small>{{ row.code }}</small></span>
+        <b class="{{ row.state }}">{{ row.qty }} {{ tr('pz') }}</b>{{ icon('right',16) }}
+      </a>
+      {% else %}<p>{{ tr('Nessun articolo sotto soglia.') }}</p>{% endfor %}
+    </section>
+  </div>
+  {% if values %}
+  <aside class="ov-cost"><div>{{ tr('Valore di acquisto stimato') }}{% if totals.unpriced %}<small>{{ tr('Unità escluse per prezzo o valuta mancanti ·') }} {{ totals.unpriced }}</small>{% endif %}</div>
+    {% for currency,v in values %}<strong>{{ '%.2f'|format(v) }} {{ currency }}</strong>{% endfor %}
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.10
-- Build: 2026123109
+- Versione corrente: 0.1.11
+- Build: 2026123110
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -373,3 +373,10 @@ Per verificare le tabelle storiche usare tests/fixtures/legacy_places.sql su uno
 ## 0.1.10 · 2026123109
 
 Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiungi batch. Il lotto ha il proprio numero. Per l’ubicazione leggere il percorso dalla rubrica tramite UID. Assegnare manualmente i lotti privi di collegamento certo. Il lettore risolve barcode articolo, PN, codici importati, lotti e seriali. Per più proprietari chiedere la selezione. Lo scarico usa la revisione letta e conserva i seriali rimanenti nella stessa transazione della quantità. Gestione categorie supporta anche la creazione in linea. Prove riproducibili in docs/RC.md.
+
+## 0.1.11 · 2026123110
+
+- L’accesso apre la Panoramica. Usare `/articles` per il catalogo. I grafici contano una volta ciascun articolo e separano gli importi per valuta.
+- Le categorie sono univoche sotto la stessa categoria superiore. Usare gli ID e mostrare i percorsi interi. Nella scheda aprire Modifica categorie per sostituire o aggiungere percorsi, anche creandoli sul momento. Verificare le assegnazioni prima di salvare.
+- I plugin linguistici inclusi sono cataloghi JSON locali. Tradurre le voci web con `tr` e mantenere intatti identificativi, valori dei moduli e dati del magazzino. La scelta individuale prevale sulla lingua del sito. Impostare Auto da Admin → Plugin per seguire le preferenze del browser.
+- Verificare gli aggiornamenti su un ripristino isolato e controllare che le associazioni precedenti sopravvivano alla migrazione 0.1.11-001.

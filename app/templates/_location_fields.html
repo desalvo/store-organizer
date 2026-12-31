@@ -1,3 +1,3 @@
-<label>Nome<input name="name" required value="{{ place.name if place else '' }}" placeholder="Scaffale A3"></label>
-<label>Posizione (facoltativa)<input name="position" value="{{ place.position if place else '' }}" placeholder="Laboratorio / Piano 1"></label>
-<label>Note<textarea name="notes" rows="3">{{ place.notes if place else '' }}</textarea></label>
+<label>{{ tr('Nome') }}<input name="name" required value="{{ place.name if place else '' }}" placeholder="{{ tr('Scaffale A3') }}"></label>
+<label>{{ tr('Posizione (facoltativa)') }}<input name="position" value="{{ place.position if place else '' }}" placeholder="{{ tr('Laboratorio / Piano 1') }}"></label>
+<label>{{ tr('Note') }}<textarea name="notes" rows="3">{{ place.notes if place else '' }}</textarea></label>

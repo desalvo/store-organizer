@@ -1,5 +1,5 @@
 {% for key, title in fields.items() %}
-  <label>{{ title }}
+  <label>{{ tr(title) }}
     {% if key in ['description','notes','parameters','address'] %}
     <textarea rows="2" name="{{ key }}">{{ brand.profile.get(key, '') if brand else '' }}</textarea>
     {% else %}

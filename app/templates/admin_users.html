@@ -1,28 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Utenti · Store Organizer{% endblock %}
+{% block title %}{{ tr('Utenti · Store Organizer') }}{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>Utenti</h1>
-  <p class="muted">Crea utenti locali oppure preconfigura identità LDAP/SSO. Per utenti LDAP/SSO la password può restare vuota.</p>
+  <h1>{{ tr('Utenti') }}</h1>
+  <p class="muted">{{ tr('Crea utenti locali oppure preconfigura identità LDAP/SSO. Per utenti LDAP/SSO la password può restare vuota.') }}</p>
   <form method="post" class="config-form">
     {% if csrf_enabled %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
-    <label>Username</label><input name="username" required>
-    <label>Nome visualizzato</label><input name="display_name">
-    <label>Email</label><input name="email" type="email">
-    <label>Tipo autenticazione</label>
-    <select name="auth_type"><option value="local">local</option><option value="ldap">ldap</option><option value="sso">sso</option></select>
-    <label>Ruolo</label>
-    <select name="role"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select>
-    <label>Password locale</label><input name="password" type="password">
-    <label>External ID / DN</label><input name="external_id">
-    <label><input type="checkbox" name="is_active" value="1" checked> Attivo</label>
-    <button type="submit">Salva utente</button>
+    <label>{{ tr('Username') }}</label><input name="username" required>
+    <label>{{ tr('Nome visualizzato') }}</label><input name="display_name">
+    <label>{{ tr('Email') }}</label><input name="email" type="email">
+    <label>{{ tr('Tipo autenticazione') }}</label>
+    <select name="auth_type"><option value="local">{{ tr('local') }}</option><option value="ldap">{{ tr('ldap') }}</option><option value="sso">{{ tr('sso') }}</option></select>
+    <label>{{ tr('Ruolo') }}</label>
+    <select name="role"><option value="reader">{{ tr('Reader') }}</option><option value="writer">{{ tr('Writer') }}</option><option value="admin">{{ tr('Admin') }}</option></select>
+    <label>{{ tr('Password locale') }}</label><input name="password" type="password">
+    <label>{{ tr('External ID / DN') }}</label><input name="external_id">
+    <label><input type="checkbox" name="is_active" value="1" checked> {{ tr('Attivo') }}</label>
+    <button type="submit">{{ tr('Salva utente') }}</button>
   </form>
 </section>
 <section class="card">
-  <h2>Utenti configurati</h2>
-  <div class="table-wrap"><table><thead><tr><th>Username</th><th>Nome</th><th>Email</th><th>Tipo</th><th>Ruolo</th><th>Attivo</th></tr></thead><tbody>
-  {% for user in users %}<tr><td>{{ user.username }}</td><td>{{ user.display_name }}</td><td>{{ user.email }}</td><td>{{ user.auth_type }}</td><td>{{ user.role }}</td><td>{{ 'sì' if user.is_active else 'no' }}</td></tr>{% endfor %}
+  <h2>{{ tr('Utenti configurati') }}</h2>
+  <div class="table-wrap"><table><thead><tr><th>{{ tr('Username') }}</th><th>{{ tr('Nome') }}</th><th>{{ tr('Email') }}</th><th>{{ tr('Tipo') }}</th><th>{{ tr('Ruolo') }}</th><th>{{ tr('Attivo') }}</th></tr></thead><tbody>
+  {% for user in users %}<tr><td>{{ user.username }}</td><td>{{ user.display_name }}</td><td>{{ user.email }}</td><td>{{ user.auth_type }}</td><td>{{ tr(user.role) }}</td><td>{{ tr('sì') if user.is_active else 'no' }}</td></tr>{% endfor %}
   </tbody></table></div>
 </section>
 {% endblock %}

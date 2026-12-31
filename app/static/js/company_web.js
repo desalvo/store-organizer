@@ -8,7 +8,7 @@
   const input = k => form.elements.namedItem(k);
   let current;
   async function request(params) {
-    status.textContent = 'Ricerca in corso…';
+    status.textContent = tr('Ricerca in corso…');
     proposal.hidden = true;
     box.querySelectorAll('button').forEach(button => button.disabled = true);
     try {
@@ -16,14 +16,14 @@
         headers:{'X-CSRFToken':document.querySelector('meta[name=csrf-token]').content},
         body:new URLSearchParams(params)});
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Ricerca non disponibile');
+      if (!response.ok) throw new Error(result.error || tr('Ricerca non disponibile'));
       return result;
     } catch (e) {
       status.textContent = e.message;
     } finally { box.querySelectorAll('button').forEach(button => button.disabled = false); }
   }
   async function read(url) {
-    if (!url) { status.textContent = 'Inserisci un URL ufficiale.'; return; }
+    if (!url) { status.textContent = tr('Inserisci un URL ufficiale.'); return; }
     const result = await request({url});
     if (!result) return;
     current = result.data;
@@ -40,18 +40,18 @@
     const img = proposal.querySelector('img');
     img.hidden = !result.preview;
     if (result.preview) img.src = result.preview;
-    status.textContent = 'Verifica la fonte e i dati trovati. I campi già compilati restano invariati.';
+    status.textContent = tr('Verifica la fonte e i dati trovati. I campi già compilati restano invariati.');
     proposal.hidden = false;
   }
   for (const button of box.querySelectorAll('[data-search-company]')) {
     button.addEventListener('click', async () => {
       choices.replaceChildren();
       const name = input('name').value.trim();
-      if (!name) { status.textContent = 'Prima inserisci il nome del produttore.'; return; }
+      if (!name) { status.textContent = tr('Prima inserisci il nome del produttore.'); return; }
       const result = await request({name, provider:button.dataset.searchCompany});
       if (!result) return;
-      status.textContent = result.candidates.length ? 'Seleziona il sito da consultare.' :
-        'Nessun sito trovato. Prova un’altra ricerca o inserisci direttamente l’URL.';
+      status.textContent = result.candidates.length ? tr('Seleziona il sito da consultare.') :
+        tr('Nessun sito trovato. Prova un’altra ricerca o inserisci direttamente l’URL.');
       for (const row of result.candidates) {
         const choice = document.createElement('button');
         choice.type = 'button';
@@ -71,7 +71,7 @@
       field.value = v;
       count++;
     }
-    status.textContent = 'Campi compilati · ' + count + '. Controlla la scheda e salva.';
+    status.textContent = tr('Campi compilati · ') + count + tr('. Controlla la scheda e salva.');
     proposal.hidden = true;
   });
 })();

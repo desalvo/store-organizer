@@ -9,6 +9,7 @@ from zipfile import ZipFile
 import numpy as np
 import cairocffi as cairo
 import zxingcpp as zx
+from .i18n import tr
 
 
 STANDARD = [(50, 30), (32, 19), (40, 20), (40, 30), (50, 25), (50, 40), (58, 40),
@@ -51,19 +52,18 @@ class Stock:
         profile = PROFILES.get(name)
         symbol = values.get("symbol", "qr")
         if not profile or symbol not in SYMBOLS:
-            raise ValueError("Scegli una stampante e un codice disponibili.")
+            raise ValueError(tr("Scegli una stampante e un codice disponibili."))
         try:
             w, h, m = (float(values.get(k, default)) for k, default in
                        (("width", 50), ("height", 30), ("margin", profile["margin"])))
             dpi = int(values.get("dpi", profile["dpi"][0]))
         except (ValueError, OverflowError):
-            raise ValueError("Controlla le misure e la risoluzione.") from None
+            raise ValueError(tr("Controlla le misure e la risoluzione.")) from None
         low, high = profile["widths"]
         if not low <= w <= high or not 12 <= h <= 220 or not 0.5 <= m <= 10 or min(w, h)-2*m < 9:
-            raise ValueError(f"Larghezza da {low} a {high} mm, lunghezza da 12 a 220 mm. "
-                             "Usa margini da 0,5 a 10 mm e lascia almeno 9 mm utili.")
+            raise ValueError(tr('Larghezza da {} a {} mm, lunghezza da 12 a 220 mm. Usa margini da 0,5 a 10 mm e lascia almeno 9 mm utili.', low, high))
         if dpi not in profile["dpi"]:
-            raise ValueError("Risoluzione non prevista dal profilo.")
+            raise ValueError(tr("Risoluzione non prevista dal profilo."))
         return cls(name, w, h, dpi, m, symbol, values.get("flip") == "1")
 
     def dots(self, mm):
@@ -130,12 +130,12 @@ def _line(draw, text, box, bold=False):
 def render(label, stock):
     payload = label.payload(stock.symbol)
     if len(payload) > 256 or (stock.symbol == "128" and not payload.isascii()):
-        raise ValueError("Il codice non è rappresentabile. Prova QR o Data Matrix con un formato più grande.")
+        raise ValueError(tr("Il codice non è rappresentabile. Prova QR o Data Matrix con un formato più grande."))
     try:
         code = zx.create_barcode(payload, SYMBOLS[stock.symbol])
         modules = np.asarray(zx.write_barcode_to_image(code, scale=1, add_quiet_zones=True))
     except (ValueError, RuntimeError) as exc:
-        raise ValueError("Codice non rappresentabile. Cambia simbologia.") from exc
+        raise ValueError(tr("Codice non rappresentabile. Cambia simbologia.")) from exc
     # Always compose along the long edge, then rotate back into physical feed coordinates.
     w, h = sorted(stock.size, reverse=True)
     margin = stock.dots(stock.margin)
@@ -174,8 +174,8 @@ def render(label, stock):
             _line(draw, label.reference, (left, top+int(area*.55), width, int(area*.23)), True)
             _line(draw, label.detail, (left, top+int(area*.81), width, int(area*.18)))
     if scale < max(2, ceil(stock.dpi * .18 / 25.4)):
-        raise ValueError("Codice troppo denso per questo rotolo. Scegli un formato più grande, "
-                         "riduci il margine o prova Data Matrix.")
+        raise ValueError(tr("Codice troppo denso per questo rotolo. Scegli un formato più grande, "
+                         "riduci il margine o prova Data Matrix."))
     surface.flush()
     ink = np.frombuffer(surface.get_data(), np.uint8).reshape(h, surface.get_stride())[:, :w]
     page = np.zeros((h+2*margin, w+2*margin), dtype=bool)
@@ -244,11 +244,11 @@ def export(labels, stock, copies, fmt):
     count = len(labels) * copies
     w, h = stock.size
     if not 1 <= count <= 50 or copies < 1 or count*w*h > 40_000_000:
-        raise ValueError("Riduci il numero di etichette o le copie. Limite di 50 pagine e 40 megapixel.")
+        raise ValueError(tr("Riduci il numero di etichette o le copie. Limite di 50 pagine e 40 megapixel."))
     if fmt == "zpl" and stock.printer != "zebra":
-        raise ValueError("Seleziona un profilo ZPL compatibile.")
+        raise ValueError(tr("Seleziona un profilo ZPL compatibile."))
     if fmt not in ("pdf", "png", "zpl"):
-        raise ValueError("Formato non disponibile.")
+        raise ValueError(tr("Formato non disponibile."))
     pages = [render(label, stock) for label in labels]
     out = BytesIO()
     if fmt == "zpl":

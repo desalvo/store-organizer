@@ -1,26 +1,26 @@
 {% extends "base.html" %}
 {% from "_op.html" import csrf,pager with context %}
-{% block title %}Audit · Store Organizer{% endblock %}
+{% block title %}{{ tr('Audit · Store Organizer') }}{% endblock %}
 {% block content %}
-<header class="stats-header"><p class="eyebrow">Admin · Riservato</p><h1>Audit applicativo</h1><p>Registro operativo · UTC. Le consultazioni e le esportazioni del registro sono tracciate.</p></header>
+<header class="stats-header"><p class="eyebrow">{{ tr('Admin · Riservato') }}</p><h1>{{ tr('Audit applicativo') }}</h1><p>{{ tr('Registro operativo · UTC. Le consultazioni e le esportazioni del registro sono tracciate.') }}</p></header>
 <form class="card op-grid">
-<label>Cerca<input type="search" name="q" value="{{ request.args.get('q','') }}" placeholder="Evento, oggetto o dettaglio"></label>
-<label>Operatore<input name="actor" value="{{ request.args.get('actor','') }}"></label>
-<label>Evento<select name="action"><option value="">Tutti</option>{% for a in actions %}<option {% if request.args.get('action')==a.action %}selected{% endif %}>{{ a.action }}</option>{% endfor %}</select></label>
-<label>Dal<input name="start" type="date" value="{{ request.args.get('start','') }}"></label>
-<label>Al<input name="end" type="date" value="{{ request.args.get('end','') }}"></label>
-<div class="op-tools"><button>Filtra</button><button name="export" value="csv" class="secondary">CSV</button><a href="{{ url_for('store_organizer.admin_audit') }}">Azzera</a></div></form>
-<section class="card"><div class="table-wrap"><table><thead><tr><th>Data</th><th>Operatore</th><th>Azione</th><th>Oggetto</th><th>Dettagli</th></tr></thead><tbody>
-{% for row in logs %}<tr><td>{{ row.created_at }}</td><td>{{ row.actor }}</td><td><code>{{ row.action }}</code></td><td>{{ row.target }}</td><td>{{ row.details }}</td></tr>{% else %}<tr><td colspan="5">Nessun evento.</td></tr>{% endfor %}
+<label>{{ tr('Cerca') }}<input type="search" name="q" value="{{ request.args.get('q','') }}" placeholder="{{ tr('Evento, oggetto o dettaglio') }}"></label>
+<label>{{ tr('Operatore') }}<input name="actor" value="{{ request.args.get('actor','') }}"></label>
+<label>{{ tr('Evento') }}<select name="action"><option value="">{{ tr('Tutti') }}</option>{% for a in actions %}<option {% if request.args.get('action')==a.action %}selected{% endif %}>{{ a.action }}</option>{% endfor %}</select></label>
+<label>{{ tr('Dal') }}<input name="start" type="date" value="{{ request.args.get('start','') }}"></label>
+<label>{{ tr('Al') }}<input name="end" type="date" value="{{ request.args.get('end','') }}"></label>
+<div class="op-tools"><button>{{ tr('Filtra') }}</button><button name="export" value="csv" class="secondary">CSV</button><a href="{{ url_for('store_organizer.admin_audit') }}">{{ tr('Azzera') }}</a></div></form>
+<section class="card"><div class="table-wrap"><table><thead><tr><th>{{ tr('Data') }}</th><th>{{ tr('Operatore') }}</th><th>{{ tr('Azione') }}</th><th>{{ tr('Oggetto') }}</th><th>{{ tr('Dettagli') }}</th></tr></thead><tbody>
+{% for row in logs %}<tr><td>{{ row.created_at }}</td><td>{{ row.actor }}</td><td><code>{{ row.action }}</code></td><td>{{ row.target }}</td><td>{{ row.details }}</td></tr>{% else %}<tr><td colspan="5">{{ tr('Nessun evento.') }}</td></tr>{% endfor %}
 </tbody></table></div>{{ pager(page,more) }}</section>
-<section class="card"><h2>Conservazione</h2>
-<p>Le eliminazioni riguardano il registro completo, anche con filtri attivi. I backup già prodotti restano separati.</p>
+<section class="card"><h2>{{ tr('Conservazione') }}</h2>
+<p>{{ tr('Le eliminazioni riguardano il registro completo, anche con filtri attivi. I backup già prodotti restano separati.') }}</p>
 {% for op in ('schedule','purge') %}
 <form class="op-tools" method="post" action="{{ url_for('ops.audit_retention') }}">
 {{ csrf() }}<input type="hidden" name="op" value="{{ op }}">
-{% if op=='schedule' %}<label>Giorni di conservazione (0 disattiva)<input name="days" type="number" required min="0" max="36500" value="{{ retention }}"></label>
-{% else %}<label>Elimina gli eventi antecedenti al<input type="date" name="before" max="{{ today }}" required></label>{% endif %}
-<label><input type="checkbox" required name="confirm" value="1"> Confermo</label>
-<button class="{{ 'danger' if op=='purge' }}" data-ask="Applicare a tutto il registro audit?">{{ 'Salva politica' if op=='schedule' else 'Elimina eventi' }}</button>
+{% if op=='schedule' %}<label>{{ tr('Giorni di conservazione (0 disattiva)') }}<input name="days" type="number" required min="0" max="36500" value="{{ retention }}"></label>
+{% else %}<label>{{ tr('Elimina gli eventi antecedenti al') }}<input type="date" name="before" max="{{ today }}" required></label>{% endif %}
+<label><input type="checkbox" required name="confirm" value="1"> {{ tr('Confermo') }}</label>
+<button class="{{ 'danger' if op=='purge' }}" data-ask="{{ tr('Applicare a tutto il registro audit?') }}">{{ tr('Salva politica') if op=='schedule' else tr('Elimina eventi') }}</button>
 </form>{% endfor %}</section>
 {% endblock %}

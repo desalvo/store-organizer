@@ -1,58 +1,57 @@
 {% extends "base.html" %}
-{% block title %}Statistiche e report · Store Organizer{% endblock %}
+{% block title %}{{ tr('Statistiche e report · Store Organizer') }}{% endblock %}
 {% block content %}
 <div class="analysis-page">
-<header class="stats-header"><p class="eyebrow">Inventario · Analisi</p><h1>Statistiche e report</h1>
-<p>{{ request.args.get('barcode') or 'Tutti i codici' }} · {{ request.args.get('brand') or 'Tutti i produttori' }}
+<header class="stats-header"><p class="eyebrow">{{ tr('Inventario · Analisi') }}</p><h1>{{ tr('Statistiche e report') }}</h1>
+<p>{{ request.args.get('barcode') or tr('Tutti i codici') }} · {{ request.args.get('brand') or tr('Tutti i produttori') }}
 {% for c in categories if c.id|string == request.args.get('category') %} · {{ c.path }}{% endfor %}</p></header>
 <form class="card op-grid no-print" method="get">
-<label>Codice articolo<input name="barcode" list="sku-list" value="{{ request.args.get('barcode','') }}" placeholder="Tutti gli articoli"></label>
+<label>{{ tr('Codice articolo') }}<input name="barcode" list="sku-list" value="{{ request.args.get('barcode','') }}" placeholder="{{ tr('Tutti gli articoli') }}"></label>
 <datalist id="sku-list">{% for k,v in codes.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</datalist>
-<label>Produttore<input name="brand" list="maker-list" value="{{ request.args.get('brand','') }}" placeholder="Tutti"></label>
+<label>{{ tr('Produttore') }}<input name="brand" list="maker-list" value="{{ request.args.get('brand','') }}" placeholder="{{ tr('Tutti') }}"></label>
 <datalist id="maker-list">{% for name in brands %}<option value="{{ name }}"></option>{% endfor %}</datalist>
-<label>Categoria<select name="category"><option value="">Tutte</option>{% for c in categories %}<option value="{{ c.id }}" {% if c.id|string==request.args.get('category') %}selected{% endif %}>{{ c.path }}</option>{% endfor %}</select></label>
-<label>Valuta<select name="currency">{% for c in currencies %}<option {% if c==currency %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-<label>Movimenti dal<input name="start" type="date" value="{{ request.args.get('start','') }}"></label>
-<label>Al<input name="end" type="date" value="{{ request.args.get('end','') }}"></label>
-<label>Soglia scorta<input type="number" name="threshold" min="0" value="{{ threshold }}"></label>
-<div class="op-tools"><button>Applica</button><a href="{{ url_for('ops.statistics') }}">Azzera</a></div>
+<label>{{ tr('Categoria') }}<select name="category"><option value="">{{ tr('Tutte') }}</option>{% for c in categories %}<option value="{{ c.id }}" {% if c.id|string==request.args.get('category') %}selected{% endif %}>{{ c.path }}</option>{% endfor %}</select></label>
+<label>{{ tr('Valuta') }}<select name="currency">{% for c in currencies %}<option {% if c==currency %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label>{{ tr('Movimenti dal') }}<input name="start" type="date" value="{{ request.args.get('start','') }}"></label>
+<label>{{ tr('Al') }}<input name="end" type="date" value="{{ request.args.get('end','') }}"></label>
+<label>{{ tr('Soglia scorta') }}<input type="number" name="threshold" min="0" value="{{ threshold }}"></label>
+<div class="op-tools"><button>{{ tr('Applica') }}</button><a href="{{ url_for('ops.statistics') }}">{{ tr('Azzera') }}</a></div>
 </form>
 <div class="op-tools no-print">
-{% for kind in exports %}<a class="button-link secondary-link" href="{{ page_url(export=kind) }}">{{ kind|replace("plugin-","")|replace("-"," ")|capitalize }} CSV</a>{% endfor %}
-<button type="button" data-print>Stampa / PDF</button></div>
-<h2>Situazione attuale</h2>
-<div class="report-kpi">{% for label,value in kpi %}<div><small>{{ label }}</small><strong>{{ value }}</strong></div>{% endfor %}</div>
-<p class="hint">Valore indicativo al prezzo unitario dell’ultimo lotto con prezzo, altrimenti di catalogo. Esclusi importi mancanti o in altre valute.</p>
-<h2>Andamento nel tempo</h2>
-<p>{{ request.args.get('start') or 'Dalla prima rilevazione' }} → {{ request.args.get('end') or 'oggi' }} · UTC
- · <b>+{{ added }}</b> incrementi · <b>−{{ removed }}</b> riduzioni</p>
+{% for kind in exports %}<a class="button-link secondary-link" href="{{ page_url(export=kind) }}">{{ tr(kind|replace("plugin-","")|replace("-"," ")|capitalize) }} CSV</a>{% endfor %}
+<button type="button" data-print>{{ tr('Stampa / PDF') }}</button></div>
+<h2>{{ tr('Situazione attuale') }}</h2>
+<div class="report-kpi">{% for label,value in kpi %}<div><small>{{ tr(label) }}</small><strong>{{ value }}</strong></div>{% endfor %}</div>
+<p class="hint">{{ tr('Valore indicativo al prezzo unitario dell’ultimo lotto con prezzo, altrimenti di catalogo. Esclusi importi mancanti o in altre valute.') }}</p>
+<h2>{{ tr('Andamento nel tempo') }}</h2>
+<p>{{ request.args.get('start') or tr('Dalla prima rilevazione') }} → {{ request.args.get('end') or tr('oggi') }} {{ tr('· UTC ·') }} <b>+{{ added }}</b> {{ tr('incrementi ·') }} <b>−{{ removed }}</b> {{ tr('riduzioni') }}</p>
 <div class="report-grid">
 {% for title,graph in charts %}
-<section class="card chart"><h3>{{ title }}</h3>
+<section class="card chart"><h3>{{ tr(title) }}</h3>
 {% if graph %}
-<strong>{{ graph.final }}</strong> · min {{ graph.low }} · max {{ graph.high }}
-<svg viewBox="0 0 600 175" role="img" aria-label="{{ title }}, minimo {{ graph.low }}, massimo {{ graph.high }}">
+<strong>{{ graph.final }}</strong> {{ tr('· min') }} {{ graph.low }} {{ tr('· max') }} {{ graph.high }}
+<svg viewBox="0 0 600 175" role="img" aria-label="{{ tr(title) }}{{ tr(', minimo') }} {{ graph.low }}{{ tr(', massimo') }} {{ graph.high }}">
 <path d="M10 18H590M10 88H590M10 158H590" stroke="#d7ddcb" fill="none" stroke-dasharray="4 5"/>
 {% for line in graph.lines %}<polyline points="{{ line }}" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>{% endfor %}
-{% for x,y,t,v in graph.marks %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 5 if graph.count<65 else 2 }}" fill="currentColor"><title>{{ t }} UTC · {{ v }}</title></circle>{% endfor %}
+{% for x,y,t,v in graph.marks %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 5 if graph.count<65 else 2 }}" fill="currentColor"><title>{{ t }} {{ tr('UTC ·') }} {{ v }}</title></circle>{% endfor %}
 </svg>
 <footer><span>{{ graph.first }}</span><span>{{ graph.last }}</span></footer>
-{% else %}<p>Nessun valore disponibile nel periodo.</p>{% endif %}</section>
+{% else %}<p>{{ tr('Nessun valore disponibile nel periodo.') }}</p>{% endif %}</section>
 {% endfor %}
 </div>
-<p class="hint">Un punto per rilevazione, in ordine cronologico. La media considera un prezzo per articolo. Il saldo iniziale precedente al periodo viene riportato. Le variazioni includono rettifiche e importazioni. I saldi di apertura sono esclusi dagli incrementi.</p>
+<p class="hint">{{ tr('Un punto per rilevazione, in ordine cronologico. La media considera un prezzo per articolo. Il saldo iniziale precedente al periodo viene riportato. Le variazioni includono rettifiche e importazioni. I saldi di apertura sono esclusi dagli incrementi.') }}</p>
 <div class="report-grid">
-{% for title,pairs in rankings %}<section class="card"><h3>{{ title }} · unità</h3>
+{% for title,pairs in rankings %}<section class="card"><h3>{{ tr(title) }} {{ tr('· unità') }}</h3>
 {% for label,n in pairs %}<div class="report-rank"><span>{{ label }}</span><b>{{ n }}</b><meter value="{{ n }}" max="{{ pairs[0][1] or 1 }}"></meter></div>
-{% else %}<p>Nessuna voce.</p>{% endfor %}</section>{% endfor %}
+{% else %}<p>{{ tr('Nessuna voce.') }}</p>{% endfor %}</section>{% endfor %}
 </div>
-<section class="card"><h2>Articoli e giacenze</h2>
-<div class="table-wrap"><table><thead><tr><th>Articolo</th><th>Produttore</th><th>Lotti</th><th>Unità</th><th>Prezzo</th><th>Valore {{ currency }}</th></tr></thead><tbody>
+<section class="card"><h2>{{ tr('Articoli e giacenze') }}</h2>
+<div class="table-wrap"><table><thead><tr><th>{{ tr('Articolo') }}</th><th>{{ tr('Produttore') }}</th><th>{{ tr('Lotti') }}</th><th>{{ tr('Unità') }}</th><th>{{ tr('Prezzo') }}</th><th>{{ tr('Valore') }} {{ currency }}</th></tr></thead><tbody>
 {% for r in items %}<tr><td><a href="{{ url_for('store_organizer.article_detail',barcode=r.code) }}">{{ r.name }}</a> · {{ r.product_code }}</td>
 <td>{{ r.brand }}</td><td>{{ r.lots }}</td><td>{{ r.qty }}</td><td>{{ r.price }}</td><td>{{ r.amount }}</td></tr>
-{% else %}<tr><td colspan="6">Nessun articolo attivo con questi filtri.</td></tr>{% endfor %}</tbody></table></div></section>
-<section class="card"><h2>Ultime 30 rilevazioni</h2>
-<div class="table-wrap"><table><thead><tr><th>UTC</th><th>Codice</th><th>Articolo</th><th>Evento</th><th>Δ</th><th>Saldo</th><th>Prezzo</th><th>Valuta</th></tr></thead>
-<tbody>{% for row in moves %}<tr>{% for cell in row %}<td>{{ cell if cell is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
+{% else %}<tr><td colspan="6">{{ tr('Nessun articolo attivo con questi filtri.') }}</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="card"><h2>{{ tr('Ultime 30 rilevazioni') }}</h2>
+<div class="table-wrap"><table><thead><tr><th>UTC</th><th>{{ tr('Codice') }}</th><th>{{ tr('Articolo') }}</th><th>{{ tr('Evento') }}</th><th>Δ</th><th>{{ tr('Saldo') }}</th><th>{{ tr('Prezzo') }}</th><th>{{ tr('Valuta') }}</th></tr></thead>
+<tbody>{% for row in moves %}<tr>{% for cell in row %}<td>{{ tr(cell) if loop.index == 4 else cell if cell is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
 </div>
 {% endblock %}

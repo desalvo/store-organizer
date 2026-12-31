@@ -11,6 +11,7 @@ import requests
 from .. import db
 from ..database import execute, fetchall
 from ..metadata import APP_VERSION
+from ..i18n import tr
 
 ROOT = Path(__file__).resolve().parents[2] / "plugins"
 ORIGIN = "https://raw.githubusercontent.com/desalvo/store-organizer/main/plugins/"
@@ -35,7 +36,7 @@ def removed():
 
 def version(value):
     if not isinstance(value,str) or not re.fullmatch(r"\d{1,5}\.\d{1,5}\.\d{1,5}",value):
-        raise ValueError("Versione non valida.")
+        raise ValueError(tr("Versione non valida."))
     return tuple(map(int,value.split(".")))
 
 
@@ -46,12 +47,12 @@ def compatible(item):
 def download(name):
     with requests.get(ORIGIN+name, stream=True, timeout=(10,15), allow_redirects=False) as response:
         if response.status_code != 200:
-            raise ValueError("GitHub non disponibile.")
+            raise ValueError(tr("GitHub non disponibile."))
         body = bytearray()
         for block in response.iter_content(8192):
             body.extend(block)
             if len(body)>262144:
-                raise ValueError("Dimensione eccessiva.")
+                raise ValueError(tr("Dimensione eccessiva."))
         return bytes(body)
 
 
@@ -61,7 +62,7 @@ def validate(entry):
             not re.fullmatch("[a-z][a-z0-9-]{1,48}",entry["id"]) or
             not re.fullmatch("[0-9a-f]{64}",entry["sha256"]) or
             version(entry["minimum"]) > version(entry["maximum"])):
-        raise ValueError("Voce del catalogo non valida.")
+        raise ValueError(tr("Voce del catalogo non valida."))
     version(entry["version"])
 
 
@@ -69,13 +70,13 @@ def parse(body):
     payload = json.loads(body)
     if (not isinstance(payload,dict) or payload.get("schema")!=1
             or not isinstance(payload.get("plugins"),list) or len(payload["plugins"])>300):
-        raise ValueError("Catalogo non valido.")
+        raise ValueError(tr("Catalogo non valido."))
     seen = set()
     for entry in payload["plugins"]:
         validate(entry)
         key = (entry["id"],entry["version"])
         if key in seen:
-            raise ValueError("Versione duplicata.")
+            raise ValueError(tr("Versione duplicata."))
         seen.add(key)
     return payload["plugins"]
 
@@ -101,6 +102,7 @@ def catalog(refresh=False):
     choices = {}
     for entry in sorted(entries,key=lambda e:(compatible(e),version(e["version"]))):
         choices[entry["id"]] = entry
+    status = tr(status)
     if checked:
         status += datetime.fromtimestamp(checked,timezone.utc).strftime(" · %d/%m/%Y %H:%M UTC")
     return choices,status
@@ -109,17 +111,17 @@ def catalog(refresh=False):
 def verify(entry, body):
     validate(entry)
     if not compatible(entry) or hashlib.sha256(body).hexdigest()!=entry["sha256"]:
-        raise ValueError("Pacchetto incompatibile o diverso dal catalogo.")
+        raise ValueError(tr("Pacchetto incompatibile o diverso dal catalogo."))
     data = json.loads(body)
     if (not isinstance(data,dict) or set(data)!=FIELDS|{"api","type","source","columns","rule"}
             or any(data[k]!=entry[k] for k in FIELDS) or data["type"]!="report" or data["api"]!=1
             or data["source"] not in RULES):
-        raise ValueError("Formato del plugin non supportato.")
+        raise ValueError(tr("Formato del plugin non supportato."))
     limit, rules = RULES[data["source"]]
     cols = data["columns"]
     if (data["rule"] not in rules or not isinstance(cols,list) or not 1<=len(cols)<=limit
             or not all(type(c) is int and 0<=c<limit for c in cols) or len(set(cols))!=len(cols)):
-        raise ValueError("Campi del plugin non validi.")
+        raise ValueError(tr("Campi del plugin non validi."))
     return data
 
 
@@ -151,7 +153,7 @@ def change(key, op, entry=None, body=None):
     if op in ("install","update"):
         verify(entry,body.encode())
         if key!=entry["id"] or (existing and version(existing["entry"]["version"])>=version(entry["version"])):
-            raise ValueError("Versione già installata o precedente.")
+            raise ValueError(tr("Versione già installata o precedente."))
         obj = {"entry":entry,"body":body,"enabled":bool(existing and existing["enabled"])}
     elif existing and op=="remove":
         execute("DELETE FROM app_config WHERE key=:key",{"key":"extensions."+key})
@@ -160,7 +162,7 @@ def change(key, op, entry=None, body=None):
         obj = {k:existing[k] for k in ("entry","body")}
         obj["enabled"] = op=="enable"
     else:
-        raise ValueError("Operazione non valida.")
+        raise ValueError(tr("Operazione non valida."))
     db.set_config("extensions."+key,json.dumps(obj,ensure_ascii=False))
 
 

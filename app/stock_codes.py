@@ -3,6 +3,7 @@ import json
 
 from .catalog import normalize_barcode
 from .database import execute, fetchall
+from .i18n import tr
 
 
 class Conflict(ValueError):
@@ -17,7 +18,7 @@ def save(barcode, data):
         value = data.get(key)
         if value is not None:
             if not isinstance(value, str) or len(value.strip()) > 160 or not value.strip().isprintable():
-                raise Conflict("Inserisci un solo codice per campo, fino a 160 caratteri.")
+                raise Conflict(tr("Inserisci un solo codice per campo, fino a 160 caratteri."))
             value = value.strip()
         values[key] = value
     execute("""UPDATE articles SET item_barcode=coalesce(:item_barcode,item_barcode),
@@ -82,7 +83,7 @@ def matches(value, parsed="", *, lots=True):
 
 def lines(raw):
     if not isinstance(raw, (str, type(None))):
-        raise Conflict("Inserisci un seriale per riga.")
+        raise Conflict(tr("Inserisci un seriale per riga."))
     return [s.strip() for s in (raw or "").splitlines() if s.strip()]
 
 
@@ -90,29 +91,29 @@ def validate(barcode, raw, quantity, batch_id=None):
     """Caller holds the article lock, including when adding a second lot."""
     numbers = lines(raw)
     if len(numbers) > quantity:
-        raise Conflict("Ci sono più seriali che unità. Seleziona i seriali in uscita o correggi la quantità.")
+        raise Conflict(tr("Ci sono più seriali che unità. Seleziona i seriali in uscita o correggi la quantità."))
     if not numbers:
         return ""
     folded = {s.casefold() for s in numbers}
     if len(folded) != len(numbers):
-        raise Conflict("Seriale ripetuto nel lotto. Inserisci un solo componente per riga.")
+        raise Conflict(tr("Seriale ripetuto nel lotto. Inserisci un solo componente per riga."))
     for row in fetchall("SELECT id,serial_numbers FROM article_batches WHERE article_barcode=:key", {"key":barcode}):
         if row["id"] != batch_id and any(s.casefold() in folded for s in lines(row["serial_numbers"])):
-            raise Conflict("Seriale già presente in un altro lotto dell’articolo.")
+            raise Conflict(tr("Seriale già presente in un altro lotto dell’articolo."))
     return "\n".join(numbers)
 
 
 def remaining(batch, quantity, selected):
     numbers = lines(batch["serial_numbers"])
     if not isinstance(selected, list) or not all(isinstance(s, str) for s in selected):
-        raise Conflict("Selezione dei seriali non valida.")
+        raise Conflict(tr("Selezione dei seriali non valida."))
     removed = set(selected)
     if (len(removed) != len(selected) or not removed.issubset(numbers)
             or len(numbers) != len(set(numbers))):
-        raise Conflict("Controlla i seriali del lotto. La selezione è cambiata o contiene duplicati.")
+        raise Conflict(tr("Controlla i seriali del lotto. La selezione è cambiata o contiene duplicati."))
     if removed and len(removed) > batch["quantity"] - quantity:
-        raise Conflict("Hai selezionato più seriali delle unità in uscita.")
+        raise Conflict(tr("Hai selezionato più seriali delle unità in uscita."))
     kept = [s for s in numbers if s not in removed]
     if len(kept) > quantity:
-        raise Conflict("Seleziona i seriali delle unità in uscita prima di ridurre la giacenza.")
+        raise Conflict(tr("Seleziona i seriali delle unità in uscita prima di ridurre la giacenza."))
     return "\n".join(kept)

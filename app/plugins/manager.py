@@ -11,6 +11,7 @@ from .equipment import EquipmentPlugin, EQUIPMENT, amazon_url
 from .product_codes import ProductCodePlugin, CATALOGUES, LINKS
 from .import_plugins import CsvImportPlugin, InvenTreeImportPlugin
 from .lookup_plugins import BarcodeFinderApiLookupPlugin, BarcodeFinderWebLookupPlugin, BarcodeLookupPlugin, DuckDuckGoInstantAnswerPlugin, DynamsoftUpcLookupPlugin, EanSearchWebLookupPlugin, GoUpcWebLookupPlugin, GoogleWebSearchLinkPlugin, Gs1VerifiedLookupPlugin, OpenFoodFactsLookupPlugin, OpenGtinDbLookupPlugin, ScanbotEanLookupPlugin, ShoppingScraperGtinFreeLookupPlugin, UpcItemDbLookupPlugin, WikidataGtinLookupPlugin
+from ..i18n import tr
 
 
 class PluginManager:
@@ -60,7 +61,7 @@ class PluginManager:
         if parsed["type"] == "barcode":
             parsed["raw"] = parsed["value"]
         if parsed["type"] == "empty":
-            return parsed, [LookupResult(False, "validation", error="Codice vuoto o non valido")]
+            return parsed, [LookupResult(False, "validation", error=tr("Codice vuoto o non valido"))]
         results: list[LookupResult] = []
         missing = removed()
         for plugin in self.lookup_plugins:
@@ -76,7 +77,7 @@ class PluginManager:
             if result.found:
                 break
         if not results:
-            results.append(LookupResult(False, "plugin-manager", error="Nessun plugin lookup abilitato"))
+            results.append(LookupResult(False, "plugin-manager", error=tr("Nessun plugin lookup abilitato")))
         return parsed, results
 
 
@@ -115,7 +116,7 @@ class PluginManager:
         for plugin in self.import_plugins:
             if plugin.info.name == plugin_name and plugin_name not in removed() and plugin.enabled():
                 return plugin.import_items(**kwargs)
-        raise ValueError(f"Plugin di import non disponibile: {plugin_name}")
+        raise ValueError(tr('Plugin di import non disponibile: {}', plugin_name))
 
 
 _PLUGIN_DISPLAY_NAMES = {

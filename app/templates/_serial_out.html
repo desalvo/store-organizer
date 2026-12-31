@@ -1,7 +1,7 @@
 {% if lot.serial_numbers and lot.quantity %}
 <details class="serial-out" data-amount="{{ amount_name }}" data-original="{{ lot.quantity }}">
-  <summary>Scarica per seriale <span data-count></span></summary>
-  <p class="hint">Seleziona le unità in uscita. Controlla la quantità rimanente prima di salvare.</p>
+  <summary>{{ tr('Scarica per seriale') }} <span data-count></span></summary>
+  <p class="hint">{{ tr('Seleziona le unità in uscita. Controlla la quantità rimanente prima di salvare.') }}</p>
   <div class="serial-choices">
     {% for number in lot.serial_numbers.splitlines() if number.strip() %}
     <label><input type="checkbox" name="{{ field_name }}" value="{{ number.strip() }}"> <code>{{ number.strip() }}</code></label>

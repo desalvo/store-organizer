@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% from "_op.html" import csrf with context %}
-{% block title %}Backup · Store Organizer{% endblock %}
+{% block title %}{{ tr('Backup · Store Organizer') }}{% endblock %}
 {% block content %}
-<header class="stats-header"><p class="eyebrow">Admin · Protezione dati</p><h1>Backup completo</h1>
-<p>Database, impostazioni, storico, documenti, fotografie e file locali. Proteggi le copie perché contengono dati riservati.</p></header>
-<section class="card"><h2>Stato delle copie sul server</h2>
-<p role="status">{% if queue %}In coda · {{ queue }}<br>{% endif %}{{ status }}</p>
-<p>{% if upcoming %}Prossima copia · {{ upcoming.strftime('%Y-%m-%d %H:%M') }} UTC{% else %}Pianificazione disattivata{% endif %}</p>
-<div class="op-tools"><a href="{{ url_for('ops.backups') }}">Aggiorna stato</a><a class="button-link" href="{{ url_for('store_organizer.admin_backup') }}">Scarica ZIP adesso</a></div></section>
-<section class="card"><h2>Salva una copia</h2>
-<p>Il volume predefinito usa lo spazio dei dati. Per una copia indipendente configura un volume separato o S3 nel server.</p>
-{% if not s3 %}<p>S3 non configurato. Vedi <a href="{{ url_for('store_organizer.docs_view',slug='admin_guide') }}">manuale amministratore</a>.</p>{% endif %}
+<header class="stats-header"><p class="eyebrow">{{ tr('Admin · Protezione dati') }}</p><h1>{{ tr('Backup completo') }}</h1>
+<p>{{ tr('Database, impostazioni, storico, documenti, fotografie e file locali. Proteggi le copie perché contengono dati riservati.') }}</p></header>
+<section class="card"><h2>{{ tr('Stato delle copie sul server') }}</h2>
+<p role="status">{% if queue %}{{ tr('In coda ·') }} {{ queue }}<br>{% endif %}{{ tr(status) }}</p>
+<p>{% if upcoming %}{{ tr('Prossima copia ·') }} {{ upcoming.strftime('%Y-%m-%d %H:%M') }} UTC{% else %}{{ tr('Pianificazione disattivata') }}{% endif %}</p>
+<div class="op-tools"><a href="{{ url_for('ops.backups') }}">{{ tr('Aggiorna stato') }}</a><a class="button-link" href="{{ url_for('store_organizer.admin_backup') }}">{{ tr('Scarica ZIP adesso') }}</a></div></section>
+<section class="card"><h2>{{ tr('Salva una copia') }}</h2>
+<p>{{ tr('Il volume predefinito usa lo spazio dei dati. Per una copia indipendente configura un volume separato o S3 nel server.') }}</p>
+{% if not s3 %}<p>{{ tr('S3 non configurato. Vedi') }} <a href="{{ url_for('store_organizer.docs_view',slug='admin_guide') }}">{{ tr('manuale amministratore') }}</a>.</p>{% endif %}
 <form method="post">{{ csrf() }}
-<div class="op-tools"><label>Destinazione<select name="destination"><option value="volume">Volume · locale / NAS</option><option value="s3" {% if not s3 %}disabled{% elif cfg.destination=='s3' %}selected{% endif %}>S3 compatibile</option></select></label>
-<button name="op" value="run" formnovalidate {% if queue %}disabled{% endif %}>Esegui ora</button></div>
-<h3>Pianificazione</h3>
+<div class="op-tools"><label>{{ tr('Destinazione') }}<select name="destination"><option value="volume">{{ tr('Volume · locale / NAS') }}</option><option value="s3" {% if not s3 %}disabled{% elif cfg.destination=='s3' %}selected{% endif %}>{{ tr('S3 compatibile') }}</option></select></label>
+<button name="op" value="run" formnovalidate {% if queue %}disabled{% endif %}>{{ tr('Esegui ora') }}</button></div>
+<h3>{{ tr('Pianificazione') }}</h3>
 <div class="op-grid">
-<label>Frequenza<select name="frequency">{% for val,label in [('off','Disattivata'),('daily','Ogni giorno'),('weekly','Ogni settimana')] %}<option value="{{ val }}" {% if cfg.frequency==val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-<label>Giorno (settimanale)<select name="weekday">{% for label in ['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'] %}<option value="{{ loop.index0 }}" {% if cfg.weekday==loop.index0 %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-<label>Ora UTC<input type="time" required name="time" value="{{ cfg.time }}"></label>
-<button name="op" value="schedule">Salva pianificazione</button></div></form></section>
+<label>{{ tr('Frequenza') }}<select name="frequency">{% for val,label in [('off',tr('Disattivata')),('daily',tr('Ogni giorno')),('weekly',tr('Ogni settimana'))] %}<option value="{{ val }}" {% if cfg.frequency==val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>{{ tr('Giorno (settimanale)') }}<select name="weekday">{% for label in [tr('Lunedì'),tr('Martedì'),tr('Mercoledì'),tr('Giovedì'),tr('Venerdì'),tr('Sabato'),tr('Domenica')] %}<option value="{{ loop.index0 }}" {% if cfg.weekday==loop.index0 %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>{{ tr('Ora UTC') }}<input type="time" required name="time" value="{{ cfg.time }}"></label>
+<button name="op" value="schedule">{{ tr('Salva pianificazione') }}</button></div></form></section>
 {% endblock %}
