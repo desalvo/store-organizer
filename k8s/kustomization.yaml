@@ -5,7 +5,7 @@ resources:
 images:
   - name: desalvo/store-organizer
     newName: desalvo/store-organizer
-    newTag: latest
+    newTag: "0.1.8"
 # Copy secret.example.yaml to secret.yaml, edit values, then add it here.
 # - secret.yaml
 # Optionally enable ingress after editing host:

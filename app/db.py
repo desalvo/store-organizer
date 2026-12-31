@@ -22,12 +22,16 @@ def init_db() -> None:
     if database_backend() == "postgresql":
         # Serialise schema bootstrap across Gunicorn workers.
         execute("SELECT pg_advisory_xact_lock(1483310961)")
-    create_schema()
+    numeric_key = create_schema()
     _seed_default_configs()
     _seed_initial_admin()
     _apply_migrations()
-    if not _migration_applied("0.1.5-001"):
+    pending_locations = not _migration_applied("0.1.5-001")
+    if numeric_key or pending_locations:
         locations.migrate()
+    if numeric_key:
+        _mark_migration("0.1.8-001", "Retain numeric batch location keys and link named shelves by UID")
+    if pending_locations:
         _mark_migration("0.1.5-001", "Shared stock locations and manufacturer profiles")
     _backfill_categories_from_legacy_field()
     if not _migration_applied("0.1.3-002"):
@@ -52,7 +56,8 @@ def record_stock(barcode, reason):
         WHERE a.barcode=:code""", {"code":normalize_barcode(barcode), "reason":reason})
 
 
-def create_schema() -> None:
+def create_schema() -> bool:
+    """Return whether existing batch locations need linking after a type repair."""
     execute(
         """
         CREATE TABLE IF NOT EXISTS articles (
@@ -208,8 +213,10 @@ def create_schema() -> None:
     execute("""CREATE TABLE IF NOT EXISTS locations (
         uid TEXT PRIMARY KEY, name TEXT NOT NULL, position TEXT NOT NULL, notes TEXT NOT NULL,
         label TEXT NOT NULL, norm TEXT NOT NULL UNIQUE, external_id TEXT UNIQUE)""")
+    numeric_key = database_backend() == "postgresql" and locations.preserve_numeric_key()
     _ensure_schema_columns()
     execute("CREATE INDEX IF NOT EXISTS stock_location ON article_batches(location_id)")
+    return numeric_key
 
 
 def _ensure_schema_columns() -> None:

@@ -99,6 +99,33 @@ def assignment(uid, legacy=""):
     return place["uid"], place["label"]
 
 
+def preserve_numeric_key():
+    """Keep legacy shelf numbers and any foreign key on the original column.
+
+    Called under the PostgreSQL bootstrap lock, before adding the text UID.
+    A numeric reference is not a location UID. Only the stored shelf path
+    provides a portable mapping to the directory.
+    """
+    if not fetchone("""SELECT 1 FROM pg_catalog.pg_attribute
+            WHERE attrelid='article_batches'::regclass
+              AND attname='location_id' AND NOT attisdropped
+              AND atttypid IN ('smallint'::regtype, 'integer'::regtype, 'bigint'::regtype)"""):
+        return False
+
+    # PostgreSQL keeps the old constraints and indexes on the renamed column.
+    # A name collision must abort the transaction, never overwrite a prior copy.
+    execute("ALTER TABLE article_batches RENAME COLUMN location_id TO legacy_location_id")
+    execute("""ALTER TABLE article_batches
+               ALTER COLUMN legacy_location_id DROP NOT NULL,
+               ALTER COLUMN legacy_location_id DROP DEFAULT""")
+    if fetchone("""SELECT 1 FROM pg_catalog.pg_index
+                   WHERE indrelid='article_batches'::regclass
+                     AND indexrelid=to_regclass('stock_location')"""):
+        execute("ALTER INDEX stock_location RENAME TO stock_legacy_location")
+    return True
+
+
+
 def migrate():
     for row in fetchall("""SELECT DISTINCT location FROM article_batches
                            WHERE location<>'' AND coalesce(location_id,'')='' ORDER BY location"""):

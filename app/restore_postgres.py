@@ -35,14 +35,18 @@ def restore_postgres(archive):
                     if table not in manifest["row_counts"]:
                         continue
                     columns = pg_columns(conn, table)
-                    # Only the known pre-0.1.3 and pre-0.1.5 column sets are supported.
+                    # Accept only explicitly supported header variants.
                     optional = {"articles": {"inventree_data", "inventree_search","shared_data"}, "article_batches": {"location","purchase_currency","location_id","offer_data","transfer_path"},
                                 "brands":{"profile_data"},
                                 "batch_documents":{"kind","retain_until","article_name","article_barcode","batch_label"}}.get(table)
                     if optional:
                         with zf.open(f"database/postgresql/{table}.csv") as header:
                             names = next(csv.reader([header.readline(4096).decode("utf-8")]), [])
-                        if (names == [name for name in columns if name not in optional]
+                        if table == "article_batches" and names == sorted(columns + ["legacy_location_id"]):
+                            # Numeric provenance is optional, not part of a fresh installation.
+                            cur.execute("ALTER TABLE article_batches ADD COLUMN legacy_location_id BIGINT")
+                            columns = names
+                        elif (names == [name for name in columns if name not in optional]
                                 or (table == "articles" and names == [n for n in columns if n != "shared_data"])
                                 or (table == "article_batches" and names == [n for n in columns if n not in ("location_id","offer_data","transfer_path")])):
                             columns = names

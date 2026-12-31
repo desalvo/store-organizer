@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "afb05690ec8cb22762a4aeda4f9e39c03103dabe",
+  "baseline_source_commit": "ff8861820a07a6fb9333b05cb2f64f0f499881d5",
   "status": "active",
-  "updated_at": "2026-12-31T06:36:01+01:00",
+  "updated_at": "2026-12-31T10:29:11+01:00",
   "last_agent": "Codex",
-  "summary": "Refresh the warehouse and label screens, add zoom and editable perspective correction for product photos, and update the three illustrated manuals and their linked indexes.",
+  "summary": "Repair PostgreSQL worker boot on existing numeric batch location keys. Preserve original IDs through backup and restore, test concurrent upgrades and pin the Kubernetes image.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication, separate from site checks.",
-  "ci_status": "All nine jobs for afb0569 passed. The local 0.1.7 suite passed on SQLite and PostgreSQL 16, with Chromium, label round trips, Helm 3/4, Bandit and PDF checks. Verify the 0.1.7 push and Docker tags separately.",
+  "ci_status": "All nine jobs for ff88618 passed. Reproduced its startup error on PostgreSQL 16. Two consecutive corrected Gunicorn boots, SQLite, PostgreSQL, Helm 3/4, Bandit and document checks passed locally. Verify 0.1.8 CI and registry tags after the push.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -68,7 +68,15 @@
     "app/templates/_product_photo.html",
     "app/static/css/product_photo.css",
     "tests/test_access_import.py",
-    "docs/agid_production_guide.md"
+    "docs/agid_production_guide.md",
+    "https://github.com/desalvo/store-organizer/actions/runs/52909772326",
+    "app/locations.py",
+    "app/restore_postgres.py",
+    "tests/test_location_upgrade.py",
+    "tests/test_categories.py",
+    "k8s/base/deployment.yaml",
+    "k8s/kustomization.yaml",
+    "charts/store-organizer/values.yaml"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -132,7 +140,13 @@
     "app/templates/_product_photo.html",
     "app/static/css/product_photo.css",
     "tests/test_access_import.py",
-    "docs/agid_production_guide.md"
+    "docs/agid_production_guide.md",
+    "app/restore_postgres.py",
+    "tests/test_location_upgrade.py",
+    "tests/test_categories.py",
+    "k8s/base/deployment.yaml",
+    "k8s/kustomization.yaml",
+    "charts/store-organizer/values.yaml"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

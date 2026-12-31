@@ -1,6 +1,6 @@
 # Store Organizer · Guida alla produzione AgID
 
-Versione 0.1.7 · Build 2026123106 · 31 dicembre 2026
+Versione 0.1.8 · Build 2026123107 · 31 dicembre 2026
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 

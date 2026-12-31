@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.7 · Build 2026123106 · 31 dicembre 2026
+Versione 0.1.8 · Build 2026123107 · 31 dicembre 2026
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -75,7 +75,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.7
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.8
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -87,6 +87,14 @@ docker compose ps
 ```
 
 Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Informazioni** e confronta versione e build con la copertina. Per aggiornare un impianto esistente esegui prima una copia verificata e prepara il ripristino.
+
+## Ripristino del pod dopo un errore su location_id
+
+Se il pod si arresta durante la migrazione delle ubicazioni, conserva i PVC, il Secret e l’Ingress. Prima di aggiornare, salva un backup ripristinabile di PostgreSQL e dei file. Se il sito è fermo, usa gli strumenti di backup del database e dei volumi.
+
+Imposta desalvo/store-organizer:0.1.8 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Con Kustomize specifica il tag 0.1.8. Verifica che il Deployment usi la nuova immagine e che /ready risponda con HTTP 200.
+
+La migrazione 0.1.8-001 si applica solo alle installazioni PostgreSQL con location_id intero. Conserva i numeri in legacy_location_id e ricollega i percorsi disponibili. Controlla quantità e ubicazioni. Per i lotti privi di percorso verifica la posizione reale prima di assegnarla.
 
 ## Compilazione locale e manifest Kubernetes
 
@@ -102,7 +110,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.7 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.8 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -339,7 +347,7 @@ Verifica una prova con **Lettore** in consultazione locale. Deve aprirsi la sche
 
 ## Configurazione e limiti della stampa
 
-La 0.1.7 non aggiunge migrazioni né volumi. L’immagine include Cairo e DejaVu Sans. In un’installazione Python su Debian installa anche libcairo2 e fonts-dejavu-core e aggiorna le dipendenze da requirements.txt. Il server prepara i file in memoria. Non richiede accesso a USB, Bluetooth, CUPS o porte di stampa. Non collegare la stampante al pod. Il dispositivo dell’operatore gestisce i driver, l’app e il collegamento fisico.
+La stampa non richiede volumi aggiuntivi. L’immagine include Cairo e DejaVu Sans. In un’installazione Python su Debian installa anche libcairo2 e fonts-dejavu-core e aggiorna le dipendenze da requirements.txt. Il server prepara i file in memoria. Non richiede accesso a USB, Bluetooth, CUPS o porte di stampa. Non collegare la stampante al pod. Il dispositivo dell’operatore gestisce i driver, l’app e il collegamento fisico.
 
 Le route di stampa richiedono il login. POST /api/print-labels richiede anche il token CSRF. Le schede vengono rilette dal database per ciascuna richiesta. I file possono contenere nomi, identificativi, marca e ubicazione. Tratta le copie salvate, condivise o importate in altre app secondo le regole del sito. La selezione non è salvata nel profilo utente. Le preferenze di formato sono locali al browser.
 
@@ -515,7 +523,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare senza migrare.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.7` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.8` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 

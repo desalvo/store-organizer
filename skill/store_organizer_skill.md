@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.7
-- Build: 2026123106
+- Versione corrente: 0.1.8
+- Build: 2026123107
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -359,3 +359,7 @@ Etichette e relative anteprime usano app/label_print.py e app/label_routes.py. C
 Il Magazzino apre l’elenco, mostra i totali sull’intera ricerca e offre la selezione con anteprima su schermi ampi. Conservare la griglia, la gestione per categoria e lotto, la barra mobile e il pulsante di ingrandimento sulle immagini. Su Etichette verificare selezione, codice, rotolo, copie, condivisione condizionata alla compatibilità del browser e misure effettive dell’anteprima.
 
 La correzione prospettica si applica alla copertina. Validare il quadrilatero sul server e limitare l’uscita a 1600 px. L’OCR legge lo scatto completo. Controllare le selezioni rapide, il ripristino e la conferma nella scheda prima di ogni scrittura. Mantenere aggiornati i tre manuali illustrati, i corrispondenti Markdown, le copertine fotografiche con i dati di versione e l’indice navigabile.
+
+## 0.1.8 · 2026123107
+
+Avvio su PostgreSQL con article_batches.location_id intero. Il blocco consultivo serializza i worker durante il cambio di colonna e il collegamento dei percorsi. Conservare legacy_location_id nel backup e nel ripristino. Provare due avvii, la chiave esterna numerica, le ubicazioni mancanti e il rollback su schema in conflitto con tests/test_location_upgrade.py. Verificare che il tag effettivo sia quello aggiornato anche con IfNotPresent. Conservare Secret, PVC e Ingress.

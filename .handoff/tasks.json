@@ -366,10 +366,45 @@
   {
     "id": "SO-035",
     "title": "Verify the 0.1.7 push, all checks, Docker Hub 0.1.7 and latest digests and OCI revision",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/52909772326"
+    ]
+  },
+  {
+    "id": "SO-036",
+    "title": "Repair PostgreSQL upgrades with integer location keys and reproduce the dual-worker failure",
+    "status": "done",
+    "evidence": [
+      "app/db.py",
+      "app/locations.py",
+      "app/restore_postgres.py",
+      "tests/test_location_upgrade.py",
+      "tests/test_categories.py",
+      "k8s/base/deployment.yaml",
+      "k8s/kustomization.yaml",
+      "charts/store-organizer/values.yaml",
+      "docs/RC.md",
+      "docs/admin_guide.md"
+    ]
+  },
+  {
+    "id": "SO-037",
+    "title": "Verify the authorized 0.1.8 push, CI, Docker Hub tags and OCI revision",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh"
+    ]
+  },
+  {
+    "id": "SO-038",
+    "title": "Site operator to check readiness and shelf assignments after backup and explicit image upgrade",
+    "status": "pending",
+    "evidence": [
+      "docs/admin_guide.md"
     ]
   }
 ]

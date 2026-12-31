@@ -617,6 +617,8 @@ def test_mobile_styles_for_inventory_cards_are_present():
 
 
 def test_container_configs_default_to_docker_hub_and_support_local_build():
+    from app.metadata import APP_VERSION
+
     compose = open('docker-compose.yml', encoding='utf-8').read()
     compose_build = open('docker-compose.build.yml', encoding='utf-8').read()
     deployment = open('k8s/base/deployment.yaml', encoding='utf-8').read()
@@ -625,7 +627,11 @@ def test_container_configs_default_to_docker_hub_and_support_local_build():
     assert 'image: ${STORE_ORGANIZER_IMAGE:-desalvo/store-organizer:latest}' in compose
     assert 'build:' not in compose
     assert 'build:' in compose_build
-    assert 'image: desalvo/store-organizer:latest' in deployment
+    # IfNotPresent must not select a cached 'latest' pod when upgrading the release.
+    assert f'image: desalvo/store-organizer:{APP_VERSION}\n' in deployment
+    assert f'newTag: "{APP_VERSION}"' in kustomization
+    chart = open('charts/store-organizer/values.yaml', encoding='utf-8').read()
+    assert f'image: desalvo/store-organizer:{APP_VERSION}\n' in chart
     assert 'newName: desalvo/store-organizer' in kustomization
     assert 'newName: store-organizer' in local_overlay
     assert 'imagePullPolicy' in local_overlay and 'Never' in local_overlay
