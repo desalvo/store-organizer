@@ -8,10 +8,22 @@
   <label>Cerca ubicazione<input id="place-search" type="search" placeholder="Nome, posizione o note"></label>
   <p id="place-count" role="status" class="hint">{{ places|length }} ubicazioni</p>
   <div class="place-grid">
-    {% for p in places %}<a class="place-card" href="{{ url_for('.location_detail', uid=p.uid) }}" data-place="{{ p.label }} {{ p.notes }}">
+    {% for p in places %}<article class="place-card" data-place="{{ p.label }} {{ p.notes }}">
+      <a class="place-body" href="{{ url_for('.location_detail',uid=p.uid) }}">
       <small>{{ p.position or 'Magazzino' }}</small><strong>{{ p.name }}</strong>
       <span>{{ p.lots }} lotti · {{ p.units }} unità</span><span>Apri scheda e QR ↗</span>
-    </a>{% endfor %}
+      </a>
+      {% if current_user.can_write %}
+      <div class="place-actions">
+        <a href="{{ url_for('.location_detail',uid=p.uid) }}#edit-location">Modifica</a>
+        <form method="post" action="{{ url_for('.delete_location',uid=p.uid) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="danger compact" data-ask="Eliminare questa ubicazione e disattivare il suo QR?" {% if p.lots %}disabled{% endif %}>Elimina</button>
+        </form>
+      </div>
+      {% if p.lots %}<small>Per eliminarla, sposta prima i lotti associati.</small>{% endif %}
+      {% endif %}
+    </article>{% endfor %}
   </div>
 </section>
 {% if current_user.can_write %}

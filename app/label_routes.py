@@ -62,7 +62,9 @@ def search():
     if kind == "article":
         rows = fetchall("""SELECT barcode AS key, name AS title, barcode AS ref, image_url FROM articles
             WHERE lower(barcode) LIKE :q OR lower(name) LIKE :q OR lower(brand) LIKE :q
-            OR lower(inventree_search) LIKE :q
+            OR lower(inventree_search) LIKE :q OR lower(item_barcode) LIKE :q OR lower(pn_barcode) LIKE :q
+            OR lower(shared_data) LIKE :q OR EXISTS (SELECT 1 FROM article_batches b WHERE
+                b.article_barcode=articles.barcode AND lower(b.serial_numbers) LIKE :q)
             ORDER BY CASE WHEN lower(barcode)=:exact THEN 0 ELSE 1 END, lower(name),barcode LIMIT 25""", params)
     elif kind == "location":
         rows = fetchall("""SELECT uid AS key, name AS title, position AS ref FROM locations

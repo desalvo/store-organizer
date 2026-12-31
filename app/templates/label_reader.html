@@ -41,7 +41,8 @@
         <label>Nome articolo<input required name="name" maxlength="300"></label>
         <label>Produttore<input name="brand"></label>
         <label>Modello<input name="model"></label>
-        <label>Categoria<input name="category" list="category-options" placeholder="Senza categoria"></label>
+        {% include '_item_codes.html' without context %}
+        {% include '_category_picker.html' %}
         <label>Quantità da aggiungere<input name="quantity" type="number" min="0" value="1" required></label>
         {% include '_location_picker.html' %}
         <label>Data del lotto<input name="quantity_date" type="date"></label>

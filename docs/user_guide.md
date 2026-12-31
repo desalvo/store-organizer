@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.9 · Build 2026123108 · 31 dicembre 2026
+Versione 0.1.10 · Build 2026123109 · 31 dicembre 2026
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -15,6 +15,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 07 · Importazione da InvenTree
 - 08 · Plugin e strumenti
 - 09 · Appendice · Rotoli e problemi di stampa
+- 10 · Codici, seriali e ubicazioni
 
 ## 01 · Primi passi
 
@@ -178,9 +179,9 @@ Nell’inserimento di un lotto scegli dall’elenco o usa **Nuova ubicazione**. 
 
 Per cambiare scaffale apri **Sposta giacenza** dalla scheda articolo o dal lotto. Scegli l’ubicazione di arrivo o creane una. Tutta la quantità conserva il lotto e il QR originali. Se ne trasferisci solo una parte, seleziona gli eventuali seriali da spostare e conferma. La parte trasferita ha un nuovo ID e QR, lo stesso tag, la stessa data, il costo e lo storico delle offerte alla data della divisione. Il saldo complessivo non cambia. I documenti restano consultabili dall’archivio dei lotti d’origine. Se il saldo di partenza è cambiato ricarica la scheda.
 
-## Classificazioni e sottocategorie
+## Gestione categorie e sottocategorie
 
-Apri **Classificazioni** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
+Apri **Gestione categorie** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
 
 L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
 
@@ -346,3 +347,29 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 - **Il telefono non propone la condivisione.** Scarica il PNG e aprilo dall’app della stampante. Per più immagini estrai prima lo ZIP.
 - **La richiesta supera il limite.** Suddividi le selezioni. Considera sia il numero di copie sia la risoluzione e la superficie di ogni etichetta.
 - **Il lettore non trova la scheda.** Prova il codice in consultazione locale nello stesso archivio. Verifica che articolo, lotto o ubicazione esistano ancora.
+
+## 10 · Codici, seriali e ubicazioni
+
+### Identifica un componente
+
+Conserva il codice principale, per esempio l’ASIN. In Nuovo articolo o nella scheda compila i campi facoltativi Barcode articolo e Barcode PN. Digita il valore, usa un lettore oppure premi Leggi da foto e scegli il codice. Mantieni gli zeri iniziali.
+
+### Ricerca e codici condivisi
+
+Nel Lettore inserisci il codice articolo, il PN, il codice lotto o il seriale completo. Se più articoli corrispondono, confronta il nome, il codice principale e il campo trovato. Apri la scheda corretta prima di registrare il movimento.
+
+### Crea e assegna una categoria
+
+Premi + Nuova categoria nella scheda di inserimento. Indica il nome e, per una sottocategoria, scegli la categoria superiore. Premi Crea e seleziona. La categoria è già in archivio. Salva il nuovo articolo per associarla. Per rinominarla o eliminarla apri Gestione categorie.
+
+### Registra il primo carico
+
+Da Modifica giacenza, se non ci sono lotti, imposta la quantità e scegli l’ubicazione. Anche in Aggiungi batch puoi usare + Nuova ubicazione. Dopo Crea e seleziona verifica il percorso e salva il carico. Inserisci un seriale per riga, anche per una sola parte dei pezzi.
+
+### Completa un lotto precedente
+
+Il numero dopo Lotto identifica il batch. Se leggi Nessuna ubicazione, premi Assegna ubicazione, scegli la posizione o creala e premi Salva dati batch. Lascia invariati quantità e seriali. Per cambiare il nome di una posizione apri Ubicazioni e scegli Modifica.
+
+### Scarica solo le unità uscite
+
+Apri Scarica per seriale e seleziona i pezzi prelevati. La quantità proposta è quella residua. Se escono anche pezzi privi di seriale, riduci ancora il valore e salva. Con tre pezzi A, B e C, selezionando B rimangono due pezzi, A e C.

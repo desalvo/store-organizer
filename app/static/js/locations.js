@@ -64,6 +64,7 @@
   dialog.querySelector('[data-cancel-place]').addEventListener('click', () => dialog.close());
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    const origin = target;
     const submit = form.querySelector('[type=submit]');
     if (submit.disabled) return;
     submit.disabled = true;
@@ -76,6 +77,7 @@
       const template = document.getElementById('manual-place');
       if (template) selectors.push(template.content.querySelector('select'));
       for (const select of selectors) select.add(new Option(place.label, place.uid));
+      if (origin !== target || !dialog.open) return;
       target.value = place.uid;
       target.dispatchEvent(new Event('change', {bubbles:true}));
       dialog.close();

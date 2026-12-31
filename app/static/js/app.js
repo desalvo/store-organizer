@@ -121,6 +121,7 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
     ${google.query ? `<p class="muted">Query web proposta: <code>${escapeHtml(google.query)}</code></p>` : ''}
     ${providerLinks}
     <form id="manual-article-form" class="manual-article-form" enctype="multipart/form-data">
+      <div data-conflicts role="alert"></div>
       <section class="manual-section">
         <h3>Dati articolo</h3>
         <div class="manual-form-grid">
@@ -130,9 +131,7 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
           <label>Nome articolo
             <input name="name" required value="${escapeHtml(initialName)}" placeholder="Nome articolo">
           </label>
-          <label>Categoria iniziale
-            <input name="category" list="category-options" value="Senza categoria">
-          </label>
+          <span data-codes-slot></span>
           <label>Provenienza
             <input name="provenance" value="Inserimento manuale">
           </label>
@@ -144,6 +143,8 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
             <input name="quantity" type="number" min="0" value="0">
           </label>
           <div data-place-slot></div>
+          <label>Tag del lotto<input name="batch_code"></label>
+          <label>Seriali del lotto, uno per riga<textarea name="serial_numbers" rows="2"></textarea></label>
           <label>Data quantità
             <input name="quantity_date" type="date">
           </label>
@@ -186,7 +187,9 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
   const manualForm = targetElement.querySelector('#manual-article-form');
   const picker = document.getElementById('manual-place');
   if (picker) manualForm.querySelector('[data-place-slot]').append(picker.content.cloneNode(true));
+  manualForm.querySelector('[data-codes-slot]').replaceWith(document.getElementById('manual-codes').content.cloneNode(true));
   window.mountStockInputs(manualForm);
+  window.mountSerialInputs(manualForm);
   window.ProductPhoto?.mount(manualForm);
   const brandButton = targetElement.querySelector('#manual-brand-search');
   const brandInput = targetElement.querySelector('#manual-brand-name');
@@ -267,6 +270,7 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
     });
     const data = await response.json().catch(() => ({status: 'error', error: 'Risposta non valida'}));
     if (!response.ok || data.status !== 'ok') {
+      if (data.matches) { window.showCodeMatches(manualForm.querySelector('[data-conflicts]'), data); return; }
       alert(data.error || 'Inserimento manuale non riuscito');
       return;
     }
@@ -350,6 +354,7 @@ if (form) {
     const response = await fetch('/api/product-code', {method:'POST', headers:csrfHeaders(), body:new URLSearchParams({code})});
     const payload = await response.json().catch(() => ({ found: false, code }));
     if (payload.target) return location.assign(payload.target);
+    if (payload.matches) return window.showCodeMatches(result, payload);
     if (payload.error && !payload.manual_required) {
       result.textContent = payload.error;
       return;

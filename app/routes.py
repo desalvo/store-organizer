@@ -19,7 +19,7 @@ import requests
 
 from .auth import admin_required, authenticate_ldap, authenticate_local, handle_sso_callback, sso_enabled, sso_login_redirect
 from .backup import build_full_backup
-from . import shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
+from . import stock_codes, shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
 from .database import fetchall, fetchone, transaction
 from sqlalchemy.exc import SQLAlchemyError
 from .catalog import Catalog, Article, normalize_barcode
@@ -56,7 +56,6 @@ from .db import (
     update_article_batch,
     update_brand_metadata,
     upsert_article,
-    upsert_category,
     upsert_user,
 )
 from .paths import project_path
@@ -307,6 +306,48 @@ def _audit(action: str, target: str = "", details: str = "") -> None:
         target = ""
     add_audit_log(actor, action, target, details)
     g.audited = True
+
+
+@bp.errorhandler(stock_codes.Conflict)
+def stock_error(exc):
+    if request.path.startswith("/api/"):
+        return jsonify(error=str(exc)), 409
+    flash(str(exc), "error")
+    args = request.view_args or {}
+    if "batch_id" in args:
+        return redirect(url_for(".batch_detail", batch_id=args["batch_id"]))
+    return redirect(url_for(".article_detail", barcode=args["barcode"]))
+
+
+def _choices(rows):
+    for row in rows:
+        row["url"] = url_for(".article_detail", barcode=row["barcode"])
+    return jsonify(error="Il codice corrisponde a più articoli. Scegli la scheda corretta.",
+                   found=False, matches=rows), 409
+
+
+def _initial_category(data):
+    name = (data.get("category") or "").strip()
+    if data.get("category_id"):
+        raw = str(data["category_id"])
+        found = db.get_category(int(raw)) if re.fullmatch(r"[1-9][0-9]{0,8}", raw) else None
+        if not found or found["name"] != name:
+            raise stock_codes.Conflict("La categoria è cambiata. Selezionala di nuovo.")
+    if not name:
+        return "Senza categoria"
+    return next((r["name"] for r in fetchall("SELECT name FROM categories")
+                 if r["name"].casefold() == name.casefold()), name)
+
+
+@bp.app_template_global("batch_revision")
+def _batch_revision(batch):
+    return inventree_inventory.fingerprint(db.batch_state(batch))
+
+
+def _expected(batch, data):
+    if "revision" in data and data["revision"] != _batch_revision(batch):
+        raise stock_codes.Conflict("Il lotto è cambiato. Ricontrolla quantità e seriali.")
+    return db.batch_state(batch)
 
 
 @bp.get("/")
@@ -1473,12 +1514,11 @@ def update_article_details_route(barcode: str):
             image_url = _localize_article_image(image_url, request.form.get("name", "").strip() or barcode)
         except Exception as exc:
             current_app.logger.warning("Article image could not be copied locally while updating %s: %s", barcode, exc)
-    article = update_article_details(
-        barcode,
-        request.form.get("name", "").strip(),
-        request.form.get("description", "").strip(),
-        image_url,
-    )
+    with transaction():
+        article = update_article_details(barcode, request.form.get("name", "").strip(),
+                                         request.form.get("description", "").strip(), image_url)
+        if article:
+            stock_codes.save(article["barcode"], request.form)
     if not article:
         flash("Articolo non trovato.", "error")
         return redirect(url_for("store_organizer.index"))
@@ -1529,13 +1569,14 @@ def update_batch(batch_id: int):
         batch_id,
         _quantity(request.form.get("quantity", existing.get("quantity") or 0)),
         request.form.get("batch_date", existing.get("batch_date") or ""),
-        request.form.get("serial_numbers", existing.get("serial_numbers") or ""),
+        request.form.get("serial_numbers"),
         request.form.get("notes", existing.get("notes") or ""),
         delete_if_zero=get_config("articles.delete_zero_quantity_batches", "0") == "1",
         location_id=_selected_location(request.form),
         purchase_currency=_purchase_currency(request.form) if "purchase_currency" in request.form else None,
         batch_code=request.form.get("batch_code", existing.get("batch_code") or ""),
         purchase_unit_price=request.form.get("purchase_unit_price", existing.get("purchase_unit_price") or ""),
+        expected=_expected(existing, request.form),
     )
     _audit("batch_update", str(batch_id), "deleted" if batch and batch.get("deleted") else "updated")
     flash("Batch eliminato perché la quantità è 0." if batch and batch.get("deleted") else "Batch aggiornato.", "ok")
@@ -1568,12 +1609,15 @@ def update_batch_quantity(batch_id: int):
         batch_id,
         _quantity(request.form.get("quantity", existing.get("quantity") or 0)),
         existing.get("batch_date") or "",
-        existing.get("serial_numbers") or "",
+        None,
         existing.get("notes") or "",
+        removed_serials=request.form.getlist("remove_serials"), expected=_expected(existing, request.form),
         delete_if_zero=get_config("articles.delete_zero_quantity_batches", "0") == "1",
     )
     _audit("batch_quantity_update", str(batch_id), "deleted" if batch and batch.get("deleted") else str(request.form.get("quantity", "")))
     flash("Batch eliminato perché la quantità è 0." if batch and batch.get("deleted") else "Quantità batch aggiornata.", "ok")
+    if batch and batch.get("deleted"):
+        return redirect(url_for(".article_detail", barcode=existing["article_barcode"], _anchor="batches"))
     return redirect((request.form.get("return_to") or request.referrer or url_for("store_organizer.index")) + "#inventory-list")
 
 
@@ -1589,12 +1633,15 @@ def api_update_batch(batch_id: int):
         batch_id,
         _quantity(payload.get("quantity", existing.get("quantity") or 0)),
         payload.get("batch_date", existing.get("batch_date") or ""),
-        payload.get("serial_numbers", existing.get("serial_numbers") or ""),
+        payload.get("serial_numbers"),
         payload.get("notes", existing.get("notes") or ""),
         delete_if_zero=get_config("articles.delete_zero_quantity_batches", "0") == "1",
         location_id=_selected_location(payload),
         batch_code=payload.get("batch_code") if "batch_code" in payload else None,
         purchase_unit_price=payload.get("purchase_unit_price") if "purchase_unit_price" in payload else None,
+        expected=_expected(existing, payload),
+        removed_serials=(request.form.getlist("remove_serials") if "remove_serials" in request.form
+                         else payload.get("remove_serials")),
     )
     article = db_get_article(existing["article_barcode"])
     _audit("batch_api_update",str(batch_id),"deleted" if batch and batch.get("deleted") else "updated")
@@ -1905,7 +1952,7 @@ def label_catalog():
     if parsed["type"] not in ("barcode","asin"):
         return jsonify(error="GTIN o ASIN non valido. Verifica il codice."), 400
     code = parsed["value"]
-    if db_get_article(db.resolve_article_code(code)):
+    if stock_codes.matches(code):
         return jsonify(error="Articolo già presente nel magazzino."), 409
     _, results = plugin_manager.lookup(code)
     match = next((r for r in results if r.found and r.article),None)
@@ -1930,7 +1977,10 @@ def get_article(code: str):
     if parsed["type"] == "empty":
         return jsonify({"found": False, "error": "Codice vuoto o non valido"}), 400
 
-    local_article = db_get_article(db.resolve_article_code(parsed["value"]))
+    rows = stock_codes.matches(code, parsed["value"])
+    if len(rows) > 1:
+        return _choices(rows)
+    local_article = db_get_article(rows[0]["barcode"]) if rows else None
     if local_article is not None:
         if not current_user.can_write:
             for batch in local_article["batches"]:
@@ -1987,7 +2037,7 @@ def _purchase_currency(payload):
 @bp.app_template_global("stock_revision_for")
 def _stock_revision(article):
     return inventree_inventory.fingerprint([article["barcode"], article["quantity"],
-                                          [[r["id"], r["quantity"], r["batch_code"], r["location"]]
+                                          [[r["id"], r["quantity"], r["batch_code"], r["location"], r["serial_numbers"]]
                                            for r in article["batches"]]])
 
 
@@ -2003,17 +2053,28 @@ def edit_stock(barcode):
             flash("Giacenze cambiate nel frattempo. Ricontrolla i valori.", "error")
         else:
             batches = article["batches"]
-            if len(batches) > 1:
-                amounts = {b["id"]: _quantity(request.form.get(f"batch_{b['id']}")) for b in batches}
-                if sum(amounts.values()) > 2147483647:
-                    abort(400)
-                for b in batches:
-                    if amounts[b["id"]] != b["quantity"]:
-                        db.execute("UPDATE article_batches SET quantity=:q,updated_at=CURRENT_TIMESTAMP WHERE id=:id",
-                                   {"q": amounts[b["id"]], "id": b["id"]})
+            if batches:
+                total = 0
+                for batch in batches:
+                    bid = batch["id"]
+                    key = f"batch_{bid}" if len(batches) > 1 else "quantity"
+                    amount = _quantity(request.form.get(key))
+                    total += amount
+                    if total > 2147483647:
+                        abort(400)
+                    removed = request.form.getlist(f"out_{bid}")
+                    if amount != batch["quantity"] or removed:
+                        kept = stock_codes.remaining(batch, amount, removed)
+                        db.execute("""UPDATE article_batches SET quantity=:q,serial_numbers=:kept,
+                                      updated_at=CURRENT_TIMESTAMP WHERE id=:id""",
+                                   {"q":amount, "kept":kept, "id":bid})
+                        if removed:
+                            _audit("batch_dispatch", str(bid), str(len(removed)))
                 db._sync_article_quantity_from_batches(barcode)
             else:
-                update_article_quantity(barcode, _quantity(request.form.get("quantity")))
+                update_article_quantity(barcode, _quantity(request.form.get("quantity")),
+                                        location_id=_selected_location(request.form),
+                                        serial_numbers=request.form.get("serial_numbers", ""))
             _audit("article_stock", barcode, f"{article['quantity']} -> {db_get_article(barcode)['quantity']}")
             flash("Giacenza aggiornata.", "ok")
     return redirect(url_for("store_organizer.article_detail", barcode=barcode))
@@ -2028,7 +2089,9 @@ def set_quantity(barcode: str):
     raw_quantity_date = payload.get("quantity_date") if hasattr(payload, "get") else None
     quantity_date = raw_quantity_date.strip() if isinstance(raw_quantity_date, str) else None
     try:
-        saved = update_article_quantity(barcode, quantity, quantity_date)
+        saved = update_article_quantity(barcode, quantity, quantity_date,
+                                        location_id=_selected_location(payload),
+                                        serial_numbers=payload.get("serial_numbers", ""))
     except ValueError as exc:
         return jsonify(error=str(exc)), 409
     if not saved:
@@ -2063,7 +2126,11 @@ def api_assign_article_categories(barcode: str):
     if isinstance(raw_ids, str):
         raw_ids = [item for item in raw_ids.replace(";", ",").split(",") if item.strip()]
     try:
-        assign_article_categories(barcode, raw_ids)
+        with transaction():
+            assign_article_categories(barcode, raw_ids)
+            db.execute("""UPDATE articles SET category=(SELECT c.name FROM categories c
+                          JOIN article_categories ac ON ac.category_id=c.id WHERE ac.article_barcode=:key
+                          ORDER BY c.id LIMIT 1) WHERE barcode=:key""", {"key":normalize_barcode(barcode)})
     except ValueError as exc:
         return jsonify({"status": "error", "error": str(exc)}), 400
     _audit("article_categories_update", barcode, ",".join(str(x) for x in raw_ids))
@@ -2089,9 +2156,12 @@ def api_upsert_category():
     category_id = int(category_id_raw) if str(category_id_raw or "").strip().isdigit() else None
     parent_raw = (payload.get("parent_id") or "").strip() if hasattr(payload.get("parent_id"), "strip") else payload.get("parent_id")
     parent_id = int(parent_raw) if str(parent_raw or "").strip().isdigit() else None
-    saved_id = upsert_category(name=name, description=(payload.get("description") or "").strip(), color=(payload.get("color") or "").strip(), category_id=category_id, parent_id=parent_id)
+    if any(str(payload.get(k) or "").strip() and not re.fullmatch(r"[1-9][0-9]{0,8}", str(payload[k]))
+           for k in ("parent_id","id")):
+        return jsonify(error="Selezione categoria non valida."), 400
+    saved_id = db.save_category(name=name, description=(payload.get("description") or "").strip(), color=(payload.get("color") or "").strip(), category_id=category_id, parent_id=parent_id)
     _audit("category_upsert", str(saved_id or ""), name)
-    return jsonify({"status": "ok", "category_id": saved_id})
+    return jsonify({"status": "ok", "category_id": saved_id, "category":db.get_category(saved_id)})
 
 
 @bp.delete("/api/categories/<int:category_id>")
@@ -2136,7 +2206,11 @@ def recognize_article():
     for option in result["candidates"].get("barcode", []):
         code = normalize_barcode(option["value"])
         option["normalized"] = code
-        target = db.resolve_article_code(code)
+        rows = stock_codes.matches(option["value"], code, lots=False)
+        if len(rows) > 1:
+            option["matches"] = rows
+            continue
+        target = rows[0]["barcode"] if rows else code
         match = label_stock(target)
         if match:
             option.update(target=target, existing=match["name"], quantity=match["quantity"], last_batch=match["last_batch"])
@@ -2193,8 +2267,8 @@ def save_label_article():
     quantity = _quantity(data.get("quantity", 0))
     serials = data.get("serial_numbers", "").strip()
     lot = data.get("batch_code", "").strip()
-    if not quantity and (lot or serials):
-        return jsonify(error="Indica la quantità per salvare lotto e seriali."), 400
+    if not quantity and (lot or serials or location_id):
+        return jsonify(error="Indica la quantità per salvare il lotto con ubicazione e seriali."), 400
     description = data.get("description", "").strip()
     model = data.get("model", "").strip()
     raw_code = data.get("barcode", "").strip()
@@ -2204,7 +2278,10 @@ def save_label_article():
     if raw_code != barcode:
         lines.append("Codice etichetta: " + raw_code)
     with transaction():
-        owner = db.resolve_article_code(barcode)
+        rows = stock_codes.matches(raw_code, barcode, lots=False)
+        if len(rows) > 1:
+            return _choices(rows)
+        owner = rows[0]["barcode"] if rows else barcode
         if owner != barcode:
             return jsonify(error="Codice già associato a una scheda.", barcode=owner), 409
         inserted = fetchone("INSERT INTO articles (barcode, name) VALUES (:code, :name) "
@@ -2221,10 +2298,11 @@ def save_label_article():
                 abort(400, description=str(exc))
             image_url = _store_article_image_bytes(jpeg, name, ".jpg")
         article = Article(barcode, name, brand=data.get("brand", "").strip(),
-                          category=data.get("category", "").strip() or "Senza categoria",
+                          category=_initial_category(data),
                           description="\n".join(filter(None, lines)), image_url=image_url,
                           provenance="Etichetta verificata")
         upsert_article(article, source="Etichetta verificata")
+        stock_codes.save(barcode, data)
         if quantity:
             create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials, batch_code=lot, location_id=location_id)
         _audit("article_label_create", barcode)
@@ -2242,6 +2320,8 @@ def api_create_manual_article():
         return jsonify({"status": "error", "error": "Codice/SKU e nome articolo sono obbligatori."}), 400
     location_id = _selected_location(payload)
     quantity = _quantity(payload.get("quantity", 0))
+    if not quantity and (location_id or (payload.get("serial_numbers") or "").strip()):
+        return jsonify(error="Indica la quantità per salvare ubicazione e seriali."), 400
     shared_url = profiles.web_link(payload.get("shared_url"))
     shared = {}
     if shared_url:
@@ -2287,7 +2367,7 @@ def api_create_manual_article():
         barcode=barcode,
         name=name,
         brand=(payload.get("brand") or "").strip(),
-        category=(payload.get("category") or "Senza categoria").strip(),
+        category=_initial_category(payload),
         provenance=(payload.get("provenance") or "Inserimento manuale").strip(),
         price=(payload.get("price") or "").strip(),
         currency=(payload.get("currency") or "EUR").strip() or "EUR",
@@ -2303,14 +2383,20 @@ def api_create_manual_article():
     with transaction():
         if location_id and not locations.get(location_id,lock=True):
             abort(409)
-        if shared:
-            inserted = fetchone("INSERT INTO articles (barcode,name) VALUES (:code,:name) "
-                                "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",dict(code=barcode,name=name))
-            if not inserted:
-                return jsonify(error="Codice già presente. La scheda è stata conservata."),409
+        rows = stock_codes.matches(payload.get("barcode") or barcode, barcode, lots=False)
+        if len(rows) > 1:
+            return _choices(rows)
+        if rows:
+            return jsonify(error="Codice già associato a una scheda. Scegli un altro codice principale.",
+                           barcode=rows[0]["barcode"]), 409
+        inserted = fetchone("INSERT INTO articles (barcode,name) VALUES (:code,:name) "
+                            "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",dict(code=barcode,name=name))
+        if not inserted:
+            return jsonify(error="Codice già presente. La scheda è stata conservata."),409
         existing = (get_brand(article.brand) or {}) if article.brand else {}
         article = replace(article,brand_image_url=existing.get("logo_url") or brand_logo)
         upsert_article(article, source="Link condiviso" if shared else "Inserimento manuale", raw_payload={"manual": True}, quantity=0)
+        stock_codes.save(barcode, payload)
         if shared:
             db.execute("UPDATE articles SET shared_data=:data WHERE barcode=:barcode",
                        {"data":json.dumps(shared,ensure_ascii=False),"barcode":barcode})
@@ -2638,7 +2724,7 @@ def _local_scan(code, mode):
         if len(matches) > 1:
             return jsonify(error="QR storico ambiguo. Leggi il nuovo QR dell’ubicazione."), 409
         if matches:
-            if mode != "place" and fetchone("SELECT 1 FROM articles WHERE barcode=:key", {"key":code}):
+            if mode != "place" and stock_codes.matches(code):
                 return jsonify(error="Codice condiviso. Seleziona Ubicazione o cerca l’articolo."), 409
             return jsonify(target=url_for(".location_detail", uid=matches[0]["uid"]))
         if old:
@@ -2681,9 +2767,12 @@ def read_code():
     target = _local_scan(code, mode)
     if target is not None:
         return target
-    if code.isalnum() and fetchone("SELECT barcode FROM articles WHERE barcode=:key", {"key":code}):
-        return jsonify(target=url_for(".article_detail", barcode=code))
     parsed = parse_code_payload(code)
+    rows = stock_codes.matches(code, parsed["value"])
+    if len(rows) > 1:
+        return _choices(rows)
+    if rows:
+        return jsonify(target=url_for(".article_detail", barcode=rows[0]["barcode"]))
     if parsed["type"] == "qr_url" or (parsed["type"] == "qr_text" and
             (len(code)>180 or "://" in code or not normalize_barcode(code))):
         return jsonify(error="QR non riconosciuto. Per una pagina prodotto usa Nuovo articolo."), 400

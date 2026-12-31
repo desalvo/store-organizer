@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "aa82247c4050778624be7e72f4aeeed7dd34c996",
+  "baseline_source_commit": "18bef63e90ac81e153aecf33fc80a9e2f0de8488",
   "status": "active",
-  "updated_at": "2026-12-31T11:41:41+01:00",
+  "updated_at": "2026-12-31T18:07:23+01:00",
   "last_agent": "Codex",
-  "summary": "Upgrade historical PostgreSQL directories and batch keys, preserve shelf names, positions, notes and QR codes across restore and verify repeated startup against the historical schema.",
+  "summary": "Preserve the shelf on the first stock receipt, show shelf paths beside lot numbers, resolve optional item and PN barcodes with an explicit choice on conflicts, dispatch selected serials atomically and add inline category management.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "All nine jobs for aa82247 passed. Reproduced the 0.1.8 failure on PostgreSQL 16.2. Two corrected Gunicorn boots, 197 PostgreSQL and 183 SQLite tests, Bandit, Helm 3/4 and PDF checks passed locally. Verify 0.1.9 CI and both tags after push.",
+  "ci_status": "All nine jobs for 18bef63 passed. Local checks for 0.1.10 include SQLite, PostgreSQL, Chromium at 390 and 1440 pixels, Bandit, Helm 3/4, PDF links and handoff validation. Check the CI and both tags for this exact revision after push.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -80,7 +80,13 @@
     "https://github.com/desalvo/store-organizer/actions/runs/52939919353",
     "app/location_upgrade.py",
     "tests/fixtures/legacy_places.sql",
-    "app/routes.py"
+    "app/routes.py",
+    "app/stock_codes.py",
+    "app/static/js/stock_codes.js",
+    "app/templates/article_detail.html",
+    "app/templates/batch_detail.html",
+    "tests/test_stock_codes.py",
+    "https://github.com/desalvo/store-organizer/actions/runs/52950055072"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -153,7 +159,12 @@
     "charts/store-organizer/values.yaml",
     "app/location_upgrade.py",
     "tests/fixtures/legacy_places.sql",
-    "app/routes.py"
+    "app/routes.py",
+    "app/stock_codes.py",
+    "app/static/js/stock_codes.js",
+    "app/templates/article_detail.html",
+    "app/templates/batch_detail.html",
+    "tests/test_stock_codes.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

@@ -36,7 +36,7 @@ def restore_postgres(archive):
                         continue
                     columns = pg_columns(conn, table)
                     # Accept only explicitly supported header variants.
-                    optional = {"articles": {"inventree_data", "inventree_search","shared_data"}, "article_batches": {"location","purchase_currency","location_id","offer_data","transfer_path"},
+                    optional = {"articles": {"inventree_data", "inventree_search","shared_data","item_barcode","pn_barcode"}, "article_batches": {"location","purchase_currency","location_id","offer_data","transfer_path"},
                                 "brands":{"profile_data"},
                                 "locations":{"legacy_id", "legacy_qr"},
                                 "batch_documents":{"kind","retain_until","article_name","article_barcode","batch_label"}}.get(table)
@@ -48,7 +48,8 @@ def restore_postgres(archive):
                             cur.execute("ALTER TABLE article_batches ADD COLUMN legacy_location_id BIGINT")
                             columns = names
                         elif (names == [name for name in columns if name not in optional]
-                                or (table == "articles" and names == [n for n in columns if n != "shared_data"])
+                                or (table == "articles" and names == [n for n in columns if n not in ("item_barcode","pn_barcode")])
+                                or (table == "articles" and names == [n for n in columns if n not in ("shared_data","item_barcode","pn_barcode")])
                                 or (table == "article_batches" and names == [n for n in columns if n not in ("location_id","offer_data","transfer_path")])):
                             columns = names
                     statement = sql.SQL("COPY {} ({}) FROM STDIN WITH (FORMAT CSV, HEADER MATCH, ENCODING 'UTF8')").format(

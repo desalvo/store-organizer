@@ -35,7 +35,7 @@
       {% if producer %}<input type="hidden" name="producer" value="{{ producer }}">{% endif %}
       <input type="hidden" name="category" value="{{ selected }}">
       <button aria-label="Cerca" type="submit">{{ icon('search',21) }}</button>
-      <input type="search" id="query" name="q" value="{{ query }}" placeholder="Cerca per nome, marca o codice" aria-label="Cerca articoli">
+      <input type="search" id="query" name="q" value="{{ query }}" placeholder="Nome, marca, barcode, PN o seriale" aria-label="Cerca articoli">
       <kbd>/</kbd>
     </form>
     <button type="button" data-open="category-picker">
@@ -155,6 +155,7 @@
           {% for batch in item.batches %}
           <div><a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}">{{ batch.batch_code or batch.batch_date or batch.id }}{% if batch.location %} · {{ batch.location }}{% endif %}</a>
             <input aria-label="Quantità lotto {{ batch.batch_code or batch.id }}" type="number" inputmode="numeric" min="0" max="2147483647" required name="{{ 'batch_' ~ batch.id if item.batches|length > 1 else 'quantity' }}" value="{{ batch.quantity }}"></div>
+          {% with lot=batch, amount_name=('batch_' ~ batch.id if item.batches|length > 1 else 'quantity'), field_name='out_' ~ batch.id %}{% include '_serial_out.html' %}{% endwith %}
           {% endfor %}
           <div><strong>Totale <output>{{ item.quantity }}</output></strong><button type="submit">Salva giacenza</button></div>
         </form>
@@ -252,6 +253,8 @@
                     <form method="post" action="{{ url_for('store_organizer.update_batch_quantity', batch_id=batch.id) }}" class="inline-batch-quantity-form preserve-scroll-form preserve-open-category">
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="hidden" name="return_to" value="{{ request.full_path }}">
+                      <input type="hidden" name="revision" value="{{ batch_revision(batch) }}">
+                      {% with lot=batch, amount_name='quantity', field_name='remove_serials' %}{% include '_serial_out.html' %}{% endwith %}
                       <input class="small-number" name="quantity" type="number" min="0" value="{{ batch.quantity }}" aria-label="Quantità batch {{ batch.id }}">
                       <button type="submit" class="compact icon-action" aria-label="Salva" data-tip="Salva la giacenza del lotto">{{ icon('save',19) }}</button>
                     </form>

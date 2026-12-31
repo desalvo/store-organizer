@@ -1,6 +1,13 @@
 # Store Organizer
 
-Store Organizer **0.1.9** (build **2026123108**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.10** (build **2026123109**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+
+## Codici e giacenze nella 0.1.10
+
+- Il codice principale rimane sulla scheda. **Barcode articolo** e **Barcode PN** sono facoltativi. Il Lettore riconosce anche lotti e seriali e propone le schede corrispondenti se un codice è condiviso.
+- In **Modifica giacenza** puoi scegliere o creare l’ubicazione del primo lotto. Per un lotto senza posizione usa **Assegna ubicazione** e poi **Salva dati batch**. Il numero del lotto resta distinto dal percorso.
+- Per lo scarico seleziona i seriali in uscita, controlla il residuo e salva. Per creare una categoria durante l’inserimento premi **+ Nuova categoria**. Puoi poi modificarla da **Gestione categorie**.
+- Vedi il [manuale utente](docs/user_guide.pdf#page=22) e il [manuale amministratore](docs/admin_guide.pdf#page=39).
 
 ## Roll labels and printer profiles
 
@@ -28,13 +35,13 @@ Camera and gallery open a side-by-side preview on mobile and desktop. Tap the pr
 
 ## Recover a PostgreSQL pod during a location upgrade
 
-If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.9` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
+If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.10` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
 
 The upgrade preserves the earlier directory as `legacy_locations` and integer batch keys in `legacy_location_id`. It imports `place`, `position`, `notes` and `qr_code`, including empty shelves. The reader resolves unambiguous old QR values locally. Batch links use the shelf number or the recorded path when a reference is missing or inconsistent. Review any unresolved assignments. The application archive restores the active directory and historical batch numbers. Keep a database backup for the original table and constraints.
 
 ## Aggiornamento dell’applicazione
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.9` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.10` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Operations and reporting
 
@@ -215,7 +222,7 @@ Nella pagina di dettaglio di ogni produttore, gli utenti Writer e Admin possono 
 
 ## Aggiornamento: classificazioni nel menu principale e categorie ad albero
 
-Apri **Classificazioni** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
+Apri **Gestione categorie** nel menu principale. La pagina di gestione categorie mostra ora una struttura ad albero: le sottocategorie sono visualizzate all'interno della categoria padre, in sezioni collassabili. La pagina include una ricerca dedicata per trovare rapidamente categorie e sottocategorie da aggiornare o eliminare.
 
 L'eliminazione di una categoria richiede sempre conferma. Se viene eliminata una categoria padre, vengono eliminate anche le sottocategorie figlie. Gli articoli non vengono cancellati; vengono rimosse solo le associazioni alle categorie eliminate e, se un articolo resta senza categorie, viene assegnato automaticamente a **Senza categoria**.
 
@@ -229,11 +236,11 @@ Quando si salva o aggiorna il logo di un produttore tramite URL, Store Organizer
 
 Nelle pagine dei produttori e nella pagina dettaglio produttore è possibile anche caricare direttamente un file immagine logo (PNG, JPG/JPEG, SVG, WebP o GIF, massimo 5 MB). Dalla pagina dettaglio produttore è disponibile il comando per eliminare il logo del singolo produttore; l'associazione viene rimossa dagli articoli collegati e il file locale viene eliminato quando è un logo gestito dall'applicazione.
 
-Il logo riporta al magazzino. Apri **Classificazioni** dal menu principale.
+Il logo riporta al magazzino. Apri **Gestione categorie** dal menu principale.
 
 ## Aggiornamento: conteggi categoria padre
 
-Nella pagina **Classificazioni**, le categorie padre mostrano ora il numero totale di articoli associati direttamente alla categoria e a tutte le sottocategorie figlie. Quando utile, la pagina distingue anche gli articoli associati direttamente alla sola categoria padre.
+Nella pagina **Gestione categorie**, le categorie padre mostrano ora il numero totale di articoli associati direttamente alla categoria e a tutte le sottocategorie figlie. Quando utile, la pagina distingue anche gli articoli associati direttamente alla sola categoria padre.
 
 ## Correzione: rimozione tag batch
 
@@ -319,7 +326,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.9. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.10. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 
@@ -335,7 +342,7 @@ Questa procedura mantiene l'immagine applicativa e i dati. Per tornare alla moda
 
 ## Kubernetes: Docker Hub o immagine locale
 
-I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.9`. Per una nuova installazione esegui questi passaggi.
+I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.10`. Per una nuova installazione esegui questi passaggi.
 
 ```bash
 # Configurare prima il Secret a partire da k8s/secret.example.yaml

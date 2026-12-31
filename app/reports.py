@@ -109,14 +109,14 @@ def report(args,start,end):
     for row in fetchall("SELECT * FROM article_batches ORDER BY batch_date,id"):
         batches[row["article_barcode"]].append(row)
     items, brands, codes, display = {}, set(), {}, {}
-    code = db.resolve_article_code(code) if code else ""
+    owners = {r["barcode"] for r in db.stock_codes.matches(code)} if code else set()
     for a in fetchall("SELECT barcode,name,brand,currency,image_url,inventree_data FROM articles ORDER BY lower(name)"):
         key = a["barcode"]
         display[key] = json.loads(a["inventree_data"] or "{}").get("product_code") or key
         codes[display[key]] = a["name"]
         makers = db.brand_names(a)
         brands.update(makers)
-        if (code and key != code) or (maker and maker not in makers) or (include and not include.intersection(groups[key])):
+        if (code and key not in owners) or (maker and maker not in makers) or (include and not include.intersection(groups[key])):
             continue
         items[key] = a
     events, currencies, latest = [], {"EUR"}, {}
@@ -196,6 +196,7 @@ def snapshot(args):
     place = args.get("place", "")
     status = args.get("stock", "")
     term = args.get("q", "").strip().casefold()
+    owners = {r["barcode"] for r in db.stock_codes.matches(term)} if term else set()
     threshold = max(0, args.get("threshold", 5, type=int))
     categories = args.get("category", type=int)
     category_options = db.list_categories()
@@ -210,7 +211,7 @@ def snapshot(args):
         grouped[lot["article_barcode"]].append(lot)
     totals, by_place, values = Counter(), Counter(), Counter()
     rows = []
-    for item in fetchall("""SELECT barcode,name,brand,quantity,currency,inventree_data
+    for item in fetchall("""SELECT barcode,name,brand,quantity,currency,inventree_data,item_barcode,pn_barcode
                             FROM articles ORDER BY lower(name),barcode"""):
         key = item["barcode"]
         if wanted is not None and not wanted.intersection(groups[key]):
@@ -218,7 +219,7 @@ def snapshot(args):
         data = json.loads(item.pop("inventree_data") or "{}")
         item["code"] = data.get("product_code") or key
         item["maker"] = ", ".join(sorted(db.brand_names(dict(item, inventree=data))))
-        if term and term not in " ".join((key, item["name"], item["maker"], item["code"])).casefold():
+        if term and key not in owners and term not in " ".join((key, item["name"], item["maker"], item["code"], item["item_barcode"] or "", item["pn_barcode"] or "")).casefold():
             continue
         lots = grouped.get(key, [])
         # Keep legacy unbatched stock visible, including articles exhausted before migration.

@@ -430,6 +430,34 @@
   {
     "id": "SO-040",
     "title": "Verify the authorized 0.1.9 push, CI, Docker Hub tags and OCI revision",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/52950055072"
+    ]
+  },
+  {
+    "id": "SO-041",
+    "title": "Preserve the shelf on the first stock receipt, show shelf paths beside lot numbers, resolve optional item and PN barcodes with an explicit choice on conflicts, dispatch selected serials atomically and add inline category management.",
+    "status": "done",
+    "evidence": [
+      "app/stock_codes.py",
+      "app/db.py",
+      "app/routes.py",
+      "app/static/js/stock_codes.js",
+      "app/templates/article_detail.html",
+      "app/templates/batch_detail.html",
+      "tests/test_stock_codes.py",
+      "scripts/browser_smoke.py",
+      "docs/RC.md",
+      "docs/user_guide.md",
+      "docs/admin_guide.md"
+    ]
+  },
+  {
+    "id": "SO-042",
+    "title": "Verify the authorized 0.1.10 push, full CI, Docker Hub tags and OCI revision",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",

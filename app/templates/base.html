@@ -45,7 +45,7 @@
         {% for link in links %}{{ nav_item(*link) }}{% endfor %}
         <strong class="rail-section">Organizzazione</strong>
         {{ nav_item('store_organizer.locations_page','pin','Ubicazioni') }}
-        {% if current_user.can_write %}{{ nav_item('store_organizer.classifications_page','layers','Classificazioni') }}{% endif %}
+        {% if current_user.can_write %}{{ nav_item('store_organizer.classifications_page','layers','Gestione categorie') }}{% endif %}
         {{ nav_item('store_organizer.producers_page','building','Produttori','Operatori') }}
         <strong class="rail-section">Strumenti</strong>
         {{ nav_item('ops.statistics','chart','Statistiche') }}
@@ -110,6 +110,17 @@
   </main>
   {% if current_user.is_authenticated and current_user.can_write %}
     {% if inventory or request.endpoint == 'store_organizer.article_lookup_page' %}<template id="manual-place">{% include '_location_picker.html' %}</template>{% endif %}
+    <template id="manual-codes">{% include '_item_codes.html' without context %}{% include '_category_picker.html' %}</template>
+    <dialog id="new-category" aria-labelledby="create-category-title">
+      <h2 id="create-category-title">Nuova categoria</h2>
+      <form method="post" action="{{ url_for('store_organizer.api_upsert_category') }}">
+        <label>Nome<input name="name" required maxlength="160" autocomplete="off"></label>
+        <label>Categoria superiore<select name="parent_id"><option value="">Nessuna · categoria principale</option></select></label>
+        <label>Descrizione facoltativa<textarea name="description" rows="2"></textarea></label>
+        <p role="alert"></p>
+        <div class="actions-row"><button type="submit">Crea e seleziona</button><button type="button" class="secondary" data-dismiss>Annulla</button></div>
+      </form>
+    </dialog>
     <dialog id="new-location" aria-labelledby="create-place-title">
       <h2 id="create-place-title">Nuova ubicazione</h2>
       <form method="post" action="{{ url_for('store_organizer.inline_location') }}">
@@ -122,6 +133,7 @@
     <script src="{{ url_for('static', filename='js/product_photo.js') }}"></script>
   {% endif %}
   <script src="{{ url_for('static', filename='js/locations.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/stock_codes.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

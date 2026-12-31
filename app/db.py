@@ -8,7 +8,7 @@ from typing import Iterable, Optional
 
 from werkzeug.security import generate_password_hash
 
-from . import location_upgrade, locations, profiles
+from . import location_upgrade, locations, profiles, stock_codes
 from .catalog import Article, normalize_barcode
 from .database import database_backend, execute, fetchall, fetchone, transaction
 
@@ -37,6 +37,13 @@ def init_db() -> None:
         _mark_migration("0.1.9-001", "Upgrade legacy location directories and link batches to stable UIDs")
     if pending_locations:
         _mark_migration("0.1.5-001", "Shared stock locations and manufacturer profiles")
+    if not _migration_applied("0.1.10-001"):
+        # A previous import may have cached an empty path or just an identifier.
+        execute("""UPDATE article_batches SET location=(SELECT label FROM locations
+                   WHERE uid=article_batches.location_id)
+                   WHERE EXISTS (SELECT 1 FROM locations WHERE uid=article_batches.location_id
+                   AND label<>coalesce(article_batches.location,''))""")
+        _mark_migration("0.1.10-001", "Optional item and part number barcodes")
     _backfill_categories_from_legacy_field()
     if not _migration_applied("0.1.3-002"):
         execute("""UPDATE batch_documents SET
@@ -226,7 +233,7 @@ def create_schema() -> tuple[bool, bool]:
 
 def _ensure_schema_columns() -> None:
     for table, names in (("batch_documents", ("kind","retain_until","article_barcode","article_name","batch_label")),
-                         ("articles", ("shared_data",)),
+                         ("articles", ("shared_data", "item_barcode", "pn_barcode")),
                          ("brands", ("profile_data",)),
                          ("locations", ("legacy_id", "legacy_qr")),
                          ("article_batches", ("purchase_currency","location_id","offer_data","transfer_path"))):
@@ -517,7 +524,7 @@ def _lock_stock(barcode: str) -> dict | None:
 
 
 @transaction()
-def update_article_quantity(barcode: str, quantity: int, quantity_date: str | None = None) -> dict | None:
+def update_article_quantity(barcode: str, quantity: int, quantity_date: str | None = None, *, location_id=None, serial_numbers="") -> dict | None:
     normalized = normalize_barcode(barcode)
     current = _lock_stock(normalized)
     if not current:
@@ -527,13 +534,23 @@ def update_article_quantity(barcode: str, quantity: int, quantity_date: str | No
         raise ValueError("Articolo con più batch. Aggiornare la quantità del singolo batch.")
     date = current["quantity_date"] if quantity_date is None else quantity_date[:10]
     if batches:
+        stock_codes.remaining(batches[0], quantity, [])
+        if serial_numbers:
+            raise stock_codes.Conflict("Per aggiungere seriali modifica il lotto esistente.")
+        if location_id is not None:
+            uid, label = locations.assignment(location_id)
+            execute("UPDATE article_batches SET location_id=:uid,location=:label WHERE id=:id",
+                    dict(uid=uid, label=label, id=batches[0]["id"]))
         execute(
             "UPDATE article_batches SET quantity=:quantity, batch_date=:date, updated_at=CURRENT_TIMESTAMP WHERE id=:id",
             {"id": batches[0]["id"], "quantity": quantity, "date": date},
         )
         _sync_article_quantity_from_batches(normalized)
     elif quantity:
-        create_article_batch(normalized, quantity, date, notes="Batch creato da aggiornamento quantità")
+        create_article_batch(normalized, quantity, date, serial_numbers=serial_numbers,
+                             location_id=location_id or "", notes="Batch creato da aggiornamento quantità")
+    elif location_id or serial_numbers:
+        raise stock_codes.Conflict("Indica una quantità positiva per creare il primo lotto.")
     else:
         execute("UPDATE articles SET quantity=0, quantity_date=:date, updated_at=CURRENT_TIMESTAMP WHERE barcode=:barcode",
                 {"barcode": normalized, "date": date})
@@ -582,7 +599,8 @@ def list_articles(query: str = "", min_quantity: int | None = None) -> list[dict
                 "LEFT JOIN categories pc ON pc.id = c.parent_id WHERE ac.article_barcode = a.barcode AND (c.name ILIKE :q OR c.description ILIKE :q OR pc.name ILIKE :q)"
                 ")"
             )
-        details = ("a.description LIKE :q OR a.shared_data LIKE :q OR a.inventree_search LIKE :q OR EXISTS ("
+        details = ("a.description LIKE :q OR a.shared_data LIKE :q OR a.inventree_search LIKE :q OR "
+                   "a.item_barcode LIKE :q OR a.pn_barcode LIKE :q OR EXISTS ("
                    "SELECT 1 FROM article_batches b WHERE b.article_barcode=a.barcode AND "
                    "(b.location LIKE :q OR b.batch_code LIKE :q OR b.serial_numbers LIKE :q))")
         if backend != "sqlite":
@@ -702,6 +720,23 @@ def get_category(category_id: int) -> Optional[dict]:
     return item
 
 
+@transaction()
+def save_category(name, description, color, category_id, parent_id):
+    # Serialise tree changes so two concurrent moves cannot create a cycle.
+    if database_backend() == "postgresql":
+        execute("LOCK TABLE categories IN SHARE ROW EXCLUSIVE MODE")
+    if category_id is not None and not get_category(category_id):
+        raise stock_codes.Conflict("Categoria non trovata. Aggiorna la pagina.")
+    if parent_id is not None and not get_category(parent_id):
+        raise stock_codes.Conflict("Categoria superiore non trovata.")
+    if category_id and parent_id in _category_descendant_ids(category_id):
+        raise stock_codes.Conflict("Una categoria non può dipendere da sé o da una sua sottocategoria.")
+    if any(row["name"].casefold() == name.casefold() and row["id"] != category_id
+           for row in fetchall("SELECT id,name FROM categories")):
+        raise stock_codes.Conflict("Nome categoria già in uso. Seleziona quella esistente o scegli un altro nome.")
+    return upsert_category(name, description, color, category_id, parent_id)
+
+
 def upsert_category(name: str, description: str = "", color: str = "", category_id: int | None = None, parent_id: int | None = None) -> int | None:
     name = (name or "").strip()
     if not name:
@@ -713,6 +748,9 @@ def upsert_category(name: str, description: str = "", color: str = "", category_
     if category_id and parent_id == int(category_id):
         parent_id = None
     if category_id:
+        execute("""UPDATE articles SET category=:name WHERE category=(SELECT name FROM categories WHERE id=:id)
+                AND barcode IN (SELECT article_barcode FROM article_categories WHERE category_id=:id)""",
+                {"id":category_id,"name":name})
         execute(
             "UPDATE categories SET name=:name, description=:description, color=:color, parent_id=:parent_id, updated_at=CURRENT_TIMESTAMP WHERE id=:id",
             {"id": int(category_id), "name": name, "description": description or "", "color": color or "", "parent_id": parent_id},
@@ -799,6 +837,8 @@ def _ensure_articles_have_category(barcodes: list[str]) -> None:
 @transaction()
 def delete_category(category_id: int) -> tuple[bool, str]:
     category_id = int(category_id)
+    if database_backend() == "postgresql":
+        execute("LOCK TABLE categories IN SHARE ROW EXCLUSIVE MODE")
     if not fetchone("SELECT id FROM categories WHERE id = :id", {"id": category_id}):
         return False, "Categoria non trovata."
     ids = _category_descendant_ids(category_id)
@@ -812,6 +852,10 @@ def delete_category(category_id: int) -> tuple[bool, str]:
     for cid in reversed(ids):
         execute("DELETE FROM categories WHERE id = :id", {"id": cid})
     _ensure_articles_have_category(affected_barcodes)
+    for barcode in set(affected_barcodes):
+        execute("""UPDATE articles SET category=(SELECT c.name FROM categories c
+            JOIN article_categories ac ON ac.category_id=c.id WHERE ac.article_barcode=:key
+            ORDER BY c.id LIMIT 1) WHERE barcode=:key""", {"key":barcode})
     child_count = max(0, len(ids) - 1)
     return True, f"Categoria eliminata. Sottocategorie eliminate: {child_count}."
 
@@ -848,6 +892,7 @@ def create_article_batch(barcode: str, quantity: int, batch_date: str = "", seri
     normalized = normalize_barcode(barcode)
     if not _lock_stock(normalized):
         return None
+    serial_numbers = stock_codes.validate(normalized, serial_numbers, quantity)
     location_id, location = locations.assignment(location_id, location)
     row = fetchone(
         """
@@ -872,15 +917,33 @@ def delete_article_batch(batch_id: int) -> dict | None:
     return {"deleted": True, "article_barcode": barcode, "id": int(batch_id)}
 
 
+def batch_state(batch):
+    """Include the destination and editable fields when comparing a reviewed lot under lock."""
+    return [batch[k] for k in ("id", "quantity", "serial_numbers", "location_id", "batch_code", "notes",
+                                "batch_date", "purchase_unit_price", "purchase_currency")]
+
+
 @transaction()
-def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", serial_numbers: str = "", notes: str = "", delete_if_zero: bool = False, batch_code: str | None = None, purchase_unit_price: str | None = None, location: str | None = None, purchase_currency: str | None = None, location_id: str | None = None) -> dict | None:
+def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", serial_numbers: str | None = None, notes: str = "", delete_if_zero: bool = False, batch_code: str | None = None, purchase_unit_price: str | None = None, location: str | None = None, purchase_currency: str | None = None, location_id: str | None = None, *, removed_serials=None, expected=None) -> dict | None:
     existing = get_article_batch(int(batch_id))
     if not existing:
         return None
-    _lock_stock(existing["article_barcode"])
+    barcode = existing["article_barcode"]
+    _lock_stock(barcode)
+    existing = get_article_batch(batch_id)
+    if not existing or existing["article_barcode"] != barcode or (expected is not None and
+            batch_state(existing) != expected):
+        raise stock_codes.Conflict("Il lotto è cambiato. Ricarica la scheda prima di confermare.")
     quantity_int = int(quantity or 0)
+    if removed_serials is not None:
+        if serial_numbers is not None:
+            raise stock_codes.Conflict("Scegli lo scarico oppure la modifica dei seriali.")
+        serial_numbers = stock_codes.remaining(existing, quantity_int, removed_serials)
+    elif serial_numbers is None:
+        serial_numbers = stock_codes.remaining(existing, quantity_int, [])
     if delete_if_zero and quantity_int <= 0:
         return delete_article_batch(int(batch_id))
+    serial_numbers = stock_codes.validate(barcode, serial_numbers, quantity_int, batch_id)
     if location_id is not None or location is not None:
         location_id, location = locations.assignment(location_id, location)
     execute(
@@ -906,10 +969,11 @@ def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", ser
 
 
 def list_article_batches(barcode: str) -> list[dict]:
-    rows = fetchall("SELECT * FROM article_batches WHERE article_barcode = :barcode ORDER BY COALESCE(batch_date, '') DESC, id DESC", {"barcode": normalize_barcode(barcode)})
+    rows = fetchall("SELECT b.*,l.label AS shelf_label FROM article_batches b LEFT JOIN locations l ON b.location_id=l.uid WHERE b.article_barcode = :barcode ORDER BY COALESCE(batch_date, '') DESC, b.id DESC", {"barcode": normalize_barcode(barcode)})
     batches=[]
     for row in rows:
         item=dict(row)
+        item["location"] = item.pop("shelf_label") or item["location"] or ""
         item["documents"]=list_batch_documents(int(item["id"]))
         batches.append(item)
     return batches
@@ -923,10 +987,11 @@ def _sync_article_quantity_from_batches(barcode: str, reason="lotto") -> None:
 
 
 def get_article_batch(batch_id: int) -> dict | None:
-    row = fetchone("SELECT b.*, a.name AS article_name, a.brand AS article_brand, a.image_url AS article_image_url FROM article_batches b JOIN articles a ON a.barcode = b.article_barcode WHERE b.id = :id", {"id": int(batch_id)})
+    row = fetchone("SELECT b.*,l.label AS shelf_label, a.name AS article_name, a.brand AS article_brand, a.image_url AS article_image_url FROM article_batches b JOIN articles a ON a.barcode = b.article_barcode LEFT JOIN locations l ON b.location_id=l.uid WHERE b.id = :id", {"id": int(batch_id)})
     if not row:
         return None
     item=dict(row)
+    item["location"] = item.pop("shelf_label") or item["location"] or ""
     item["documents"]=list_batch_documents(int(batch_id))
     return item
 

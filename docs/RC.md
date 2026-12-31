@@ -188,3 +188,14 @@ La [CI della 0.1.8](https://github.com/desalvo/store-organizer/actions/runs/5293
 - La CI del container ricostruisce la coppia di tabelle storiche nel database usa e getta dopo il test browser. Su due avvii dell’immagine verifica 22 unità totali, quattro lotti collegati e la corrispondenza tra ogni vecchia e nuova ubicazione. La stessa trasformazione SQL è stata provata in locale con Gunicorn.
 - Con la fixture storica, 183 test SQLite e 197 PostgreSQL 16 superati. Riusciti Bandit, Helm 3.20.2 e 4.1.1 e i controlli su pagine, collegamenti e segnalibri dei manuali. I dati sono sintetici. La prova riproduce le due tabelle, senza accesso al database del sito.
 - Prima di aggiornare salvare database PostgreSQL e volumi. La rubrica precedente resta in `legacy_locations` nel database originale. L’archivio applicativo trasferisce le ubicazioni attive e i numeri storici dei lotti. Per ripristinare anche l’intera tabella precedente con i suoi vincoli usare il backup PostgreSQL. Verificare immagine effettiva, disponibilità, quantità e percorsi.
+
+## 0.1.10 · Build 2026123109
+
+Riproduzione su PostgreSQL con due worker e dati sintetici, a 390 e 1440 pixel. Su 0.1.9, da **Aggiungi batch**, sia una posizione esistente sia una creata con **+ Nuova ubicazione** sono presenti nel POST, nel lotto e alla riapertura. Partendo invece da una scheda senza lotti e aumentando la quantità da **Modifica giacenza**, la 0.1.9 crea il lotto senza proporre una posizione. L’ID mostrato è quello del lotto.
+
+1. Registrare un articolo a zero. Da **Modifica giacenza** indicare due pezzi, due seriali e una nuova ubicazione. Riaprire e confrontare il percorso con quello di **Ubicazioni**. Ripetere da **Aggiungi batch**. Per un lotto già senza posizione usare **Assegna ubicazione** e verificare che la rettifica lasci invariati seriali e quantità.
+2. Scaricare un seriale, verificare la quantità residua e ripetere da una scheda rimasta aperta. Provare due lotti e una selezione incompleta sul secondo. Nessuna variazione del primo deve sopravvivere al rifiuto.
+3. Provare barcode con zeri iniziali, PN condiviso, seriale completo e prefisso. Il Lettore deve chiedere quale scheda aprire in caso di ambiguità. Un QR articolo esplicito continua a identificare la scheda.
+4. Creare una sottocategoria dalla scheda senza perdere i campi compilati. Rinominare e cancellare il ramo di prova. Verificare che gli articoli rimangano classificati. Ripetere con una posizione libera e una usata. Solo quella libera si può eliminare.
+
+`python -m pytest -q tests/test_stock_codes.py tests/test_location_upgrade.py` copre anche il ripristino con `SO_TEST_POSTGRES_URL` su istanza dedicata. `python scripts/browser_smoke.py` usa un’istanza locale usa e getta. La CI verifica anche il riavvio del container sullo schema storico. Le prove non danno informazioni sul contenuto del database di un impianto reale.

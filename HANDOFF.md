@@ -1,6 +1,12 @@
-# Store Organizer 0.1.9 · build 2026123108
+# Store Organizer 0.1.10 · build 2026123109
 
-GitHub main is authoritative. All nine jobs for [0.1.8 at aa82247](https://github.com/desalvo/store-organizer/actions/runs/52939919353) passed. Both 0.1.8 and latest matched the tested linux/amd64 image sha256:535da92ca5b1fd6b70e031c5f3327f4a40432b1382ba32262bfdb94f9ab3ffae at publication. The 0.1.8 tests covered a numeric batch key with a modern directory. See [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.9 revision. The 0.1.9 authorization covers main, fixes, full CI and Docker Hub 0.1.9 and latest only after eight successful checks. No Git tag, GitHub Release, deployment or site access.
+GitHub main is authoritative. All nine jobs for [0.1.9 at 18bef63](https://github.com/desalvo/store-organizer/actions/runs/52950055072) passed. At publication, 0.1.9 and latest matched the tested linux/amd64 image sha256:3b6b67de39fce4c5ef721ecf4530e1a03359cd5b0eead0e8baf819cff40cf98f. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.10 revision. The current authorization covers main, fixes, full CI and Docker Hub 0.1.10 and latest after the eight checks pass. No Git tag, GitHub Release, deployment or site access.
+
+## Codici, categorie e ubicazioni 0.1.10
+
+- Il primo aumento da Modifica giacenza ora consente di scegliere o creare una posizione e inserire seriali. Su 0.1.9 Aggiungi batch conservava già la posizione anche creandola sul momento. Le prove sono su dati sintetici. Il numero di lotto è distinto dal percorso. La migrazione 0.1.10-001 aggiorna i testi dei collegamenti certi. Per i lotti privi di ubicazione occorre identificare la posizione fisica e usare Assegna ubicazione.
+- Aggiunti barcode articolo e PN facoltativi. Se più articoli corrispondono il lettore propone una scelta. Per lo scarico selezionare i seriali e verificare il residuo. In Gestione categorie la cancellazione di un ramo conserva gli articoli. Da Nuovo articolo si può creare una categoria senza lasciare la scheda.
+- [Riproduzione](docs/RC.md), [utente](docs/user_guide.pdf#page=22) e [amministratore](docs/admin_guide.pdf#page=39). Verificare su CI gli otto controlli e il job di pubblicazione, poi entrambi i manifest, la revisione OCI e la conservazione della 0.1.9. Backup verificato di database e volumi prima di qualsiasi aggiornamento del sito.
 
 ## Avvio PostgreSQL 0.1.9
 

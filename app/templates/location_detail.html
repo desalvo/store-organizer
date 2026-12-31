@@ -27,7 +27,7 @@
 </section>
 {% if current_user.can_write %}
 <section class="card">
-  <h2>Modifica ubicazione</h2>
+  <h2 id="edit-location">Modifica ubicazione</h2>
   <form method="post" action="{{ url_for('.save_location',uid=place.uid) }}" class="manual-article-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="manual-form-grid">{% include '_location_fields.html' %}</div>

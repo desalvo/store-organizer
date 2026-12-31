@@ -24,7 +24,7 @@
       <label class="button-link secondary-link" for="reader-file">Scegli dalla galleria</label>
       <input id="reader-file" class="photo-input" type="file" accept="image/*">
     </div>
-    <p class="hint">Fotografa un codice o un QR. Se la foto ne contiene più di uno, scegli quale usare.</p>
+    <p class="hint">Puoi cercare anche per barcode articolo, PN, lotto o seriale. Fotografa un codice o un QR. Se la foto ne contiene più di uno, scegli quale usare.</p>
     <div id="reader-result" role="status" aria-live="polite"></div>
   </form>
   {% if current_user.can_write %}<p><a href="{{ url_for('.article_lookup_page') }}#label-title">Leggi anche il testo dell’etichetta da una o più foto ↗</a></p>{% endif %}

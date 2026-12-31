@@ -17,7 +17,7 @@
     <dl class="info-list">
       <dt>ID tecnico batch</dt><dd><code>{{ batch.id }}</code></dd>
       <dt>Data batch</dt><dd>{{ batch.batch_date or '-' }}</dd>
-      <dt>Ubicazione</dt><dd>{% if batch.location_id %}<a href="{{ url_for('store_organizer.location_detail', uid=batch.location_id) }}">{{ batch.location }}</a>{% else %}{{ batch.location or "—" }}{% endif %}</dd>
+      <dt>Ubicazione</dt><dd>{% if batch.location and batch.location_id %}<a href="{{ url_for('store_organizer.location_detail', uid=batch.location_id) }}">{{ batch.location }}</a>{% else %}{{ batch.location or "Nessuna ubicazione" }}{% endif %}</dd>
       <dt>Tag</dt><dd>{{ batch.batch_code or '-' }}</dd>
       <dt>Quantità batch</dt><dd>{{ batch.quantity }}</dd>
       <dt>Prezzo unitario di acquisto</dt><dd>{{ batch.purchase_unit_price or '-' }}</dd>
@@ -30,10 +30,21 @@
     <pre class="serial-box">{{ batch.serial_numbers }}</pre>
     {% else %}<p class="hint">Nessun seriale indicato.</p>{% endif %}
     {% if current_user.can_write %}
-    <details class="config-section" open>
+    {% if batch.serial_numbers and batch.quantity %}
+    <form method="post" class="dispatch-form" action="{{ url_for('.update_batch_quantity',batch_id=batch.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="revision" value="{{ batch_revision(batch) }}">
+      <input type="hidden" name="return_to" value="{{ url_for('.batch_detail',batch_id=batch.id) }}">
+      {% with lot=batch, amount_name='quantity', field_name='remove_serials' %}{% include '_serial_out.html' %}{% endwith %}
+      <label>Quantità rimanente<input name="quantity" type="number" min="0" max="{{ batch.quantity }}" value="{{ batch.quantity }}" required></label>
+      <button type="submit" data-ask="Confermi lo scarico delle unità indicate?">Conferma scarico</button>
+    </form>
+    {% endif %}
+    <details id="edit-batch" class="config-section" open>
       <summary><strong>Modifica dati batch</strong></summary>
       <form method="post" action="{{ url_for('store_organizer.update_batch', batch_id=batch.id) }}" class="manual-article-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="revision" value="{{ batch_revision(batch) }}">
         <div class="manual-form-grid">
           <label>Data batch
             <input name="batch_date" type="date" value="{{ batch.batch_date }}">

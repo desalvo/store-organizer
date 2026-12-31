@@ -64,6 +64,8 @@
           }
           status.textContent = 'Verifica il codice, poi premi Leggi codice.';
         }
+      } else if (result.matches) {
+        window.showCodeMatches(status, result);
       } else if (result.target) {
         location.assign(result.target);
       } else if (result.found || result.manual_required) {

@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.9
-- Build: 2026123108
+- Versione corrente: 0.1.10
+- Build: 2026123109
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -369,3 +369,7 @@ Avvio su PostgreSQL con article_batches.location_id intero. Il blocco consultivo
 PostgreSQL può contenere sia una chiave numerica sui lotti sia una rubrica precedente priva di norm. Verificare insieme le due tabelle. La migrazione condizionale 0.1.9-001 conserva legacy_locations e i vincoli storici, importa le ubicazioni e ricollega i lotti prima del recupero per percorso. Provare due avvii dell’immagine con il database temporaneo di CI. Verificare anche la rubrica senza lotti e gli UID già distribuiti. Per le colonne storiche usare un backup PostgreSQL completo.
 
 Per verificare le tabelle storiche usare tests/fixtures/legacy_places.sql su uno schema temporaneo. La rubrica usa place come nome e conserva position, notes e il codice storico in legacy_qr. Ricontrollare il lettore dopo una rinomina e un ripristino. Un QR duplicato deve risultare ambiguo. I precedenti ID numerici sono riservati alla ricerca esplicita di ubicazioni e ai relativi collegamenti.
+
+## 0.1.10 · 2026123109
+
+Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiungi batch. Il lotto ha il proprio numero. Per l’ubicazione leggere il percorso dalla rubrica tramite UID. Assegnare manualmente i lotti privi di collegamento certo. Il lettore risolve barcode articolo, PN, codici importati, lotti e seriali. Per più proprietari chiedere la selezione. Lo scarico usa la revisione letta e conserva i seriali rimanenti nella stessa transazione della quantità. Gestione categorie supporta anche la creazione in linea. Prove riproducibili in docs/RC.md.

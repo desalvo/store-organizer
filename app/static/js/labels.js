@@ -138,7 +138,9 @@
   function checkCode() {
     const code = save.elements.barcode.value.replace(/[^\p{L}\p{N}]/gu, '');
     const found = candidates.find(row => row.normalized === code && row.existing);
+    const conflict = candidates.find(row => row.normalized === code && row.matches);
     addBatch.hidden = !found;
+    for (const group of save.querySelectorAll('.code-field,.category-picker')) group.hidden = Boolean(found);
     byId('catalog-code').hidden = Boolean(found);
     byId('catalog-status').textContent = '';
     byId('create-label').hidden = Boolean(found);
@@ -149,9 +151,12 @@
     save.elements.name.required = !found;
     save.elements.quantity.min = found ? '1' : '0';
     if (found) existing(found.existing + ' · Giacenza ' + found.quantity +
-      '. Verrà aggiunto solo un lotto. La scheda non cambia.', code);
-    else match.replaceChildren();
-    return found;
+      '. Verrà aggiunto solo un lotto. La scheda non cambia.', found.target || code);
+    else if (conflict) {
+      window.showCodeMatches(match, {error:'Codice condiviso. Scegli una scheda.', matches:conflict.matches});
+      byId('create-label').hidden = byId('catalog-code').hidden = true;
+    } else match.replaceChildren();
+    return found || conflict;
   }
   save.elements.barcode.addEventListener('input', checkCode);
 
@@ -182,6 +187,8 @@
 
   function show(data) {
     save.reset();
+    save.elements.category_id.value = '';
+    save.querySelectorAll('.stock-read').forEach(el => el.remove());
     candidates = data.candidates.barcode || [];
     save.querySelectorAll('.suggestion').forEach(button => button.remove());
     cover.replaceChildren(new Option('Nessuna foto', ''));
@@ -240,7 +247,8 @@
   async function submit(path, body) {
     const response = await fetch(path, {method: 'POST', headers: csrfHeaders(), body});
     const result = await response.json().catch(() => ({}));
-    if (response.status === 409) existing(result.error, result.barcode);
+    if (result.matches) window.showCodeMatches(match, result);
+    else if (response.status === 409) existing(result.error, result.barcode);
     if (!response.ok || response.redirected) throw new Error(result.error || 'Controlla i dati e la sessione, poi riprova.');
     return result;
   }
@@ -266,6 +274,8 @@
   byId('clear-photos').onclick = () => {
     photos.length = 0;
     save.reset();
+    save.elements.category_id.value = '';
+    save.querySelectorAll('.stock-read').forEach(el => el.remove());
     byId('photo-form').reset();
     byId('label-evidence').replaceChildren();
     save.querySelectorAll('.suggestion').forEach(button => button.remove());
@@ -277,9 +287,9 @@
   addBatch.onclick = async () => {
     if (busy) return;
     const found = checkCode();
-    if (!found || !save.reportValidity()) return;
+    if (!found?.existing || !save.reportValidity()) return;
     const quantity = save.elements.quantity.value;
-    if (!window.confirm('Aggiungere ' + quantity + ' unità a ' + found.existing + ' (' + found.normalized +
+    if (!window.confirm('Aggiungere ' + quantity + ' unità a ' + found.existing + ' (' + (found.target || found.normalized) +
       ')? Giacenza ' + found.quantity + ' → ' + (found.quantity + Number(quantity)))) return;
     const body = new FormData();
     for (const field of ['barcode', 'quantity', 'quantity_date', 'batch_code', 'serial_numbers', 'location_id']) {
@@ -291,7 +301,7 @@
     body.set('last_batch', found.last_batch);
     lock(true);
     try { location.assign((await submit('/api/articles/from-label/batch', body)).url); }
-    catch (error) { existing(error.message, found.normalized); }
+    catch (error) { existing(error.message, found.target || found.normalized); }
     finally { lock(false); }
   };
   save.onsubmit = async event => {
