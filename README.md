@@ -1,6 +1,6 @@
 # Store Organizer
 
-Store Organizer **0.1.8** (build **2026123107**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.9** (build **2026123108**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
 
 ## Roll labels and printer profiles
 
@@ -26,15 +26,15 @@ Click an item photo to enlarge it, then use the zoom buttons or **Adatta**. On a
 
 Camera and gallery open a side-by-side preview on mobile and desktop. Tap the product, toggle cutout or enhancement, choose the original or replace the shot. Save the article to keep the chosen JPEG. The label reader always sees the full frame. Preview processing runs on the application CPU without a vision provider or model download.
 
-## Recover a PostgreSQL pod with an integer location_id
+## Recover a PostgreSQL pod during a location upgrade
 
-If the workers stop during `locations.migrate` with an invalid integer value, retain the database and volumes. Take a restorable backup first. Set the existing deployment image to `desalvo/store-organizer:0.1.8` through its usual manager. A restart of a cached `latest` may reuse the earlier image. Check `/ready`, stock balances and shelf links after startup.
+If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.9` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
 
-The transactional upgrade keeps integer references in `legacy_location_id` and assigns text UIDs from recorded shelf paths. Review batches without a path before assigning them. No manual SQL or PVC replacement is required.
+The upgrade preserves the earlier directory as `legacy_locations` and integer batch keys in `legacy_location_id`. It imports `place`, `position`, `notes` and `qr_code`, including empty shelves. The reader resolves unambiguous old QR values locally. Batch links use the shelf number or the recorded path when a reference is missing or inconsistent. Review any unresolved assignments. The application archive restores the active directory and historical batch numbers. Keep a database backup for the original table and constraints.
 
 ## Aggiornamento dell’applicazione
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.8` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.9` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Operations and reporting
 
@@ -319,7 +319,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.8. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.9. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 
@@ -335,7 +335,7 @@ Questa procedura mantiene l'immagine applicativa e i dati. Per tornare alla moda
 
 ## Kubernetes: Docker Hub o immagine locale
 
-I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.8`. Per una nuova installazione esegui questi passaggi.
+I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.9`. Per una nuova installazione esegui questi passaggi.
 
 ```bash
 # Configurare prima il Secret a partire da k8s/secret.example.yaml

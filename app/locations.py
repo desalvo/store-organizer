@@ -103,8 +103,8 @@ def preserve_numeric_key():
     """Keep legacy shelf numbers and any foreign key on the original column.
 
     Called under the PostgreSQL bootstrap lock, before adding the text UID.
-    A numeric reference is not a location UID. Only the stored shelf path
-    provides a portable mapping to the directory.
+    The directory upgrade resolves known historical keys first. Remaining
+    batches can be linked by recorded path.
     """
     if not fetchone("""SELECT 1 FROM pg_catalog.pg_attribute
             WHERE attrelid='article_batches'::regclass

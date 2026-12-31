@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.8 · Build 2026123107 · 31 dicembre 2026
+Versione 0.1.9 · Build 2026123108 · 31 dicembre 2026
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -172,7 +172,7 @@ Per modificare il lotto apri la data. Svuota il campo del tag o del prezzo e sal
 
 ## Ubicazioni e trasferimenti
 
-Apri **Ubicazioni**. Crea una voce con nome, posizione facoltativa e note. Cerca per percorso e apri la scheda per vedere i lotti. Puoi scaricare il QR in SVG oppure stampare la sola etichetta. Rinomina e cambio di posizione conservano il QR se l’indirizzo del servizio è invariato. Si possono eliminare solo ubicazioni senza lotti.
+In **Ubicazioni** inserisci nome, posizione facoltativa e note. Cerca per percorso, apri la scheda e controlla i lotti. Puoi scaricare il QR in SVG o stampare l’etichetta. **Lettore** riconosce i QR storici univoci anche dopo la rinomina. Per i duplicati stampa i nuovi QR. Puoi eliminare solo ubicazioni senza lotti.
 
 Nell’inserimento di un lotto scegli dall’elenco o usa **Nuova ubicazione**. La nuova voce resta selezionata e il modulo conserva i dati già digitati. Per una rettifica usa le frecce o digita la quantità e salva. Nelle liste i pulsanti compatti mostrano la spiegazione al passaggio del mouse, con il focus della tastiera o con una pressione prolungata. Lo spazio disponibile determina quando la tabella passa a schede.
 

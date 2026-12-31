@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.8
-- Build: 2026123107
+- Versione corrente: 0.1.9
+- Build: 2026123108
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -363,3 +363,9 @@ La correzione prospettica si applica alla copertina. Validare il quadrilatero su
 ## 0.1.8 · 2026123107
 
 Avvio su PostgreSQL con article_batches.location_id intero. Il blocco consultivo serializza i worker durante il cambio di colonna e il collegamento dei percorsi. Conservare legacy_location_id nel backup e nel ripristino. Provare due avvii, la chiave esterna numerica, le ubicazioni mancanti e il rollback su schema in conflitto con tests/test_location_upgrade.py. Verificare che il tag effettivo sia quello aggiornato anche con IfNotPresent. Conservare Secret, PVC e Ingress.
+
+## 0.1.9 · 2026123108
+
+PostgreSQL può contenere sia una chiave numerica sui lotti sia una rubrica precedente priva di norm. Verificare insieme le due tabelle. La migrazione condizionale 0.1.9-001 conserva legacy_locations e i vincoli storici, importa le ubicazioni e ricollega i lotti prima del recupero per percorso. Provare due avvii dell’immagine con il database temporaneo di CI. Verificare anche la rubrica senza lotti e gli UID già distribuiti. Per le colonne storiche usare un backup PostgreSQL completo.
+
+Per verificare le tabelle storiche usare tests/fixtures/legacy_places.sql su uno schema temporaneo. La rubrica usa place come nome e conserva position, notes e il codice storico in legacy_qr. Ricontrollare il lettore dopo una rinomina e un ripristino. Un QR duplicato deve risultare ambiguo. I precedenti ID numerici sono riservati alla ricerca esplicita di ubicazioni e ai relativi collegamenti.

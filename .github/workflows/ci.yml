@@ -157,7 +157,7 @@ jobs:
       SOURCE: ${{ github.sha }}
       PUBLISH: >-
         ${{ github.repository == 'desalvo/store-organizer' && github.event_name == 'push' &&
-            github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[dockerhub-0.1.8]') }}
+            github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[dockerhub-0.1.9]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -189,11 +189,11 @@ jobs:
             docker build --platform linux/amd64 --provenance=false --sbom=false \
               --label "org.opencontainers.image.source=https://github.com/desalvo/store-organizer" \
               --label "org.opencontainers.image.revision=$SOURCE" \
-              --label "org.opencontainers.image.version=0.1.8" \
+              --label "org.opencontainers.image.version=0.1.9" \
               -t "$STORE_ORGANIZER_IMAGE" "$RUNNER_TEMP/source"
             docker compose up --no-build --wait --wait-timeout 180
             test "$(docker inspect -f '{{.Image}}' store-organizer)" = "$(docker image inspect -f '{{.Id}}' "$STORE_ORGANIZER_IMAGE")"
-            docker compose exec -T store-organizer python -c "from app.metadata import APP_VERSION, APP_BUILD; assert (APP_VERSION, APP_BUILD) == ('0.1.8', '2026123107')"
+            docker compose exec -T store-organizer python -c "from app.metadata import APP_VERSION, APP_BUILD; assert (APP_VERSION, APP_BUILD) == ('0.1.9', '2026123108')"
           else
             docker compose up --build --wait --wait-timeout 180
           fi
@@ -209,6 +209,44 @@ jobs:
           curl -fsS --retry 12 --retry-all-errors --retry-delay 3 http://127.0.0.1:8000/ready
           test "$(docker compose exec -T postgres psql -U store_organizer -d store_organizer -Atc 'SELECT SUM(quantity) FROM articles')" = "22"
           test "$(docker compose exec -T postgres psql -U store_organizer -d store_organizer -Atc 'SELECT count(*) FROM article_batches WHERE length(location_id)>0')" = "4"
+      - name: Boot the tested image on a legacy PostgreSQL directory and verify both restarts
+        run: |
+          set -euo pipefail
+          db() { docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U store_organizer -d store_organizer -At "$@"; }
+          docker compose stop store-organizer
+          db <<'SQL'
+          ALTER TABLE locations RENAME TO ci_original_locations;
+          ALTER TABLE article_batches RENAME TO ci_original_batches;
+          ALTER INDEX stock_location RENAME TO ci_original_stock;
+          ALTER INDEX stock_article RENAME TO ci_original_article;
+          SQL
+          db < tests/fixtures/legacy_places.sql
+          db <<'SQL'
+          INSERT INTO locations(place,position,notes,qr_code)
+            SELECT name,position,notes,'test-' || uid FROM ci_original_locations ORDER BY label;
+          INSERT INTO locations(place,position,notes,qr_code)
+            VALUES ('A19','Test','Free shelf','test-unassigned');
+          INSERT INTO article_batches(id,article_barcode,batch_code,quantity,location_id,location)
+            SELECT b.id,b.article_barcode,b.batch_code,b.quantity,l.id,
+                   CASE WHEN b.id=(SELECT min(id) FROM ci_original_batches WHERE location_id<>'') THEN '' ELSE b.location END
+            FROM ci_original_batches b LEFT JOIN locations l ON l.qr_code='test-' || b.location_id;
+          SELECT setval(pg_get_serial_sequence('article_batches','id'),max(id)) FROM article_batches;
+          SQL
+          test "$(db -c 'SELECT count(location_id) FROM article_batches')" = 4
+          docker compose start store-organizer
+          for pass in 1 2; do
+            curl -fsS --retry 12 --retry-all-errors --retry-delay 3 http://127.0.0.1:8000/ready
+            test "$(db -c 'SELECT sum(quantity) FROM articles')" = 22
+            test "$(db -c 'SELECT count(*) FROM article_batches b JOIN locations l ON b.location_id=l.uid JOIN legacy_locations old ON b.legacy_location_id=old.id JOIN ci_original_batches src ON b.id=src.id WHERE b.quantity=src.quantity AND l.legacy_qr=old.qr_code AND l.name=old.place AND l.position=old.position AND l.label=src.location AND l.label=b.location')" = 4
+            test "$(db -c "SELECT count(*) FROM locations WHERE legacy_qr='test-unassigned' AND notes='Free shelf'")" = 1
+            links=$(db -c 'SELECT id,location_id,quantity FROM article_batches ORDER BY id')
+            if [[ "$pass" == 1 ]]; then
+              expected="$links"
+              docker compose restart store-organizer
+            else
+              test "$links" = "$expected"
+            fi
+          done
       - name: Install, use and remove the CPU plugin via the admin UI on the tested image
         run: |
           set -euo pipefail
@@ -225,20 +263,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          image=desalvo/store-organizer:0.1.8
+          image=desalvo/store-organizer:0.1.9
           docker tag "$STORE_ORGANIZER_IMAGE" "$image"
           echo "image_id=$(docker image inspect -f '{{.Id}}' "$image")" >> "$GITHUB_OUTPUT"
-          echo "archive=store-organizer-0.1.8-linux-amd64-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "archive=store-organizer-0.1.9-linux-amd64-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           cd "$RUNNER_TEMP"
-          docker save "$image" | gzip -1 > store-organizer-0.1.8.tar.gz
-          sha256sum store-organizer-0.1.8.tar.gz > store-organizer-0.1.8.tar.gz.sha256
+          docker save "$image" | gzip -1 > store-organizer-0.1.9.tar.gz
+          sha256sum store-organizer-0.1.9.tar.gz > store-organizer-0.1.9.tar.gz.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: env.PUBLISH == 'true'
         with:
           name: ${{ steps.export.outputs.archive }}
           path: |
-            ${{ runner.temp }}/store-organizer-0.1.8.tar.gz
-            ${{ runner.temp }}/store-organizer-0.1.8.tar.gz.sha256
+            ${{ runner.temp }}/store-organizer-0.1.9.tar.gz
+            ${{ runner.temp }}/store-organizer-0.1.9.tar.gz.sha256
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -354,7 +392,7 @@ jobs:
     if: >-
       github.repository == 'desalvo/store-organizer' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && needs.container.outputs.image_id != '' &&
-      contains(github.event.head_commit.message, '[dockerhub-0.1.8]')
+      contains(github.event.head_commit.message, '[dockerhub-0.1.9]')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -380,7 +418,7 @@ jobs:
         with:
           name: ${{ needs.container.outputs.archive }}
           path: ${{ runner.temp }}/tested
-      - name: Verify the tested image and publish 0.1.8 and latest
+      - name: Verify the tested image and publish 0.1.9 and latest
         run: bash .github/publish-docker.sh
       - name: Remove temporary authentication
         if: always()

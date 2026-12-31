@@ -1,12 +1,17 @@
-# Store Organizer 0.1.8 · build 2026123107
+# Store Organizer 0.1.9 · build 2026123108
 
-GitHub main is authoritative. All nine jobs for [0.1.7 at ff88618](https://github.com/desalvo/store-organizer/actions/runs/52909772326) passed. Both 0.1.7 and latest matched the tested linux/amd64 image sha256:1e77a02ba6dc22d1e9269f919f4f1fb33107e4ad432d4c860c438bbd5e8aeeef at publication. The 0.1.7 suite missed a pre-existing integer batch location key. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.8 revision. Scope covers main, corrections, full CI and Docker Hub 0.1.8 and latest only after eight checks. No Git tag, GitHub Release, deployment or site access.
+GitHub main is authoritative. All nine jobs for [0.1.8 at aa82247](https://github.com/desalvo/store-organizer/actions/runs/52939919353) passed. Both 0.1.8 and latest matched the tested linux/amd64 image sha256:535da92ca5b1fd6b70e031c5f3327f4a40432b1382ba32262bfdb94f9ab3ffae at publication. The 0.1.8 tests covered a numeric batch key with a modern directory. See [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.9 revision. The 0.1.9 authorization covers main, fixes, full CI and Docker Hub 0.1.9 and latest only after eight successful checks. No Git tag, GitHub Release, deployment or site access.
+
+## Avvio PostgreSQL 0.1.9
+
+- Riprodotto l’errore della 0.1.8 con due worker, lotti con chiave intera e una tabella locations senza norm. Il controllo della struttura precede la creazione della rubrica. La migrazione condizionale 0.1.9-001 conserva la tabella legacy_locations con i vincoli storici. Importa anche le ubicazioni libere e collega i lotti in base ai riferimenti e ai percorsi disponibili.
+- L’avvio va verificato su una copia rappresentativa del sito. Le prove usano dati sintetici con la struttura storica delle due tabelle, compresi place, position, notes e qr_code. Il lettore riconosce i codici storici univoci anche dopo il ripristino. Vedere [prove e riproduzione](docs/RC.md) e [manuale amministratore](docs/admin_guide.pdf), pagina 5. Il backup dell’app include rubrica attiva, giacenze e numeri storici dei lotti. Per la tabella originale e i vincoli serve il backup completo PostgreSQL.
+- Verificare CI, digest, architettura e revisione OCI prima di aggiornare il sito. Conservare PVC, Secret e Ingress, salvare database e volumi e impostare esplicitamente l’immagine 0.1.9 dopo la pubblicazione. Controllare /ready, scorte e collegamenti. La verifica del sito resta separata.
 
 ## Avvio PostgreSQL 0.1.8
 
 - Riprodotto su PostgreSQL con due worker il fallimento di avvio della 0.1.7 durante la migrazione delle ubicazioni. Una colonna location_id intera già presente rimaneva invariata dopo ADD COLUMN IF NOT EXISTS. Il confronto con la stringa vuota falliva prima dell’apertura del servizio.
 - La 0.1.8 separa in transazione gli identificativi numerici storici dai nuovi UID. La migrazione condizionale 0.1.8-001 usa il percorso se disponibile. Per i numeri privi di percorso controllare l’ubicazione fisica. Vedere [prove e riproduzione](docs/RC.md) e [manuale amministratore](docs/admin_guide.pdf), pagina 5.
-- Verificare i nove job e i digest pubblici. Per l’aggiornamento del sito conservare i PVC, il Secret e l’Ingress, fare un backup ripristinabile e impostare esplicitamente l’immagine 0.1.8 nel gestore già in uso. Verificare /ready, scorte e collegamenti. La verifica del sito resta separata dalla pubblicazione.
 
 ## Interfaccia e manuali 0.1.7
 

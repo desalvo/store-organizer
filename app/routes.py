@@ -1167,6 +1167,10 @@ def locations_page():
 @login_required
 def location_detail(uid):
     place = locations.get(uid)
+    if not place and re.fullmatch(r"[0-9]{1,10}", uid):
+        matches = fetchall("SELECT uid FROM locations WHERE legacy_id=:key LIMIT 2", {"key":uid})
+        if len(matches) == 1:
+            return redirect(url_for(".location_detail", uid=matches[0]["uid"]))
     if not place:
         abort(404)
     lots = fetchall("""SELECT b.id,b.batch_code,b.quantity,b.article_barcode,a.name
@@ -2624,6 +2628,21 @@ def _local_scan(code, mode):
         if locations.get(uid):
             return jsonify(target=url_for(".location_detail", uid=uid))
         return jsonify(error="Ubicazione inesistente o eliminata."), 404
+    if mode != "batch":
+        # Treat historical QR contents strictly as local lookup keys. Never open
+        # or fetch their original URLs. Numeric IDs alone need explicit place mode.
+        old = re.fullmatch(r"(?:https?://[^/?#]+)?(?:/[^/?#]+)*/locations/([0-9]{1,10})/?", code, re.I)
+        number = old[1] if old else (code if mode == "place" and code.isdecimal() else None)
+        matches = fetchall("""SELECT uid FROM locations WHERE legacy_qr=:code
+                           OR legacy_id=:number LIMIT 2""", {"code":code, "number":number})
+        if len(matches) > 1:
+            return jsonify(error="QR storico ambiguo. Leggi il nuovo QR dell’ubicazione."), 409
+        if matches:
+            if mode != "place" and fetchone("SELECT 1 FROM articles WHERE barcode=:key", {"key":code}):
+                return jsonify(error="Codice condiviso. Seleziona Ubicazione o cerca l’articolo."), 409
+            return jsonify(target=url_for(".location_detail", uid=matches[0]["uid"]))
+        if old:
+            return jsonify(error="Ubicazione inesistente o eliminata."), 404
     if mode == "batch":
         matches = fetchall("SELECT id FROM article_batches WHERE batch_code=:code LIMIT 2", {"code":code})
         if len(matches) == 1:

@@ -8,7 +8,7 @@ from typing import Iterable, Optional
 
 from werkzeug.security import generate_password_hash
 
-from . import locations, profiles
+from . import location_upgrade, locations, profiles
 from .catalog import Article, normalize_barcode
 from .database import database_backend, execute, fetchall, fetchone, transaction
 
@@ -22,15 +22,19 @@ def init_db() -> None:
     if database_backend() == "postgresql":
         # Serialise schema bootstrap across Gunicorn workers.
         execute("SELECT pg_advisory_xact_lock(1483310961)")
-    numeric_key = create_schema()
+    numeric_key, legacy_directory = create_schema()
     _seed_default_configs()
     _seed_initial_admin()
     _apply_migrations()
     pending_locations = not _migration_applied("0.1.5-001")
-    if numeric_key or pending_locations:
+    if legacy_directory:
+        location_upgrade.import_directory()
+    if numeric_key or legacy_directory or pending_locations:
         locations.migrate()
     if numeric_key:
         _mark_migration("0.1.8-001", "Retain numeric batch location keys and link named shelves by UID")
+    if legacy_directory:
+        _mark_migration("0.1.9-001", "Upgrade legacy location directories and link batches to stable UIDs")
     if pending_locations:
         _mark_migration("0.1.5-001", "Shared stock locations and manufacturer profiles")
     _backfill_categories_from_legacy_field()
@@ -56,8 +60,8 @@ def record_stock(barcode, reason):
         WHERE a.barcode=:code""", {"code":normalize_barcode(barcode), "reason":reason})
 
 
-def create_schema() -> bool:
-    """Return whether existing batch locations need linking after a type repair."""
+def create_schema() -> tuple[bool, bool]:
+    """Report preserved numeric keys and legacy directories requiring migration."""
     execute(
         """
         CREATE TABLE IF NOT EXISTS articles (
@@ -210,19 +214,21 @@ def create_schema() -> bool:
     execute("CREATE INDEX IF NOT EXISTS audit_date ON audit_log(created_at)")
     execute("CREATE INDEX IF NOT EXISTS stock_article ON article_batches(article_barcode,id)")
     execute("CREATE INDEX IF NOT EXISTS docs_batch ON batch_documents(batch_id)")
+    legacy_directory = database_backend() == "postgresql" and location_upgrade.preserve_directory()
     execute("""CREATE TABLE IF NOT EXISTS locations (
         uid TEXT PRIMARY KEY, name TEXT NOT NULL, position TEXT NOT NULL, notes TEXT NOT NULL,
         label TEXT NOT NULL, norm TEXT NOT NULL UNIQUE, external_id TEXT UNIQUE)""")
     numeric_key = database_backend() == "postgresql" and locations.preserve_numeric_key()
     _ensure_schema_columns()
     execute("CREATE INDEX IF NOT EXISTS stock_location ON article_batches(location_id)")
-    return numeric_key
+    return numeric_key, legacy_directory
 
 
 def _ensure_schema_columns() -> None:
     for table, names in (("batch_documents", ("kind","retain_until","article_barcode","article_name","batch_label")),
                          ("articles", ("shared_data",)),
                          ("brands", ("profile_data",)),
+                         ("locations", ("legacy_id", "legacy_qr")),
                          ("article_batches", ("purchase_currency","location_id","offer_data","transfer_path"))):
         sqlite = database_backend() == "sqlite"
         present = {row["name"] for row in fetchall(f"PRAGMA table_info({table})")} if sqlite else set()

@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.8 · Build 2026123107 · 31 dicembre 2026
+Versione 0.1.9 · Build 2026123108 · 31 dicembre 2026
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -75,7 +75,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.8
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.9
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -88,13 +88,13 @@ docker compose ps
 
 Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Informazioni** e confronta versione e build con la copertina. Per aggiornare un impianto esistente esegui prima una copia verificata e prepara il ripristino.
 
-## Ripristino del pod dopo un errore su location_id
+## Avvio del pod con ubicazioni di versioni precedenti
 
-Se il pod si arresta durante la migrazione delle ubicazioni, conserva i PVC, il Secret e l’Ingress. Prima di aggiornare, salva un backup ripristinabile di PostgreSQL e dei file. Se il sito è fermo, usa gli strumenti di backup del database e dei volumi.
+Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.8 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Con Kustomize specifica il tag 0.1.8. Verifica che il Deployment usi la nuova immagine e che /ready risponda con HTTP 200.
+Imposta desalvo/store-organizer:0.1.9 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
-La migrazione 0.1.8-001 si applica solo alle installazioni PostgreSQL con location_id intero. Conserva i numeri in legacy_location_id e ricollega i percorsi disponibili. Controlla quantità e ubicazioni. Per i lotti privi di percorso verifica la posizione reale prima di assegnarla.
+La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
 ## Compilazione locale e manifest Kubernetes
 
@@ -110,7 +110,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.8 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.9 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -219,7 +219,7 @@ Da **Magazzino** seleziona l’articolo e apri **Modifica giacenza** o **Scheda 
 
 ## Ubicazioni e trasferimenti
 
-Apri **Ubicazioni**. Crea una voce con nome, posizione facoltativa e note. Cerca per percorso e apri la scheda per vedere i lotti. Puoi scaricare il QR in SVG oppure stampare la sola etichetta. Rinomina e cambio di posizione conservano il QR se l’indirizzo del servizio è invariato. Si possono eliminare solo ubicazioni senza lotti.
+In **Ubicazioni** inserisci nome, posizione facoltativa e note. Cerca per percorso, apri la scheda e controlla i lotti. Puoi scaricare il QR in SVG o stampare l’etichetta. **Lettore** riconosce i QR storici univoci anche dopo la rinomina. Per i duplicati stampa i nuovi QR. Puoi eliminare solo ubicazioni senza lotti.
 
 Nell’inserimento di un lotto scegli dall’elenco o usa **Nuova ubicazione**. La nuova voce resta selezionata e il modulo conserva i dati già digitati. Per una rettifica usa le frecce o digita la quantità e salva. Nelle liste i pulsanti compatti mostrano la spiegazione al passaggio del mouse, con il focus della tastiera o con una pressione prolungata. Lo spazio disponibile determina quando la tabella passa a schede.
 
@@ -523,7 +523,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.8` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.9` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 

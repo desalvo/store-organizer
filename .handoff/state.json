@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "ff8861820a07a6fb9333b05cb2f64f0f499881d5",
+  "baseline_source_commit": "aa82247c4050778624be7e72f4aeeed7dd34c996",
   "status": "active",
-  "updated_at": "2026-12-31T10:29:11+01:00",
+  "updated_at": "2026-12-31T11:41:41+01:00",
   "last_agent": "Codex",
-  "summary": "Repair PostgreSQL worker boot on existing numeric batch location keys. Preserve original IDs through backup and restore, test concurrent upgrades and pin the Kubernetes image.",
+  "summary": "Upgrade historical PostgreSQL directories and batch keys, preserve shelf names, positions, notes and QR codes across restore and verify repeated startup against the historical schema.",
   "progress_percent": null,
-  "progress_basis": "Eight verification jobs and the authorized Docker Hub publication, separate from site checks.",
-  "ci_status": "All nine jobs for ff88618 passed. Reproduced its startup error on PostgreSQL 16. Two consecutive corrected Gunicorn boots, SQLite, PostgreSQL, Helm 3/4, Bandit and document checks passed locally. Verify 0.1.8 CI and registry tags after the push.",
+  "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
+  "ci_status": "All nine jobs for aa82247 passed. Reproduced the 0.1.8 failure on PostgreSQL 16.2. Two corrected Gunicorn boots, 197 PostgreSQL and 183 SQLite tests, Bandit, Helm 3/4 and PDF checks passed locally. Verify 0.1.9 CI and both tags after push.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -76,7 +76,11 @@
     "tests/test_categories.py",
     "k8s/base/deployment.yaml",
     "k8s/kustomization.yaml",
-    "charts/store-organizer/values.yaml"
+    "charts/store-organizer/values.yaml",
+    "https://github.com/desalvo/store-organizer/actions/runs/52939919353",
+    "app/location_upgrade.py",
+    "tests/fixtures/legacy_places.sql",
+    "app/routes.py"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -146,7 +150,10 @@
     "tests/test_categories.py",
     "k8s/base/deployment.yaml",
     "k8s/kustomization.yaml",
-    "charts/store-organizer/values.yaml"
+    "charts/store-organizer/values.yaml",
+    "app/location_upgrade.py",
+    "tests/fixtures/legacy_places.sql",
+    "app/routes.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

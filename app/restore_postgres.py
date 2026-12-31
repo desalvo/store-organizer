@@ -38,6 +38,7 @@ def restore_postgres(archive):
                     # Accept only explicitly supported header variants.
                     optional = {"articles": {"inventree_data", "inventree_search","shared_data"}, "article_batches": {"location","purchase_currency","location_id","offer_data","transfer_path"},
                                 "brands":{"profile_data"},
+                                "locations":{"legacy_id", "legacy_qr"},
                                 "batch_documents":{"kind","retain_until","article_name","article_barcode","batch_label"}}.get(table)
                     if optional:
                         with zf.open(f"database/postgresql/{table}.csv") as header:

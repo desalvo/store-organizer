@@ -393,10 +393,11 @@
   {
     "id": "SO-037",
     "title": "Verify the authorized 0.1.8 push, CI, Docker Hub tags and OCI revision",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
-      ".github/publish-docker.sh"
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/52939919353"
     ]
   },
   {
@@ -405,6 +406,34 @@
     "status": "pending",
     "evidence": [
       "docs/admin_guide.md"
+    ]
+  },
+  {
+    "id": "SO-039",
+    "title": "Upgrade pre-existing PostgreSQL location catalogues and test both tables together",
+    "status": "done",
+    "evidence": [
+      "app/db.py",
+      "app/location_upgrade.py",
+      "app/locations.py",
+      "tests/test_location_upgrade.py",
+      ".github/workflows/ci.yml",
+      "charts/store-organizer/values.yaml",
+      "docs/RC.md",
+      "docs/admin_guide.md",
+      "tests/fixtures/legacy_places.sql",
+      "app/restore_postgres.py",
+      "app/routes.py",
+      "docs/user_guide.md"
+    ]
+  },
+  {
+    "id": "SO-040",
+    "title": "Verify the authorized 0.1.9 push, CI, Docker Hub tags and OCI revision",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh"
     ]
   }
 ]
