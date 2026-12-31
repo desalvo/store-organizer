@@ -44,7 +44,7 @@ def compatible(item):
 
 
 def download(name):
-    with requests.get(ORIGIN+name, stream=True, timeout=(3,6), allow_redirects=False) as response:
+    with requests.get(ORIGIN+name, stream=True, timeout=(10,15), allow_redirects=False) as response:
         if response.status_code != 200:
             raise ValueError("GitHub non disponibile.")
         body = bytearray()

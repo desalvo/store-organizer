@@ -13,3 +13,7 @@ GitHub main is authoritative. The parent of the initial 0.1.3 checkpoint is 8a70
 - Manuali utente e amministratore e brochure in docs, Markdown e PDF. Procedura, test e limiti in [docs/RC.md](docs/RC.md). Conservare le regole del [protocollo](.handoff/PROTOCOL.md), lo [stato](.handoff/state.json), le [attività](.handoff/tasks.json) e la [cronologia](.handoff/history.jsonl).
 
 Per il sito non è necessaria una conversione a Helm. Mantenere Secret, PVC e Ingress HAProxy. Rilevare lo spazio disponibile e la dimensione delle copie prima di decidere eventuali estensioni. Non disporre modifiche al cluster da questo ciclo.
+
+## Verification update · f9e7837
+
+Seven checks passed on f9e7837. InvenTree 1.8.0 returned a blank thumbnail for parts without images. The photo assertion stopped Docker Hub publication. Exclude InvenTree static placeholders from previews, imports and legacy entries. Keep real image failures visible and allow more time for the GitHub plugin catalogue on slow connections. [Run 52874159393](https://github.com/desalvo/store-organizer/actions/runs/52874159393). Check the new SHA before reporting publication.

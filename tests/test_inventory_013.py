@@ -191,3 +191,22 @@ def test_reader_can_browse_but_not_edit(login):
     result = client.post("/articles/C14/stock", headers=headers, data={"quantity": 1})
     assert result.status_code == 302 and result.location == "/" and db.get_article("C14")["quantity"] == 0
     assert client.delete("/api/articles/C14", headers={**headers, "X-Confirm-Delete": "C14"}).status_code == 403
+
+
+def test_blank_inventree_thumbnail_is_not_a_photo(login, monkeypatch):
+    from app.inventree_import import _article_from_inventree_part
+    _, run, data, photos = inventory(login, monkeypatch)
+    blank = "https://inventree.invalid/site/static/img/blank_image.thumbnail.png?version=1"
+    data["part"][1].update(thumbnail=blank, image=None)
+    db.upsert_article(Article("IP43", "Cavo",image_url=blank),source="InvenTree")
+    assert not _article_from_inventree_part(data["part"][1]).image_url
+    preview = run(preview=1).json
+    assert preview["photos"]==1
+    saved = run(revision=preview["revision"]).json
+    assert saved["copied"]==1 and not saved["photo_failures"] and len(photos)==1
+    assert db.get_article("IP43")["image_url"]==""
+    assert run(preview=1).json["photos"]==0
+    data["part"][1]["thumbnail"]="/media/invalid.png"
+    preview = run(preview=1).json
+    assert preview["photos"]==1
+    assert run(revision=preview["revision"]).json["photo_failures"]==["IP43"]

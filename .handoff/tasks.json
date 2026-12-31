@@ -220,7 +220,8 @@
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",
-      ".github/publish-docker.sh"
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/52874159393"
     ]
   }
 ]

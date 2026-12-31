@@ -118,3 +118,7 @@ Eseguire la suite SQLite e PostgreSQL, incluse le prove in tests/test_inventory_
 
 Il job InvenTree usa un servizio 1.8.0 isolato con immagini di prova e 101 parti. In questa sola istanza temporanea il server Django rende disponibili i media per la prova HTTP. La verifica aggiunge una fotografia, relazioni produttore e fornitore, due ubicazioni e due lotti. Ripete l’import su schede già presenti e verifica che la quantità non sia duplicata. Sono escluse prove sul database del titolare.
 La suite tests/test_operations.py verifica grafici e report, filtri, più valute, scadenze, accessi, rimozione di schede e lotti, recupero dei file, eliminazione audit, pianificazione, interfaccia S3 simulata e catalogo compatibile. Le prove browser comprendono anche Statistiche, Documenti, Audit, Backup e Plugin. Il collaudo di un bucket del sito e la verifica della sua politica di conservazione richiedono un ambiente separato. Non sono inclusi nella CI.
+
+## Verification update · f9e7837
+
+Seven checks passed on f9e7837. InvenTree 1.8.0 returned a blank thumbnail for parts without images. The photo assertion stopped Docker Hub publication. Exclude InvenTree static placeholders from previews, imports and legacy entries. Keep real image failures visible and allow more time for the GitHub plugin catalogue on slow connections. [Run 52874159393](https://github.com/desalvo/store-organizer/actions/runs/52874159393). Check the new SHA before reporting publication.

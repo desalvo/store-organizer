@@ -146,7 +146,23 @@ def import_from_csv_text(csv_text: str) -> list[Article]:
     return articles
 
 
+def is_blank_image(value):
+    # InvenTree returns a shared static thumbnail even for parts without images.
+    if not value:
+        return False
+    try:
+        path = "/" + urlsplit(value).path.lstrip("/")
+    except ValueError:
+        return False
+    return path.endswith(("/static/img/blank_image.thumbnail.png", "/static/img/blank_image.png"))
+
+
+def media_files(row, *fields):
+    return [value for name in fields if (value := _first(row,name)) and not is_blank_image(value)]
+
+
 def _article_from_inventree_part(row: dict, base: str = "") -> Article | None:
+    images = media_files(row, "thumbnail", "image")
     metadata = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
     barcode = (_first(row, "barcode", "ean", "upc", "gtin", "isbn")
                or _first(metadata, "barcode", "ean", "upc", "gtin", "isbn")
@@ -169,7 +185,7 @@ def _article_from_inventree_part(row: dict, base: str = "") -> Article | None:
         price=_first(row, "pricing_min", "price"),
         currency=_first(row, "currency") or "EUR",
         description=_first(row, "description", "keywords"),
-        image_url=urljoin(base + "/", _first(row, "thumbnail", "image")) if _first(row, "thumbnail", "image") else "",
+        image_url=urljoin(base + "/", images[0]) if images else "",
         brand_image_url=_first(row, "brand_image_url"),
     )
 

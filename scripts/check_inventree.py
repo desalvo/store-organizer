@@ -90,9 +90,10 @@ def check():
         assert img.status_code == 200 and img.json()["image"]
         info = run(scope="full", mode="fill", preview=1)
         assert not info["warnings"], info["warnings"]
+        assert info["photos"] == 1, info["photos"]
         assert info["units"] == 12 and info["protected"] == 1 and info["batches"] == 2, info["units"]
         saved = run(scope="full", mode="fill", revision=info["revision"])
-        assert saved["copied"] == 1 and not saved["photo_failures"]
+        assert saved["copied"] == 1 and not saved["photo_failures"], (saved["copied"], saved["photo_failures"][:3])
         item = db.get_article("SO02")
         assert item["brand"] == "Part Lab" and item["image_url"].startswith("/uploads/article-images/")
         assert client.get(item["image_url"]).data.startswith(b"\xff\xd8")

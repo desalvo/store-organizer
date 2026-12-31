@@ -14,7 +14,7 @@ import requests
 from . import db, labels
 from .database import execute, fetchall, transaction
 from .catalog import Article
-from .inventree_import import _article_from_inventree_part, _first, read_pages
+from .inventree_import import _article_from_inventree_part, _first, read_pages, media_files, is_blank_image
 
 
 def fingerprint(obj):
@@ -172,7 +172,7 @@ def read_inventory(base, token, stock, photos):
         hierarchy = [_first(node, "name") for node in part.get("category_path") or [] if isinstance(node, dict)]
         if hierarchy and all(hierarchy) and hierarchy[-1] == article.category:
             metadata["hierarchy"] = hierarchy
-        media = [_first(part, name) for name in ("image", "thumbnail")] if photos else []
+        media = media_files(part, "image", "thumbnail") if photos else []
         entries.append(Entry(article, metadata, list(dict.fromkeys(filter(None, media))),
                              sorted(by_part[pk], key=lambda x: x["pk"]) if rows is not None else None))
     return Inventory(base, entries, pages, warnings, stock, photos, skipped)
@@ -184,6 +184,8 @@ def _merge(article, current, mode):
     keep = {}
     for field in ("brand", "category", "description", "price", "name", "brand_image_url", "image_url"):
         previous = current.get(field)
+        if field == "image_url" and current["source"] == "InvenTree" and is_blank_image(previous):
+            continue
         if previous and (not getattr(article, field) or mode == "fill"):
             keep[field] = previous
     if not article.price or "price" in keep:
