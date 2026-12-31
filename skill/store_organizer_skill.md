@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.2
-- Build: 2026123101
+- Versione corrente: 0.1.3
+- Build: 2026123102
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -321,3 +321,16 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 ## Build 2026123101 · AI integrata
 
 Gestire il plugin da Admin → Intelligenza artificiale. Processo CPU singolo nel container amd64, pesi Q4 o Q8 verificati e persistenti, profili esterni cifrati con SECRET_KEY e consenso per singola lettura. Nessuna migrazione Helm obbligatoria. La chart conserva il comportamento service dei vecchi valori e il wizard usa embedded con --vision. In CI controllare il test dell’immagine con riavvio e due foto. Le API esterne sono simulate nei test unitari. Non archiviare credenziali, pesi o foto reali nel repository.
+
+## Build 2026123102 · InvenTree e controllo del magazzino
+
+Import completo opzionale via API, predefinito da GUI. La modalità fill completa gli import precedenti alla 0.1.3, protegge le schede locali e carica le giacenze una sola volta su articoli senza quantità né lotti. Si registrano fotografie locali, ubicazioni, produttori, fornitori, parametri e dati identificativi. Mantenere i test sul servizio InvenTree reale e la verifica delle due fasi prima delle scritture. Le quantità frazionarie restano visibili nel riepilogo di origine.
+
+Sidebar e selettore mobile usano un albero con ricerca. I conteggi per ramo includono una sola volta ogni codice. Il filtro produttore è esatto e include i produttori alternativi. Writer e Admin possono modificare le quantità per lotto e cancellare dopo conferma soltanto articoli senza giacenza. L’API DELETE richiede l’intestazione X-Confirm-Delete con il codice articolo codificato per URL. I backup PostgreSQL 0.1.2 restano ripristinabili con le nuove colonne a valore predefinito.
+## Operazioni, storico e plugin · 0.1.3
+
+In app/db.py il saldo iniziale parte alla migrazione. Ogni variazione dei lotti registra il nuovo saldo nella stessa transazione. app/reports.py aggrega con Decimal e separa valute, saldo e prezzo per lotto. Una cancellazione lascia lo storico, le identità dei documenti e i file al loro posto. Dopo il ripristino PostgreSQL la sequenza dei lotti deve superare anche gli ID dei documenti storici.
+
+app/maintenance.py gestisce scadenze, purge e una coda di backup con pianificazione UTC. Nel container il supervisore la avvia una volta. Per avvii autonomi usare un timer esterno. Testare ZIP, storage montato, backend S3, restore isolato e controlli di accesso. Configurazioni e credenziali reali restano fuori da Git. Aggiornare sempre guide e brochure Markdown/PDF, HANDOFF.md, stato, attività e cronologia.
+
+Il catalogo plugins/catalog.json su GitHub pubblica estensioni dichiarative API 1. Verificare hash e compatibilità in app/plugins/registry.py, senza eseguire codice remoto. Verificare downgrade, modalità offline, rimozione dal registro e conservazione dei dati. Le chiavi delle installazioni S3, il cluster, le retention e la valutazione GDPR restano di competenza del sito.

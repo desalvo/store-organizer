@@ -1,0 +1,397 @@
+"""InvenTree inventory snapshots. Read remote pages before taking any store locks."""
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, replace
+from decimal import Decimal, InvalidOperation
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+from urllib.parse import urljoin, urlsplit, unquote
+
+import requests
+
+from . import db, labels
+from .database import execute, fetchall, transaction
+from .catalog import Article
+from .inventree_import import _article_from_inventree_part, _first, read_pages
+
+
+def fingerprint(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True).encode()).hexdigest()
+
+
+def key(value):
+    if isinstance(value, dict):
+        value = value.get("pk", value.get("id"))
+    return "" if value is None else str(value)
+
+
+def detail(row, name):
+    obj = row.get(name + "_detail") or row.get(name)
+    return obj if isinstance(obj, dict) else {}
+
+
+def path(row, field, fallback=None):
+    nodes = row.get(field + "_path") or []
+    names = [_first(node, "name") for node in nodes if isinstance(node, dict)]
+    data = detail(row, field) or fallback or {}
+    return _first(data, "pathstring") or " / ".join(names) or _first(data, "name")
+
+
+def company(row, role, companies):
+    ref = key(row.get(role))
+    name = _first(detail(row, role), "name") or companies.get(ref, "") or _first(row, role + "_name")
+    return name or (role.capitalize() + " #" + ref if ref else "")
+
+
+def related(rows, role, companies):
+    result = defaultdict(list)
+    for row in rows:
+        number = "MPN" if role == "manufacturer" else "SKU"
+        entry = {"name": company(row, role, companies), "code": _first(row, number, number.lower())}
+        entries = result[key(row.get("part"))]
+        if any(entry.values()) and entry not in entries:
+            entries.append(entry)
+    return result
+
+
+def technical_data(row):
+    params = []
+    for param in row.get("parameters") or []:
+        if isinstance(param, dict):
+            template = detail(param, "template")
+            label = _first(template, "name") or _first(param, "name", "template")
+            data = _first(param, "data", "data_numeric", "value")
+            if label and data:
+                params.append({"name": label, "value": data, "unit": _first(template, "units")})
+    return params
+
+
+def stock_record(row, locations):
+    try:
+        quantity = Decimal(str(row.get("quantity")))
+        if not quantity.is_finite() or quantity < 0 or quantity > 2147483647:
+            raise ValueError
+    except (InvalidOperation, ValueError):
+        raise ValueError("Quantità InvenTree non valida o fuori intervallo. Nessun dato scritto.") from None
+    if not quantity or row.get("in_stock") is False:
+        return None
+    loc = key(row.get("location"))
+    return dict(pk=key(row.get("pk")), quantity=format(quantity.normalize(), "f"),
+                location=path(row, "location", locations.get(loc)) or ("#" + loc if loc else ""),
+                batch_code=_first(row, "batch"), serial_numbers=_first(row, "serial"),
+                batch_date=_first(row, "stocktake_date", "creation_date")[:10],
+                purchase_unit_price=_first(row, "purchase_price"), currency=_first(row, "purchase_price_currency"),
+                expiry=_first(row, "expiry_date"), status=_first(row, "status_text"), sku=_first(row, "SKU"),
+                mpn=_first(row, "MPN"), packaging=_first(row, "packaging"))
+
+
+@dataclass
+class Entry:
+    article: Article
+    metadata: dict
+    photos: list
+    stock: list | None
+    load: bool = False
+
+
+@dataclass
+class Inventory:
+    origin: str
+    entries: list
+    pages: int
+    warnings: list
+    stock: bool
+    photos: bool
+    skipped: int
+
+
+def read_inventory(base, token, stock, photos):
+    base = base.rstrip("/")
+    parts, pages = read_pages(base, token, "part", options=(
+        "&category_detail=true&location_detail=true&path_detail=true&parameters=true&template_detail=true"))
+    warnings = []
+
+    def optional(resource, options=""):
+        rows, _ = read_pages(base, token, resource, options=options, optional=True)
+        if rows is None:
+            warnings.append(f"Accesso mancante a /api/{resource}/. Verifica versione e permessi.")
+        return rows
+
+    makers = optional("company/part/manufacturer", "&manufacturer_detail=true&part_detail=false") or []
+    vendors = optional("company/part", "&supplier_detail=true&manufacturer_detail=true&part_detail=false") or []
+    companies = {}
+    if any(item.get(role) and not detail(item, role) for role, records in
+           (("manufacturer", makers), ("supplier", vendors)) for item in records):
+        companies = {key(c["pk"]): _first(c, "name") for c in optional("company") or [] if c.get("pk")}
+    by_maker = related(makers, "manufacturer", companies)
+    by_vendor = related(vendors, "supplier", companies)
+    for item in vendors:
+        pk = key(item.get("part"))
+        if not by_maker[pk] and detail(item, "manufacturer"):
+            by_maker[pk].append({"name": company(item, "manufacturer", companies), "code": _first(item, "MPN")})
+    categories = {}
+    if any(p.get("category") and not detail(p, "category") for p in parts):
+        categories = {key(c["pk"]): c for c in optional("part/category") or [] if c.get("pk")}
+    rows = optional("stock", "&in_stock=true&location_detail=true&path_detail=true&part_detail=false") if stock else None
+    locations = {}
+    if any(item.get(field) and not path(item, field) for field, records in
+           (("location", rows or []), ("default_location", parts)) for item in records):
+        locations = {key(c["pk"]): c for c in optional("stock/location") or [] if c.get("pk")}
+    by_part = defaultdict(list)
+    for row in rows or []:
+        pk = key(row.get("part"))
+        if not pk or not key(row.get("pk")):
+            raise ValueError("Riga di giacenza priva di identificativo o parte. Importazione annullata.")
+        record = stock_record(row, locations)
+        if record:
+            by_part[pk].append(record)
+    entries, skipped = [], 0
+    for part in parts:
+        pk = key(part.get("pk"))
+        if not pk:
+            raise ValueError("Identificativo parte mancante. Scegli Solo catalogo per un’API ridotta.")
+        category = categories.get(key(part.get("category")), {})
+        if category and not detail(part, "category"):
+            part["category_detail"] = category
+        if not _first(part, "IPN", "ipn", "barcode_hash", "MPN", "SKU"):
+            part["MPN"] = next((m["code"] for m in by_maker[pk] if m["code"]), "")
+            part["SKU"] = next((m["code"] for m in by_vendor[pk] if m["code"]), "")
+        article = _article_from_inventree_part(part, base)
+        if not article:
+            skipped += 1
+            continue
+        manufacturer = next((m["name"] for m in by_maker[pk] if m["name"]), "")
+        article = replace(article, brand=article.brand or manufacturer, image_url="", brand_image_url="")
+        metadata = dict(part=pk, ipn=_first(part, "IPN", "ipn"), revision=_first(part, "revision"),
+                        category=path(part, "category") or article.category, units=_first(part, "units"),
+                        minimum=_first(part, "minimum_stock"), keywords=_first(part, "keywords"),
+                        default_location=path(part, "default_location", locations.get(key(part.get("default_location")))),
+                        manufacturers=by_maker[pk], suppliers=by_vendor[pk], parameters=technical_data(part))
+        hierarchy = [_first(node, "name") for node in part.get("category_path") or [] if isinstance(node, dict)]
+        if hierarchy and all(hierarchy) and hierarchy[-1] == article.category:
+            metadata["hierarchy"] = hierarchy
+        media = [_first(part, name) for name in ("image", "thumbnail")] if photos else []
+        entries.append(Entry(article, metadata, list(dict.fromkeys(filter(None, media))),
+                             sorted(by_part[pk], key=lambda x: x["pk"]) if rows is not None else None))
+    return Inventory(base, entries, pages, warnings, stock, photos, skipped)
+
+
+def _merge(article, current, mode):
+    if not current:
+        return replace(article, name=article.name or "InvenTree Part")
+    keep = {}
+    for field in ("brand", "category", "description", "price", "name", "brand_image_url", "image_url"):
+        previous = current.get(field)
+        if previous and (not getattr(article, field) or mode == "fill"):
+            keep[field] = previous
+    if not article.price or "price" in keep:
+        keep["currency"] = current["currency"] or article.currency
+    return replace(article, **keep)
+
+
+def prepare(inventory, mode):
+    """Match the original part even after a change of IPN. Never merge by name."""
+    local = {r["barcode"]: r for r in fetchall(
+        "SELECT barcode,name,brand,category,description,price,currency,provenance,image_url,brand_image_url,"
+        "source,quantity,inventree_data FROM articles")}
+    source = fingerprint(inventory.origin)
+    ids = {}
+    for code, row in local.items():
+        data = json.loads(row.pop("inventree_data") or "{}")
+        row["imported"] = data
+        if data.get("source") == source:
+            ids[data["part"]] = code
+    batches = defaultdict(list)
+    for row in fetchall("SELECT id,article_barcode,quantity,batch_date,batch_code,location,serial_numbers,"
+                        "notes,purchase_unit_price FROM article_batches ORDER BY id"):
+        batches[row["article_barcode"]].append(row)
+    summary = dict(created=0, updated=0, preserved=0, skipped=inventory.skipped, pages=inventory.pages,
+                   sample=[], warnings=list(inventory.warnings), units=0, batches=0, protected=0,
+                   fractional=0, photos=0, manufacturers=0, suppliers=0, locations=0)
+    changes, revision, codes = [], [], set()
+    for entry in inventory.entries:
+        data = dict(entry.metadata, source=source)
+        code = ids.get(data["part"], entry.article.barcode)
+        if code in codes:
+            raise ValueError(f"Codice duplicato dopo la normalizzazione ({code}). Correggi i dati in InvenTree.")
+        codes.add(code)
+        current = local.get(code)
+        previous = current["imported"] if current else {}
+        revision.append((asdict(entry), current, batches[code]))
+        if current:
+            if previous and (previous.get("source"), previous.get("part")) != (source, data["part"]):
+                raise ValueError(f"{code} è già associato a una parte diversa. Nessun dato scritto.")
+            if mode == "new" or (mode == "fill" and not previous and current["source"] != "InvenTree"):
+                summary["preserved"] += 1
+                continue
+        article = _merge(replace(entry.article, barcode=code), current, mode)
+        photos = entry.photos if not article.image_url.startswith("/uploads/") else []
+        summary["photos"] += bool(photos)
+        summary["updated" if current else "created"] += 1
+        for field in ("manufacturers", "suppliers", "parameters"):
+            if not data[field] and previous.get(field):
+                data[field] = previous[field]
+        summary["manufacturers"] += bool(data["manufacturers"] or article.brand)
+        summary["suppliers"] += bool(data["suppliers"])
+        load = False
+        amount = 0
+        if entry.stock is not None:
+            data["stock"] = entry.stock
+        if entry.stock:
+            quantities = [Decimal(r["quantity"]) for r in entry.stock]
+            amount = sum(quantities)
+            if any(q != q.to_integral_value() for q in quantities) or amount > 2147483647:
+                summary["fractional"] += 1
+            elif previous.get("received") or batches[code] or (current and current["quantity"]):
+                summary["protected"] += 1
+            else:
+                load = True
+                summary["units"] += int(amount)
+                summary["batches"] += len(entry.stock)
+                summary["locations"] += sum(bool(r["location"]) for r in entry.stock)
+        data["received"] = bool(previous.get("received") or load)
+        data = {**previous, **data}
+        changes.append(Entry(article, data, photos, entry.stock, load))
+        if len(summary["sample"]) < 10:
+            summary["sample"].append(dict(code=code, name=article.name, update=bool(current),
+                                          previous=current["name"] if current else "", brand=article.brand,
+                                          quantity=int(amount) if load else 0,
+                                          stock_preserved=bool(amount and not load),
+                                          location=next((r["location"] for r in entry.stock or [] if r["location"]), "")))
+    summary["revision"] = fingerprint([source, mode, inventory.stock, inventory.photos, inventory.skipped,
+                                       inventory.warnings, revision])
+    return changes, summary
+
+
+def _photo(base, token, urls, directory):
+    """Copy only bounded same-origin raster images. No redirects, userinfo or token in saved files."""
+    import cv2
+    origin = urlsplit(base)
+    for relative in urls:
+        try:
+            url = urljoin(base + "/", relative)
+            dest = urlsplit(url)
+            if ((dest.scheme, dest.netloc) != (origin.scheme, origin.netloc) or dest.fragment
+                    or dest.username is not None or "\\" in url or ".." in unquote(dest.path).split("/")
+                    or not dest.path.startswith((origin.path + "/media/", "/media/"))):
+                continue
+            with requests.get(url, headers={"Authorization": "Token " + token, "Accept": "image/*"},
+                              timeout=(4, 12), stream=True, allow_redirects=False) as response:
+                if response.status_code != 200:
+                    continue
+                content = bytearray()
+                for chunk in response.iter_content(65536):
+                    content.extend(chunk)
+                    if len(content) > labels.MAX_BYTES:
+                        raise ValueError
+            image = labels._resize(labels._decode(bytes(content)), 2200)
+            ok, jpeg = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 92])
+            if not ok or jpeg.size > labels.MAX_BYTES:
+                continue
+            with tempfile.NamedTemporaryFile(dir=directory, suffix=".jpg", delete=False) as output:
+                output.write(jpeg.tobytes())
+                return Path(output.name)
+        except (ValueError, requests.RequestException, cv2.error):
+            continue
+    return None
+
+
+def _category_chain(entry):
+    """Reuse a matching path. Never reparent existing local categories with the same leaf name."""
+    names = entry.metadata.get("hierarchy") or []
+    if not names or names[-1] != entry.article.category:
+        return None
+    parent = None
+    for name in names:
+        local_name = name
+        existing = db.fetchone("SELECT id,parent_id FROM categories WHERE name=:name", {"name": name})
+        if existing and existing["parent_id"] != parent:
+            local_name = f"{name} · {parent or 'InvenTree'}"
+        execute("INSERT INTO categories (name,parent_id) VALUES (:name,:p) ON CONFLICT(name) DO NOTHING",
+                {"name": local_name, "p": parent})
+        row = db.fetchone("SELECT id,parent_id FROM categories WHERE name=:name", {"name": local_name})
+        if row["parent_id"] != parent:
+            raise ValueError(f"Conflitto nella gerarchia di {name}. Verifica le categorie locali.")
+        parent = row["id"]
+    return parent
+
+
+def _save_entry(entry):
+    article = entry.article
+    leaf = _category_chain(entry)
+    old = db.fetchone("SELECT raw_payload,category,source,inventree_data FROM articles WHERE barcode=:code", {"code": article.barcode})
+    db.upsert_article(article, source="InvenTree", raw_payload=old["raw_payload"] if old else None)
+    search = [entry.metadata.get(k, "") for k in ("ipn", "category", "keywords", "default_location")]
+    for field in ("manufacturers", "suppliers", "parameters"):
+        search.extend(str(value) for item in entry.metadata.get(field, []) for value in item.values())
+    execute("UPDATE articles SET inventree_data=:data,inventree_search=:terms WHERE barcode=:code",
+            {"data": json.dumps(entry.metadata, ensure_ascii=False), "code": article.barcode,
+             "terms": " ".join(search)})
+    for maker in entry.metadata.get("manufacturers", []):
+        if maker["name"]:
+            execute("INSERT INTO brands (name) VALUES (:name) ON CONFLICT(name) DO NOTHING", {"name": maker["name"]})
+    if article.category:
+        category = db.fetchone("SELECT id FROM categories WHERE name=:name", {"name": article.category})
+        cid = leaf or (category["id"] if category else db.upsert_category(article.category))
+        links = fetchall("SELECT c.id,c.name FROM categories c JOIN article_categories a ON c.id=a.category_id "
+                         "WHERE a.article_barcode=:code", {"code": article.barcode})
+        if cid and cid not in [r["id"] for r in links]:
+            exclude = {"Senza categoria"}
+            if leaf and (not old or (old["source"] == "InvenTree" and not old["inventree_data"]
+                                     and old["category"] == article.category and len(links) == 1)):
+                exclude.add(article.category)
+            db.assign_article_categories(article.barcode, [r["id"] for r in links if r["name"] not in exclude] + [cid])
+    if not entry.load:
+        return
+    for s in entry.stock:
+        notes = [f"InvenTree #{s['pk']}"]
+        for field, title in (("expiry", "Scadenza"), ("currency", "Valuta"), ("status", "Stato"),
+                             ("sku", "SKU"), ("mpn", "MPN"), ("packaging", "Confezione")):
+            if s[field]:
+                notes.append(title + " " + s[field])
+        db.create_article_batch(article.barcode, int(Decimal(s["quantity"])), s["batch_date"],
+                                s["serial_numbers"], " · ".join(notes), s["batch_code"],
+                                s["purchase_unit_price"], location=s["location"], purchase_currency=s["currency"])
+
+
+class Changed(Exception):
+    pass
+
+
+def apply_inventory(inventory, mode, token, revision, directory, public_url, audit):
+    """Stage downloads outside the database lock and recheck all reviewed state before writing."""
+    with transaction(snapshot=True):
+        changes, summary = prepare(inventory, mode)
+    if not revision or revision != summary["revision"]:
+        raise Changed
+    targets = {entry.article.barcode: entry.photos for entry in changes if entry.photos}
+    moved = []
+    with tempfile.TemporaryDirectory(dir=directory) as work:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            photos = dict(zip(targets, pool.map(lambda urls: _photo(inventory.origin, token, urls, work),
+                                                targets.values())))
+        try:
+            with transaction() as conn:
+                if conn.dialect.name == "postgresql":
+                    conn.exec_driver_sql("LOCK TABLE articles, article_batches IN EXCLUSIVE MODE")
+                changes, summary = prepare(inventory, mode)
+                if revision != summary["revision"]:
+                    raise Changed
+                for entry in changes:
+                    file = photos.get(entry.article.barcode)
+                    if file:
+                        target = directory / ("inventree-" + file.name)
+                        file.rename(target)
+                        moved.append(target)
+                        entry.article = replace(entry.article, image_url=public_url(target.name))
+                    _save_entry(entry)
+                audit("inventree_import", str(len(changes)), f"batches={summary['batches']} photos={len(moved)}")
+        except Exception:
+            for file in moved:
+                file.unlink(missing_ok=True)
+            raise
+    summary["photo_failures"] = [code for code, file in photos.items() if not file]
+    summary["copied"] = len(moved)
+    return dict(imported=len(changes), **summary)

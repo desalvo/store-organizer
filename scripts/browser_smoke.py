@@ -136,9 +136,67 @@ def exercise(browser, width, height):
     page.click("#add-label-batch")
     expect(page).to_have_url("http://127.0.0.1:8000/articles/LAB457")
     expect(page.locator("body")).to_contain_text("Prodotto locale")
+    # Exercise navigation, stock changes and both confirmation outcomes on disposable data.
+    def post(path, **values):
+        answer = context.request.post(path, headers={"X-CSRFToken": token}, data=values)
+        assert answer.ok, answer.status
+        return answer.json()
+
+    sample = code + "CAT"
+    parent = post("/api/categories", name="Radice " + code)["category_id"]
+    child = post("/api/categories", name="Unità " + code, parent_id=parent)["category_id"]
+    post("/api/articles/manual", barcode=sample, name="Oggetto " + sample, brand="Acme" + code, quantity=2)
+    post("/api/articles/" + sample + "/categories", category_ids=[child])
+    page.goto("/")
+    if width < 900:
+        page.click("#nav-toggle")
+    rail = page.locator("#sidebar [data-category-nav]")
+    expect(rail.get_by_text("Unità " + code)).to_have_count(0)
+    rail.get_by_role("button", name="Espandi Radice " + code).click()
+    expect(rail.get_by_text("Unità " + code)).to_be_visible()
+    rail.get_by_role("searchbox").fill("unita " + code)
+    expect(rail.locator(".category-hits")).to_contain_text("Radice " + code + " / Unità")
+    rail.get_by_role("searchbox").press("Enter")
+    expect(page.locator(".stock-item")).to_have_count(1)
+    page.locator("[data-open=category-picker]").click()
+    page.locator("#category-picker input").fill("unita " + code)
+    expect(page.locator("#category-picker .category-hits a")).to_have_count(1)
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+    page.goto("/operators/producers")
+    page.fill("#producer-search", "acme" + code)
+    expect(page.locator("[data-producer]:visible")).to_have_count(1)
+    page.locator(".producer-link:visible").click()
+    expect(page.locator(".stock-item")).to_have_count(1)
+    page.locator(".stock-item").click()
+    page.locator(".sheet[open] [href$='#stock-editor']").click()
+    expect(page.locator("#stock-editor .delete-article")).to_be_disabled()
+    page.fill("#stock-editor [name=quantity]", "0")
+    expect(page.locator("#stock-editor output")).to_have_text("0")
+    page.click("#stock-editor button[type=submit]")
+    button = page.locator("#stock-editor .delete-article")
+    expect(button).to_be_enabled()
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    button.click()
+    expect(button).to_be_visible()
+    page.once("dialog", lambda dialog: dialog.accept())
+    button.click()
+    expect(page.locator("h1")).to_have_text("Magazzino")
+    expect(page.locator(".stock-item").filter(has_text=sample)).to_have_count(0)
+    for path in ("/statistics","/documents","/admin/backups","/admin/audit","/admin/plugins"):
+        page.goto(path)
+        expect(page.locator("h1")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
+        if path=="/statistics":
+            expect(page.locator(".chart svg").first).to_be_visible()
+            page.fill("[name=barcode]", sample)
+            page.click("button:has-text('Applica')")
+            expect(page.get_by_text("eliminazione", exact=True)).to_be_visible()
+        if path=="/admin/plugins":
+            expect(page.locator("[data-plugin=riordino]")).to_be_visible()
     page.goto("/admin/import/inventree")
     expect(page.locator("#import-confirm")).to_be_hidden()
-    expect(page.locator("#import-mode")).to_have_value("new")
+    expect(page.locator("#import-mode")).to_have_value("fill")
     page.locator('[data-open="profile"]:visible').first.click()
     page.get_by_role("button", name="Logout").click()
     expect(page.locator("h1")).to_have_text("Accesso")

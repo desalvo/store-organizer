@@ -1,10 +1,20 @@
 # Store Organizer
 
-Store Organizer **0.1.2** (build **2026123101**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.3** (build **2026123102**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
 
-## Aggiornamento dalla 0.1.1 senza migrare
+## Recover existing InvenTree imports
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.2` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+Back up your database and volumes, then upgrade the server with the same mounts. In **Admin → Import InvenTree** choose **Inventario completo** and **Completa le precedenti importazioni**. Preview the stock units, locations, photo count and warnings. Confirm once. Existing lots, local product photos and previously received stock are protected. The full import also reads manufacturers, suppliers and technical parameters. The catalog-only API remains available.
+
+## Aggiornamento dalla 0.1.2 senza migrare
+
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.3` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+
+## Operations and reporting
+
+Open **Statistiche** for dated stock and price charts, printable reports and CSV. **Documenti** keeps batch files independently of the original stock records. Admins can manage expiry, query and purge audit events, and schedule complete backups to mounted storage or S3. Open **Admin → Plugin** for the [GitHub catalogue](plugins/README.md) and four optional reports. Extensions are declarative and run only on compatible releases.
+
+See the [brochure](docs/brochure.pdf), [operator guide](docs/user_guide.pdf) and [administrator guide](docs/admin_guide.pdf) for setup, retention and restore steps.
 
 ## Novità e documentazione
 
@@ -12,7 +22,8 @@ Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificat
 - In **Magazzino → Leggi etichetta** aggiungi fino a quattro foto. Controlla testo OCR, barcode, QR, proposte e duplicati prima della conferma. La lettura distingue i seriali contrassegnati dal codice articolo e lascia le identificazioni incerte alla scelta dell’operatore. Ruota le foto, verifica GTIN, lotto e seriale GS1 oppure aggiungi un lotto a un articolo già presente. La foto della scheda si conserva solo su scelta esplicita.
 - Per le foto sfocate il lettore cerca lo stesso EAN-13 in più sezioni e controlla la cifra finale. Quando compare l’avviso di recupero, confronta tutte le cifre con l’etichetta. In caso di letture discordanti di pari priorità seleziona il codice.
 - Per l’analisi visiva facoltativa scegli il plugin CPU o un servizio esterno come Ollama, OpenAI, Claude o un endpoint multimodale compatibile. Per impostazione predefinita il server esegue soltanto la lettura locale. Il modello può proporre un nome. I codici, la marca, il modello, il lotto, i seriali e la descrizione ricavati solo dall’AI richiedono selezione esplicita.
-- **Admin → Import InvenTree** mostra una proposta con nuovi articoli, aggiornamenti e righe senza codice. Per impostazione iniziale la pagina aggiunge solo nuove schede. Puoi scegliere di aggiornare anche quelle presenti. La conferma ricontrolla i dati e conserva le quantità locali.
+- **Admin → Import InvenTree** recupera schede e immagini mancanti, ubicazioni, lotti e seriali. L’anteprima segnala le giacenze locali protette e i dati non disponibili. Conserva lo stesso URL di origine fra le importazioni.
+- Cerca nelle categorie per percorso o nel registro dei produttori per nome. Apri **Vedi articoli** per filtrare il magazzino. Dalla scheda puoi rettificare la giacenza o eliminare con conferma un articolo esaurito.
 - [Manuale utente](docs/user_guide.pdf) e [manuale amministratore](docs/admin_guide.pdf) includono la procedura InvenTree, la verifica delle etichette e i limiti dell’importazione. Il manuale amministratore descrive anche come ripristinare il database.
 - Per verificare ed estrarre un backup fidato in un percorso nuovo esegui `python -m app.restore_files backup.zip recupero`. Su PostgreSQL usa poi il comando dedicato descritto nel manuale.
 - [Verifiche per 0.1.0](docs/RC.md) riporta i risultati sulle fotografie pubbliche e la procedura di prova con Qwen3-VL. Per riprendere lo sviluppo consulta [HANDOFF.md](HANDOFF.md).
@@ -119,7 +130,7 @@ Le categorie supportano ora una relazione padre/figlio: una categoria può avere
 
 La quantità di ogni articolo è gestita tramite batch. Ogni batch ha un ID generato, una data, una quantità, eventuali seriali o identificativi degli articoli in giacenza e note. La pagina articolo mostra il totale dei batch e il dettaglio di ogni batch. Cliccando sulla data del batch si apre la pagina di dettaglio batch.
 
-La pagina batch mostra riepilogo, seriali, QR code del batch e documenti associati. I documenti caricabili sono PDF, JPG e JPEG e vengono salvati nel volume persistente degli upload. Il QR contiene il valore `STORE-ORGANIZER-BATCH:<ID_BATCH>`.
+La pagina batch mostra riepilogo, seriali, QR code del batch e documenti associati. I documenti caricabili sono PDF, JPG, JPEG e PNG e vengono salvati nel volume persistente degli upload. Il QR contiene il valore `STORE-ORGANIZER-BATCH:<ID_BATCH>`.
 
 ## Aggiornamento: conferma assistita produttore e ricerca più fluida
 
@@ -282,7 +293,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.2. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.3. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 

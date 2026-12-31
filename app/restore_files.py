@@ -61,7 +61,10 @@ def stage_backup(archive, destination):
             raise ValueError("Backup di un’altra applicazione.")
         backend = manifest.get("database_backend")
         if backend == "postgresql" and manifest.get("database_format") == PG_FORMAT:
-            required = {f"database/postgresql/{table}.csv" for table in TABLES}
+            tables = set(manifest.get("row_counts", {}))
+            if tables not in (set(TABLES), set(TABLES) - {"inventory_history"}):
+                raise ValueError("Inventario tabelle non valido.")
+            required = {f"database/postgresql/{table}.csv" for table in tables}
         elif backend == "sqlite" and manifest.get("database_format") == "sqlite3":
             required = {SQLITE_FILE}
         else:
@@ -70,6 +73,14 @@ def stage_backup(archive, destination):
             raise ValueError("Backup incompleto o danneggiato.")
         articles = json.loads(zf.read("exports/articles.json"))
         files = {name for name in names if name.startswith(("uploads/", "data/"))}
+        profile = "configuration/vision-settings.json"
+        if profile in names:
+            files.add(profile)
+        if "exports/documents.json" in names:
+            for doc in json.loads(zf.read("exports/documents.json")):
+                name = f"uploads/batches/{doc['batch_id']}/{doc['stored_filename']}"
+                if name not in files or zf.getinfo(name).file_size != doc["size_bytes"]:
+                    raise ValueError("Allegato assente o incompleto nell’archivio documentale.")
         hashes = manifest.get("file_sha256")
         if hashes is not None and set(hashes) != files:
             raise ValueError("Inventario dei file incompleto.")
@@ -79,13 +90,15 @@ def stage_backup(archive, destination):
             for folder in ("data", "uploads"):
                 (target / folder).mkdir()
             for name in sorted(files | ({SQLITE_FILE} if backend == "sqlite" else set())):
-                out = target / name
+                out = target / ("data/.vision/settings.json" if name == profile else name)
                 out.parent.mkdir(parents=True, exist_ok=True)
                 digest = hashlib.sha256()
                 with zf.open(name) as source, out.open("xb") as dest:
                     while chunk := source.read(1024 * 1024):
                         dest.write(chunk)
                         digest.update(chunk)
+                if name == profile:
+                    out.chmod(0o600)
                 if hashes is not None and name in files and digest.hexdigest() != hashes[name]:
                     raise ValueError("Verifica SHA-256 dei file fallita.")
             if backend == "sqlite":

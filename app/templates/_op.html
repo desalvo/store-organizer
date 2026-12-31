@@ -1,0 +1,4 @@
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+{% macro pager(page,more) %}
+<nav class="op-tools">{% if page>1 %}<a href="{{ page_url(page=page-1) }}">← Indietro</a>{% endif %}Pagina {{ page }}{% if more %}<a href="{{ page_url(page=page+1) }}">Avanti →</a>{% endif %}</nav>
+{% endmacro %}

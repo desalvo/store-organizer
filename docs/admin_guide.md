@@ -82,22 +82,65 @@ Il codice interno conserva lettere e cifre. La descrizione riporta il codice ori
 
 ## Importare le parti da InvenTree
 
-L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. L’operazione legge le parti di InvenTree e aggiorna le anagrafiche locali. Non trasferisce movimenti, ubicazioni, batch, seriali, allegati o quantità di magazzino.
+L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. La modalità completa acquisisce anagrafiche, foto accessibili, produttori, fornitori, ubicazioni, lotti e giacenze correnti. Lo storico delle transazioni e gli allegati amministrativi di InvenTree restano nel sistema di origine.
 
 1. Prima di aggiornare un catalogo esistente, scarica un backup da **Admin → Pannello Admin → Backup completo**. Per la prima prova usa un ambiente di collaudo.
 2. In InvenTree accedi con un utente autorizzato a leggere le parti. Apri le impostazioni utente, quindi **Security → Access Tokens**. Crea un token dedicato, con una scadenza adatta all’importazione. Copialo in un luogo protetto.
-3. In Store Organizer apri **Admin → Pannello Admin → Provider e plugin**. In **Plugin import** abilita **Import InvenTree** e salva. Se la voce manca nel menu, verifica ruolo e stato del plugin.
+3. In Store Organizer apri **Admin → Plugin**. Tra i connettori inclusi espandi **inventree**. Se necessario premi **Installa** e poi **Abilita**.
 4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
-5. Scegli come trattare i codici esistenti. Per impostazione iniziale **Mantieni le schede locali e crea solo i nuovi articoli** lascia intatte le schede già presenti. Con **Aggiorna anche le schede esistenti** i dati descrittivi importati possono sostituire quelli locali. I campi vuoti non cancellano i valori locali e la foto caricata in Store Organizer resta associata all’articolo.
-6. Premi **Mostra anteprima**. Verifica quanti articoli saranno creati, aggiornati, mantenuti o scartati per codice mancante. Controlla i primi dieci articoli interessati e le eventuali modifiche ai nomi. Se non ci sono modifiche da applicare, il pulsante di conferma resta nascosto.
-7. Premi **Conferma importazione**. Il server verifica le parti, i conteggi disponibili, la modalità scelta e i dati descrittivi delle schede locali interessate. Se il confronto fallisce, ripeti l’anteprima. Le modifiche al catalogo avvengono in un’unica transazione.
-8. Apri **Magazzino**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
+5. Scegli **Inventario completo**. Per recuperare una vecchia importazione lascia **Completa le precedenti importazioni InvenTree e crea le nuove schede**. Usa lo stesso URL di origine. Questa scelta completa le schede InvenTree senza sostituire i campi locali compilati e lascia intatte le altre schede. Puoi scegliere di creare solo i nuovi articoli oppure aggiornare anche i dati descrittivi delle schede esistenti. Usa **Solo catalogo** per la precedente lettura delle sole parti.
+6. Lascia attivi **Carica giacenze** e **Copia le foto** se vuoi recuperare anche questi dati. Concedi al token i permessi di lettura su parti, aziende, parti produttore e fornitore, scorte e ubicazioni. Verifica che lo store raggiunga le immagini protette sullo stesso server.
+7. Premi **Mostra anteprima**. Controlla articoli, produttori, fornitori, unità, lotti, ubicazioni e foto previste. Se manca un permesso controlla gli avvisi e ripeti la prova dopo averlo abilitato. In assenza di modifiche applicabili il pulsante di conferma resta nascosto.
+8. Premi **Conferma importazione**. Lo store rilegge l’origine e verifica le schede e i lotti locali prima di scrivere. Se qualcosa cambia, ripeti l’anteprima. Le foto JPEG, PNG o WebP fino a 5 MiB e 20 megapixel vengono copiate negli upload. La foto locale resta prioritaria. Se una foto fallisce, controlla il riepilogo e la raggiungibilità del percorso media. Puoi ripetere il completamento.
+9. Cerca un codice in **Magazzino** e controlla **Scheda articolo**. Verifica marca, MPN, fornitori, SKU, ubicazioni, prezzi di acquisto, quantità e seriali disponibili. Revoca il token quando hai terminato.
+
+**Come vengono caricate le scorte.** Per una parte senza lotti e con quantità zero, ogni riga fisicamente in giacenza diventa un lotto con ubicazione. I carichi già importati rimangono protetti anche dopo l’esaurimento. I lotti locali non vengono sommati o azzerati. La sezione InvenTree della scheda conserva le ultime quantità di origine lette. L’importazione è puntuale. Eventuali movimenti successivi vanno verificati prima di rettificare le giacenze. Se un lotto ha quantità frazionaria, l’intera parte resta esclusa dal carico in unità intere e il valore originale resta consultabile.
 
 **Come interpretare i codici.** L’importatore usa il primo identificatore disponibile tra barcode, EAN, UPC, GTIN o ISBN della parte, gli stessi campi nei metadati, quindi IPN, MPN, SKU e infine `barcode_hash`. Quest’ultimo è un identificatore tecnico e può differire dal valore stampato. I codici conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
 
 **Problemi frequenti.** Per accesso negato controlla scadenza, permessi ed eventuale MFA richiesta da InvenTree. Per endpoint non trovato verifica l’URL base. In caso di reindirizzamento usa l’URL finale HTTPS. Per una connessione fallita verifica DNS, certificato TLS e raggiungibilità dal container. La paginazione deve restare sulla stessa origine e terminare entro 1000 pagine.
 
 Riferimenti ufficiali per [autenticazione e token](https://docs.inventree.org/en/stable/api/) e [API delle parti](https://docs.inventree.org/en/latest/api/schema/part/).
+
+## Trovare un articolo e correggere la giacenza
+
+In **Categorie** digita una parte del nome o del percorso. I suggerimenti ignorano maiuscole e accenti. Seleziona un risultato oppure usa le frecce e Invio. Il tasto Esc cancella la ricerca. Apri le sottocategorie con la freccia accanto al nome. Selezionando il nome del ramo ottieni anche gli articoli discendenti, conteggiati una volta per codice. Sul telefono puoi usare il menu laterale o il pulsante delle categorie sopra il magazzino.
+
+In **Produttori** cerca il nome e premi **Vedi articoli**. Con un solo risultato puoi premere Invio. Combina il filtro con una categoria o una ricerca e usa **Rimuovi filtro** per tornare agli altri produttori. Nella ricerca del magazzino puoi digitare anche una posizione, un lotto, un seriale, una descrizione o un codice MPN o SKU importato.
+
+Da **Magazzino** seleziona l’articolo e apri **Modifica giacenza** o **Scheda articolo**. Writer e Admin possono scrivere il valore disponibile e premere **Salva giacenza**. Con più lotti modifica le righe interessate, controlla il nuovo totale e salva. Se un altro operatore ha modificato le quantità, ricontrollale. Per modificare un’ubicazione apri il singolo lotto.
+
+**Elimina articolo** diventa disponibile solo a giacenza zero. Verifica il codice nella richiesta di conferma. Annulla per conservare la scheda. Se confermi, la cancellazione rimuove i lotti vuoti e le associazioni. I documenti restano consultabili in archivio. Il server ricontrolla le quantità di tutti i lotti. Conserva un backup prima di eliminare dati.
+
+## Statistiche e report
+
+Per sapere cosa riordinare, apri **Statistiche** e imposta la soglia. Se vuoi limitare la ricerca, digita il codice o il produttore e scegli un suggerimento. Una categoria include i rami sottostanti. Premi **Applica**. Per seguire un solo prodotto parti dalla sua scheda e seleziona **Andamento giacenze e prezzi**.
+
+La situazione attuale mostra articoli, unità, lotti, esauriti, articoli con scorta bassa, schede prive di foto, copertura prezzi e valore stimato. Le classifiche mostrano fino a sei voci per articolo, ubicazione, produttore principale e prima categoria in ordine alfabetico. Un articolo con più categorie entra una volta nei totali.
+
+**Come leggere il periodo.** Le date incluse nel filtro limitano i grafici e i movimenti in UTC. I saldi attuali e i report Articoli e Giacenze mantengono i valori di oggi. All’aggiornamento il sistema registra il saldo di apertura. Non ricostruisce operazioni precedenti alle rilevazioni. Una rettifica e un carico da InvenTree sono variazioni, non necessariamente vendite o acquisti.
+
+Il primo grafico somma le quantità. Il secondo calcola la media dei prezzi disponibili, un voto per articolo nella valuta selezionata. Il prezzo di riferimento è quello del lotto con prezzo più recente per data e poi ID, altrimenti quello di catalogo. Il valore stimato applica quel prezzo alla quantità corrente. Il grafico degli acquisti usa le date effettive dei lotti ancora presenti, quando disponibili. I punti seguono l’ordine delle rilevazioni a distanza uniforme. Per leggere ogni valore usa il CSV. Le righe di articoli eliminati rimangono nello storico globale e sono ricercabili per codice. I filtri produttore e categoria usano le associazioni attuali.
+
+**Esportazione.** Applica i filtri, poi usa **Articoli CSV** per l’anagrafica, **Giacenze CSV** per ogni lotto, ubicazione, quantità, prezzo e seriali oppure **Movimenti CSV** per le rilevazioni del periodo. Importa come UTF-8 con separatore punto e virgola e codici come testo, per preservare gli zeri iniziali. **Stampa / PDF** apre la stampa del browser. Il riepilogo include fino a 30 rilevazioni recenti. I CSV coprono tutte le righe filtrate.
+
+## Archivio dei documenti
+
+1. Apri un articolo, seleziona la data del lotto e vai ad **Allegati del lotto**. Writer e Admin possono caricare un PDF, un JPEG o un PNG. Scegli DDT, bolla di consegna, scontrino, fattura, ordine o altro. Ripeti per ogni file. Il limite predefinito della richiesta è 16 MiB, salvo limiti inferiori del proxy.
+2. Scegli **Documenti** nel menu. Cerca nome del file, codice, nome articolo, riferimento o ID del lotto. Il riferimento storico resta disponibile anche quando il lotto o la scheda sono stati rimossi. I Reader non possono scaricare gli allegati.
+3. La scadenza è facoltativa e riservata all’Admin. In **Conservazione e cancellazione** seleziona una data futura e conferma **Salva scadenza**. La prima manutenzione dal giorno indicato in UTC elimina il documento. Prima di tale giorno puoi svuotare il campo e salvare per revocare la scadenza.
+4. Per rimuoverlo subito verifica il file, spunta la conferma e premi **Elimina documento**. L’eliminazione riguarda l’archivio attivo. Le copie di sicurezza precedenti seguono il loro ciclo di conservazione.
+
+## Plugin e catalogo GitHub
+
+L’amministratore apre **Admin → Plugin**. Il catalogo si aggiorna all’apertura quando l’ultima verifica risale a oltre un’ora prima. **Aggiorna catalogo** forza una nuova lettura. Controlla la versione, premi **Installa** e poi **Abilita**. Nella pagina Statistiche vedrai i nuovi report CSV. Per rimuovere un report dalla pagina usa **Disabilita**. Per cancellare il pacchetto scegli **Disinstalla** e conferma.
+
+- **Lista di riordino** comprende anche gli articoli esauriti e applica la soglia scelta.
+- **Inventario fisico** ordina i lotti per ubicazione e aggiunge due colonne vuote per la conta e le note.
+- **Lotti senza costo** evidenzia dati da completare.
+- **Riduzioni di scorta** seleziona le variazioni negative nel periodo.
+
+I connettori di ricerca e import inclusi nell’immagine si rimuovono dal registro applicativo e si possono reinstallare dalla stessa schermata. La configurazione e gli articoli rimangono disponibili. Per il modello AI apri **Gestisci il plugin AI visivo**.
 
 ## Configurare il riconoscimento delle etichette
 
@@ -115,7 +158,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare senza migrare.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.2` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare senza migrare.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.3` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ### Installare e provare il plugin locale
 
@@ -139,9 +182,32 @@ Le chiavi della GUI richiedono HTTPS e una SECRET_KEY stabile di almeno 32 carat
 
 La scelta dell’amministratore persiste nei riavvii. **Server del deployment** riprende le variabili SO_LABEL_VISION_* già configurate. **Solo OCR e codici** esclude i provider. Per l’avvio automatico su volume nuovo imposta SO_VISION_MODE=embedded. Il wizard propone il plugin con `--vision`, un server separato con `--vision-mode service` o il provider remoto con `--vision-mode external`.
 
+## Backup immediato e pianificato
+
+In **Admin → Backup** scegli **Scarica ZIP adesso** per trasferire la copia al browser. Per una copia sul server seleziona **Volume** o **S3 compatibile**, quindi **Esegui ora**. La richiesta è in coda finché la prende il processo di manutenzione. Controlla **Aggiorna stato** ed esito in Audit. Un errore richiede di verificare allegati, spazio, accessi e configurazione e riprovare.
+
+Per una copia periodica scegli la destinazione, ogni giorno o ogni settimana, l’eventuale giorno e l’ora UTC. Salva la pianificazione. La prima copia è al prossimo orario utile. Se il server era spento, al riavvio recupera l’ultima esecuzione dovuta. Per fermare le copie automatiche salva **Disattivata**. La stessa manutenzione controlla le scadenze dei documenti e la conservazione audit. Il container Gunicorn ufficiale la esegue circa ogni minuto. Con avvio WSGI autonomo esegui ogni minuto, come utente dell’app e con le stesse variabili e volumi, `python -m app.maintenance`.
+
+- **Locale o NAS.** Senza configurazione la destinazione è la sottocartella `.backups` dei dati, normalmente `/app/data/.backups`. Su Kubernetes monta preferibilmente un PVC dedicato in `/app/backups` e imposta `SO_BACKUP_DIR=/app/backups`. Con Helm usa `backupExistingClaim` oppure `--backup-claim` nel wizard dopo la migrazione. Il PVC deve essere già pronto e scrivibile da UID/GID 10001. Funzionano anche volumi NFS e SMB montati dal sistema. Evita la cartella degli upload. La copia sullo stesso volume non protegge dal guasto del volume.
+- **S3, MinIO o Ceph RGW.** Nel Secret caricato dal server imposta `SO_BACKUP_S3_BUCKET`, `AWS_DEFAULT_REGION` e, se necessario, `SO_BACKUP_S3_ENDPOINT` con URL HTTPS e `SO_BACKUP_S3_PREFIX` (predefinito store-organizer). Usa un’identità di servizio supportata dall’SDK oppure `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY` nel Secret. Concedi accesso al solo prefisso, incluse scrittura, multipart e lettura dei metadati con HeadObject. Dopo il rinnovo delle variabili riavvia il pod. Verifica una prima copia, riscaricala e prova il ripristino in isolamento.
+- **Capacità.** Prevedi spazio temporaneo per lo ZIP, per la copia SQLite quando applicabile e per ogni copia salvata. Gli ZIP non vengono eliminati dall’app. Imposta il ciclo di vita del bucket o del NAS. Verifica il consumo effettivo dopo la prima copia e calcola il fabbisogno moltiplicando la dimensione per le copie da conservare, con margine per la crescita. Gli allegati e le foto risiedono sul PVC uploads, i report installati e lo storico nel database.
+- **Perimetro.** La copia comprende tutte le tabelle, i file locali, le immagini, i documenti anche storici, le estensioni installate e il profilo AI con le chiavi cifrate. Conserva separatamente SECRET_KEY, Secret e manifest. Modelli scaricabili, file temporanei del motore, backup precedenti e contenuti esterni raggiunti solo via URL sono esclusi. Proteggi il file ZIP con la cifratura del supporto. Durante un ripristino isolato verifica le scadenze e la pianificazione prima di riattivare la manutenzione e l’accesso S3.
+
+## Audit e protezione dei dati
+
+Apri **Admin → Audit**. Filtra per operatore esatto, tipo di evento, testo o intervallo UTC. Usa **CSV** per le sole righe filtrate. Limita la distribuzione degli estratti. Il registro conserva l’identificativo dell’operatore, l’azione, l’oggetto, l’ora e dettagli mirati. Le nuove registrazioni applicative omettono indirizzo IP, user agent, valori dei moduli di accesso, credenziali e nomi dei file. Gli eventi già presenti possono contenere dati precedentemente raccolti. Controlla separatamente i log del proxy e del sistema.
+
+Per la pulizia automatica imposta i giorni da conservare, conferma e salva. Zero disattiva la pulizia e mantiene gli eventi esistenti. Per la cancellazione manuale scegli una data, verifica e conferma. Sono rimossi gli eventi precedenti alla mezzanotte UTC indicata, su tutto il registro anche con filtri attivi. L’operazione lascia un nuovo evento con il conteggio.
+
+I controlli supportano minimizzazione e limitazione della conservazione. Il titolare deve valutare finalità, accessi, informative, tempi per ciascuna classe documentale e gestione dei diritti, comprese copie ed esportazioni. Non è una certificazione di conformità. Riferimento al regolamento UE 2016/679, articoli 5, 25 e 32, https://eur-lex.europa.eu/eli/reg/2016/679/oj/ita.
+
+## Pubblicare un plugin compatibile
+
+Il catalogo pubblico è `plugins/catalog.json` su main nel repository desalvo/store-organizer. Consenti l’uscita HTTPS a raw.githubusercontent.com. L’API 1 accetta report dichiarativi JSON con origine, selezione di colonne e regole ammesse. Non esegue codice remoto. Un pacchetto deve corrispondere a identificativo, versione, SHA-256 e intervallo di release del catalogo. Il controllo di integrità ha come fonte di fiducia il repository. Quando GitHub è irraggiungibile restano l’ultima lista valida e le versioni già incluse o installate. Per una nuova versione compatibile usa **Aggiorna**. L’aggiornamento conserva lo stato di attivazione. Le estensioni incompatibili sono escluse dai report. Per i criteri di pubblicazione vedi `plugins/README.md`.
+
 ## Backup e ripristino
 
-**Admin → Backup completo** produce uno ZIP riservato. Contiene configurazioni, hash delle password, credenziali applicative e file caricati. Proteggilo con cifratura e accessi limitati. Sospendi le modifiche a file e allegati durante la copia per mantenerli allineati allo snapshot del database. Conserva separatamente le variabili d’ambiente e i Secret del deployment.
+**Admin → Backup → Scarica ZIP adesso** produce uno ZIP riservato. Contiene configurazioni, hash delle password, credenziali applicative e file caricati. Proteggilo con cifratura e accessi limitati. Sospendi le modifiche a file e allegati durante la copia per mantenerli allineati allo snapshot del database. Conserva separatamente le variabili d’ambiente e i Secret del deployment.
 
 Per verificare lo ZIP prima del ripristino usa una directory nuova, con spazio sufficiente per i file estratti. Dalla radice del progetto esegui il comando seguente su una copia fidata del backup.
 
@@ -406,7 +472,7 @@ La tabella `categories` include il campo `parent_id`, che permette di creare sot
 
 Le quantità sono modellate anche con la tabella `article_batches`: ogni batch contiene articolo, data, quantità, seriali/identificativi e note. Il totale dell’articolo viene sincronizzato come somma dei batch. Gli aggiornamenti legacy della quantità aggiornano il batch più recente o ne creano uno nuovo se non esistono batch.
 
-La tabella `batch_documents` registra i documenti caricati per batch. I file sono salvati sotto `uploads/batches/<batch_id>/` e quindi devono essere inclusi nei backup e mantenuti su volume persistente. Sono accettati PDF, JPG e JPEG. La pagina batch espone anche un QR SVG generato dinamicamente con il valore `STORE-ORGANIZER-BATCH:<ID_BATCH>`.
+La tabella `batch_documents` registra i documenti caricati per batch. I file sono salvati sotto `uploads/batches/<batch_id>/` e quindi devono essere inclusi nei backup e mantenuti su volume persistente. Sono accettati PDF, JPG, JPEG e PNG. La pagina batch espone anche un QR SVG generato dinamicamente con il valore `STORE-ORGANIZER-BATCH:<ID_BATCH>`.
 
 ## Registro produttori e workflow di conferma
 
@@ -551,7 +617,7 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 
 ## Installazione guidata con Helm
 
-La chart 0.1.2 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.3 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv

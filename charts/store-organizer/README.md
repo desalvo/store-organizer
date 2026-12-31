@@ -96,3 +96,6 @@ python scripts/check_helm.py
 ```
 
 Se un aggiornamento fallisce controlla `helm history`, gli eventi e lo stato dei volumi. Per tornare a una revisione precedente usa `helm rollback RELEASE REVISION -n NAMESPACE --wait --timeout 25m` dopo avere verificato la compatibilità del database. Il primo passaggio da Kustomize non ha una revisione Helm precedente. Conserva manifest e backup, verifica gli eventuali metadati di adozione già applicati e ripristina in manutenzione. Non disinstallare alla cieca una release che ha adottato i Deployment. I PVC creati dalla chart hanno politica keep. Il ripristino dei dati richiede comunque un backup.
+## Backup storage
+
+Use `backupExistingClaim: archive-existing` with a separate, pre-provisioned PVC writable by 10001, or pass `--backup-claim archive-existing` when generating a new wizard plan. After a migration add the backup claim in a later upgrade. No automatic resizing or deletion is done. With no claim, local copies use the data PVC. For S3 supply the bucket, region and SDK settings through the application Secret. See [retention and restore](../../docs/admin_guide.md#backup-immediato-e-pianificato).

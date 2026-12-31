@@ -388,6 +388,15 @@ if (reload) {
 
 if (inventreeForm) {
   const confirmImport = document.querySelector('#import-confirm');
+  const scope = document.querySelector('#import-scope');
+  const mode = document.querySelector('#import-mode');
+  scope.addEventListener('change', () => {
+    const basic = scope.value === 'catalog';
+    document.querySelector('#import-options').hidden = basic;
+    mode.querySelector('[value=fill]').disabled = basic;
+    mode.value = basic ? 'new' : 'fill';
+    invalidate();
+  });
   let revision = '';
   const invalidate = () => { revision = ''; confirmImport.hidden = true; };
   inventreeForm.addEventListener('input', () => {
@@ -398,6 +407,8 @@ if (inventreeForm) {
     event.preventDefault();
     const commit = event.submitter === confirmImport && revision;
     const body = new FormData(inventreeForm);
+    body.set('stock', document.querySelector('#copy-stock').checked ? '1' : '0');
+    body.set('photos', document.querySelector('#copy-photos').checked ? '1' : '0');
     if (commit) body.set('revision', revision);
     else body.set('preview', '1');
     invalidate();
@@ -412,6 +423,22 @@ if (inventreeForm) {
       importResult.textContent = (commit ? 'Importazione completata. ' : 'Anteprima. ') +
         'Nuovi ' + data.created + ' · Aggiornati ' + data.updated + ' · Senza codice ' + data.skipped +
         ' · Mantenuti ' + data.preserved + ' · Pagine ' + data.pages;
+      if (data.batches !== undefined) {
+        const note = message => {
+          const line = document.createElement('p');
+          line.textContent = message;
+          importResult.append(line);
+        };
+        note(data.units + ' unità · ' + data.batches + ' lotti · ' + data.locations + ' lotti con ubicazione');
+        note(data.manufacturers + ' schede con produttore · ' + data.suppliers + ' con fornitore · ' +
+          (commit ? data.copied + ' foto copiate' : data.photos + ' foto da copiare'));
+        if (data.protected) note('Giacenze locali preservate su ' + data.protected + ' articoli.');
+        if (data.fractional) note('Quantità frazionarie o fuori limite su ' + data.fractional +
+          ' articoli. Valori originali nella scheda InvenTree, esclusi dal carico.');
+        data.warnings.forEach(note);
+        if (data.photo_failures?.length) note('Foto non copiate per ' + data.photo_failures.length +
+          ' articoli. Verifica accesso ai media e formato. Primi codici · ' + data.photo_failures.slice(0, 15).join(', '));
+      }
       if (commit) inventreeForm.querySelector('#inventree-token').value = '';
       else if (data.sample.length) {
         const list = document.createElement('ul');
@@ -419,6 +446,10 @@ if (inventreeForm) {
           const line = document.createElement('li');
           line.textContent = (item.update ? 'Aggiorna' : 'Crea') + ' · ' + item.code + ' · ' +
             (item.update && item.previous !== item.name ? item.previous + ' → ' : '') + item.name;
+          if (item.brand) line.textContent += ' · ' + item.brand;
+          if (item.quantity) line.textContent += ' · +' + item.quantity;
+          if (item.stock_preserved) line.textContent += ' · senza carico';
+          if (item.location) line.textContent += ' · ' + item.location;
           list.append(line);
         });
         importResult.append(list);
@@ -556,14 +587,16 @@ document.querySelectorAll('.remove-category').forEach(button => {
 document.querySelectorAll('.delete-article').forEach(button => {
   button.addEventListener('click', async () => {
     const barcode = button.dataset.barcode;
-    if (!confirm(`Eliminare l'articolo ${barcode}? L'operazione non è reversibile.`)) return;
-    const response = await fetch(`/api/articles/${encodeURIComponent(barcode)}`, { method: 'DELETE', headers: csrfHeaders() });
+    if (!confirm(`Eliminare l'articolo ${barcode}? I lotti vuoti saranno rimossi. I documenti resteranno in archivio. L'operazione non è reversibile.`)) return;
+    const response = await fetch(`/api/articles/${encodeURIComponent(barcode)}`,
+      { method: 'DELETE', headers: csrfHeaders({'X-Confirm-Delete': encodeURIComponent(barcode)}) });
     if (!response.ok) {
       const payload = await response.json().catch(() => ({error: 'Eliminazione non riuscita'}));
       alert(payload.error || 'Eliminazione non riuscita');
       return;
     }
-    location.reload();
+    if (button.dataset.return) location.assign(button.dataset.return);
+    else location.reload();
   });
 });
 

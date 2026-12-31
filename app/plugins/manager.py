@@ -6,6 +6,7 @@ from app.code_utils import parse_code_payload
 from app.db import get_config
 from app.external_services import ExternalLookupService, LookupResult
 
+from .registry import removed
 from .import_plugins import CsvImportPlugin, InvenTreeImportPlugin
 from .lookup_plugins import BarcodeFinderApiLookupPlugin, BarcodeFinderWebLookupPlugin, BarcodeLookupPlugin, DuckDuckGoInstantAnswerPlugin, DynamsoftUpcLookupPlugin, EanSearchWebLookupPlugin, GoUpcWebLookupPlugin, GoogleWebSearchLinkPlugin, Gs1VerifiedLookupPlugin, OpenFoodFactsLookupPlugin, OpenGtinDbLookupPlugin, ScanbotEanLookupPlugin, ShoppingScraperGtinFreeLookupPlugin, UpcItemDbLookupPlugin, WikidataGtinLookupPlugin
 
@@ -34,13 +35,15 @@ class PluginManager:
 
     def list_plugins(self) -> list[dict]:
         plugins = []
+        missing = removed()
         for plugin in [*self.lookup_plugins, *self.import_plugins]:
             info = plugin.info
             plugins.append({
                 "name": info.name,
                 "type": info.plugin_type,
                 "description": info.description,
-                "enabled": bool(plugin.enabled()),
+                "installed": info.name not in missing,
+                "enabled": info.name not in missing and bool(plugin.enabled()),
             })
         return plugins
 
@@ -49,8 +52,9 @@ class PluginManager:
         if parsed["type"] == "empty":
             return parsed, [LookupResult(False, "validation", error="Codice vuoto o non valido")]
         results: list[LookupResult] = []
+        missing = removed()
         for plugin in self.lookup_plugins:
-            if not plugin.enabled():
+            if plugin.info.name in missing or not plugin.enabled():
                 continue
             supports = getattr(plugin, "supports", lambda payload: payload.get("type") == "barcode")
             if not supports(parsed):
@@ -77,8 +81,9 @@ class PluginManager:
             return []
         links: list[dict[str, str]] = []
         seen: set[str] = set()
+        missing = removed()
         for plugin in self.lookup_plugins:
-            if not plugin.enabled():
+            if plugin.info.name in missing or not plugin.enabled():
                 continue
             info = plugin.info
             url = _manual_search_url(info.name, parsed)
@@ -90,7 +95,7 @@ class PluginManager:
 
     def import_items(self, plugin_name: str, **kwargs):
         for plugin in self.import_plugins:
-            if plugin.info.name == plugin_name and plugin.enabled():
+            if plugin.info.name == plugin_name and plugin_name not in removed() and plugin.enabled():
                 return plugin.import_items(**kwargs)
         raise ValueError(f"Plugin di import non disponibile: {plugin_name}")
 

@@ -23,17 +23,27 @@
     <input id="inventree-url" name="base_url" type="url" required placeholder="https://inventree.example.org">
     <label for="inventree-token">API token InvenTree</label>
     <input id="inventree-token" name="token" type="password" required placeholder="Token API">
+    <label for="import-scope">Dati da importare</label>
+    <select name="scope" id="import-scope">
+      <option value="full">Inventario completo</option>
+      <option value="catalog">Solo catalogo · API di base</option>
+    </select>
+    <div id="import-options" class="import-options">
+      <label><input type="checkbox" checked id="copy-stock"> Carica giacenze, lotti, seriali e ubicazioni nelle schede vuote</label>
+      <label><input type="checkbox" checked id="copy-photos"> Copia le foto sul volume degli upload</label>
+    </div>
     <label for="import-mode">Articoli con codice già presente</label>
     <select name="mode" id="import-mode">
+      <option value="fill">Completa le precedenti importazioni InvenTree e crea le nuove schede</option>
       <option value="new">Mantieni le schede locali e crea solo i nuovi articoli</option>
       <option value="update">Aggiorna anche le schede esistenti</option>
     </select>
     <button type="submit" id="import-preview">Mostra anteprima</button>
     <div id="import-result" class="result empty" role="status">Nessun import eseguito.</div>
     <button type="submit" id="import-confirm" hidden>Conferma importazione</button>
-    <p class="hint">L’import recupera gli articoli disponibili dall’endpoint REST configurato e li salva/aggiorna nel database locale.</p>
+    <p class="hint">I lotti esistenti, le giacenze già importate e le foto locali restano protetti. Controlla il riepilogo prima di confermare.</p>
   </form>
-  <p>Inserisci l’URL base, senza /api/part/. L’import aggiorna le schede e conserva le giacenze locali.
+  <p>Inserisci l’URL base, senza /api/part/. Per recuperare dati mancanti dalla 0.1.2 usa Inventario completo e Completa le precedenti importazioni.
   <a href="{{ url_for('store_organizer.docs_view', slug='admin_guide', q='InvenTree') }}">Procedura completa</a></p>
 </section>
 {% endblock %}

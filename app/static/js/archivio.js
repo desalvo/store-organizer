@@ -52,3 +52,141 @@
     if (img.complete && !img.naturalWidth) failed();
   });
 })();
+
+
+(() => {
+  const fold = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('it').trim();
+  const producer = document.getElementById('producer-search');
+  if (producer) {
+    const rows = [...document.querySelectorAll('tr[data-producer]')];
+    const search = () => {
+      const term = fold(producer.value);
+      let shown = 0;
+      for (const row of rows) {
+        row.hidden = !fold(row.dataset.producer).includes(term);
+        if (!row.hidden) shown++;
+      }
+      document.getElementById('producer-count').textContent = shown ?
+        shown + ' produttori · Seleziona Vedi articoli per filtrare il magazzino.' : 'Nessun produttore trovato.';
+    };
+    producer.addEventListener('input', search);
+    producer.addEventListener('keydown', event => {
+      const visible = rows.filter(row => !row.hidden);
+      if (event.key === 'Enter' && visible.length === 1) visible[0].querySelector('.producer-link').click();
+    });
+    search();
+  }
+  const form = document.querySelector('[data-stock-form]');
+  form?.addEventListener('input', () => {
+    const total = [...form.querySelectorAll('[type=number]')].reduce((n, input) => n + Number(input.value), 0);
+    form.querySelector('output').value = String(total);
+  });
+
+  const data = document.getElementById('category-data');
+  if (!data) return;
+  const nodes = JSON.parse(data.textContent).sort((a,b) => a.name.localeCompare(b.name, 'it', {numeric:true}));
+  const index = new Map(nodes.map(n => [n.id, n]));
+  const children = new Map();
+  for (const n of nodes) {
+    n.term = fold(n.path);
+    n.label = fold(n.name);
+    const parent = index.has(n.parent) ? n.parent : '';
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(n);
+  }
+  for (const panel of document.querySelectorAll('[data-category-nav]')) {
+    const input = panel.querySelector('input');
+    const tree = panel.querySelector('.category-tree');
+    const hits = panel.querySelector('.category-hits');
+    const status = panel.querySelector('[role=status]');
+    const all = panel.querySelector('.category-all');
+    const active = panel.dataset.selected;
+    const parents = new Set();
+    let node = index.get(active);
+    while (node?.parent && !parents.has(node.parent)) {
+      parents.add(node.parent);
+      node = index.get(node.parent);
+    }
+    function link(n, full) {
+      const a = document.createElement('a');
+      const target = new URL(all.href);
+      target.searchParams.set('category', n.id);
+      a.href = target.href;
+      a.textContent = full ? n.path : n.name;
+      a.title = n.path;
+      const count = document.createElement('small');
+      count.textContent = n.count;
+      a.append(count);
+      if (active === n.id) a.setAttribute('aria-current','true');
+      return a;
+    }
+    function build(parent, container) {
+      for (const n of children.get(parent) || []) {
+        const row = document.createElement('div');
+        row.className = 'category-node';
+        row.append(link(n, false));
+        container.append(row);
+        if (!children.has(n.id)) continue;
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.textContent = '›';
+        const branch = document.createElement('div');
+        branch.className = 'category-branch';
+        const expand = open => {
+          toggle.setAttribute('aria-expanded', String(open));
+          toggle.setAttribute('aria-label', (open ? 'Chiudi ' : 'Espandi ') + n.name);
+          if (open && !branch.childElementCount) build(n.id, branch);
+          branch.hidden = !open;
+        };
+        toggle.addEventListener('click', () => expand(branch.hidden));
+        row.prepend(toggle);
+        container.append(branch);
+        expand(parents.has(n.id));
+      }
+    }
+    build('', tree);
+    const search = () => {
+      const term = fold(input.value);
+      tree.hidden = all.hidden = Boolean(term);
+      hits.hidden = !term;
+      hits.replaceChildren();
+      status.textContent = '';
+      if (!term) return;
+      const parts = term.split(/\s+/);
+      const results = nodes.filter(n => parts.every(part => n.term.includes(part)));
+      const rank = n => n.label === term ? 0 : n.label.startsWith(term) ? 1 : n.label.includes(term) ? 2 : 3;
+      results.sort((a,b) => rank(a) - rank(b));
+      status.textContent = results.length ? (results.length > 12 ? 'Prime 12 su ' : 'Risultati · ') + results.length :
+        'Nessuna categoria trovata';
+      for (const n of results.slice(0,12)) hits.append(link(n,true));
+    };
+    input.addEventListener('input', search);
+    panel.addEventListener('keydown', event => {
+      if (!input.value) return;
+      const links = [...hits.querySelectorAll('a')];
+      const pos = links.indexOf(event.target);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        input.value = '';
+        search();
+        input.focus();
+      } else if (event.key === 'Enter' && event.target === input && links.length) {
+        event.preventDefault();
+        links[0].click();
+      } else if (['ArrowDown', 'ArrowUp'].includes(event.key) && links.length) {
+        event.preventDefault();
+        const next = pos + (event.key === 'ArrowDown' ? 1 : -1);
+        (links[next] || input).focus();
+      }
+    });
+  }
+})();
+
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-print]')) window.print();
+});
+document.addEventListener('submit', event => {
+  const message = event.submitter?.dataset.ask;
+  if (message && !window.confirm(message)) event.preventDefault();
+});

@@ -30,21 +30,19 @@
         <a href="{{ url_for('store_organizer.index') }}" {% if inventory %}aria-current="page"{% endif %}>{{ icon('box',21) }} Articoli</a>
         {% if current_user.can_write %}
           <a href="{{ url_for('store_organizer.classifications_page') }}">{{ icon('layers',21) }} Classificazioni</a>
-          <a href="{{ url_for('store_organizer.producers_page') }}" title="Operatori">{{ icon('building',21) }} Produttori</a>
         {% endif %}
+        <a href="{{ url_for('store_organizer.producers_page') }}" title="Operatori">{{ icon('building',21) }} Produttori</a>
         {% if current_user.is_admin %}
           <button type="button" data-open="administration">{{ icon('setup',21) }} Admin</button>
         {% endif %}
+        <a href="{{ url_for('ops.statistics') }}">{{ icon('layers',21) }} Statistiche</a>
+        {% if current_user.can_write %}<a href="{{ url_for('ops.documents') }}">{{ icon('book',21) }} Documenti</a>{% endif %}
         <a href="{{ url_for('store_organizer.docs_index') }}">{{ icon('book',21) }} Manuali</a>
       </nav>
       {% if inventory %}
         <div class="rail-caption">Categorie</div>
-        <div class="rail-cats">
-          <a href="{{ inventory_url(category='', page=1, category_page=1) }}" {% if not selected %}aria-current="true"{% endif %}>Tutte <small>{{ total_found }}</small></a>
-          {% for cat in filters %}
-            <a href="{{ inventory_url(category=cat.id, page=1, category_page=1) }}" {% if selected == cat.id|string %}aria-current="true"{% endif %}>{{ cat.name }} <small>{{ cat.count }}</small></a>
-          {% endfor %}
-        </div>
+        <script type="application/json" id="category-data">{{ filters|tojson }}</script>
+        {% include "_category_nav.html" %}
       {% elif current_user.can_write %}
         <a class="button-link" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',18) }} Nuovo articolo</a>
       {% endif %}
@@ -63,6 +61,9 @@
         {{ close_button() }}<h2>Admin</h2>
         <a href="{{ url_for('store_organizer.admin_home') }}">{{ icon('setup') }} Pannello Admin</a>
         <a href="{{ url_for('store_organizer.admin_vision') }}">{{ icon('scan') }} Intelligenza artificiale</a>
+        <a href="{{ url_for('store_organizer.admin_plugins') }}">{{ icon('layers') }} Plugin</a>
+        <a href="{{ url_for('ops.backups') }}">{{ icon('box') }} Backup</a>
+        <a href="{{ url_for('store_organizer.admin_audit') }}">{{ icon('book') }} Audit</a>
         {% if inventree_plugin_enabled %}<a href="{{ url_for('store_organizer.import_inventree_page') }}">{{ icon('move') }} Import InvenTree</a>{% endif %}
       </dialog>
     {% endif %}

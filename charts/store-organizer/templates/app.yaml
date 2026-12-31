@@ -121,11 +121,20 @@ spec:
               mountPath: /app/uploads
             - name: tmp
               mountPath: /tmp
+            {{- if .Values.backupExistingClaim }}
+            - name: backups
+              mountPath: /app/backups
+            {{- end }}
             {{- if $embedded }}
             - name: vision-models
               mountPath: /app/vision
             {{- end }}
       volumes:
+        {{- if .Values.backupExistingClaim }}
+        - name: backups
+          persistentVolumeClaim:
+            claimName: {{ .Values.backupExistingClaim | quote }}
+        {{- end }}
         {{- if $embedded }}
         - name: vision-models
           persistentVolumeClaim:

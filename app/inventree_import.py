@@ -56,30 +56,23 @@ class ImportPlan:
                              pages=self.pages, revision=digest, sample=sample)
 
 
-def import_from_inventree_api(base_url: str, token: str, timeout: float = 15, *, plan=False):
-    """Import Part records from an InvenTree server via REST API.
-
-    The function reads /api/part/ and maps common InvenTree fields to Store
-    Organizer fields. Barcode data may be in barcode_hash, IPN, MPN, SKU or
-    custom metadata, depending on the InvenTree setup.
-    """
+def read_pages(base_url, token, resource, timeout=15, *, options="", optional=False):
+    """Use only the original API origin and resource, including on subsequent pages."""
     base = base_url.rstrip("/")
     origin = urlsplit(base)
-    if origin.scheme not in {"https", "http"} or not origin.hostname or origin.username or origin.query or origin.fragment:
+    if origin.scheme not in {"https", "http"} or not origin.hostname or origin.username is not None or origin.query or origin.fragment:
         raise ValueError("URL InvenTree non valido.")
     seen = set()
-    codes = set()
-    skipped = 0
     headers = {"Authorization": f"Token {token}", "Accept": "application/json"}
-    url = f"{base}/api/part/?limit=100"
+    url = f"{base}/api/{resource}/?limit=100{options}"
     expected_count = None
     received = 0
-    articles: list[Article] = []
+    records = []
     while url:
         page = urlsplit(url)
         if (page.scheme, page.netloc) != (origin.scheme, origin.netloc):
             raise ValueError("Paginazione InvenTree fuori dal server configurato.")
-        if page.path != origin.path + "/api/part/" or page.fragment:
+        if page.path != origin.path + f"/api/{resource}/" or page.fragment:
             raise ValueError("Percorso di paginazione InvenTree non valido.")
         if url in seen or len(seen) >= 1000:
             raise ValueError("Paginazione InvenTree ciclica o oltre 1000 pagine.")
@@ -87,8 +80,10 @@ def import_from_inventree_api(base_url: str, token: str, timeout: float = 15, *,
         response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=False)
         if 300 <= response.status_code < 400:
             raise ValueError("Usare l’URL diretto di InvenTree senza reindirizzamenti.")
+        if optional and response.status_code in (403, 404):
+            return None, 0
         if response.status_code in (401, 403):
-            raise ValueError("Accesso InvenTree negato. Verifica token e permessi di lettura delle parti.")
+            raise ValueError(f"Accesso InvenTree negato. Controlla il token e i permessi su {resource}.")
         if response.status_code == 404:
             raise ValueError("Endpoint non trovato. Usa l’URL base di InvenTree, senza /api/part/.")
         response.raise_for_status()
@@ -112,20 +107,33 @@ def import_from_inventree_api(base_url: str, token: str, timeout: float = 15, *,
         else:
             raise ValueError("Formato risposta InvenTree non valido.")
         received += len(rows)
-        for row in rows:
-            if not isinstance(row, dict):
-                raise ValueError("Record InvenTree non valido.")
-            article = _article_from_inventree_part(row, base)
-            if article:
-                if article.barcode in codes:
-                    raise ValueError(f"Codice duplicato dopo la normalizzazione ({article.barcode}). Correggi i dati in InvenTree.")
-                codes.add(article.barcode)
-                articles.append(article)
-            else:
-                skipped += 1
+        if any(not isinstance(row, dict) for row in rows):
+            raise ValueError("Record InvenTree non valido.")
+        records.extend(rows)
     if expected_count is not None and received != expected_count:
         raise ValueError("Importazione incompleta. Il numero di parti non corrisponde al totale InvenTree.")
-    return ImportPlan(articles, skipped, len(seen)) if plan else articles
+    ids = [str(row["pk"]) for row in records if row.get("pk") is not None]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"Record duplicato nella paginazione di {resource}. Ripeti l’anteprima.")
+    return records, len(seen)
+
+
+def import_from_inventree_api(base_url: str, token: str, timeout: float = 15, *, plan=False):
+    """Keep the original single-resource integration available for catalog-only clients."""
+    rows, pages = read_pages(base_url, token, "part", timeout)
+    codes = set()
+    skipped = 0
+    articles = []
+    for row in rows:
+        article = _article_from_inventree_part(row, base_url.rstrip("/"))
+        if not article:
+            skipped += 1
+            continue
+        if article.barcode in codes:
+            raise ValueError(f"Codice duplicato dopo la normalizzazione ({article.barcode}). Correggi i dati in InvenTree.")
+        codes.add(article.barcode)
+        articles.append(article)
+    return ImportPlan(articles, skipped, pages) if plan else articles
 
 
 def import_from_csv_text(csv_text: str) -> list[Article]:

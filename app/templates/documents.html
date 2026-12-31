@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_op.html" import csrf,pager with context %}
+{% block title %}Documenti · Store Organizer{% endblock %}
+{% block content %}
+<header class="stats-header"><p class="eyebrow">Archivio · Lotti</p><h1>Documenti</h1>
+<p>Carica gli allegati dalla scheda di un lotto. Senza una scadenza rimangono qui fino alla cancellazione esplicita.</p></header>
+<form class="card op-grid">
+<label>Cerca<input name="q" type="search" placeholder="Articolo, lotto o file" value="{{ request.args.get('q','') }}"></label>
+<label>Tipo<select name="kind"><option value="">Tutti</option>{% for k in document_kinds %}<option {% if request.args.get('kind')==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+<label>ID lotto<input type="number" min="1" name="batch" value="{{ request.args.get('batch','') }}"></label>
+<div class="op-tools"><button>Cerca</button><a href="{{ url_for('ops.documents') }}">Azzera</a></div>
+</form>
+{% for doc in documents %}
+<article class="card">
+<p class="eyebrow">{{ doc.kind or 'Altro' }} · {{ doc.created_at }} UTC</p>
+<h3>{{ doc.article_name }} · {{ doc.article_barcode }}</h3>
+<p>{% if doc.active %}<a href="{{ url_for('store_organizer.batch_detail',batch_id=doc.batch_id) }}">Lotto #{{ doc.batch_id }}</a>{% else %}Lotto storico #{{ doc.batch_id }}{% endif %}
+ · {{ doc.batch_label }} · {{ 'Scade il ' ~ doc.retain_until if doc.retain_until else 'Senza scadenza' }}</p>
+<a href="{{ url_for('store_organizer.batch_document',batch_id=doc.batch_id,document_id=doc.id) }}">↓ {{ doc.original_filename }}</a> · {{ doc.size_bytes }} byte
+{% if current_user.is_admin %}
+<details><summary>Conservazione e cancellazione</summary>
+<form method="post" class="op-tools" action="{{ url_for('ops.document_action',doc_id=doc.id) }}">{{ csrf() }}
+<label>Elimina dal giorno UTC (vuoto per conservare)<input type="date" name="retain_until" value="{{ doc.retain_until }}"></label>
+<label><input type="checkbox" name="confirm" value="1" required> Confermo l’operazione</label>
+<button name="op" value="retention">Salva scadenza</button>
+<button name="op" value="delete" class="danger" data-ask="Eliminare ora il documento dall’archivio corrente?">Elimina documento</button>
+</form></details>
+{% endif %}
+</article>
+{% else %}<section class="card">Nessun documento trovato.</section>{% endfor %}
+{{ pager(page,more) }}
+{% endblock %}

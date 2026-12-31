@@ -54,22 +54,65 @@ Il codice interno conserva lettere e cifre. La descrizione riporta il codice ori
 
 ## Importare le parti da InvenTree
 
-L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. L’operazione legge le parti di InvenTree e aggiorna le anagrafiche locali. Non trasferisce movimenti, ubicazioni, batch, seriali, allegati o quantità di magazzino.
+L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. La modalità completa acquisisce anagrafiche, foto accessibili, produttori, fornitori, ubicazioni, lotti e giacenze correnti. Lo storico delle transazioni e gli allegati amministrativi di InvenTree restano nel sistema di origine.
 
 1. Prima di aggiornare un catalogo esistente, scarica un backup da **Admin → Pannello Admin → Backup completo**. Per la prima prova usa un ambiente di collaudo.
 2. In InvenTree accedi con un utente autorizzato a leggere le parti. Apri le impostazioni utente, quindi **Security → Access Tokens**. Crea un token dedicato, con una scadenza adatta all’importazione. Copialo in un luogo protetto.
-3. In Store Organizer apri **Admin → Pannello Admin → Provider e plugin**. In **Plugin import** abilita **Import InvenTree** e salva. Se la voce manca nel menu, verifica ruolo e stato del plugin.
+3. In Store Organizer apri **Admin → Plugin**. Tra i connettori inclusi espandi **inventree**. Se necessario premi **Installa** e poi **Abilita**.
 4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
-5. Scegli come trattare i codici esistenti. Per impostazione iniziale **Mantieni le schede locali e crea solo i nuovi articoli** lascia intatte le schede già presenti. Con **Aggiorna anche le schede esistenti** i dati descrittivi importati possono sostituire quelli locali. I campi vuoti non cancellano i valori locali e la foto caricata in Store Organizer resta associata all’articolo.
-6. Premi **Mostra anteprima**. Verifica quanti articoli saranno creati, aggiornati, mantenuti o scartati per codice mancante. Controlla i primi dieci articoli interessati e le eventuali modifiche ai nomi. Se non ci sono modifiche da applicare, il pulsante di conferma resta nascosto.
-7. Premi **Conferma importazione**. Il server verifica le parti, i conteggi disponibili, la modalità scelta e i dati descrittivi delle schede locali interessate. Se il confronto fallisce, ripeti l’anteprima. Le modifiche al catalogo avvengono in un’unica transazione.
-8. Apri **Magazzino**, cerca un codice importato e confronta nome, produttore, categoria e provenienza. Le nuove schede partono da quantità zero. Per gli articoli già presenti verifica le giacenze locali conservate. A fine operazione revoca il token in InvenTree se non serve più.
+5. Scegli **Inventario completo**. Per recuperare una vecchia importazione lascia **Completa le precedenti importazioni InvenTree e crea le nuove schede**. Usa lo stesso URL di origine. Questa scelta completa le schede InvenTree senza sostituire i campi locali compilati e lascia intatte le altre schede. Puoi scegliere di creare solo i nuovi articoli oppure aggiornare anche i dati descrittivi delle schede esistenti. Usa **Solo catalogo** per la precedente lettura delle sole parti.
+6. Lascia attivi **Carica giacenze** e **Copia le foto** se vuoi recuperare anche questi dati. Concedi al token i permessi di lettura su parti, aziende, parti produttore e fornitore, scorte e ubicazioni. Verifica che lo store raggiunga le immagini protette sullo stesso server.
+7. Premi **Mostra anteprima**. Controlla articoli, produttori, fornitori, unità, lotti, ubicazioni e foto previste. Se manca un permesso controlla gli avvisi e ripeti la prova dopo averlo abilitato. In assenza di modifiche applicabili il pulsante di conferma resta nascosto.
+8. Premi **Conferma importazione**. Lo store rilegge l’origine e verifica le schede e i lotti locali prima di scrivere. Se qualcosa cambia, ripeti l’anteprima. Le foto JPEG, PNG o WebP fino a 5 MiB e 20 megapixel vengono copiate negli upload. La foto locale resta prioritaria. Se una foto fallisce, controlla il riepilogo e la raggiungibilità del percorso media. Puoi ripetere il completamento.
+9. Cerca un codice in **Magazzino** e controlla **Scheda articolo**. Verifica marca, MPN, fornitori, SKU, ubicazioni, prezzi di acquisto, quantità e seriali disponibili. Revoca il token quando hai terminato.
+
+**Come vengono caricate le scorte.** Per una parte senza lotti e con quantità zero, ogni riga fisicamente in giacenza diventa un lotto con ubicazione. I carichi già importati rimangono protetti anche dopo l’esaurimento. I lotti locali non vengono sommati o azzerati. La sezione InvenTree della scheda conserva le ultime quantità di origine lette. L’importazione è puntuale. Eventuali movimenti successivi vanno verificati prima di rettificare le giacenze. Se un lotto ha quantità frazionaria, l’intera parte resta esclusa dal carico in unità intere e il valore originale resta consultabile.
 
 **Come interpretare i codici.** L’importatore usa il primo identificatore disponibile tra barcode, EAN, UPC, GTIN o ISBN della parte, gli stessi campi nei metadati, quindi IPN, MPN, SKU e infine `barcode_hash`. Quest’ultimo è un identificatore tecnico e può differire dal valore stampato. I codici conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
 
 **Problemi frequenti.** Per accesso negato controlla scadenza, permessi ed eventuale MFA richiesta da InvenTree. Per endpoint non trovato verifica l’URL base. In caso di reindirizzamento usa l’URL finale HTTPS. Per una connessione fallita verifica DNS, certificato TLS e raggiungibilità dal container. La paginazione deve restare sulla stessa origine e terminare entro 1000 pagine.
 
 Riferimenti ufficiali per [autenticazione e token](https://docs.inventree.org/en/stable/api/) e [API delle parti](https://docs.inventree.org/en/latest/api/schema/part/).
+
+## Trovare un articolo e correggere la giacenza
+
+In **Categorie** digita una parte del nome o del percorso. I suggerimenti ignorano maiuscole e accenti. Seleziona un risultato oppure usa le frecce e Invio. Il tasto Esc cancella la ricerca. Apri le sottocategorie con la freccia accanto al nome. Selezionando il nome del ramo ottieni anche gli articoli discendenti, conteggiati una volta per codice. Sul telefono puoi usare il menu laterale o il pulsante delle categorie sopra il magazzino.
+
+In **Produttori** cerca il nome e premi **Vedi articoli**. Con un solo risultato puoi premere Invio. Combina il filtro con una categoria o una ricerca e usa **Rimuovi filtro** per tornare agli altri produttori. Nella ricerca del magazzino puoi digitare anche una posizione, un lotto, un seriale, una descrizione o un codice MPN o SKU importato.
+
+Da **Magazzino** seleziona l’articolo e apri **Modifica giacenza** o **Scheda articolo**. Writer e Admin possono scrivere il valore disponibile e premere **Salva giacenza**. Con più lotti modifica le righe interessate, controlla il nuovo totale e salva. Se un altro operatore ha modificato le quantità, ricontrollale. Per modificare un’ubicazione apri il singolo lotto.
+
+**Elimina articolo** diventa disponibile solo a giacenza zero. Verifica il codice nella richiesta di conferma. Annulla per conservare la scheda. Se confermi, la cancellazione rimuove i lotti vuoti e le associazioni. I documenti restano consultabili in archivio. Il server ricontrolla le quantità di tutti i lotti. Conserva un backup prima di eliminare dati.
+
+## Statistiche e report
+
+Per sapere cosa riordinare, apri **Statistiche** e imposta la soglia. Se vuoi limitare la ricerca, digita il codice o il produttore e scegli un suggerimento. Una categoria include i rami sottostanti. Premi **Applica**. Per seguire un solo prodotto parti dalla sua scheda e seleziona **Andamento giacenze e prezzi**.
+
+La situazione attuale mostra articoli, unità, lotti, esauriti, articoli con scorta bassa, schede prive di foto, copertura prezzi e valore stimato. Le classifiche mostrano fino a sei voci per articolo, ubicazione, produttore principale e prima categoria in ordine alfabetico. Un articolo con più categorie entra una volta nei totali.
+
+**Come leggere il periodo.** Le date incluse nel filtro limitano i grafici e i movimenti in UTC. I saldi attuali e i report Articoli e Giacenze mantengono i valori di oggi. All’aggiornamento il sistema registra il saldo di apertura. Non ricostruisce operazioni precedenti alle rilevazioni. Una rettifica e un carico da InvenTree sono variazioni, non necessariamente vendite o acquisti.
+
+Il primo grafico somma le quantità. Il secondo calcola la media dei prezzi disponibili, un voto per articolo nella valuta selezionata. Il prezzo di riferimento è quello del lotto con prezzo più recente per data e poi ID, altrimenti quello di catalogo. Il valore stimato applica quel prezzo alla quantità corrente. Il grafico degli acquisti usa le date effettive dei lotti ancora presenti, quando disponibili. I punti seguono l’ordine delle rilevazioni a distanza uniforme. Per leggere ogni valore usa il CSV. Le righe di articoli eliminati rimangono nello storico globale e sono ricercabili per codice. I filtri produttore e categoria usano le associazioni attuali.
+
+**Esportazione.** Applica i filtri, poi usa **Articoli CSV** per l’anagrafica, **Giacenze CSV** per ogni lotto, ubicazione, quantità, prezzo e seriali oppure **Movimenti CSV** per le rilevazioni del periodo. Importa come UTF-8 con separatore punto e virgola e codici come testo, per preservare gli zeri iniziali. **Stampa / PDF** apre la stampa del browser. Il riepilogo include fino a 30 rilevazioni recenti. I CSV coprono tutte le righe filtrate.
+
+## Archivio dei documenti
+
+1. Apri un articolo, seleziona la data del lotto e vai ad **Allegati del lotto**. Writer e Admin possono caricare un PDF, un JPEG o un PNG. Scegli DDT, bolla di consegna, scontrino, fattura, ordine o altro. Ripeti per ogni file. Il limite predefinito della richiesta è 16 MiB, salvo limiti inferiori del proxy.
+2. Scegli **Documenti** nel menu. Cerca nome del file, codice, nome articolo, riferimento o ID del lotto. Il riferimento storico resta disponibile anche quando il lotto o la scheda sono stati rimossi. I Reader non possono scaricare gli allegati.
+3. La scadenza è facoltativa e riservata all’Admin. In **Conservazione e cancellazione** seleziona una data futura e conferma **Salva scadenza**. La prima manutenzione dal giorno indicato in UTC elimina il documento. Prima di tale giorno puoi svuotare il campo e salvare per revocare la scadenza.
+4. Per rimuoverlo subito verifica il file, spunta la conferma e premi **Elimina documento**. L’eliminazione riguarda l’archivio attivo. Le copie di sicurezza precedenti seguono il loro ciclo di conservazione.
+
+## Plugin e catalogo GitHub
+
+L’amministratore apre **Admin → Plugin**. Il catalogo si aggiorna all’apertura quando l’ultima verifica risale a oltre un’ora prima. **Aggiorna catalogo** forza una nuova lettura. Controlla la versione, premi **Installa** e poi **Abilita**. Nella pagina Statistiche vedrai i nuovi report CSV. Per rimuovere un report dalla pagina usa **Disabilita**. Per cancellare il pacchetto scegli **Disinstalla** e conferma.
+
+- **Lista di riordino** comprende anche gli articoli esauriti e applica la soglia scelta.
+- **Inventario fisico** ordina i lotti per ubicazione e aggiunge due colonne vuote per la conta e le note.
+- **Lotti senza costo** evidenzia dati da completare.
+- **Riduzioni di scorta** seleziona le variazioni negative nel periodo.
+
+I connettori di ricerca e import inclusi nell’immagine si rimuovono dal registro applicativo e si possono reinstallare dalla stessa schermata. La configurazione e gli articoli rimangono disponibili. Per il modello AI apri **Gestisci il plugin AI visivo**.
 
 ## Ricerca articoli
 
@@ -186,7 +229,7 @@ Le categorie possono avere sottocategorie. Nella gestione categorie, scegli una 
 
 Ogni articolo può avere più batch di quantità. Un batch rappresenta una giacenza con data, quantità, eventuali seriali o identificativi e note. Nel dettaglio articolo è disponibile la sezione “Batch quantità”, che mostra il totale dell’articolo e le quantità dei singoli batch. Per aggiungere un batch, usa la form “Nuovo batch”.
 
-Nella lista articoli, la data del batch è un link. Aprendola si visualizza la pagina del batch con riepilogo, QR code del batch e documenti associati. I documenti batch possono essere caricati in formato PDF, JPG o JPEG e visualizzati direttamente dalla pagina del batch.
+Nella lista articoli, la data del batch è un link. Aprendola si visualizza la pagina del batch con riepilogo, QR code del batch e documenti associati. I documenti batch possono essere caricati in formato PDF, JPG, JPEG o PNG e scaricati dalla pagina del batch dagli utenti Writer e Admin.
 
 ## Conferma produttore assistita
 

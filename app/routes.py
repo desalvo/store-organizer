@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import wraps
+import json
 import os
 import re
 import uuid
@@ -8,14 +9,14 @@ from defusedxml import ElementTree as ET
 from pathlib import Path
 from urllib.parse import quote_plus, unquote, urljoin, urlparse, parse_qs
 
-from flask import Blueprint, session, current_app, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, url_for, abort, Response
+from flask import Blueprint, g, session, current_app, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, url_for, abort, Response
 from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.utils import secure_filename
 import requests
 
 from .auth import admin_required, authenticate_ldap, authenticate_local, handle_sso_callback, sso_enabled, sso_login_redirect
 from .backup import build_full_backup
-from . import labels, vision
+from . import maintenance, labels, vision, inventree_inventory, db
 from .database import fetchall, fetchone, transaction
 from sqlalchemy.exc import SQLAlchemyError
 from .catalog import Catalog, Article, normalize_barcode
@@ -56,7 +57,7 @@ from .db import (
     upsert_user,
 )
 from .paths import project_path
-from .plugins import PluginManager
+from .plugins import PluginManager, registry
 from .metadata import APP_BUILD, APP_CREATOR, APP_LICENSE, APP_NAME, APP_VERSION
 
 bp = Blueprint("store_organizer", __name__)
@@ -311,7 +312,13 @@ def _google_brand_candidates(brand: str) -> list[dict]:
 
 def _audit(action: str, target: str = "", details: str = "") -> None:
     actor = getattr(current_user, "username", "") if current_user.is_authenticated else "anonymous"
-    add_audit_log(actor, action, target, details, request.headers.get("X-Forwarded-For", request.remote_addr or ""), request.headers.get("User-Agent", ""))
+    # Do not keep request headers, submitted credentials, filenames or arbitrary URLs.
+    if action in {"brand_update", "brand_refresh", "brand_confirm", "article_manual_create", "category_upsert"}:
+        details = ""
+    if action == "login_failure":
+        target = ""
+    add_audit_log(actor, action, target, details)
+    g.audited = True
 
 
 @bp.get("/")
@@ -332,13 +339,41 @@ def index():
 
     # Share the same hydrated rows between the catalog and category management.
     articles = list_articles(query, min_quantity=min_quantity)
+    producer = request.args.get("producer", "").strip()
+    if producer:
+        articles = [a for a in articles if producer in db.brand_names(a)]
     total_found = len(articles)
-    all_groups = group_articles(articles)
     selected = request.args.get("category", "")
-    filters = [{"id": g["id"], "name": g["name"], "count": len(g["articles"])} for g in all_groups]
+    categories = list_categories()
+    branches = {str(c["id"]): dict(id=str(c["id"]), name=c["name"], path=c["path"],
+                                    parent=str(c["parent_id"] or ""), count=0) for c in categories}
+    if any(not a["categories"] for a in articles):
+        branches["uncategorized"] = dict(id="uncategorized", name="Senza categoria",
+                                         path="Senza categoria", parent="", count=0)
+    filtered = []
+    for article in articles:
+        membership = set()
+        for cat in article["categories"] or [{"id": "uncategorized"}]:
+            node = str(cat["id"])
+            while node in branches and node not in membership:
+                membership.add(node)
+                branches[node]["count"] += 1
+                node = branches[node]["parent"]
+        if not selected or selected in membership:
+            filtered.append(article)
+    articles = filtered
+    all_groups = group_articles(articles)
     if selected:
-        all_groups = [g for g in all_groups if str(g["id"]) == selected]
-        articles = all_groups[0]["articles"] if all_groups else []
+        def in_selection(group):
+            node = str(group["id"])
+            seen = set()
+            while node in branches and node not in seen:
+                if node == selected:
+                    return True
+                seen.add(node)
+                node = branches[node]["parent"]
+            return False
+        all_groups = [group for group in all_groups if in_selection(group)]
     page_size = 24
     pages = max(1, (len(articles) + page_size - 1) // page_size)
     page = min(pages, _positive_int_arg("page", 1))
@@ -356,7 +391,7 @@ def index():
         group["article_hidden"] = max(0, total_articles - len(group["articles"]))
 
     def inventory_url(**changes):
-        args = dict(q=query, min_qty=min_qty_raw, category=selected, view=view, page=page,
+        args = dict(q=query, min_qty=min_qty_raw, category=selected, producer=producer, view=view, page=page,
                     category_page=category_page, category_page_size=category_page_size,
                     article_page_size=article_page_size)
         args.update(changes)
@@ -369,11 +404,12 @@ def index():
         total=len(articles),
         page=page, pages=pages, view=view,
         articles=articles[(page - 1) * page_size:page * page_size],
-        filters=filters, selected=selected,
+        filters=list(branches.values()), selected=selected, producer=producer,
+        selected_path=branches.get(selected, {}).get("path", ""),
         vision_enabled=labels.vision_enabled(), vision_destination=vision.destination(),
         vision_revision=vision.config()["revision"],
         groups=groups,
-        categories=list_categories(),
+        categories=categories,
         query=query,
         min_qty=min_qty_raw,
         pagination={
@@ -835,7 +871,8 @@ def admin_database():
 @login_required
 @require_admin
 def admin_audit():
-    return render_template("admin_audit.html", logs=list_audit_logs())
+    from .operations import audit_view
+    return audit_view()
 
 
 @bp.route("/admin/users", methods=["GET", "POST"])
@@ -874,7 +911,12 @@ def api_list_articles():
     query = request.args.get("q", "").strip()
     min_qty_raw = request.args.get("min_qty", "").strip()
     min_quantity = int(min_qty_raw) if min_qty_raw.isdigit() else None
-    return jsonify({"items": list_articles(query, min_quantity=min_quantity)})
+    items = list_articles(query, min_quantity=min_quantity)
+    if not current_user.can_write:
+        for article in items:
+            for batch in article["batches"]:
+                batch["documents"] = []
+    return jsonify({"items": items})
 
 
 @bp.get("/articles/<path:barcode>")
@@ -884,7 +926,7 @@ def article_detail(barcode: str):
     if not article:
         flash("Articolo non trovato.", "error")
         return redirect(url_for("store_organizer.index"))
-    return render_template("article_detail.html", article=article)
+    return render_template("article_detail.html", article=article, stock_revision=_stock_revision(article))
 
 
 _PRODUCER_LOGO_ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif"}
@@ -1254,6 +1296,8 @@ def create_batch(barcode: str):
         request.form.get("notes", "").strip(),
         request.form.get("batch_code", "").strip(),
         request.form.get("purchase_unit_price", "").strip(),
+        location=request.form.get("location", "").strip(),
+        purchase_currency=_purchase_currency(request.form),
     )
     if not batch:
         flash("Impossibile creare il batch: articolo non trovato.", "error")
@@ -1277,6 +1321,8 @@ def update_batch(batch_id: int):
         request.form.get("serial_numbers", existing.get("serial_numbers") or ""),
         request.form.get("notes", existing.get("notes") or ""),
         delete_if_zero=get_config("articles.delete_zero_quantity_batches", "0") == "1",
+        location=request.form.get("location"),
+        purchase_currency=_purchase_currency(request.form) if "purchase_currency" in request.form else None,
         batch_code=request.form.get("batch_code", existing.get("batch_code") or ""),
         purchase_unit_price=request.form.get("purchase_unit_price", existing.get("purchase_unit_price") or ""),
     )
@@ -1335,10 +1381,12 @@ def api_update_batch(batch_id: int):
         payload.get("serial_numbers", existing.get("serial_numbers") or ""),
         payload.get("notes", existing.get("notes") or ""),
         delete_if_zero=get_config("articles.delete_zero_quantity_batches", "0") == "1",
+        location=payload.get("location"),
         batch_code=payload.get("batch_code") if "batch_code" in payload else None,
         purchase_unit_price=payload.get("purchase_unit_price") if "purchase_unit_price" in payload else None,
     )
     article = db_get_article(existing["article_barcode"])
+    _audit("batch_api_update",str(batch_id),"deleted" if batch and batch.get("deleted") else "updated")
     return jsonify({"status": "ok", "batch": batch, "article": article, "deleted": bool(batch and batch.get("deleted"))})
 
 
@@ -1365,28 +1413,47 @@ def upload_batch_document(batch_id: int):
         return redirect(url_for("store_organizer.batch_detail", batch_id=batch_id))
     filename = secure_filename(file.filename)
     ext = os.path.splitext(filename)[1].lower()
-    if ext not in {".pdf", ".jpg", ".jpeg"}:
-        flash("Sono ammessi solo documenti PDF o JPG.", "error")
+    kind = request.form.get("kind", "Altro")
+    until = request.form.get("retain_until","")
+    if kind not in maintenance.KINDS or (until and (not current_user.is_admin or not maintenance.valid_expiry(until))):
+        abort(400)
+    types = {".pdf": (b"%PDF-", "application/pdf"), ".jpg": (b"\xff\xd8\xff", "image/jpeg"),
+             ".jpeg": (b"\xff\xd8\xff", "image/jpeg"), ".png": (b"\x89PNG\r\n\x1a\n", "image/png")}
+    head = file.stream.read(8)
+    file.stream.seek(0)
+    if ext not in types or not head.startswith(types[ext][0]):
+        flash("Seleziona un PDF, JPG o PNG valido.", "error")
         return redirect(url_for("store_organizer.batch_detail", batch_id=batch_id))
     upload_dir = project_path(os.getenv("SO_UPLOAD_DIR", "uploads")) / "batches" / str(batch_id)
     upload_dir.mkdir(parents=True, exist_ok=True)
     stored = f"{uuid.uuid4().hex}{ext}"
     path = upload_dir / stored
-    file.save(path)
-    add_batch_document(batch_id, filename, stored, file.mimetype or "", path.stat().st_size)
-    _audit("batch_document_upload", str(batch_id), filename)
+    try:
+        file.save(path)
+        doc = add_batch_document(batch_id, filename[:240], stored, types[ext][1], path.stat().st_size, kind, until)
+        if not doc:
+            abort(409)
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    _audit("batch_document_upload", str(doc["id"]), f"lotto={batch_id}")
     flash("Documento caricato correttamente.", "ok")
     return redirect(url_for("store_organizer.batch_detail", batch_id=batch_id))
 
 
 @bp.get("/batches/<int:batch_id>/documents/<int:document_id>")
 @login_required
+@require_writer
 def batch_document(batch_id: int, document_id: int):
     doc = get_batch_document(document_id)
     if not doc or int(doc["batch_id"]) != int(batch_id):
         abort(404)
     directory = project_path(os.getenv("SO_UPLOAD_DIR", "uploads")) / "batches" / str(batch_id)
-    return send_from_directory(directory, doc["stored_filename"], mimetype=doc.get("content_type") or None, as_attachment=False, download_name=doc.get("original_filename"))
+    response = send_from_directory(directory, doc["stored_filename"], mimetype=doc.get("content_type") or None,
+                                   as_attachment=True, download_name=doc.get("original_filename"))
+    response.headers["Cache-Control"] = "private, no-store"
+    _audit("document_download", str(document_id))
+    return response
 
 
 @bp.get("/batches/<int:batch_id>/qr.svg")
@@ -1527,6 +1594,9 @@ def get_article(code: str):
 
     local_article = db_get_article(parsed["value"])
     if local_article is not None:
+        if not current_user.can_write:
+            for batch in local_article["batches"]:
+                batch["documents"] = []
         return jsonify({
             "found": True,
             "source": local_article.get("source") or "database locale",
@@ -1546,6 +1616,7 @@ def get_article(code: str):
                            article=first_match.article.__dict__, lookups=[r.to_dict() for r in external_results])
         article_to_save = _localize_article_image_for_article(first_match.article)
         upsert_article(article_to_save, source=first_match.source, raw_payload=first_match.raw_payload)
+        _audit("lookup_save",article_to_save.barcode)
         saved = db_get_article(article_to_save.barcode) or article_to_save.__dict__
         return jsonify({
             "found": True,
@@ -1566,6 +1637,47 @@ def get_article(code: str):
     }), 404
 
 
+def _purchase_currency(payload):
+    currency = (payload.get("purchase_currency") or "").strip().upper()
+    if currency and not re.fullmatch("[A-Z]{3}",currency):
+        abort(400, "Valuta non valida.")
+    return currency
+
+
+def _stock_revision(article):
+    return inventree_inventory.fingerprint([article["barcode"], article["quantity"],
+                                          [[r["id"], r["quantity"], r["batch_code"], r["location"]]
+                                           for r in article["batches"]]])
+
+
+@bp.post("/articles/<barcode>/stock")
+@login_required
+@require_writer
+def edit_stock(barcode):
+    with transaction():
+        if not db._lock_stock(barcode):
+            abort(404)
+        article = db_get_article(barcode)
+        if request.form.get("revision") != _stock_revision(article):
+            flash("Giacenze cambiate nel frattempo. Ricontrolla i valori.", "error")
+        else:
+            batches = article["batches"]
+            if len(batches) > 1:
+                amounts = {b["id"]: _quantity(request.form.get(f"batch_{b['id']}")) for b in batches}
+                if sum(amounts.values()) > 2147483647:
+                    abort(400)
+                for b in batches:
+                    if amounts[b["id"]] != b["quantity"]:
+                        db.execute("UPDATE article_batches SET quantity=:q,updated_at=CURRENT_TIMESTAMP WHERE id=:id",
+                                   {"q": amounts[b["id"]], "id": b["id"]})
+                db._sync_article_quantity_from_batches(barcode)
+            else:
+                update_article_quantity(barcode, _quantity(request.form.get("quantity")))
+            _audit("article_stock", barcode, f"{article['quantity']} -> {db_get_article(barcode)['quantity']}")
+            flash("Giacenza aggiornata.", "ok")
+    return redirect(url_for("store_organizer.article_detail", barcode=barcode))
+
+
 @bp.post("/api/articles/<barcode>/quantity")
 @login_required
 @require_writer
@@ -1580,6 +1692,7 @@ def set_quantity(barcode: str):
         return jsonify(error=str(exc)), 409
     if not saved:
         return jsonify(error="Articolo non trovato."), 404
+    _audit("article_stock",barcode,str(saved["quantity"]))
     return jsonify(status="ok", barcode=barcode, quantity=saved["quantity"], quantity_date=saved["quantity_date"])
 
 
@@ -1587,9 +1700,16 @@ def set_quantity(barcode: str):
 @login_required
 @require_writer
 def api_delete_article(barcode: str):
-    deleted = delete_article(barcode)
-    if deleted:
-        _audit("article_delete", barcode)
+    confirmation = unquote(request.headers.get("X-Confirm-Delete", ""))
+    try:
+        with transaction():
+            if confirmation != barcode:
+                return jsonify(error="Conferma esplicita richiesta per eliminare l’articolo."), 409
+            deleted = delete_article(barcode)
+            if deleted:
+                _audit("article_delete", barcode)
+    except ValueError as exc:
+        return jsonify(error=str(exc), deleted=False), 409
     return jsonify({"status": "ok" if deleted else "not_found", "deleted": deleted, "barcode": barcode}), (200 if deleted else 404)
 
 
@@ -1811,16 +1931,34 @@ def import_inventree():
     token = (payload.get("token") or "").strip()
     if not base_url or not token:
         return jsonify({"status": "error", "error": "base_url e token sono obbligatori"}), 400
+    scope = payload.get("scope", "catalog")
+    full = scope == "full"
+    mode = payload.get("mode", "fill" if full else "update")
+    preview = str(payload.get("preview", "0")) == "1"
+    if scope not in ("catalog", "full") or mode not in (("fill", "new", "update") if full else ("new", "update")):
+        return jsonify(error="Modalità di importazione non valida."), 400
+    if full and not preview and not payload.get("revision"):
+        return jsonify(error="Conferma l’anteprima prima di importare le giacenze."), 409
     try:
-        plan = plugin_manager.import_items("inventree", base_url=base_url, token=token, plan=True)
-    except ValueError as exc:
-        return jsonify({"status": "error", "error": str(exc)}), 400
+        plan = plugin_manager.import_items("inventree", base_url=base_url, token=token, plan=True, full=full,
+                                           stock=str(payload.get("stock", "1")) == "1",
+                                           photos=str(payload.get("photos", "1")) == "1")
+        if full:
+            if preview:
+                with transaction(snapshot=True):
+                    _, summary = inventree_inventory.prepare(plan, mode)
+                return jsonify(status="ok", preview=True, **summary)
+            result = inventree_inventory.apply_inventory(plan, mode, token, payload["revision"],
+                                                        _article_image_upload_dir(), _article_image_public_url, _audit)
+            return jsonify(status="ok", **result)
+    except inventree_inventory.Changed:
+        return jsonify(error="Dati o giacenze cambiati. Genera una nuova anteprima."), 409
     except requests.RequestException:
         return jsonify(error="Connessione a InvenTree non riuscita."), 502
-    mode = payload.get("mode", "update")
-    if mode not in ("new", "update"):
-        return jsonify(error="Modalità di importazione non valida."), 400
-    preview = str(payload.get("preview", "0")) == "1"
+    except ValueError as exc:
+        return jsonify({"status": "error", "error": str(exc)}), 400
+    except OSError:
+        return jsonify(error="Impossibile salvare le foto. Controlla spazio e permessi sul volume upload."), 500
     with transaction(snapshot=preview) as conn:
         if not preview and conn.dialect.name == "postgresql":
             # Prevent concurrent inserts of previously absent codes until the write commits.
@@ -1852,19 +1990,64 @@ def import_csv():
     except ValueError as exc:
         return jsonify({"status": "error", "error": str(exc)}), 400
     count = import_articles(articles, source="CSV/InvenTree")
+    _audit("csv_import",str(count))
     return jsonify({"status": "ok", "imported": count})
 
 
-@bp.get("/admin/plugins")
+@bp.route("/admin/plugins", methods=["GET","POST"])
 @login_required
 @require_admin
 def admin_plugins():
-    return render_template("admin_plugins.html", plugins=plugin_manager.list_plugins())
+    builtins = {p["name"]:p for p in plugin_manager.list_plugins()}
+    op, key = request.form.get("op"),request.form.get("key","")
+    if request.method == "POST":
+        try:
+            if op == "refresh":
+                _,message = registry.catalog(refresh=True)
+                flash(message, "ok")
+                _audit("plugin_refresh")
+            else:
+                if op not in ("install","update","enable","disable","remove") or not key:
+                    abort(400)
+                if op=="remove" and request.form.get("confirm")!="1":
+                    abort(400)
+                item = body = None
+                if key not in builtins and op in ("install","update"):
+                    item = registry.catalog()[0].get(key)
+                    if not item or not registry.compatible(item) or item["sha256"] != request.form.get("digest"):
+                        abort(409)
+                    body = registry.package(item)
+                with transaction():
+                    maintenance.lock()
+                    if key in builtins:
+                        missing = registry.removed()
+                        if op=="remove":
+                            missing.add(key)
+                        elif op=="install":
+                            missing.discard(key)
+                        elif op=="update" or key in missing:
+                            abort(400)
+                        db.set_config("plugin.removed",json.dumps(sorted(missing)))
+                        db.set_config(registry.enabled_key(builtins[key]), "1" if op=="enable" else "0")
+                    else:
+                        registry.change(key,op,item,body)
+                    _audit("plugin_"+op,key,item["version"] if item else "")
+                flash("Stato plugin aggiornato.", "ok")
+        except (ValueError,OSError,TypeError,RecursionError):
+            _audit("plugin_rejected")
+            flash("Pacchetto non disponibile, incompatibile o non valido. Stato precedente conservato.","error")
+        return redirect(url_for("store_organizer.admin_plugins"))
+    catalog,status = registry.catalog()
+    installed = registry.installed()
+    for key,obj in installed.items():
+        catalog.setdefault(key,obj["entry"])
+    return render_template("admin_plugins.html", plugins=list(builtins.values()), installed=installed,
+                           catalog=catalog,status=status,registry=registry,version=APP_VERSION)
 
 
 def _read_doc(slug: str) -> tuple[str, str]:
     from pathlib import Path
-    allowed = {"user_guide": "docs/user_guide.md", "admin_guide": "docs/admin_guide.md", "agid_production_guide": "docs/agid_production_guide.md"}
+    allowed = {"brochure":"docs/brochure.md", "user_guide": "docs/user_guide.md", "admin_guide": "docs/admin_guide.md", "agid_production_guide": "docs/agid_production_guide.md"}
     if slug not in allowed:
         raise FileNotFoundError(slug)
     project_root = Path(__file__).resolve().parents[1]
@@ -1907,7 +2090,7 @@ def _markdown_to_html(text: str, highlight: str = "") -> str:
 def docs_index():
     query = request.args.get("q", "").strip()
     docs = []
-    for slug, title in [("user_guide", "Documentazione utente"), ("admin_guide", "Documentazione amministrativa"), ("agid_production_guide", "Guida produzione AGID")]:
+    for slug, title in [("brochure","Brochure"), ("user_guide", "Documentazione utente"), ("admin_guide", "Documentazione amministrativa"), ("agid_production_guide", "Guida produzione AGID")]:
         _, text = _read_doc(slug)
         if not query or query.lower() in text.lower():
             docs.append({"slug": slug, "title": title, "matches": text.lower().count(query.lower()) if query else 0})
@@ -1927,7 +2110,7 @@ def docs_view(slug: str):
 def docs_pdf(slug: str):
     from pathlib import Path
     project_root = Path(__file__).resolve().parents[1]
-    pdf_map = {"user_guide": project_root / "docs/user_guide.pdf", "admin_guide": project_root / "docs/admin_guide.pdf", "agid_production_guide": project_root / "docs/agid_production_guide.pdf"}
+    pdf_map = {"brochure":project_root / "docs/brochure.pdf", "user_guide": project_root / "docs/user_guide.pdf", "admin_guide": project_root / "docs/admin_guide.pdf", "agid_production_guide": project_root / "docs/agid_production_guide.pdf"}
     if slug not in pdf_map or not pdf_map[slug].exists():
         return jsonify({"error": "PDF non disponibile"}), 404
     return send_file(pdf_map[slug], as_attachment=False, mimetype="application/pdf")
@@ -1943,7 +2126,11 @@ def app_info():
 @login_required
 @require_admin
 def admin_backup():
-    backup = build_full_backup()
+    try:
+        backup = build_full_backup(strict=True)
+    except (ValueError, OSError):
+        _audit("backup_failure","download")
+        return "Backup interrotto. Verifica spazio, foto e documenti sul volume.", 409
     _audit("backup_full", "application")
     filename = f"store-organizer-backup-{APP_VERSION}-{APP_BUILD}.zip"
     return send_file(backup, as_attachment=True, download_name=filename, mimetype="application/zip")

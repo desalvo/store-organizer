@@ -42,7 +42,8 @@ def test_categories_drag_drop_api_and_delete_article(tmp_path, monkeypatch):
         spare_id = response.json['category_id']
         response = client.post('/api/articles/9990001112223/categories', headers=headers, json={'category_ids': [spare_id]})
         assert response.status_code == 200
-        deleted_article = client.delete('/api/articles/9990001112223', headers={'X-CSRFToken': token})
+        assert client.delete('/api/articles/9990001112223', headers=headers).status_code == 409
+        deleted_article = client.delete('/api/articles/9990001112223', headers={**headers, 'X-Confirm-Delete': '9990001112223'})
         assert deleted_article.status_code == 200
         assert deleted_article.json['deleted'] is True
 

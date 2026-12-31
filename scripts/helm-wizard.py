@@ -119,7 +119,9 @@ def prepare(args):
     validate(plan)
     print("2/4  Immagine, PostgreSQL 18 e volumi")
     values["image"] = ask("Immagine applicativa", values["image"])
+    require(not (migration and args.backup_claim), "Aggiungi il volume backup dopo la migrazione")
     if not migration:
+        values["backupExistingClaim"] = ask("PVC separato per i backup (facoltativo)", args.backup_claim)
         for key in CLAIMS:
             v = values["storage"][key]
             v["size"] = ask("Dimensione " + key, v["size"])
@@ -284,6 +286,15 @@ def execute(directory, apply):
         require(all(old["storage"][k]["existingClaim"] == cfg["storage"][k]["existingClaim"]
                     for k in CLAIMS) and old["existingSecret"] == cfg["existingSecret"],
                 "Cambio PVC o Secret bloccato")
+        require(not old.get("backupExistingClaim") or old["backupExistingClaim"] == cfg.get("backupExistingClaim"),
+                "Mantieni il PVC di backup già configurato")
+    if cfg.get("backupExistingClaim"):
+        claim = cfg["backupExistingClaim"]
+        require(claim not in [cfg["storage"][k]["existingClaim"] or name + CLAIMS[k] for k in CLAIMS],
+                "Usa un PVC di backup dedicato")
+        current = read("pvc",claim)
+        require(current and current.get("status",{}).get("phase")=="Bound"
+                and not current["metadata"].get("deletionTimestamp"), "PVC backup non pronto")
     if migrate:
         for key, suffix in CLAIMS.items():
             claim = cfg["storage"][key]["existingClaim"]
@@ -396,13 +407,14 @@ def main():
     parser.add_argument("--release", default=NAME)
     parser.add_argument("--host", default="")
     parser.add_argument("--storage-class", default="")
+    parser.add_argument("--backup-claim", default="", help="PVC già esistente dedicato ai backup")
     parser.add_argument("--vision-mode", choices=("embedded", "service", "external"), help="abilita AI con il profilo scelto")
     parser.add_argument("--vision", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--batch", action="store_true", help="prepara il piano senza domande")
     args = parser.parse_args()
     os.umask(0o077)
     if args.check or args.apply:
-        require(not args.batch and args.vision is None and not args.vision_mode, "Usa solo --check o --apply e la cartella del piano")
+        require(not args.batch and args.vision is None and not args.vision_mode and not args.backup_claim, "Usa solo --check o --apply e la cartella del piano")
         execute(args.check or args.apply, bool(args.apply))
     else:
         prepare(args)

@@ -60,6 +60,10 @@ def verify():
     assert "SO_LABEL_VISION_" not in base and "SO_POSTGRES_URL" not in base
     assert "networking.k8s.io" not in base and "kind: Secret" not in base
     assert len(index(base)) == 8
+    separate = index(chart(backupExistingClaim="archive-existing"))
+    app = separate["Deployment",NAME]["spec"]["template"]["spec"]
+    assert any(v.get("persistentVolumeClaim",{}).get("claimName")=="archive-existing" for v in app["volumes"])
+    assert separate["ConfigMap",NAME+"-runtime"]["data"]["SO_BACKUP_DIR"]=="/app/backups"
     for invalid in ("ingress.enabled=true", "ingress.host=https://invalid", "postgres.password=bad",
                     "vision.enabled=perhaps", "vision.mode=bogus", "storage.data.size=zero",
                     "storage.data.existingClaim=store-organizer-uploads"):
@@ -142,7 +146,8 @@ def verify():
         run(sys.executable, WIZ, "--batch", "--no-vision", "--vision-mode", "external", ok=False)
         new = temp / "new"
         run(sys.executable, WIZ, "--output", new, "--namespace", NS, "--host", HOST,
-            "--vision", "--batch", "--storage-class", "fast")
+            "--vision", "--batch", "--storage-class", "fast","--backup-claim","archive-existing")
+        assert "archive-existing" in (new / "rendered.yaml").read_text()
         assert index((new / "rendered.yaml").read_text())["PersistentVolumeClaim", NAME + "-data"][
             "spec"]["storageClassName"] == "fast"
         (new / "rendered.yaml").write_text("tampered")

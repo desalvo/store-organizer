@@ -6,10 +6,38 @@
   <div>
     <p class="eyebrow">Dettaglio articolo</p>
     <h1>{{ article.name }}</h1>
+    <a href="{{ url_for('ops.statistics', barcode=article.barcode) }}">Andamento giacenze e prezzi ↗</a>
     <p class="subtitle"><code>{{ article.barcode }}</code> · {{ article.provenance or 'Provenienza non indicata' }}</p>
   </div>
 </section>
 
+{% if current_user.can_write %}
+<section id="stock-editor" class="card">
+  <div class="section-title">
+    <h2>Modifica giacenza</h2>
+    <button type="button" class="danger delete-article" data-barcode="{{ article.barcode }}"
+            data-return="{{ url_for('store_organizer.index') }}" {% if article.quantity %}disabled aria-describedby="stock-block"{% endif %}>Elimina articolo</button>
+  </div>
+  {% if article.quantity %}<p id="stock-block">Per eliminare la scheda, la giacenza deve essere zero.</p>{% endif %}
+  <form method="post" action="{{ url_for('store_organizer.edit_stock', barcode=article.barcode) }}" data-stock-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="revision" value="{{ stock_revision }}">
+    <div class="stock-amounts">
+    {% if article.batches|length > 1 %}
+      {% for b in article.batches %}
+      <label>{{ b.batch_code or 'Lotto #' ~ b.id }} · {{ b.location or b.batch_date or 'Senza ubicazione' }}
+        {% if b.serial_numbers %}<small>{{ b.serial_numbers|truncate(56) }}</small>{% endif %}
+        <input type="number" inputmode="numeric" name="batch_{{ b.id }}" min="0" max="2147483647" required value="{{ b.quantity }}">
+      </label>
+      {% endfor %}
+    {% else %}
+      <label>Quantità disponibile<input type="number" inputmode="numeric" name="quantity" min="0" max="2147483647" required value="{{ article.quantity }}"></label>
+    {% endif %}
+    </div>
+    <div class="actions-row"><button type="submit">Salva giacenza</button> <strong>Totale <output>{{ article.quantity }}</output></strong></div>
+  </form>
+</section>
+{% endif %}
 <section class="card article-detail-card">
   <div class="detail-grid">
     <div>
@@ -54,6 +82,26 @@
 </section>
 {% endif %}
 
+{% if article.inventree %}
+{% set inv = article.inventree %}
+<section class="card inventory-source">
+  <p class="eyebrow">InvenTree · Parte #{{ inv.part }}</p>
+  <h2>Riferimenti e specifiche</h2>
+  <dl class="info-list">
+    {% for label, value in [('IPN', inv.ipn), ('Revisione', inv.revision), ('Categoria', inv.category), ('Ubicazione predefinita', inv.default_location), ('Unità', inv.units), ('Scorta minima', inv.minimum), ('Parole chiave', inv.keywords)] %}
+      {% if value %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endif %}
+    {% endfor %}
+    {% for m in inv.manufacturers %}<dt>Produttore · MPN</dt><dd>{% if m.name %}<a href="{{ url_for('store_organizer.index', producer=m.name) }}">{{ m.name }}</a>{% endif %} {{ m.code }}</dd>{% endfor %}
+    {% for s in inv.suppliers %}<dt>Fornitore · SKU</dt><dd>{{ s.name }} {{ s.code }}</dd>{% endfor %}
+    {% for p in inv.parameters %}<dt>{{ p.name }}</dt><dd>{{ p.value }} {{ p.unit }}</dd>{% endfor %}
+  </dl>
+  {% if inv.stock %}
+  <details><summary>Giacenze di origine all’ultima lettura · {{ inv.stock|length }} righe</summary>
+    {% for r in inv.stock %}<p>#{{ r.pk }} · {{ r.quantity }} {{ inv.units }} · {{ r.location or 'Senza ubicazione' }} · {{ r.batch_code }} {{ r.serial_numbers }} {{ r.status }} {{ r.expiry }}</p>{% endfor %}
+  </details>
+  {% endif %}
+</section>
+{% endif %}
 <section class="card" id="batches">
   <div class="section-title">
     <div><p class="eyebrow">Giacenze</p><h2>Batch quantità</h2></div>
@@ -66,6 +114,7 @@
       <p><strong>Quantità:</strong> {{ batch.quantity }} · <strong>ID:</strong> <code>{{ batch.id }}</code>{% if batch.purchase_unit_price %} · <strong>Prezzo unitario acquisto:</strong> {{ batch.purchase_unit_price }}{% endif %}</p>
       {% if batch.serial_numbers %}<p class="muted small">Seriali/identificativi presenti: {{ batch.serial_numbers.splitlines()|length }}</p>{% endif %}
       {% if batch.documents %}<p class="muted small">Documenti: {{ batch.documents|length }}</p>{% endif %}
+      {% if batch.location %}<p><strong>Ubicazione</strong> {{ batch.location }}</p>{% endif %}
       {% if batch.notes %}<p>{{ batch.notes }}</p>{% endif %}
     </article>
     {% else %}<p class="hint">Nessun batch registrato.</p>{% endfor %}
@@ -90,10 +139,12 @@
       <label>Prezzo unitario di acquisto (opzionale)
         <input name="purchase_unit_price" inputmode="decimal" placeholder="es. 19.90">
       </label>
+      <label>Valuta di acquisto<input name="purchase_currency" maxlength="3" pattern="[a-zA-Z]{3}" placeholder="EUR" value="{{ article.currency or "EUR" }}"></label>
     </div>
     <label>Numeri identificativi o seriali, uno per riga
       <textarea name="serial_numbers" rows="4" placeholder="SN001\nSN002\n..."></textarea>
     </label>
+    <label>Ubicazione<input name="location" placeholder="Magazzino / Scaffale A3"></label>
     <label>Note batch
       <textarea name="notes" rows="3"></textarea>
     </label>

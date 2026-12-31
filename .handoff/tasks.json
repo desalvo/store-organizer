@@ -146,11 +146,81 @@
   {
     "id": "SO-016",
     "title": "Verify all eight checks, then publish the tested 0.1.2 and latest image preserving previous tags",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh",
-      "scripts/check_embedded.py"
+      "scripts/check_embedded.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/52863313820"
+    ]
+  },
+  {
+    "id": "SO-017",
+    "title": "Recover existing InvenTree parts with related data, media and protected stock",
+    "status": "done",
+    "evidence": [
+      "app/inventree_inventory.py",
+      "tests/test_inventory_013.py",
+      "scripts/check_inventree.py"
+    ]
+  },
+  {
+    "id": "SO-018",
+    "title": "Search category trees and manufacturers and edit stock with guarded deletion",
+    "status": "done",
+    "evidence": [
+      "app/static/js/archivio.js",
+      "scripts/browser_smoke.py",
+      "app/db.py"
+    ]
+  },
+  {
+    "id": "SO-019",
+    "title": "Chart stock, purchases and prices and export inventory reports",
+    "status": "done",
+    "evidence": [
+      "app/reports.py",
+      "app/templates/statistics.html"
+    ]
+  },
+  {
+    "id": "SO-020",
+    "title": "Preserve historic attachments and support audit retention and scheduled backups",
+    "status": "done",
+    "evidence": [
+      "app/maintenance.py",
+      "app/operations.py",
+      "tests/test_operations.py"
+    ]
+  },
+  {
+    "id": "SO-021",
+    "title": "Manage compatible plugins from a GitHub catalogue",
+    "status": "done",
+    "evidence": [
+      "plugins/catalog.json",
+      "plugins/README.md",
+      "app/plugins/registry.py"
+    ]
+  },
+  {
+    "id": "SO-022",
+    "title": "Refresh guides, brochure, Helm and recovery notes",
+    "status": "done",
+    "evidence": [
+      "docs/admin_guide.md",
+      "docs/user_guide.md",
+      "docs/brochure.md",
+      "scripts/check_helm.py"
+    ]
+  },
+  {
+    "id": "SO-023",
+    "title": "Verify eight checks and Docker Hub 0.1.3 and latest on the exact published commit",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh"
     ]
   }
 ]

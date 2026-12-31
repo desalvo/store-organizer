@@ -14,14 +14,14 @@ from tempfile import SpooledTemporaryFile, TemporaryDirectory
 from psycopg import sql
 from sqlalchemy import inspect
 
-from .database import database_backend, transaction
+from .database import database_backend, transaction, fetchall
 from .db import list_articles, list_categories, list_config, list_migrations, list_users
 from .metadata import APP_BUILD, APP_CREATOR, APP_LICENSE, APP_NAME, APP_VERSION
 from .paths import project_path
 
 TABLES = (
     "articles", "categories", "brands", "article_categories", "article_batches",
-    "batch_documents", "users", "app_config", "app_schema_migrations", "audit_log",
+    "batch_documents", "users", "app_config", "app_schema_migrations", "audit_log", "inventory_history",
 )
 PG_FORMAT = "store-organizer-pg-csv-v1"
 
@@ -65,10 +65,23 @@ def _write_sqlite(zf, conn):
         zf.write(snapshot, "database/store_organizer.sqlite3")
 
 
+def backup_dir():
+    data = project_path(os.getenv("STORE_ORGANIZER_DATA_DIR", "data")).resolve()
+    uploads = project_path(os.getenv("SO_UPLOAD_DIR", "uploads")).resolve()
+    path = project_path(os.getenv("SO_BACKUP_DIR") or str(data / ".backups")).resolve()
+    if any(root.is_relative_to(path) for root in (data, uploads)) or path.is_relative_to(uploads):
+        raise ValueError("Configurare una directory riservata ai backup.")
+    return path
+
+
 def _add_files(zf, directory, prefix, excluded, hashes):
     if not directory.is_dir() or directory.is_symlink():
         return
+    skip = backup_dir()
     for path in directory.rglob("*"):
+        if (path.resolve().is_relative_to(skip) or ".backups" in path.relative_to(directory).parts
+                or path.name.endswith((".so-backup.zip",".so-backup.partial"))):
+            continue
         if prefix == "data" and path.relative_to(directory).parts[0] == ".vision":
             continue
         if path.is_symlink() or not path.is_file() or path.resolve() in excluded:
@@ -84,7 +97,7 @@ def _add_files(zf, directory, prefix, excluded, hashes):
         hashes[name] = digest.hexdigest()
 
 
-def build_full_backup():
+def build_full_backup(*, strict=False):
     backend = database_backend()
     manifest = {
         "application": APP_NAME, "version": APP_VERSION, "build": APP_BUILD,
@@ -101,6 +114,8 @@ def build_full_backup():
         with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             zf.writestr("database/backend.txt", backend)
             with transaction(snapshot=True) as conn:
+                documents = fetchall("SELECT * FROM batch_documents ORDER BY id")
+                zf.writestr("exports/documents.json", _json(documents))
                 for name, export in (("articles", list_articles), ("categories", list_categories),
                                      ("configuration", list_config), ("users", list_users),
                                      ("schema_migrations", list_migrations)):
@@ -116,6 +131,19 @@ def build_full_backup():
             manifest["file_sha256"] = {}
             _add_files(zf, data, "data", excluded, manifest["file_sha256"])
             _add_files(zf, uploads, "uploads", excluded, manifest["file_sha256"])
+            profile = data / ".vision" / "settings.json"
+            if profile.is_file() and not profile.is_symlink() and not profile.parent.is_symlink():
+                value = profile.read_bytes()
+                name = "configuration/vision-settings.json"
+                zf.writestr(name, value)
+                manifest["file_sha256"][name] = hashlib.sha256(value).hexdigest()
+            if strict:
+                from .restore_files import _check_references
+                _check_references(zf, manifest["file_sha256"], json.loads(zf.read("exports/articles.json")))
+            for doc in documents if strict else []:
+                name = f"uploads/batches/{doc['batch_id']}/{doc['stored_filename']}"
+                if name not in manifest["file_sha256"] or zf.getinfo(name).file_size != doc["size_bytes"]:
+                    raise ValueError("Documento mancante o modificato durante la copia.")
             zf.writestr("manifest.json", _json(manifest))
         buffer.seek(0)
         return buffer

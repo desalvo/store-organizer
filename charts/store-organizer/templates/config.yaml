@@ -9,6 +9,9 @@ metadata:
   labels:
     {{- include "so.labels" . | nindent 4 }}
 data:
+  {{- if .Values.backupExistingClaim }}
+  SO_BACKUP_DIR: /app/backups
+  {{- end }}
   SO_PRODUCTION: "1"
   SO_DISABLE_CSRF: "0"
   SO_SESSION_COOKIE_SECURE: "1"

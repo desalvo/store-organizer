@@ -8,6 +8,7 @@
     <h1>Magazzino</h1>
     <form class="catalog-search preserve-scroll-form advanced-search" id="search" role="search" method="get">
       <input type="hidden" name="view" value="{{ view }}">
+      {% if producer %}<input type="hidden" name="producer" value="{{ producer }}">{% endif %}
       <input type="hidden" name="category" value="{{ selected }}">
       <button aria-label="Cerca" type="submit">{{ icon('search',21) }}</button>
       <input type="search" id="query" name="q" value="{{ query }}" placeholder="Cerca per nome, marca o codice" aria-label="Cerca articoli">
@@ -31,7 +32,7 @@
   </div>
   <div class="catalog-tools">
     <button type="button" data-open="category-picker">
-      <span>{% if selected and groups %}{{ groups[0].name }}{% elif selected %}Categoria selezionata{% else %}Tutte le categorie{% endif %}</span>{{ icon('down',15) }}
+      <span>{% if selected_path %}{{ selected_path }}{% elif selected %}Categoria selezionata{% else %}Tutte le categorie{% endif %}</span>{{ icon('down',15) }}
     </button>
     <button type="button" data-open="filter-panel" aria-label="Filtri"><span>Filtri{% if min_qty %} •{% endif %}</span>{{ icon('filter',18) }}</button>
     <div class="view-switch">
@@ -42,10 +43,7 @@
   </div>
   <dialog id="category-picker" class="sheet" aria-label="Categorie">
     {{ close_button() }}<h2>Categorie</h2>
-    <a href="{{ inventory_url(category='', page=1, category_page=1) }}">Tutte <small>{{ total_found }}</small></a>
-    {% for cat in filters %}
-      <a href="{{ inventory_url(category=cat.id, page=1, category_page=1) }}">{{ cat.name }} <small>{{ cat.count }}</small></a>
-    {% endfor %}
+    {% include "_category_nav.html" %}
   </dialog>
   <dialog id="filter-panel" class="sheet" aria-label="Filtri">
     {{ close_button() }}<h2>Filtri</h2>
@@ -63,6 +61,11 @@
     <button type="submit" form="search">Applica filtri</button>
     <a href="{{ url_for('store_organizer.index', view=view) }}">Azzera filtri</a>
   </dialog>
+  {% if producer %}
+    <p class="producer-chip">Produttore <strong>{{ producer }}</strong>
+      <a href="{{ inventory_url(producer='', page=1, category_page=1) }}">Rimuovi filtro ×</a>
+    </p>
+  {% endif %}
   {% if query or min_qty or selected %}
     <p class="hint">{{ query }} {% if min_qty %} · Quantità maggiore di {{ min_qty }}{% endif %}
       <a href="{{ url_for('store_organizer.index', view=view) }}">Azzera filtri</a>
@@ -95,9 +98,10 @@
         </div>
         <p class="muted">Giacenze per lotto</p>
         {% for batch in item.batches %}
-          <a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}"><code>{{ batch.batch_code or batch.batch_date or batch.id }}</code><b>{{ batch.quantity }} pz</b></a>
+          <a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}"><code>{{ batch.batch_code or batch.batch_date or batch.id }}{% if batch.location %} · {{ batch.location }}{% endif %}</code><b>{{ batch.quantity }} pz</b></a>
         {% else %}<p>Nessun lotto registrato</p>{% endfor %}
-        {% if current_user.can_write %}<a class="button-link" href="{{ detail }}#new-batch">{{ icon('plus') }} Aggiungi lotto</a>{% endif %}
+        {% if current_user.can_write %}<a class="button-link" href="{{ detail }}#stock-editor">Modifica giacenza{% if not item.quantity %} o elimina{% endif %}</a>
+        <a class="button-link secondary-link" href="{{ detail }}#new-batch">{{ icon('plus') }} Aggiungi lotto</a>{% endif %}
         <a class="full-detail" href="{{ detail }}">Scheda articolo {{ icon('up',18) }}</a>
       </dialog>
     {% else %}
@@ -193,7 +197,7 @@
               </div>
             </td>
             <td>{{ article.source }}</td>
-            {% if current_user.can_write %}<td><a class="button-link secondary-link compact" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}#new-batch">Aggiungi batch</a><br><button type="button" class="danger compact delete-article" data-barcode="{{ article.barcode }}">Elimina</button></td>{% endif %}
+            {% if current_user.can_write %}<td><a class="button-link secondary-link compact" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}#new-batch">Aggiungi batch</a><br><button type="button" class="danger compact delete-article" data-barcode="{{ article.barcode }}" {% if article.quantity %}disabled title="Giacenza presente"{% endif %}>Elimina</button></td>{% endif %}
           </tr>
           {% endfor %}
         </tbody>

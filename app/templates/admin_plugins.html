@@ -1,12 +1,41 @@
 {% extends "base.html" %}
+{% from "_op.html" import csrf with context %}
 {% block title %}Plugin · Store Organizer{% endblock %}
+{% macro controls(key,present,enabled,compatible=true,entry=none,newer=false) %}
+<form method="post" class="op-tools">{{ csrf() }}
+<input type="hidden" name="key" value="{{ key }}">
+{% if entry %}<input type="hidden" name="digest" value="{{ entry.sha256 }}">{% endif %}
+{% if present %}
+  {% if newer %}<button name="op" value="update">Aggiorna alla {{ entry.version }}</button>{% endif %}
+  {% if enabled %}<button name="op" value="disable" class="secondary">Disabilita</button>
+  {% elif compatible %}<button name="op" value="enable">Abilita</button>{% endif %}
+  <input type="hidden" name="confirm" value="1">
+  <button class="danger" name="op" value="remove" data-ask="Disinstallare questo plugin? I dati del magazzino saranno conservati.">Disinstalla</button>
+{% elif compatible %}<button name="op" value="install">Installa</button>{% endif %}
+</form>
+{% endmacro %}
 {% block content %}
-<section class="card">
-  <h1>Plugin</h1>
-  <a class="button-link" href="{{ url_for('store_organizer.admin_vision') }}">Gestisci il plugin AI visivo</a>
-  <p class="muted">Le facility di ricerca in rete e import sono organizzate come plugin applicativi. Lo stato si gestisce da <a href="{{ url_for('store_organizer.admin_providers_config') }}">Provider e plugin</a>, nelle sezioni dedicate a ciascun provider o plugin.</p>
-  <div class="table-wrap"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Descrizione</th><th>Stato</th></tr></thead><tbody>
-  {% for plugin in plugins %}<tr><td>{{ plugin.name }}</td><td>{{ plugin.type }}</td><td>{{ plugin.description }}</td><td>{{ 'abilitato' if plugin.enabled else 'disabilitato' }}</td></tr>{% endfor %}
-  </tbody></table></div>
-</section>
+<header class="stats-header"><p class="eyebrow">Admin · Store Organizer {{ version }}</p><h1>Plugin</h1>
+<p>Installa dal catalogo GitHub, poi abilita il plugin quando vuoi usarlo.</p></header>
+<section class="card"><h2>Catalogo GitHub</h2>
+<p>{{ status }}</p>
+<form class="op-tools" method="post">{{ csrf() }}<button name="op" value="refresh">Aggiorna catalogo</button>
+<a href="https://github.com/desalvo/store-organizer/tree/main/plugins" target="_blank" rel="noopener">Apri su GitHub ↗</a></form>
+<p>I report abilitati compaiono nella pagina <a href="{{ url_for('ops.statistics') }}">Statistiche</a>. Le installazioni rimangono nel database anche dopo il riavvio.</p></section>
+<div class="report-grid">
+{% for key,e in catalog.items() %}
+{% set obj = installed.get(key) %}
+<article class="card" data-plugin="{{ key }}"><p class="eyebrow">Report · v{{ e.version }}</p><h3>{{ e.name }}</h3>
+<p>{{ e.description }}</p><p>Compatibilità {{ e.minimum }} – {{ e.maximum }}</p>
+<strong>{% if obj %}Installato {{ obj.entry.version }} · {{ 'Incompatibile' if not obj.compatible else 'Attivo' if obj.enabled else 'Disattivato' }}
+{% elif registry.compatible(e) %}Disponibile{% else %}Non compatibile{% endif %}</strong>
+{{ controls(key,obj,obj and obj.enabled,obj.compatible if obj else registry.compatible(e),e,obj and registry.compatible(e) and registry.version(e.version)>registry.version(obj.entry.version)) }}
+</article>
+{% endfor %}</div>
+<section class="card"><h2>Riconoscimento etichette</h2><a class="button-link" href="{{ url_for('store_organizer.admin_vision') }}">Gestisci il plugin AI visivo</a></section>
+<section class="card"><h2>Plugin inclusi nell’immagine</h2>
+<p>La disinstallazione rimuove il plugin dal registro attivo. Il codice incluso nell’immagine rimane disponibile per la reinstallazione. Per i servizi che richiedono credenziali usa <a href="{{ url_for('store_organizer.admin_providers_config') }}">Provider e plugin</a>.</p>
+{% for p in plugins %}<details data-plugin="{{ p.name }}"><summary><strong>{{ p.name }}</strong> · {{ p.type }} · {{ 'Disponibile' if not p.installed else 'Attivo' if p.enabled else 'Disattivato' }}</summary>
+<p>{{ p.description }}</p>
+{{ controls(p.name,p.installed,p.enabled) }}</details>{% endfor %}</section>
 {% endblock %}

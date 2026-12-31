@@ -6,6 +6,7 @@
   <div>
     <p class="eyebrow">Dettaglio produttore</p>
     <h1>{{ brand.name }}</h1>
+    <a class="button-link" href="{{ url_for('store_organizer.index', producer=brand.name) }}">Vedi articoli in magazzino</a>
     <p class="subtitle">{{ brand.article_count }} articoli · quantità totale {{ brand.total_quantity }}{% if brand.website_url %} · <a href="{{ brand.website_url }}" target="_blank" rel="noopener">sito produttore</a>{% endif %}</p>
   </div>
 </section>

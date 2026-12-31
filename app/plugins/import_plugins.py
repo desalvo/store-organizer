@@ -14,6 +14,9 @@ class InvenTreeImportPlugin:
         return get_config("plugin.import.inventree.enabled", "1") == "1"
 
     def import_items(self, **kwargs):
+        if kwargs.get("full"):
+            from app.inventree_inventory import read_inventory
+            return read_inventory(kwargs["base_url"], kwargs["token"], kwargs["stock"], kwargs["photos"])
         return import_from_inventree_api(kwargs["base_url"], kwargs["token"], plan=kwargs.get("plan", False))
 
 

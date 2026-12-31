@@ -24,3 +24,5 @@ store-plan*/
 data/.vision/
 *.gguf
 *.part
+data/.backups/
+*.so-backup.partial

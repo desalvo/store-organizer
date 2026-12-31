@@ -228,10 +228,14 @@ def run(command):
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, forward)
     worker = threading.Thread(target=supervise, args=(event,), daemon=True)
+    from .maintenance import loop
+    scheduler = threading.Thread(target=loop, args=(event,), daemon=True)
+    scheduler.start()
     worker.start()
     try:
         return web.wait()
     finally:
         event.set()
         worker.join(timeout=10)
+        scheduler.join(timeout=10)
         (v.home() / "status.json").unlink(missing_ok=True)

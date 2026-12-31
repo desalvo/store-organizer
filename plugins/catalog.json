@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "plugins": [
+    {
+      "id": "riordino",
+      "version": "1.0.0",
+      "minimum": "0.1.3",
+      "maximum": "0.1.99",
+      "name": "Lista di riordino",
+      "description": "Articoli esauriti o con quantità entro la soglia selezionata in Statistiche.",
+      "sha256": "bdf37757be8fcbe4eb3d4c885bc4efdcccd8922fcafb1b51ff74ab99f7e8f077"
+    },
+    {
+      "id": "conteggio",
+      "version": "1.0.0",
+      "minimum": "0.1.3",
+      "maximum": "0.1.99",
+      "name": "Inventario fisico",
+      "description": "Foglio di conta per lotto e ubicazione con colonne per quantità rilevata e note.",
+      "sha256": "50c453173389b5a69bf96646bd99f8913f0e43d8e56024a27f7fa6fb7dfb3cf6"
+    },
+    {
+      "id": "senza-costo",
+      "version": "1.0.0",
+      "minimum": "0.1.3",
+      "maximum": "0.1.99",
+      "name": "Lotti senza costo",
+      "description": "Controllo dei lotti per i quali manca un costo unitario di acquisto.",
+      "sha256": "a236a6a3eb0822bb3bfe75564987d2432d9469897904e5ec3e261eec37ea248c"
+    },
+    {
+      "id": "uscite",
+      "version": "1.0.0",
+      "minimum": "0.1.3",
+      "maximum": "0.1.99",
+      "name": "Riduzioni di scorta",
+      "description": "Rettifiche e altri movimenti che hanno ridotto il saldo nel periodo selezionato.",
+      "sha256": "bbb95013e43bec4b8a2ef6799f0b6549e68dac79511426356e46ed88c7ec9fa9"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import requests
 
 from app import create_app, db
 from app.catalog import Article
+from scripts.check_vision import label
 
 
 def check():
@@ -23,7 +24,7 @@ def check():
     session.headers.update(Authorization="Token " + token)
 
     def api(method, path, **fields):
-        res = session.request(method, base + "/api/part/" + path, json=fields or None,
+        res = session.request(method, base + "/api/" + path[1:] if path.startswith("/") else base + "/api/part/" + path, json=fields or None,
                               allow_redirects=False, timeout=15)
         if res.status_code not in (200, 201):
             raise RuntimeError(f"InvenTree {method} {path}: {res.status_code} {res.text[:250]}")
@@ -31,15 +32,17 @@ def check():
 
     assert api("GET", "") in ([], {"count": 0, "next": None, "previous": None, "results": []})
     cat = api("POST", "category/", name="Rete", description="Componenti di rete")
+    created = []
     for number in range(1, 102):
-        api("POST", "", name=f"Switch {number}", IPN=f"SO-0{number}",
+        part = api("POST", "", name=f"Switch {number}", IPN=f"SO-0{number}",
             category=cat["pk"], description="Catalogo laboratorio")
+        created.append(part["pk"])
 
     with TemporaryDirectory() as work:
         for variable in ("SO_DATABASE_URL", "SO_POSTGRES_URL"):
             os.environ.pop(variable, None)
         password = secrets.token_hex(24)
-        os.environ.update(SO_DATABASE_BACKEND="sqlite", SO_DB_PATH=str(Path(work) / "store.db"),
+        os.environ.update(SO_DATABASE_BACKEND="sqlite", SO_UPLOAD_DIR=work + "/uploads", SO_DB_PATH=str(Path(work) / "store.db"),
                           ADMIN_USERNAME="admin", ADMIN_INITIAL_PASSWORD=password,
                           SECRET_KEY=secrets.token_hex(32))
         app = create_app()
@@ -71,6 +74,38 @@ def check():
         assert first["quantity"] == 12 and first["brand"] == "Lab" and first["name"] == "Switch 1"
         assert db.get_article("SO02")["category"] == "Rete"
         assert len(db.list_articles()) == 101 and db.get_article("SO03")["quantity"] == 0
+        # Recover a legacy import in place, using the real related-resource APIs.
+        target = created[1]
+        maker = api("POST", "/company/", name="Part Lab", description="Test company",
+                    is_supplier=True, is_manufacturer=True)
+        mp = api("POST", "/company/part/manufacturer/", part=target, manufacturer=maker["pk"], MPN="XR-42")
+        api("POST", "/company/part/", part=target, supplier=maker["pk"], manufacturer_part=mp["pk"], SKU="Q-554")
+        room = api("POST", "/stock/location/", name="Deposito", description="Stock room")
+        shelf = api("POST", "/stock/location/", name="Scaffale", description="Shelf", parent=room["pk"])
+        api("POST", "/stock/", part=target, location=shelf["pk"], quantity=7, batch="CI-11")
+        api("POST", "/stock/", part=target, location=room["pk"], quantity=5, batch="CI-12")
+        api("POST", "/stock/", part=created[0], location=room["pk"], quantity=40)
+        img = session.patch(base + f"/api/part/{target}/", timeout=20,
+                            files={"image": ("sample.png", label(["Brand: Part Lab"]), "image/png")})
+        assert img.status_code == 200 and img.json()["image"]
+        info = run(scope="full", mode="fill", preview=1)
+        assert not info["warnings"], info["warnings"]
+        assert info["units"] == 12 and info["protected"] == 1 and info["batches"] == 2, info["units"]
+        saved = run(scope="full", mode="fill", revision=info["revision"])
+        assert saved["copied"] == 1 and not saved["photo_failures"]
+        item = db.get_article("SO02")
+        assert item["brand"] == "Part Lab" and item["image_url"].startswith("/uploads/article-images/")
+        assert client.get(item["image_url"]).data.startswith(b"\xff\xd8")
+        assert item["quantity"] == 12 and db.get_article("SO01")["quantity"] == 12
+        assert {b["batch_code"] for b in item["batches"]} == {"CI-11", "CI-12"}
+        assert any("Scaffale" in b["location"] and "Deposito" in b["location"] for b in item["batches"])
+        assert item["inventree"]["manufacturers"][0]["code"] == "XR-42"
+        assert item["inventree"]["suppliers"][0]["code"] == "Q-554"
+        repeat = run(scope="full", mode="fill", preview=1)
+        assert repeat["units"] == 0 and repeat["photos"] == 0 and repeat["protected"] == 2
+        run(scope="full", mode="fill", revision=repeat["revision"])
+        assert len(db.get_article("SO02")["batches"]) == 2 and len(db.list_articles()) == 101
+        print("Full inventory OK: real image, manufacturer, MPN, supplier, SKU, nested locations, two lots, 12 units")
         print("InvenTree OK: 101 real parts over 2 pages, preview, insert only, reimport, categories and local stock")
 
 
