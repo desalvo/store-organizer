@@ -187,3 +187,68 @@ def report(args,start,end):
     return dict(kpi=kpi, charts=charts, rankings=rankings, items=rows, moves=moves[-30:][::-1],
                 added=added, removed=removed, exports=exports, brands=sorted(brands), codes=codes,
                 categories=categories, currency=currency, currencies=sorted(currencies), threshold=threshold)
+
+
+def snapshot(args):
+    """Single read snapshot. Count each SKU and each lot once, even with multiple categories."""
+    from . import locations
+    all_places = locations.options()
+    place = args.get("place", "")
+    status = args.get("stock", "")
+    term = args.get("q", "").strip().casefold()
+    threshold = max(0, args.get("threshold", 5, type=int))
+    categories = args.get("category", type=int)
+    category_options = db.list_categories()
+    wanted = set(db._category_descendant_ids(categories)) if categories else None
+    groups = defaultdict(set)
+    if wanted is not None:
+        for link in fetchall("SELECT article_barcode,category_id FROM article_categories"):
+            groups[link["article_barcode"]].add(link["category_id"])
+    grouped = defaultdict(list)
+    for lot in fetchall("""SELECT id,article_barcode,batch_code,quantity,location,location_id,
+            purchase_currency,purchase_unit_price FROM article_batches ORDER BY location,id"""):
+        grouped[lot["article_barcode"]].append(lot)
+    totals, by_place, values = Counter(), Counter(), Counter()
+    rows = []
+    for item in fetchall("""SELECT barcode,name,brand,quantity,currency,inventree_data
+                            FROM articles ORDER BY lower(name),barcode"""):
+        key = item["barcode"]
+        if wanted is not None and not wanted.intersection(groups[key]):
+            continue
+        data = json.loads(item.pop("inventree_data") or "{}")
+        item["code"] = data.get("product_code") or key
+        item["maker"] = ", ".join(sorted(db.brand_names(dict(item, inventree=data))))
+        if term and term not in " ".join((key, item["name"], item["maker"], item["code"])).casefold():
+            continue
+        lots = grouped.get(key, [])
+        # Keep legacy unbatched stock visible, including articles exhausted before migration.
+        if not lots:
+            lots = [dict(id=None, location_id="", location="", quantity=item["quantity"] or 0,
+                         purchase_unit_price="", purchase_currency="", batch_code="")]
+        if place:
+            lots = [b for b in lots if (b["location_id"] or "-") == place]
+        if not lots:
+            continue
+        qty = sum(b["quantity"] for b in lots)
+        state = "empty" if qty == 0 else "low" if qty <= threshold else "ok"
+        if status and status != state:
+            continue
+        totals[state] += 1
+        totals["units"] += qty
+        for b in lots:
+            count = b["quantity"]
+            totals["lots"] += int(bool(b["id"]))
+            if not b["location_id"]:
+                totals["unplaced"] += count
+            if count:
+                by_place[(b["location_id"] or "-", b["location"] or "Senza ubicazione")] += count
+            cost = price(b["purchase_unit_price"])
+            currency = (b["purchase_currency"] or item["currency"] or "").strip().upper()
+            if cost is None or not re.fullmatch("[A-Z]{3}", currency):
+                totals["unpriced"] += count
+            elif count:
+                values[currency] += cost * count
+        rows.append(dict(item, qty=qty, state=state, lots=lots))
+    return dict(rows=rows, totals=totals, values_by_currency=sorted(values.items()),
+                by_place=by_place.most_common(6), places=all_places, categories=category_options,
+                threshold=threshold, states={"empty":"Esauriti", "low":"Scorta bassa", "ok":"Sopra soglia"})

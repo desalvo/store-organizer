@@ -14,7 +14,9 @@
   {% if current_user.is_authenticated and current_user.can_write %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/product_photo.css') }}">
   {% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/locations.css') }}">
   {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/lists.css') }}">
   <script defer src="{{ url_for('static', filename='js/archivio.js') }}"></script>
 </head>
 <body class="{{ 'signed' if current_user.is_authenticated else 'guest' }}">
@@ -31,9 +33,12 @@
       {{ wordmark() }}
       <nav aria-label="Menu principale">
         <a href="{{ url_for('store_organizer.index') }}" {% if inventory %}aria-current="page"{% endif %}>{{ icon('box',21) }} Articoli</a>
+        <a href="{{ url_for('store_organizer.code_reader') }}" {% if request.endpoint == 'store_organizer.code_reader' %}aria-current="page"{% endif %}>{{ icon('barcode',21) }} Lettore</a>
+        <a href="{{ url_for('ops.warehouse') }}" {% if request.endpoint == 'ops.warehouse' %}aria-current="page"{% endif %}>{{ icon('list',21) }} Inventario</a>
         {% if current_user.can_write %}
           <a href="{{ url_for('store_organizer.classifications_page') }}">{{ icon('layers',21) }} Classificazioni</a>
         {% endif %}
+        <a href="{{ url_for('store_organizer.locations_page') }}" {% if request.endpoint in ['store_organizer.locations_page','store_organizer.location_detail'] %}aria-current="page"{% endif %}>{{ icon('layers',21) }} Ubicazioni</a>
         <a href="{{ url_for('store_organizer.producers_page') }}" title="Operatori">{{ icon('building',21) }} Produttori</a>
         {% if current_user.is_admin %}
           <button type="button" data-open="administration">{{ icon('setup',21) }} Admin</button>
@@ -80,9 +85,19 @@
     {% block content %}{% endblock %}
   </main>
   {% if current_user.is_authenticated and current_user.can_write %}
+    {% if inventory or request.endpoint == 'store_organizer.article_lookup_page' %}<template id="manual-place">{% include '_location_picker.html' %}</template>{% endif %}
+    <dialog id="new-location" aria-labelledby="create-place-title">
+      <h2 id="create-place-title">Nuova ubicazione</h2>
+      <form method="post" action="{{ url_for('store_organizer.inline_location') }}">
+        {% include '_location_fields.html' without context %}
+        <p role="alert"></p>
+        <div class="actions-row"><button type="submit">Crea e seleziona</button><button type="button" class="secondary" data-cancel-place>Annulla</button></div>
+      </form>
+    </dialog>
     {% include "_product_photo.html" %}
     <script src="{{ url_for('static', filename='js/product_photo.js') }}"></script>
   {% endif %}
+  <script src="{{ url_for('static', filename='js/locations.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

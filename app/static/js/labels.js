@@ -139,6 +139,8 @@
     const code = save.elements.barcode.value.replace(/[^\p{L}\p{N}]/gu, '');
     const found = candidates.find(row => row.normalized === code && row.existing);
     addBatch.hidden = !found;
+    byId('catalog-code').hidden = Boolean(found);
+    byId('catalog-status').textContent = '';
     byId('create-label').hidden = Boolean(found);
     for (const field of ['name', 'brand', 'model', 'category', 'description']) {
       save.elements[field].parentElement.hidden = Boolean(found);
@@ -152,6 +154,31 @@
     return found;
   }
   save.elements.barcode.addEventListener('input', checkCode);
+
+  byId('catalog-code').addEventListener('click', async event => {
+    const code = save.elements.barcode.value.trim();
+    const out = byId('catalog-status');
+    if (!/^(?:[0-9]{8}|[0-9]{12,14}|B[A-Z0-9]{9})$/i.test(code)) {
+      out.textContent = 'Serve un GTIN numerico o un ASIN.';
+      return;
+    }
+    const button = event.currentTarget;
+    button.disabled = true;
+    out.textContent = 'Ricerca nei cataloghi abilitati…';
+    try {
+      const response = await fetch('/api/labels/catalog', {method:'POST',
+        headers:{'X-CSRFToken':document.querySelector('meta[name=csrf-token]').content},
+        body:new URLSearchParams({code})});
+      const data = await response.json();
+      if (code !== save.elements.barcode.value.trim()) return;
+      if (!data.article) { out.textContent = data.error || 'Nessuna corrispondenza.'; return; }
+      for (const field of ['name','brand','category','description']) {
+        if (!save.elements[field].value.trim() && data.article[field]) save.elements[field].value = data.article[field];
+      }
+      out.textContent = 'Fonte · ' + data.source + '. Verifica i dati prima del salvataggio.';
+    } catch { out.textContent = 'Cataloghi non raggiungibili.'; }
+    finally { button.disabled = false; }
+  });
 
   function show(data) {
     save.reset();
@@ -203,7 +230,8 @@
         input.parentElement.append(button);
       }
     }
-    checkCode();
+    const known = checkCode();
+    if (!known && byId('catalog-auto').checked && candidates.length === 1) byId('catalog-code').click();
     status.textContent = data.warnings.join(' ') || 'Lettura completata.';
     review.hidden = false;
     review.scrollIntoView({block: 'nearest'});
@@ -254,7 +282,7 @@
     if (!window.confirm('Aggiungere ' + quantity + ' unità a ' + found.existing + ' (' + found.normalized +
       ')? Giacenza ' + found.quantity + ' → ' + (found.quantity + Number(quantity)))) return;
     const body = new FormData();
-    for (const field of ['barcode', 'quantity', 'quantity_date', 'batch_code', 'serial_numbers']) {
+    for (const field of ['barcode', 'quantity', 'quantity_date', 'batch_code', 'serial_numbers', 'location_id']) {
       body.set(field, save.elements[field].value);
     }
     if (found.target) body.set('barcode', found.target);

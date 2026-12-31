@@ -186,7 +186,8 @@ def test_brand_refresh_uses_google_candidate(tmp_path, monkeypatch):
     def fake_candidates(name):
         return [{'title': 'example.invalid', 'url': 'https://example.invalid', 'logo_url': ''}]
     monkeypatch.setattr('app.routes._google_brand_candidates', fake_candidates)
-    monkeypatch.setattr('app.routes.requests.get', lambda url, *args, **kwargs: FakeLogoPage() if str(url).endswith('logo.png') else FakeBrandPage())
+    monkeypatch.setattr('app.company_web.fetch', lambda url, *args: (url, 'image/png', FakeLogoPage.content)
+                        if url.endswith('logo.png') else (url, 'text/html', FakeBrandPage.text.encode()))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='4444444444457', name='Brand refresh item', brand='RefreshBrand', category='Lab', provenance='test'), source='test', quantity=1)
@@ -334,14 +335,14 @@ def test_brand_detail_manual_url_and_logo_update(tmp_path, monkeypatch):
         text = ''
         def raise_for_status(self):
             return None
-    monkeypatch.setattr('app.routes.requests.get', lambda *args, **kwargs: FakeLogoResponse())
+    monkeypatch.setattr('app.company_web.fetch', lambda url, *args: (url, FakeLogoResponse.headers['content-type'], FakeLogoResponse.content))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='9898989898980', name='Manual producer item', brand='ManualProducer', category='Lab', provenance='test'), source='test', quantity=1)
     with app.test_client() as client:
         token = _login(client)
         detail = client.get('/brands/ManualProducer').data.decode()
-        assert 'Salva URL e logo' in detail
+        assert 'Salva scheda' in detail
         response = client.post('/brands/ManualProducer/update', data={
             'csrf_token': token,
             'website_url': 'https://producer.example.invalid',
@@ -395,7 +396,7 @@ def test_producer_logo_is_copied_to_uploads_and_included_in_backup(tmp_path, mon
         def raise_for_status(self):
             return None
 
-    monkeypatch.setattr('app.routes.requests.get', lambda *args, **kwargs: FakeLogoResponse())
+    monkeypatch.setattr('app.company_web.fetch', lambda url, *args: (url, FakeLogoResponse.headers['content-type'], FakeLogoResponse.content))
     app = create_app()
     with app.app_context():
         upsert_article(Article(barcode='6767676767670', name='Logo producer item', brand='LogoProducer', category='Lab', provenance='test'), source='test', quantity=1)

@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "0543181890db23e3a4c576456d1111415d99c1d3",
+  "baseline_source_commit": "e1e012362bb9522aeb897c0a578b2e5c6691164c",
   "status": "active",
-  "updated_at": "2026-12-31T02:40:37+01:00",
+  "updated_at": "2026-12-31T04:43:00+01:00",
   "last_agent": "Codex",
-  "summary": "Close the product photo review synchronously so an earlier close event cannot cancel a later file. Cover rapid selection, cancellation, confirmation and reset on desktop and phone.",
+  "summary": "Add inventory snapshots, lot transfers, shelf QR codes, readers, web profiles, provider plugins, shared product links and lot offer history. Reflow dense lists to match available space.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication, separate from site checks.",
-  "ci_status": "7 of 8 checks passed at 0543181 including InvenTree 1.8.0 with 102 parts. A race in the container browser check blocked publishing. Verify the corrected 0.1.4 commit in the full pipeline before reporting Docker Hub.",
+  "ci_status": "All nine jobs passed at e1e0123 for 0.1.4. Local SQLite, PostgreSQL, Chromium and Helm checks passed for 0.1.5. Verify the commit workflow and Docker Hub separately.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -52,7 +52,8 @@
     "app/inventree_import.py",
     "tests/test_product_photo.py",
     "https://github.com/desalvo/store-organizer/actions/runs/52875117847",
-    "https://github.com/desalvo/store-organizer/actions/runs/52878833039"
+    "https://github.com/desalvo/store-organizer/actions/runs/52878833039",
+    "https://github.com/desalvo/store-organizer/actions/runs/52880479551"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -91,7 +92,19 @@
     "app/product_photo.py",
     "app/static/js/product_photo.js",
     "app/inventree_import.py",
-    "tests/test_product_photo.py"
+    "tests/test_product_photo.py",
+    "app/locations.py",
+    "app/profiles.py",
+    "app/company_web.py",
+    "tests/test_directories.py",
+    "app/plugins/equipment.py",
+    "app/plugins/product_codes.py",
+    "app/shared_products.py",
+    "app/amazon_share.py",
+    "tests/test_product_codes.py",
+    "app/templates/warehouse.html",
+    "app/static/js/reader.js",
+    "app/static/css/lists.css"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

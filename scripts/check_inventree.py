@@ -77,7 +77,7 @@ def check():
         # Recover a legacy import in place, using the real related-resource APIs.
         target = created[1]
         maker = api("POST", "/company/", name="Part Lab", description="Test company",
-                    is_supplier=True, is_manufacturer=True)
+                    is_supplier=True, is_manufacturer=True, website="https://example.org/")
         extra = api("POST", "", name="Module", category=cat["pk"], description="Board without IPN")
         api("POST", "/company/part/manufacturer/", part=extra["pk"], manufacturer=maker["pk"], MPN="XR-99.A")
         mp = api("POST", "/company/part/manufacturer/", part=target, manufacturer=maker["pk"], MPN="XR-42")
@@ -87,6 +87,10 @@ def check():
         api("POST", "/stock/", part=target, location=shelf["pk"], quantity=7, batch="CI-11")
         api("POST", "/stock/", part=target, location=room["pk"], quantity=5, batch="CI-12")
         api("POST", "/stock/", part=created[0], location=room["pk"], quantity=40)
+        api("POST", "/stock/location/", name="Riserva", description="Empty")
+        logo = session.patch(base + f"/api/company/{maker['pk']}/", timeout=20,
+                             files={"image": ("logo.png", label(["Brand: Part Lab"]), "image/png")})
+        assert logo.status_code == 200 and logo.json()["image"]
         img = session.patch(base + f"/api/part/{target}/", timeout=20,
                             files={"image": ("sample.png", label(["Brand: Part Lab"]), "image/png")})
         assert img.status_code == 200 and img.json()["image"]
@@ -97,6 +101,12 @@ def check():
         saved = run(scope="full", mode="fill", revision=info["revision"])
         assert saved["copied"] == 1 and not saved["photo_failures"], (saved["copied"], saved["photo_failures"][:3])
         item = db.get_article("SO02")
+        producer = db.get_brand_summary("Part Lab")
+        assert producer["website_url"].startswith("https://example.org")
+        assert producer["image_url"].startswith("/uploads/producer-logos/")
+        assert client.get(producer["image_url"]).data.startswith(b"\xff\xd8")
+        assert saved["logos_copied"] == 1 and saved["location_count"] == 3
+        assert all(b["location_id"] for b in item["batches"])
         assert item["brand"] == "Part Lab" and item["image_url"].startswith("/uploads/article-images/")
         assert client.get(item["image_url"]).data.startswith(b"\xff\xd8")
         assert item["quantity"] == 12 and db.get_article("SO01")["quantity"] == 12
@@ -105,6 +115,7 @@ def check():
         assert item["inventree"]["manufacturers"][0]["code"] == "XR-42"
         assert item["inventree"]["suppliers"][0]["code"] == "Q-554"
         repeat = run(scope="full", mode="fill", preview=1)
+        assert repeat["logos"] == 0
         assert repeat["units"] == 0 and repeat["photos"] == 0 and repeat["protected"] == 2
         run(scope="full", mode="fill", revision=repeat["revision"])
         assert len(db.get_article("SO02")["batches"]) == 2 and len(db.list_articles()) == 102

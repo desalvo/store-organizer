@@ -111,12 +111,12 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
   if (!targetElement) return;
   const parsed = context.parsed || {};
   const google = context.google || {};
-  const initialBarcode = parsed.type === 'barcode' ? (parsed.value || '') : '';
-  const initialName = context.name || context.query || '';
+  const initialBarcode = (['barcode','asin'].includes(parsed.type) || (parsed.type === 'qr_text' && /^[a-z0-9._/-]{1,128}$/i.test(parsed.value))) ? (parsed.value || '') : '';
+  const initialName = context.name || (initialBarcode ? '' : context.query || '');
   const providerLinks = renderProviderSearchLinks(context);
   targetElement.className = 'result error';
   targetElement.innerHTML = `
-    <strong>Inserimento manuale articolo richiesto</strong>
+    <strong>Nuova scheda articolo</strong>
     <p class="muted">${escapeHtml(context.error || 'Non è stato possibile registrare automaticamente l’articolo. Verifica i dati in rete e completa la scheda.')}</p>
     ${google.query ? `<p class="muted">Query web proposta: <code>${escapeHtml(google.query)}</code></p>` : ''}
     ${providerLinks}
@@ -143,6 +143,7 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
           <label>Quantità
             <input name="quantity" type="number" min="0" value="0">
           </label>
+          <div data-place-slot></div>
           <label>Data quantità
             <input name="quantity_date" type="date">
           </label>
@@ -183,6 +184,9 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
     </form>`;
 
   const manualForm = targetElement.querySelector('#manual-article-form');
+  const picker = document.getElementById('manual-place');
+  if (picker) manualForm.querySelector('[data-place-slot]').append(picker.content.cloneNode(true));
+  window.mountStockInputs(manualForm);
   window.ProductPhoto?.mount(manualForm);
   const brandButton = targetElement.querySelector('#manual-brand-search');
   const brandInput = targetElement.querySelector('#manual-brand-name');
@@ -343,8 +347,13 @@ if (form) {
     if (!code) return;
     result.className = 'result empty';
     result.textContent = 'Ricerca in corso nel database locale, servizi pubblici e provider configurati...';
-    const response = await fetch(`/api/articles/${encodeURIComponent(code)}`, {method: "POST", headers: csrfHeaders()});
+    const response = await fetch('/api/product-code', {method:'POST', headers:csrfHeaders(), body:new URLSearchParams({code})});
     const payload = await response.json().catch(() => ({ found: false, code }));
+    if (payload.target) return location.assign(payload.target);
+    if (payload.error && !payload.manual_required) {
+      result.textContent = payload.error;
+      return;
+    }
     sessionStorage.setItem('storeOrganizerLookupResult', JSON.stringify({payload, ok: response.ok}));
     rememberScroll();
     location.reload();
@@ -429,6 +438,9 @@ if (inventreeForm) {
           importResult.append(line);
         };
         note(data.units + ' unità · ' + data.batches + ' lotti · ' + data.locations + ' lotti con ubicazione');
+        note(data.location_count + ' ubicazioni in origine · ' + data.producer_count + ' produttori · ' +
+          (commit ? data.logos_copied + ' loghi copiati' : data.logos + ' loghi da copiare'));
+        if (data.logo_failures?.length) note('Loghi non copiati per ' + data.logo_failures.slice(0, 15).join(', '));
         note(data.manufacturers + ' schede con produttore · ' + data.suppliers + ' con fornitore · ' +
           (commit ? data.copied + ' foto copiate' : data.photos + ' foto da copiare'));
         if (data.renamed) note(data.renamed + (commit ? ' codici sostituiti.' : ' codici da sostituire.'));
@@ -441,7 +453,7 @@ if (inventreeForm) {
           ' articoli. Verifica accesso ai media e formato. Primi codici · ' + data.photo_failures.slice(0, 15).join(', '));
       }
       if (commit) inventreeForm.querySelector('#inventree-token').value = '';
-      else if (data.sample.length) {
+      else if (data.sample.length || data.producer_count || data.location_count) {
         const list = document.createElement('ul');
         data.sample.forEach(item => {
           const line = document.createElement('li');

@@ -1,10 +1,17 @@
-# Store Organizer 0.1.4 · build 2026123103
+# Store Organizer 0.1.5 · build 2026123104
 
-GitHub main is authoritative. The previous checkpoint is [0.1.3 at 498231a](https://github.com/desalvo/store-organizer/actions/runs/52875117847), with nine successful jobs and digest sha256:c29f7cb69c3295dfb0877eb702ff7322a2aca5d9945d4c5237725372b9c5d3ae. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.4 commit. Scope includes main, full CI and Docker Hub 0.1.4 and latest only after eight successful checks. No Git tag, GitHub Release, deployment or site access.
+GitHub main is authoritative. The previous checkpoint is [0.1.4 at e1e0123](https://github.com/desalvo/store-organizer/actions/runs/52880479551) with nine successful jobs and digest sha256:af873625e6bfb3d13109dfff6eaf4ef39966d3245c511bb8a627951ae5624da3. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.5 commit. Authorized scope includes main, full CI and Docker Hub 0.1.5 and latest only after eight successful checks. No Git tag, GitHub Release, deployment or site access.
 
 ## Novità e verifica
 
-- Eseguire il backup e controllare lo spazio disponibile negli upload. Da Admin → Import InvenTree usare lo stesso URL, Inventario completo, Completa e Copia le foto. Disattivare Carica giacenze per la sola correzione di anagrafiche e foto. Controllare i codici proposti e i download falliti. La chiave tecnica cambia solo se il riferimento è riconosciuto e la chiave di destinazione è libera. I codici precedenti univoci restano ricercabili. Il ripristino dei dati richiede il backup.
+- Aggiornare solo dopo backup. Il primo avvio collega le ubicazioni testuali ai record della rubrica. Controllare il QR SVG con il nome pubblico dietro HAProxy, l’importazione di loghi e sedi vuote, la ricerca e il completamento dei soli dati mancanti. Conservare Secret, PVC e Ingress.
+- Inventario usa una lettura coerente dei dati correnti e valorizza i costi per valuta. Sposta giacenza divide i lotti in transazione e mantiene i riferimenti all’archivio dei lotti d’origine. Testare seriali e totale prima e dopo la divisione.
+- Lettore riceve input da tastiera oppure fotocamera e galleria. La consultazione è locale. L’inserimento da provider richiede scrittura. Le prove HID sono simulate. In Admin configurare solo i cataloghi necessari. Vedere docs/RC.md per le prove pubbliche e le API simulate. Per le offerte controllare dati e variante prima della conferma. Verificare ancora su hardware reale e sul dominio del sito.
+- Le tabelle si dispongono a schede secondo lo spazio disponibile. Verificare mouse, tastiera e pressione prolungata. I manuali e la brochure sono aggiornati anche in PDF.
+
+## Procedure conservate
+
+- Eseguire il backup e controllare lo spazio disponibile negli upload. Da Admin → Import InvenTree usare lo stesso URL, Inventario completo, Completa e Copia foto e loghi dei produttori. Disattivare Carica giacenze per la sola correzione di anagrafiche e foto. Controllare i codici proposti e i download falliti. La chiave tecnica cambia solo se il riferimento è riconosciuto e la chiave di destinazione è libera. I codici precedenti univoci restano ricercabili. Il ripristino dei dati richiede il backup.
 - Il ritaglio è una proposta calcolata dalla CPU del server su una copia ridotta. Non richiede pesi AI. Un tocco sull’originale guida la selezione. Verificare anche la scelta di usare lo scatto intero, la sostituzione, la rotazione e l’annullamento. OCR e provider facoltativo conservano l’inquadratura completa. Si salva solo la foto scelta per la scheda.
 - Vedere docs/RC.md per i limiti su soggetti multipli e i test su immagini pubbliche. Restano da verificare sul sito la fotocamera fisica, la raggiungibilità dei media protetti e la disponibilità dello spazio. Nessun nuovo volume obbligatorio per l’editor.
 

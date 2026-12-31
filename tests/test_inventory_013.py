@@ -23,7 +23,7 @@ def inventory(login, monkeypatch):
              "location": 3, "purchase_price": "1.25", "purchase_price_currency": "EUR"},
             {"pk": 54, "part": 42, "quantity": 4, "location_detail": {"pathstring": "Lab / C5"}},
             {"pk": 56, "part": 43, "quantity": 6, "in_stock": False}]
-    data = {"part": parts, "stock": lots, "stock/location": [{"pk": 3, "pathstring": "Lab / Scaffale A"}],
+    data = {"company": [], "part": parts, "stock": lots, "stock/location": [{"pk": 3, "pathstring": "Lab / Scaffale A"}],
             "company/part/manufacturer": [{"pk": 1, "part": 42, "manufacturer_detail": {"name": "Acme"}, "MPN": "XR42"},
                                           {"pk": 2, "part": 42, "manufacturer_detail": {"name": "Contoso"}, "MPN": "Q3"}],
             "company/part": [{"pk": 3, "part": 42, "supplier_detail": {"name": "Rivenditore"}, "SKU": "ZZ32"}]}
@@ -291,3 +291,49 @@ def test_catalogue_keeps_known_mpn_and_preserves_link_on_failure(login, monkeypa
     assert run(scope="catalog", mode="update", revision=preview["revision"]).json["copied"] == 1
     assert db.get_article("XR42")["description"] == "Dettagli"
     assert db.get_article("XR42")["product_code"] == "XR42"
+
+
+def test_full_directories_and_protected_reimport(login,monkeypatch):
+    from app import locations, profiles
+    client,run,data,photos = inventory(login,monkeypatch)
+    data["company"] = [dict(pk=20,name="Acme",website="https://acme.invalid",image="/media/logo.png",
+                            phone="123",contact="Test",link="https://acme.invalid/contact",is_manufacturer=True,
+                            primary_address={"line1":"Via Roma","country":"IT"}),
+                       dict(pk=22,name="Solo",is_manufacturer=True,website="javascript:bad"),
+                       dict(pk=23,name="Non produttore",is_supplier=True)]
+    data["stock/location"].extend([dict(pk=11,name="Lab"),dict(pk=12,name="Vuoto",parent=11,description="Ingresso")])
+    plan = run(preview=1).json
+    assert plan["producer_count"]==3 and plan["logos"]==1 and plan["location_count"]==5
+    assert not photos and not locations.listing()
+    data["company"][0]["phone"]="999"
+    assert run(revision=plan["revision"]).status_code==409
+    result = run(revision=run(preview=1).json["revision"]).json
+    assert result["logos_copied"]==1 and result["copied"]==1 and not result["logo_failures"]
+    brand = db.get_brand_summary("Acme")
+    assert brand["profile"]["address"]=="Via Roma, IT" and brand["profile"]["phone"]=="999"
+    assert brand["image_url"]==db.get_article("IP42")["brand_image_url"]
+    assert client.get(brand["image_url"]).data.startswith(b"\xff\xd8")
+    assert db.get_brand("Solo")["website_url"]=="" and db.get_brand("Non produttore") is None
+    assert db.get_brand_summary("Contoso")["image_url"]==""
+    assert any(p["label"]=="Lab / Vuoto" and p["notes"]=="Ingresso" for p in locations.listing())
+    uid = next(l["location_id"] for l in db.list_article_batches("IP42") if l["batch_code"]=="B-7")
+    locations.save(locations.fields("Rinominata",notes="Locale"),uid)
+    profiles.save("Acme",db.get_brand("Acme"),{"phone":"Locale"})
+    second = run(preview=1).json
+    assert second["units"]==second["logos"]==0
+    assert run(revision=second["revision"]).status_code==200
+    assert db.get_brand_summary("Acme")["profile"]["phone"]=="Locale" and len(photos)==2
+    assert locations.get(uid)["label"]=="Rinominata" and len(locations.listing())==5
+
+
+def test_directories_without_parts_or_downloads(login,monkeypatch):
+    from app import locations
+    client,run,data,photos = inventory(login,monkeypatch)
+    for k in ("part","company/part","company/part/manufacturer","stock"):
+        data[k] = []
+    data["company"] = [dict(pk=7,name="Alfa",image="https://other.invalid/img",is_manufacturer=True)]
+    plan = run(preview=1,stock=0).json
+    assert not plan["sample"] and plan["producer_count"]==plan["location_count"]==1
+    result = run(stock=0,revision=plan["revision"]).json
+    assert result["logo_failures"]==["Alfa"] and not photos and len(locations.listing())==1
+    assert db.get_brand("Alfa")

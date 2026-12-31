@@ -63,7 +63,47 @@ Scatta con uno sfondo uniforme e lascia un po’ di spazio intorno all’articol
 
 Il lettore usa sempre lo scatto completo per testo, barcode e QR. La scelta della foto di copertina è separata dall’eventuale invio al provider visivo, che richiede l’apposita autorizzazione. L’aggiunta di un lotto conserva la copertina esistente.
 
+## Inventario e disponibilità
+
+Apri **Inventario** dal menu. Ogni apertura o pressione di **Aggiorna** rileva la situazione in un unico istante, indicato in UTC. La vista include gli articoli esauriti. Mostra 40 articoli per pagina e calcola i totali su tutti i risultati. Apri **Filtra inventario** per cercare nome, codice, produttore, categoria e sottocategorie, ubicazione o disponibilità. Puoi cambiare la soglia di scorta bassa, inizialmente cinque unità.
+
+Seleziona le barre per vedere gli articoli di una fascia di disponibilità o delle sei ubicazioni principali. Con un filtro di ubicazione la quantità di ciascun articolo comprende i soli lotti di quella sede. Il valore di acquisto somma il costo unitario di ogni lotto per la sua quantità. Le valute restano separate. Se manca la valuta del lotto si usa quella dell’articolo. Le unità non valorizzate sono indicate a parte.
+
+Apri il nome per la scheda articolo o il singolo lotto per gestirlo. **Esporta tutti i risultati in CSV** produce una riga per lotto e include gli articoli senza lotto. L’esportazione effettua una nuova rilevazione con gli stessi filtri. Usa **Statistiche** per lo storico.
+
+## Lettore esterno, fotocamera e galleria
+
+1. Collega un lettore USB o associa il dispositivo Bluetooth in modalità tastiera HID. Per il Wi-Fi usa un ricevitore o il software del lettore che scrive i caratteri nel campo attivo. Allinea la lingua della tastiera su entrambi i dispositivi, soprattutto per i simboli degli URL.
+2. Scegli **Lettore**. Seleziona l’operazione, porta il cursore su **Codice** e leggi l’etichetta. Configura il suffisso Invio. Se il dispositivo usa Tab attiva la casella corrispondente. In assenza di suffisso premi **Leggi codice**.
+3. **Cerca in magazzino** apre la scheda locale. I QR di lotto e ubicazione aprono direttamente le rispettive schede. Puoi cercare un lotto per ID o tag univoco e un’ubicazione per nome univoco, percorso o identificativo. Per tornare alla lettura usa Indietro.
+4. Con permessi di scrittura, **Cerca e inserisci articolo** controlla prima il magazzino e poi i provider abilitati. Salva il prodotto se la ricerca ha esito positivo. In caso contrario completa la scheda proposta.
+5. Puoi anche scegliere **Scatta foto** o **Scegli dalla galleria**. Seleziona il simbolo corretto se ne compare più di uno. Per leggere anche il testo e combinare fino a quattro foto usa il collegamento in fondo al lettore. I codici QR generici non aprono automaticamente siti esterni.
+
+## Ubicazioni e trasferimenti
+
+Apri **Ubicazioni**. Crea una voce con nome, posizione facoltativa e note. Cerca per percorso e apri la scheda per vedere i lotti. Puoi scaricare il QR in SVG oppure stampare la sola etichetta. Rinomina e cambio di posizione conservano il QR se l’indirizzo del servizio è invariato. Si possono eliminare solo ubicazioni senza lotti.
+
+Nell’inserimento di un lotto scegli dall’elenco o usa **Nuova ubicazione**. La nuova voce resta selezionata e il modulo conserva i dati già digitati. Per una rettifica usa le frecce o digita la quantità e salva. Nelle liste i pulsanti compatti mostrano la spiegazione al passaggio del mouse, con il focus della tastiera o con una pressione prolungata. Lo spazio disponibile determina quando la tabella passa a schede.
+
+Per cambiare scaffale apri **Sposta giacenza** dalla scheda articolo o dal lotto. Scegli l’ubicazione di arrivo o creane una. Tutta la quantità conserva il lotto e il QR originali. Se ne trasferisci solo una parte, seleziona gli eventuali seriali da spostare e conferma. La parte trasferita ha un nuovo ID e QR, lo stesso tag, la stessa data, il costo e lo storico delle offerte alla data della divisione. Il saldo complessivo non cambia. I documenti restano consultabili dall’archivio dei lotti d’origine. Se il saldo di partenza è cambiato ricarica la scheda.
+
+## Produttori e dati pubblici
+
+Da **Produttori** cerca nome, contatti, sito o MPN. **Vedi articoli** apre il magazzino filtrato. Apri il nome per la scheda. In **Nuovo produttore** puoi cercare sul web, usare Wikidata o indicare il sito ufficiale e premere **Leggi sito**. Verifica l’identità dell’azienda, il logo e i dati proposti, poi usa **Compila solo i campi vuoti** e salva.
+
+Nella scheda esistente **Completa dal web** esegue un aggiornamento su richiesta. Usa il sito salvato o una corrispondenza univoca. Vengono ricontrollati i dati locali al salvataggio e compilati solo i campi ancora vuoti. In caso di omonimie indica il sito ufficiale. Le funzioni richiedono il provider di ricerca web abilitato.
+
+## Articoli da link e offerte dei lotti
+
+In **Nuovo articolo** incolla il collegamento condiviso di una pagina prodotto Amazon o di un altro negozio. Se necessario premi **Leggi scheda pubblica**. Verifica codice prodotto, marca, descrizione, foto, prezzo, valuta, disponibilità e venditore quando presenti. Salva per conservare la fonte nella scheda. Usa solo URL pubblici privi di credenziali e dati personali.
+
+Il risultato dipende dai dati pubblici leggibili. Una pagina di ricerca, un accesso obbligatorio, una richiesta di verifica o contenuti caricati solo da script possono impedire l’estrazione. In tal caso usa **Compila dal testo copiato** o il codice prodotto. Il prezzo proposto in catalogo resta distinto dal costo di acquisto.
+
+Nella scheda del lotto, **Offerta del lotto** propone il collegamento dell’articolo. Puoi sostituirlo e scegliere **Salva solo link** oppure **Ricontrolla offerta**. Controlla variante, venditore e prezzo, quindi usa **Conferma rilevazione** entro 15 minuti. Le rilevazioni precedenti restano consultabili nel lotto. **Usa link articolo** ripristina la fonte comune. La verifica avviene su richiesta e lascia invariati giacenza e costo di acquisto.
+
 ## Importare le parti da InvenTree
+
+In modalità **Inventario completo** abilita sul token la lettura delle aziende, delle ubicazioni e dei relativi media. La procedura importa anche le ubicazioni vuote e i produttori senza articoli collegati. Le schede possono includere sito, logo, descrizione, recapiti, indirizzo, identificativo fiscale, ruoli, valuta, stato, parametri e note. I loghi devono essere raggiungibili sull’istanza InvenTree. I campi già compilati localmente sono protetti. Controlla in anteprima i conteggi e gli avvisi di accesso per ciascuna risorsa.
 
 L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono controllare le schede importate dalla pagina Articoli. La modalità completa acquisisce anagrafiche, foto accessibili, produttori, fornitori, ubicazioni, lotti e giacenze correnti. Lo storico delle transazioni e gli allegati amministrativi di InvenTree restano nel sistema di origine.
 
@@ -72,7 +112,7 @@ L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono 
 3. In Store Organizer apri **Admin → Plugin**. Tra i connettori inclusi espandi **inventree**. Se necessario premi **Installa** e poi **Abilita**.
 4. Apri **Admin → Import InvenTree**. Inserisci l’URL base raggiungibile dal server, per esempio `https://inventree.example.org`. Conserva l’eventuale sottopercorso dell’installazione. Ometti `/api/part/`, che l’app aggiunge automaticamente. Incolla il solo valore del token, senza prefisso e senza password.
 5. Scegli **Inventario completo**. Per recuperare una vecchia importazione lascia **Completa le precedenti importazioni InvenTree e crea le nuove schede**. Usa lo stesso URL di origine. Questa scelta completa le schede InvenTree senza sostituire i campi locali compilati e lascia intatte le altre schede. Puoi scegliere di creare solo i nuovi articoli oppure aggiornare anche i dati descrittivi delle schede esistenti. Usa **Solo catalogo** per la precedente lettura delle sole parti.
-6. Lascia attivi **Carica giacenze** e **Copia le foto** se vuoi recuperare anche questi dati. Concedi al token i permessi di lettura su parti, aziende, parti produttore e fornitore, scorte e ubicazioni. Verifica che lo store raggiunga le immagini protette sullo stesso server.
+6. Lascia attivi **Carica giacenze** e **Copia foto e loghi dei produttori** se vuoi recuperare anche questi dati. Concedi al token i permessi di lettura su parti, aziende, parti produttore e fornitore, scorte e ubicazioni. Verifica che lo store raggiunga le immagini protette sullo stesso server.
 7. Premi **Mostra anteprima**. Controlla i codici da sostituire, i codici provvisori, i produttori, i fornitori, le unità, i lotti, le ubicazioni e le foto previste. Se manca un permesso controlla gli avvisi e ripeti la prova dopo averlo abilitato. In assenza di modifiche applicabili il pulsante di conferma resta nascosto.
 8. Premi **Conferma importazione**. Lo store rilegge l’origine e verifica le schede e i lotti locali prima di scrivere. Se qualcosa cambia, ripeti l’anteprima. Le foto JPEG, PNG o WebP fino a 5 MiB e 20 megapixel vengono copiate negli upload. La foto locale resta prioritaria. Se una foto fallisce, controlla il riepilogo e la raggiungibilità del percorso media. Puoi ripetere il completamento.
 9. Cerca un codice in **Magazzino** e controlla **Scheda articolo**. Verifica marca, MPN, fornitori, SKU, ubicazioni, prezzi di acquisto, quantità e seriali disponibili. Revoca il token quando hai terminato.
@@ -83,7 +123,7 @@ L’importazione REST è riservata al ruolo **Admin**. Gli altri utenti possono 
 
 **Correggere le schede già importate.** Usa lo stesso URL, **Inventario completo** e **Completa le precedenti importazioni**. Per correggere solo anagrafiche e foto deseleziona **Carica giacenze**. Controlla il numero di sostituzioni prima di confermare. Quando identifica la parte, lo store sostituisce la chiave tecnica barcode_hash e conserva lotti, documenti collegati, categorie e storico. Il vecchio codice continua a trovare la scheda se univoco. Le chiavi interne conservano solo lettere e cifre. Se due parti diventano lo stesso codice, ad esempio AB-12 e AB12, l’operazione si interrompe. Correggi l’origine prima di riprovare.
 
-**Recuperare le immagini.** Attiva **Copia le foto** anche in **Solo catalogo**. L’importatore prova l’immagine principale e la miniatura. Riconosce inoltre i collegamenti JPEG, PNG e WebP nella descrizione verso i percorsi media della stessa istanza. Con la foto locale disponibile rimuove il collegamento dalla descrizione e conserva il testo. Se il download fallisce, verifica il riepilogo, i permessi e il percorso /media/ dietro il proxy. I collegamenti esterni e i reindirizzamenti non ricevono il token.
+**Recuperare le immagini.** Attiva **Copia foto e loghi dei produttori** anche in **Solo catalogo**. L’importatore prova l’immagine principale e la miniatura. Riconosce inoltre i collegamenti JPEG, PNG e WebP nella descrizione verso i percorsi media della stessa istanza. Con la foto locale disponibile rimuove il collegamento dalla descrizione e conserva il testo. Se il download fallisce, verifica il riepilogo, i permessi e il percorso /media/ dietro il proxy. I collegamenti esterni e i reindirizzamenti non ricevono il token.
 
 **Problemi frequenti.** Per accesso negato controlla scadenza, permessi ed eventuale MFA richiesta da InvenTree. Per endpoint non trovato verifica l’URL base. In caso di reindirizzamento usa l’URL finale HTTPS. Per una connessione fallita verifica DNS, certificato TLS e raggiungibilità dal container. La paginazione deve restare sulla stessa origine e terminare entro 1000 pagine.
 

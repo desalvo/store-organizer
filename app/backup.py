@@ -20,7 +20,7 @@ from .metadata import APP_BUILD, APP_CREATOR, APP_LICENSE, APP_NAME, APP_VERSION
 from .paths import project_path
 
 TABLES = (
-    "articles", "categories", "brands", "article_categories", "article_batches",
+    "articles", "categories", "brands", "article_categories", "locations", "article_batches",
     "batch_documents", "users", "app_config", "app_schema_migrations", "audit_log", "inventory_history",
 )
 PG_FORMAT = "store-organizer-pg-csv-v1"

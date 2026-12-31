@@ -2,27 +2,27 @@
 
 ## Dal banco allo scaffale
 
-Fotografa il prodotto e leggi l’etichetta. Confronta lo scatto con il ritaglio su fondo bianco. Scegli se migliorare la foto, tenere l’originale o rifarla.
+Usa il lettore, la fotocamera o la galleria. Acquisisci codici e foto da un link prodotto. Controlla la scheda prima di salvarla.
 
 ### Trova la scheda giusta
 
-Scrivi una parte del nome o cerca il produttore. Le categorie si aprono dalla radice e i suggerimenti mostrano il percorso completo. Dalla scheda controlli quantità, ubicazione e seriali.
+Cerca per marca o codice. Apri la scheda del produttore e completa dal web i dati mancanti. Confronta nel tempo prezzi e venditori delle offerte di ogni lotto.
 
 ### Tieni insieme merce e documenti
 
-Apri un lotto e allega un DDT, una fattura, una bolla, uno scontrino o un ordine. Anche dopo aver esaurito la scorta puoi ritrovare il documento in archivio e decidere per quanto tempo conservarlo.
+Stampa il QR dello scaffale. Scansiona un lotto e spostalo anche in parte, scegliendo i seriali. Ritrova fatture e bolle nell’archivio dei lotti d’origine.
 
 ### Prepara il prossimo ordine
 
-Verifica quali articoli sono esauriti, confronta i prezzi e imposta una soglia di riordino. Stampa il riepilogo o esporta un foglio di conta suddiviso per ubicazione.
+Apri Inventario per leggere le scorte di ogni ubicazione. I grafici evidenziano gli esauriti e le scorte basse. Esporta la conta e verifica il valore per valuta.
 
 ## Dati e strumenti sotto controllo
 
-Importa da InvenTree i codici prodotto, le fotografie, i produttori e i lotti. Controlla in anteprima quali schede completare e quali giacenze sono già presenti.
+Importa da InvenTree articoli, foto, ubicazioni, produttori, loghi e lotti. Verifica in anteprima cosa aggiungere alle schede esistenti.
 
 ### Estensioni a scelta
 
-Dal catalogo GitHub installa i report compatibili con la versione del server. Per le etichette combina lettura locale dei codici e OCR con un modello visivo facoltativo su CPU o un servizio esterno.
+Scegli Icecat per l’elettronica o attiva altri cataloghi per codice. Aggiungi i report da GitHub. Affianca all’OCR un modello su CPU o un servizio esterno.
 
 ### Verifiche e recupero
 

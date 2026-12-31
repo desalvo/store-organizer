@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Inventario · Store Organizer{% endblock %}
+{% block content %}
+<div class="analysis-page warehouse">
+<header class="stats-header">
+  <p class="eyebrow">Situazione al {{ observed }}</p>
+  <h1>Inventario</h1>
+  <div class="op-tools no-print">
+    <a class="button-link" href="{{ page_url() }}">{{ icon('refresh',18) }} Aggiorna</a>
+    <a class="button-link secondary-link" href="{{ page_url(export='csv') }}">Esporta tutti i risultati in CSV</a>
+    <a href="{{ url_for('ops.statistics') }}">Andamento nel tempo {{ icon('arrow',16) }}</a>
+  </div>
+</header>
+<details class="card no-print">
+<summary>Filtra inventario · Nome, categoria, ubicazione e disponibilità</summary>
+<form class="op-grid" method="get">
+  <label>Cerca<input name="q" value="{{ request.args.get('q','') }}" placeholder="Nome, codice o produttore"></label>
+  <label>Categoria<select name="category"><option value="">Tutte le categorie</option>
+    {% for c in categories %}<option value="{{ c.id }}" {% if request.args.get('category') == c.id|string %}selected{% endif %}>{{ c.path }}</option>{% endfor %}
+  </select></label>
+  <label>Ubicazione<select name="place"><option value="">Tutto il magazzino</option>
+    <option value="-" {% if request.args.get('place') == '-' %}selected{% endif %}>Senza ubicazione</option>
+    {% for p in places %}<option value="{{ p.uid }}" {% if request.args.get('place') == p.uid %}selected{% endif %}>{{ p.label }}</option>{% endfor %}
+  </select></label>
+  <label>Disponibilità<select name="stock"><option value="">Tutti gli stati</option>
+    {% for key,title in states.items() %}<option value="{{ key }}" {% if key == request.args.get('stock') %}selected{% endif %}>{{ title }}</option>{% endfor %}
+  </select></label>
+  <label>Soglia scorta<input type="number" name="threshold" min="0" value="{{ threshold }}"></label>
+  <div class="op-tools"><button>Applica</button><a href="{{ url_for('ops.warehouse') }}">Azzera filtri</a></div>
+</form>
+</details>
+{% if request.args.get('q') or request.args.get('stock') or request.args.get('place') or request.args.get('category') %}
+<p><strong>Filtri attivi</strong> · {{ request.args.get('q','') }}
+  {% for c in categories if request.args.get('category')==c.id|string %} {{ c.path }} {% endfor %}
+  {% for p in places if request.args.get('place')==p.uid %} {{ p.label }} {% endfor %}
+  {% if request.args.get('place')=='-' %} Senza ubicazione {% endif %}
+  {{ states.get(request.args.get('stock'),'') }} · <a href="{{ url_for('ops.warehouse') }}">Azzera filtri</a></p>
+{% endif %}
+<p class="hint">I totali comprendono tutti i risultati dei filtri. Se scegli un’ubicazione, vedi solo le scorte di quella sede.</p>
+<div class="report-kpi">
+  {% for title,n in [('Articoli',count),('Unità disponibili',totals["units"]),('Lotti',totals["lots"]),('Articoli esauriti',totals["empty"]),('Scorta bassa',totals["low"]),('Unità senza ubicazione',totals["unplaced"])] %}
+  <div><small>{{ title }}</small><strong>{{ n }}</strong></div>
+  {% endfor %}
+</div>
+<div class="report-grid">
+  <section class="card"><h2>Disponibilità</h2>
+    <p class="hint">Soglia di scorta bassa per articolo · {{ threshold }} unità</p>
+    {% for state,title in states.items() %}
+      <a class="stock-bar {{ state }}" href="{{ page_url(stock=state,page=1) }}">
+        <span>{{ title }}</span><strong>{{ totals[state] }}</strong>
+        <progress value="{{ totals[state] }}" max="{{ count or 1 }}" aria-label="{{ title }}"></progress>
+      </a>
+    {% endfor %}
+    <h3>Valore di acquisto</h3>
+    {% for currency,v in values_by_currency %}<strong>{{ '%.2f'|format(v) }} {{ currency }}</strong> {% else %}—{% endfor %}
+    <p class="hint">Escluse {{ totals["unpriced"] }} unità senza prezzo o valuta. Per i lotti privi di valuta si usa quella dell’articolo.</p>
+  </section>
+  <section class="card"><h2>Unità per ubicazione</h2>
+    <p class="hint">Le prime sei per quantità. Seleziona una barra per filtrare.</p>
+    {% for (uid,label),qty in by_place %}
+      <a class="stock-bar" href="{{ page_url(place=uid,page=1) }}">
+        <span>{{ label }}</span><strong>{{ qty }}</strong>
+        <progress value="{{ qty }}" max="{{ totals["units"] or 1 }}" aria-label="{{ label }}"></progress>
+      </a>
+    {% else %}<p>Nessuna unità disponibile.</p>{% endfor %}
+  </section>
+</div>
+<section class="card">
+  <div class="section-title"><h2>Articoli e giacenze</h2><span>Pagina {{ page }} di {{ pages }}</span></div>
+  <div class="table-wrap">
+  <table><thead><tr><th>Articolo</th><th>Produttore</th><th>Giacenza</th><th>Stato</th><th>Lotti e ubicazioni</th></tr></thead>
+  <tbody>
+  {% for row in entries %}
+  <tr>
+    <td><a href="{{ url_for('store_organizer.article_detail',barcode=row.barcode) }}"><strong>{{ row.name }}</strong></a><br><code>{{ row.code }}</code></td>
+    <td>{{ row.maker or '—' }}</td>
+    <td><strong class="qty-total">{{ row.qty }}</strong> pz</td>
+    <td><span class="stock-state {{ row.state }}">{{ states[row.state] }}</span></td>
+    <td>{% for lot in row.lots %}
+      <div class="lot-line">
+        {% if lot.id %}<a href="{{ url_for('store_organizer.batch_detail',batch_id=lot.id) }}">#{{ lot.id }} {{ lot.batch_code or '' }}</a> · {% endif %}
+        {{ lot.location or 'Senza ubicazione' }} · <b>{{ lot.quantity }} pz</b>
+      </div>
+    {% endfor %}</td>
+  </tr>
+  {% else %}<tr><td colspan="5">Nessun articolo trovato.</td></tr>{% endfor %}
+  </tbody></table>
+  </div>
+  <nav class="op-tools" aria-label="Pagine inventario">
+    {% if page>1 %}<a href="{{ page_url(page=page-1) }}">Precedente</a>{% endif %}
+    {% if page<pages %}<a href="{{ page_url(page=page+1) }}">Successiva</a>{% endif %}
+  </nav>
+</section>
+</div>
+{% endblock %}

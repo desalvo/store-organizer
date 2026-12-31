@@ -39,7 +39,7 @@ def parse_code_payload(value: str) -> dict[str, str]:
 
     QR scanners normally submit decoded text. This function extracts GTIN, EAN,
     UPC or ISBN values from plain strings, URL query parameters or arbitrary QR
-    payloads. Amazon ASIN/login scraping is intentionally not supported.
+    payloads. Extract Amazon product IDs locally, without following a scanned URL.
     """
     raw = (value or "").strip()
     if not raw:
@@ -49,7 +49,25 @@ def parse_code_payload(value: str) -> dict[str, str]:
     if normalized.isdigit() and len(normalized) in {8, 12, 13, 14} and is_valid_gtin(normalized):
         return {"type": "barcode", "value": normalized, "raw": raw}
 
-    parsed = urlparse(raw)
+    try:
+        parsed = urlparse(raw)
+    except ValueError:
+        return {"type":"qr_text", "value":raw, "raw":raw}
+    asin = None
+    if parsed.hostname in {"www.amazon.it","amazon.it","m.amazon.it","www.amazon.com","amazon.com",
+                            "www.amazon.de","www.amazon.co.uk","www.amazon.fr","www.amazon.es"}:
+        asin = re.search(r"/(?:dp|gp/product|gp/aw/d)/([a-z0-9]{10})(?:/|$)",parsed.path,re.I)
+    elif not parsed.scheme:
+        asin = re.fullmatch(r"(?:ASIN[ :]+)?(B[A-Z0-9]{9})",raw,re.I)
+    if asin:
+        code = asin.group(1).upper()
+        return {"type":"asin","value":code,"raw":code}
+    gs1 = re.search(r"(?:^|/)01/([^/]+)(?:/|$)",parsed.path) if parsed.netloc else re.match(r"^\(01\)(\d{14})",raw)
+    if gs1:
+        gtin = gs1.group(1)
+        if gtin.isdigit() and is_valid_gtin(gtin):
+            return {"type":"barcode", "value":gtin, "raw":raw}
+        return {"type":"qr_text", "value":raw, "raw":raw}
     if parsed.scheme and parsed.netloc:
         query = parse_qs(parsed.query)
         for key in ("barcode", "ean", "upc", "gtin", "isbn"):

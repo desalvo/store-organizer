@@ -12,7 +12,7 @@ from urllib.parse import urljoin, urlsplit, unquote
 
 import requests
 
-from . import db, labels
+from . import db, labels, locations as places, profiles
 from .database import execute, fetchall, transaction
 from .catalog import Article, normalize_barcode
 from .inventree_import import _article_from_inventree_part, _first, read_pages, media_files, is_blank_image, product_code, technical_code
@@ -107,7 +107,133 @@ class Inventory:
     stock: bool
     photos: bool
     skipped: int
+    places: dict
+    producers: dict
     catalog: bool = False
+
+
+def manufacturer_directory(companies, relations, photos):
+    by_id = {key(c["pk"]): c for c in companies if c.get("pk")}
+    by_name = {_first(c, "name"): c for c in companies}
+    records = [c for c in companies if c.get("is_manufacturer")]
+    for item in relations:
+        inline = detail(item, "manufacturer")
+        ref = key(item.get("manufacturer") or inline)
+        name = _first(inline, "name") or _first(item, "manufacturer_name")
+        record = {"name": name, **inline}
+        record.update({k:v for k,v in by_id.get(ref, by_name.get(name, {})).items() if v not in (None, "")})
+        records.append(record)
+    result = {}
+    for c in records:
+        name = _first(c, "name")
+        if not name:
+            continue
+        address = c.get("primary_address") or c.get("address") or {}
+        if isinstance(address, list):
+            address = next(iter(address), {})
+        addr = address if isinstance(address, dict) else {}
+        description = ", ".join(str(addr[k]) for k in (
+            "line1","line2","postal_code","postal_city","province","country") if addr.get(k))
+        roles = [label for field,label in (("is_supplier","Fornitore"),("is_customer","Cliente"),
+                                           ("is_internal","Interno")) if c.get(field)]
+        profile = {k:_first(c,k) for k in ("description","contact","phone","email","currency","tax_id",
+                                          "notes","parts_manufactured","parts_supplied")}
+        profile.update(address=description or (address if isinstance(address,str) else ""),
+                       roles=", ".join(["Produttore", *roles]), source_id=key(c.get("pk")),
+                       status=("Attivo" if c["active"] else "Inattivo") if "active" in c else "",
+                       tags=", ".join(str(t) for t in (c.get("tags") or [])) if isinstance(c.get("tags"),list) else _first(c,"tags"),
+                       parameters="\n".join(f"{p['name']} · {p['value']} {p['unit']}".strip() for p in technical_data(c)))
+        for k in ("phone","email"):
+            profile[k] = profile[k] or _first(addr,k)
+        record = result.setdefault(name, dict(profile={}, website="", source="", images=[]))
+        record["profile"].update({k:v for k,v in profile.items() if v})
+        for column, keys in (("website", ("website","website_url","url")), ("source", ("link","source_url"))):
+            record[column] = profiles.web_link(_first(c, *keys)) or record[column]
+        if photos:
+            images = media_files(c, "image", "logo", "logo_url", "image_url", "thumbnail")
+            record["images"] = list(dict.fromkeys(record["images"] + images))
+    return result
+
+
+def location_directory(records, stock, parts):
+    """Use complete paths, including empty bins. Fall back to embedded details on reduced APIs."""
+    by_id = {key(r["pk"]): dict(r) for r in records if r.get("pk")}
+    for row in by_id.values():
+        if not _first(row, "pathstring"):
+            names, seen, node = [], set(), row
+            while node and key(node) not in seen:
+                seen.add(key(node))
+                names.append(_first(node,"name"))
+                node = by_id.get(key(node.get("parent")))
+            row["pathstring"] = " / ".join(reversed(list(filter(None,names))))
+    result = {}
+    def include(label, ref, item):
+        if not label:
+            return
+        notes = "\n".join(dict.fromkeys(_first(item,k) for k in ("description","notes") if _first(item,k)))
+        values = places.from_label(label, notes)
+        previous = result.get(values["norm"])
+        if previous and previous["ref"] and ref and previous["ref"] != ref:
+            raise ValueError(f"Percorso duplicato in InvenTree: {label}. Controlla le ubicazioni.")
+        if not previous or (ref and not previous["ref"]):
+            result[values["norm"]] = dict(values=values, ref=ref)
+    for ref, row in by_id.items():
+        include(_first(row,"pathstring","name"), ref, row)
+    for field, rows in (("location",stock), ("default_location",parts)):
+        for row in rows:
+            inline = detail(row,field)
+            ref = key(row.get(field) or inline)
+            label = _first(by_id.get(ref,{}),"pathstring") or path(row,field) or ("#" + ref if ref else "")
+            if label:
+                row[field+"_detail"] = dict(inline, pathstring=label)
+                include(label, ref, inline)
+    return by_id, result
+
+
+def directory_plan(inventory, mode):
+    producers = {b["name"]: b for b in fetchall("SELECT name,website_url,source_url,logo_url,profile_data FROM brands")
+                 if b["name"] in inventory.producers} if inventory.producers else {}
+    locations = fetchall("SELECT * FROM locations ORDER BY uid") if inventory.places else []
+    logos = {name: record["images"] for name,record in inventory.producers.items()
+             if record["images"] and not producers.get(name,{}).get("logo_url")
+             and not (mode == "new" and name in producers)}
+    return producers, locations, logos
+
+
+def import_places(inventory, mode):
+    linked = {}
+    for norm, item in inventory.places.items():
+        external = fingerprint([inventory.origin, item["ref"]]) if item["ref"] else None
+        place = places.ensure(item["values"], external, enrich=mode != "new")
+        linked[norm] = place["uid"]
+    return linked
+
+
+def import_producers(inventory, mode, existing, logos, directory, url, moved):
+    for name, item in inventory.producers.items():
+        old = existing.get(name, {})
+        if old and mode == "new":
+            continue
+        logo = old.get("logo_url") or ""
+        if logos.get(name):
+            target = directory / ("maker-" + logos[name].name)
+            logos[name].rename(target)
+            moved.append(target)
+            logo = url(target.name)
+        website = old.get("website_url") or item["website"]
+        source = old.get("source_url") or item["source"]
+        if mode == "update":
+            website = item["website"] or website
+            source = item["source"] or source
+        execute("""INSERT INTO brands(name,website_url,logo_url,source_url)
+                   VALUES(:name,:website,:logo,:source) ON CONFLICT(name) DO UPDATE SET
+                   website_url=EXCLUDED.website_url, logo_url=EXCLUDED.logo_url,
+                   source_url=EXCLUDED.source_url, updated_at=CURRENT_TIMESTAMP""",
+                dict(name=name, website=website, logo=logo, source=source))
+        profiles.save(name, old, item["profile"], fill=mode == "fill")
+        if logo:
+            execute("""UPDATE articles SET brand_image_url=:logo WHERE brand=:name AND coalesce(brand_image_url,'')=''""",
+                    dict(name=name, logo=logo))
 
 
 def read_inventory(base, token, stock, photos, *, catalog=False):
@@ -127,10 +253,9 @@ def read_inventory(base, token, stock, photos, *, catalog=False):
 
     makers = optional("company/part/manufacturer", "&manufacturer_detail=true&part_detail=false") or []
     vendors = optional("company/part", "&supplier_detail=true&manufacturer_detail=true&part_detail=false") or []
-    companies = {}
-    if any(item.get(role) and not detail(item, role) for role, records in
-           (("manufacturer", makers), ("supplier", vendors)) for item in records):
-        companies = {key(c["pk"]): _first(c, "name") for c in optional("company") or [] if c.get("pk")}
+    company_rows = optional("company", "&address_detail=true&parameters=true") or []
+    producers = manufacturer_directory(company_rows, makers + vendors, photos)
+    companies = {key(c["pk"]): _first(c, "name") for c in company_rows if c.get("pk")}
     by_maker = related(makers, "manufacturer", companies)
     by_vendor = related(vendors, "supplier", companies)
     for item in vendors:
@@ -141,10 +266,7 @@ def read_inventory(base, token, stock, photos, *, catalog=False):
     if any(p.get("category") and not detail(p, "category") for p in parts):
         categories = {key(c["pk"]): c for c in optional("part/category") or [] if c.get("pk")}
     rows = optional("stock", "&in_stock=true&location_detail=true&path_detail=true&part_detail=false") if stock else None
-    locations = {}
-    if any(item.get(field) and not path(item, field) for field, records in
-           (("location", rows or []), ("default_location", parts)) for item in records):
-        locations = {key(c["pk"]): c for c in optional("stock/location") or [] if c.get("pk")}
+    locations, directory = location_directory(optional("stock/location") or [], rows or [], parts) if not catalog else ({}, {})
     by_part = defaultdict(list)
     for row in rows or []:
         pk = key(row.get("part"))
@@ -190,7 +312,7 @@ def read_inventory(base, token, stock, photos, *, catalog=False):
         media = media_files(part, "image", "image_url", "thumbnail") if photos else []
         entries.append(Entry(article, metadata, list(dict.fromkeys(filter(None, media))),
                              sorted(by_part[pk], key=lambda x: x["pk"]) if rows is not None else None))
-    return Inventory(base, entries, pages, warnings, stock, photos, skipped, catalog)
+    return Inventory(base, entries, pages, warnings, stock, photos, skipped, directory, producers, catalog)
 
 
 def _merge(article, current, mode):
@@ -213,7 +335,7 @@ def _media_url(base, value):
     origin = urlsplit(base)
     if not value or is_blank_image(value) or "\\" in value or any(ord(c)<32 for c in value):
         return None
-    if value.startswith(("part_images/", "thumbnails/")):
+    if value.startswith(("part_images/", "company_images/", "thumbnails/")):
         value = "media/" + value
     try:
         dest = urlsplit(urljoin(base+"/",value))
@@ -369,8 +491,11 @@ def prepare(inventory, mode):
                                           quantity=int(amount) if load else 0,
                                           stock_preserved=bool(amount and not load),
                                           location=next((r["location"] for r in entry.stock or [] if r["location"]), "")))
+    producers, locations, logos = directory_plan(inventory, mode)
+    summary.update(location_count=len(inventory.places), producer_count=len(inventory.producers), logos=len(logos))
     summary["revision"] = fingerprint([source, mode, inventory.catalog, inventory.stock, inventory.photos, inventory.skipped,
-                                       inventory.warnings, revision])
+                                       inventory.warnings, revision, inventory.places, inventory.producers,
+                                       producers, locations])
     return changes, summary
 
 
@@ -423,7 +548,7 @@ def _category_chain(entry):
     return parent
 
 
-def _save_entry(entry):
+def _save_entry(entry, linked):
     article = entry.article
     if entry.former:
         _move_code(entry.former,article.barcode)
@@ -461,17 +586,19 @@ def _save_entry(entry):
                 notes.append(title + " " + s[field])
         db.create_article_batch(article.barcode, int(Decimal(s["quantity"])), s["batch_date"],
                                 s["serial_numbers"], " · ".join(notes), s["batch_code"],
-                                s["purchase_unit_price"], location=s["location"], purchase_currency=s["currency"])
+                                s["purchase_unit_price"], location_id=linked.get(places.normalize(s["location"]), ""),
+                                purchase_currency=s["currency"])
 
 
 class Changed(Exception):
     pass
 
 
-def apply_inventory(inventory, mode, token, revision, directory, public_url, audit):
+def apply_inventory(inventory, mode, token, revision, directory, public_url, audit, logo_dir, logo_url):
     """Stage downloads outside the database lock and recheck all reviewed state before writing."""
     with transaction(snapshot=True):
         changes, summary = prepare(inventory, mode)
+        existing, _, logo_targets = directory_plan(inventory, mode)
     if revision is None and inventory.catalog:
         revision = summary["revision"]
     if not revision or revision != summary["revision"]:
@@ -483,13 +610,16 @@ def apply_inventory(inventory, mode, token, revision, directory, public_url, aud
         with ThreadPoolExecutor(max_workers=4) as pool:
             photos = dict(zip(targets, pool.map(lambda urls: _photo(inventory.origin, token, urls, work),
                                                 targets.values())))
+            logos = dict(zip(logo_targets, pool.map(lambda urls: _photo(inventory.origin, token, urls, work),
+                                                     logo_targets.values())))
         try:
             with transaction() as conn:
                 if conn.dialect.name == "postgresql":
-                    conn.exec_driver_sql("LOCK TABLE articles, article_batches IN EXCLUSIVE MODE")
+                    conn.exec_driver_sql("LOCK TABLE articles, locations, article_batches, brands IN EXCLUSIVE MODE")
                 changes, summary = prepare(inventory, mode)
                 if revision != summary["revision"]:
                     raise Changed
+                linked = import_places(inventory, mode)
                 for entry in changes:
                     file = photos.get(entry.article.barcode)
                     if file:
@@ -504,14 +634,18 @@ def apply_inventory(inventory, mode, token, revision, directory, public_url, aud
                             source = descriptions[entry.metadata["part"]]
                             cleaned = clean_description(source, references(inventory.origin, source))
                         entry.article = replace(entry.article, description=cleaned)
-                    _save_entry(entry)
+                    _save_entry(entry, linked)
                     if entry.former:
                         audit("inventree_product_code",entry.article.barcode,"codice tecnico sostituito")
-                audit("inventree_import", str(len(changes)), f"batches={summary['batches']} photos={len(moved)}")
+                summary["copied"] = len(moved)
+                import_producers(inventory, mode, existing, logos, logo_dir, logo_url, moved)
+                summary["logos_copied"] = len(moved) - summary["copied"]
+                audit("inventree_import", str(len(changes)), f"batches={summary['batches']} photos={len(moved)} "
+                      f"locations={len(linked)} producers={len(inventory.producers)}")
         except Exception:
             for file in moved:
                 file.unlink(missing_ok=True)
             raise
     summary["photo_failures"] = [code for code, file in photos.items() if not file]
-    summary["copied"] = len(moved)
+    summary["logo_failures"] = [name for name, file in logos.items() if not file]
     return dict(imported=len(changes), **summary)

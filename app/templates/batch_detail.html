@@ -16,13 +16,14 @@
     <dl class="info-list">
       <dt>ID tecnico batch</dt><dd><code>{{ batch.id }}</code></dd>
       <dt>Data batch</dt><dd>{{ batch.batch_date or '-' }}</dd>
-      <dt>Ubicazione</dt><dd>{{ batch.location or "—" }}</dd>
+      <dt>Ubicazione</dt><dd>{% if batch.location_id %}<a href="{{ url_for('store_organizer.location_detail', uid=batch.location_id) }}">{{ batch.location }}</a>{% else %}{{ batch.location or "—" }}{% endif %}</dd>
       <dt>Tag</dt><dd>{{ batch.batch_code or '-' }}</dd>
       <dt>Quantità batch</dt><dd>{{ batch.quantity }}</dd>
       <dt>Prezzo unitario di acquisto</dt><dd>{{ batch.purchase_unit_price or '-' }}</dd>
       <dt>Produttore articolo</dt><dd>{{ batch.article_brand or '-' }}</dd>
       <dt>Note</dt><dd>{{ batch.notes or '-' }}</dd>
     </dl>
+    {% include "_transfer.html" %}
     <h3>Identificativi / seriali</h3>
     {% if batch.serial_numbers %}
     <pre class="serial-box">{{ batch.serial_numbers }}</pre>
@@ -47,7 +48,7 @@
           </label>
       <label>Valuta di acquisto<input name="purchase_currency" maxlength="3" pattern="[a-zA-Z]{3}" placeholder="EUR" value="{{ batch.purchase_currency or "" }}"></label>
         </div>
-        <label>Ubicazione<input name="location" value="{{ batch.location or '' }}"></label>
+        {% include '_location_picker.html' %}
         <label>Seriali / identificativi
           <textarea name="serial_numbers" rows="5">{{ batch.serial_numbers }}</textarea>
         </label>
@@ -66,7 +67,7 @@
     <p><code>STORE-ORGANIZER-BATCH:{{ batch.id }}</code></p>
   </div>
 </section>
-
+{% include "_batch_offer.html" %}
 {% if current_user.can_write %}
 <section class="card">
   <div class="section-title"><div><p class="eyebrow">Azioni batch</p><h2>Eliminazione batch</h2></div></div>

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from functools import wraps
+from dataclasses import replace
+from .plugins.product_codes import CATALOGUES
+from .plugins.equipment import EQUIPMENT, SETTINGS, EquipmentPlugin
 import json
 import os
 import re
@@ -16,7 +19,7 @@ import requests
 
 from .auth import admin_required, authenticate_ldap, authenticate_local, handle_sso_callback, sso_enabled, sso_login_redirect
 from .backup import build_full_backup
-from . import maintenance, labels, vision, inventree_inventory, db
+from . import shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
 from .database import fetchall, fetchone, transaction
 from sqlalchemy.exc import SQLAlchemyError
 from .catalog import Catalog, Article, normalize_barcode
@@ -111,7 +114,7 @@ def _is_plugin_enabled(name: str, plugin_type: str | None = None) -> bool:
 def inject_navigation_flags():
     return {
         "inventree_plugin_enabled": _is_plugin_enabled("inventree", "import"),
-        "google_web_plugin_enabled": _is_plugin_enabled("google_web_search", "lookup"),
+        "google_web_plugin_enabled": _web_enabled(),
     }
 
 
@@ -265,22 +268,9 @@ def _absolute_url(base: str, candidate: str) -> str:
 
 def _extract_logo_from_url(url: str) -> str:
     try:
-        response = requests.get(url, timeout=5, headers={"User-Agent": os.getenv("SO_USER_AGENT", "StoreOrganizer/1.0")})
-        response.raise_for_status()
-        html = response.text[:500000]
-    except Exception:
+        return company_web.inspect_site(url).get("logo_url","")
+    except company_web.ERRORS:
         return ""
-    patterns = [
-        r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)',
-        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
-        r'<link[^>]+rel=["\'][^"\']*(?:icon|apple-touch-icon)[^"\']*["\'][^>]+href=["\']([^"\']+)',
-        r'<link[^>]+href=["\']([^"\']+)["\'][^>]+rel=["\'][^"\']*(?:icon|apple-touch-icon)[^"\']*["\']',
-    ]
-    for pattern in patterns:
-        match = re.search(pattern, html, flags=re.IGNORECASE)
-        if match:
-            return _absolute_url(url, match.group(1))
-    return ""
 
 
 def _google_brand_candidates(brand: str) -> list[dict]:
@@ -294,15 +284,13 @@ def _google_brand_candidates(brand: str) -> list[dict]:
             headers={"User-Agent": os.getenv("SO_USER_AGENT", "StoreOrganizer/1.0")},
         )
         response.raise_for_status()
-        html = response.text
-        for match in re.finditer(r'href="/url\?q=([^"&]+)', html):
-            url = parse_qs("q=" + match.group(1)).get("q", [""])[0]
+        seen = set()
+        for url in _candidate_urls_from_google_html(response.text[:800000], limit=12):
             parsed = urlparse(url)
-            if not parsed.scheme or "google." in parsed.netloc:
+            if not profiles.web_link(url) or parsed.hostname in seen or "gstatic." in parsed.netloc:
                 continue
-            if any(item["url"] == url for item in candidates):
-                continue
-            candidates.append({"title": parsed.netloc.replace("www.", ""), "url": url, "logo_url": ""})
+            seen.add(parsed.hostname)
+            candidates.append({"title": parsed.netloc.removeprefix("www."), "url": url, "logo_url": ""})
             if len(candidates) >= 5:
                 break
     except requests.RequestException as exc:
@@ -426,7 +414,7 @@ def index():
 @login_required
 @require_writer
 def article_lookup_page():
-    return render_template("article_lookup.html", categories=list_categories(), vision_enabled=labels.vision_enabled(),
+    return render_template("article_lookup.html", icecat_enabled=_is_plugin_enabled("icecat","lookup"), amazon_enabled=_is_plugin_enabled("amazon_it","lookup"), categories=list_categories(), vision_enabled=labels.vision_enabled(),
                            vision_destination=vision.destination(), vision_revision=vision.config()["revision"])
 
 
@@ -672,7 +660,23 @@ def _provider_config_groups() -> list[dict]:
             "secret": bool(secret or row.get("is_secret")),
         }
 
+    additional = []
+    for key, (title, description) in EQUIPMENT.items():
+        fields = [field(f"provider.{key}.enabled","Stato","Attiva il plugin per le nuove ricerche.",boolean=True)]
+        for param,label,secret in SETTINGS[key]:
+            fields.append(field(f"provider.{key}.{param}",label,"Configura solo per il tuo account.",secret=secret))
+        free = key in ("amazon_it","icecat")
+        additional.append(dict(title=title,kind="Tecnologia e marketplace",description=description,
+                               badge="opzione gratuita" if free else "richiede credenziali",free=free,fields=fields))
+    for key, (title, description) in CATALOGUES.items():
+        fields = [field(f"provider.{key}.enabled","Stato","Invia solo il GTIN verificato.",boolean=True)]
+        if key=="goupc_api":
+            fields.append(field("provider.goupc_api.api_key","API key","Chiave Go-UPC. Verifica prima la quota.",secret=True))
+        additional.append(dict(title=title,kind="Barcode e QR con GTIN",description=description,
+                               badge="richiede chiave" if key=="goupc_api" else "senza chiave",
+                               free=key!="goupc_api",fields=fields))
     return [
+        *additional,
         {
             "title": "Wikidata GTIN",
             "kind": "Tecnologia / conoscenza aperta",
@@ -1024,16 +1028,8 @@ def _localize_producer_logo(logo_url: str, producer_name: str) -> str:
         return ""
     if logo_url.startswith(url_for("store_organizer.producer_logo_file", filename="")):
         return logo_url
-    parsed = urlparse(logo_url)
-    if parsed.scheme not in {"http", "https"}:
-        return logo_url
-    response = requests.get(logo_url, timeout=10, headers={"User-Agent": "StoreOrganizer/0.1"})
-    response.raise_for_status()
-    content_type = (response.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
-    ext = _PRODUCER_LOGO_ALLOWED_TYPES.get(content_type)
-    if not ext:
-        ext = Path(parsed.path).suffix.lower()
-    return _store_producer_logo_bytes(response.content, producer_name, ext)
+    image, ext, _ = _web_logo(logo_url)
+    return _store_producer_logo_bytes(image, producer_name, ext)
 
 
 @bp.get("/uploads/producer-logos/<path:filename>")
@@ -1105,7 +1101,12 @@ def _localize_article_image(image_url: str, article_name: str) -> str:
 def _localize_article_image_for_article(article: Article) -> Article:
     if article.image_url:
         try:
-            article.image_url = _localize_article_image(article.image_url, article.name or article.barcode)
+            if article.provenance in {item[0] for item in (CATALOGUES | EQUIPMENT).values()}:
+                body, ext, _ = _web_logo(article.image_url)
+                path = _store_article_image_bytes(body, article.name or article.barcode, ext)
+            else:
+                path = _localize_article_image(article.image_url, article.name or article.barcode)
+            return replace(article, image_url=path)
         except Exception as exc:
             current_app.logger.warning("Article image could not be copied locally for %s: %s", article.barcode, exc)
     return article
@@ -1121,6 +1122,93 @@ def article_image_file(filename: str):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     if safe.lower().endswith(".svg"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox"
+    return response
+
+
+@bp.app_template_global()
+def location_options():
+    if "places" not in g:
+        g.places = locations.options()
+    return g.places
+
+
+def _selected_location(data):
+    uid = data.get("location_id")
+    if data.get("location") or ("location_id" in data and (
+            not isinstance(uid, str) or (uid and not locations.get(uid)))):
+        abort(400, description="Seleziona un’ubicazione dall’elenco.")
+    return uid
+
+
+@bp.get("/locations")
+@login_required
+def locations_page():
+    return render_template("locations.html", places=locations.listing())
+
+
+@bp.get("/locations/<uid>")
+@login_required
+def location_detail(uid):
+    place = locations.get(uid)
+    if not place:
+        abort(404)
+    lots = fetchall("""SELECT b.id,b.batch_code,b.quantity,b.article_barcode,a.name
+        FROM article_batches b JOIN articles a ON a.barcode=b.article_barcode
+        WHERE b.location_id=:uid ORDER BY lower(a.name),b.id""", {"uid":uid})
+    return render_template("location_detail.html", place=place, lots=lots)
+
+
+@bp.post("/locations")
+@bp.post("/api/locations", endpoint="inline_location")
+@bp.post("/locations/<uid>/edit")
+@login_required
+@require_writer
+def save_location(uid=None):
+    inline = request.path.startswith("/api/")
+    try:
+        values = locations.fields(*(request.form.get(key, "") for key in ("name","position","notes")))
+        with transaction():
+            place = locations.save(values, uid)
+            _audit("location_edit" if uid else "location_create", place["uid"])
+    except ValueError as exc:
+        if inline:
+            return jsonify(error=str(exc)), 409
+        flash(str(exc), "error")
+        return redirect(url_for(".location_detail", uid=uid) if uid else url_for(".locations_page"))
+    if inline:
+        return jsonify(uid=place["uid"], label=place["label"]), 201
+    flash("Ubicazione salvata.", "ok")
+    return redirect(url_for(".location_detail", uid=place["uid"]))
+
+
+@bp.post("/locations/<uid>/delete")
+@login_required
+@require_writer
+def delete_location(uid):
+    try:
+        with transaction():
+            locations.remove(uid)
+            _audit("location_delete", uid)
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for(".location_detail", uid=uid))
+    flash("Ubicazione eliminata.", "ok")
+    return redirect(url_for(".locations_page"))
+
+
+@bp.get("/locations/<uid>/qr.svg")
+@login_required
+def location_qr(uid):
+    import qrcode
+    import qrcode.image.svg
+    if not locations.get(uid):
+        abort(404)
+    secure = request.is_secure or request.headers.get("X-Forwarded-Proto","").split(",")[0].strip() == "https"
+    address = url_for(".location_detail", uid=uid, _external=True, _scheme="https" if secure else "http")
+    svg = qrcode.make(address, image_factory=qrcode.image.svg.SvgPathFillImage)
+    response = Response(svg.to_string(), mimetype="image/svg+xml")
+    if request.args.get("download") == "1":
+        response.headers["Content-Disposition"] = f'attachment; filename="ubicazione-{uid}.svg"'
     return response
 
 
@@ -1144,17 +1232,21 @@ def producers_page():
             except Exception as exc:
                 flash(f"Logo produttore non copiato localmente: {exc}", "error")
                 return redirect(url_for("store_organizer.producers_page"))
-            upsert_brand(
-                name,
-                website_url=request.form.get("website_url", "").strip(),
-                logo_url=logo_url,
-                source_url=request.form.get("source_url", "").strip(),
-                raw_payload={"source": "producer_management"},
-            )
+            with transaction():
+                old = get_brand(name) or {}
+                if old and request.form.get("new_only"):
+                    flash("Produttore già registrato. Completa i campi dalla sua scheda.", "error")
+                    return redirect(url_for(".brand_detail", brand=name))
+                upsert_brand(name,
+                    website_url=profiles.web_link(request.form.get("website_url")) or old.get("website_url"),
+                    logo_url=logo_url or old.get("logo_url"),
+                    source_url=profiles.web_link(request.form.get("source_url")) or old.get("source_url"),
+                    raw_payload={"source": "producer_management"})
+                profiles.save(name, old, {k:v for k,v in request.form.items() if v.strip()})
             _audit("producer_upsert", name)
             flash("Produttore salvato.", "ok")
         return redirect(url_for("store_organizer.producers_page"))
-    return render_template("producers.html", producers=list_brands())
+    return render_template("producers.html", producers=list_brands(), fields=profiles.FIELDS)
 
 
 @bp.post("/operators/producers/<path:name>/delete")
@@ -1174,7 +1266,7 @@ def brand_detail(brand: str):
     if not summary:
         flash("Produttore non trovato.", "error")
         return redirect(url_for("store_organizer.index"))
-    return render_template("brand_detail.html", brand=summary)
+    return render_template("brand_detail.html", brand=summary, fields=profiles.FIELDS)
 
 
 @bp.post("/brands/<path:brand>/update")
@@ -1182,9 +1274,10 @@ def brand_detail(brand: str):
 @require_writer
 def update_brand_route(brand: str):
     name = brand.strip()
-    website_url = request.form.get("website_url", "").strip()
-    logo_url = request.form.get("logo_url", "").strip()
-    source_url = request.form.get("source_url", "").strip() or website_url
+    old = get_brand(name) or {}
+    website_url = profiles.web_link(request.form.get("website_url", old.get("website_url")))
+    logo_url = request.form.get("logo_url", old.get("logo_url") or "").strip()
+    source_url = profiles.web_link(request.form.get("source_url", old.get("source_url"))) or website_url
     clear_logo = request.form.get("clear_logo") == "1"
     logo_file = request.files.get("logo_file")
     old_logo = (get_brand_summary(name) or {}).get("image_url", "")
@@ -1200,7 +1293,9 @@ def update_brand_route(brand: str):
         return redirect(url_for("store_organizer.brand_detail", brand=name))
     if old_logo and (clear_logo or (logo_url and logo_url != old_logo)):
         _delete_local_producer_logo_url(old_logo)
-    updated = update_brand_metadata(name, website_url=website_url, logo_url=logo_url, source_url=source_url, clear_logo=clear_logo)
+    with transaction():
+        updated = update_brand_metadata(name, website_url=website_url, logo_url=logo_url, source_url=source_url, clear_logo=clear_logo)
+        profiles.save(name, old, request.form)
     if not updated:
         flash("Produttore non trovato o nome non valido.", "error")
         return redirect(url_for("store_organizer.index"))
@@ -1216,7 +1311,8 @@ def delete_brand_logo_route(brand: str):
     name = brand.strip()
     old_logo = (get_brand_summary(name) or {}).get("image_url", "")
     _delete_local_producer_logo_url(old_logo)
-    updated = update_brand_metadata(name, clear_logo=True)
+    old = get_brand(name) or {}
+    updated = update_brand_metadata(name, website_url=old.get("website_url"), source_url=old.get("source_url"), clear_logo=True)
     if not updated:
         flash("Produttore non trovato o nome non valido.", "error")
         return redirect(url_for("store_organizer.index"))
@@ -1225,31 +1321,116 @@ def delete_brand_logo_route(brand: str):
     return redirect(url_for("store_organizer.brand_detail", brand=name))
 
 
+def _web_enabled():
+    return _is_plugin_enabled("google_web_search", "lookup") and _config_bool("provider.google_web.enabled","1")
+
+
+def _web_candidates(name, provider):
+    rows = company_web.wikidata(name) if provider == "wikidata" else _google_brand_candidates(name)
+    return [row for row in rows if profiles.web_link(row.get("url"))][:5]
+
+
+def _web_logo(url):
+    _, content_type, image = company_web.fetch(url, _PRODUCER_LOGO_MAX_BYTES)
+    ext = _PRODUCER_LOGO_ALLOWED_TYPES.get(content_type)
+    if not ext:
+        raise ValueError("Formato logo non supportato.")
+    if ext == ".svg":
+        image = _sanitize_svg_logo(image)
+    return image, ext, content_type
+
+
+@bp.post("/api/brands/web")
+@login_required
+@require_writer
+def company_preview():
+    import base64
+    if not _web_enabled():
+        return jsonify(error="Ricerca web disattivata in Amministrazione."), 403
+    name = request.form.get("name","").strip()
+    url = profiles.web_link(request.form.get("url"))
+    try:
+        if request.form.get("url"):
+            if not url:
+                return jsonify(error="Verifica l’URL del sito."), 400
+            data = company_web.inspect_site(url)
+            preview = ""
+            if data.get("logo_url"):
+                try:
+                    image, _, mime = _web_logo(data["logo_url"])
+                    preview = f"data:{mime};base64," + base64.b64encode(image).decode("ascii")
+                except company_web.ERRORS:
+                    data.pop("logo_url")
+            return jsonify(data=data, preview=preview)
+        if not name or len(name)>200:
+            return jsonify(error="Inserisci il nome del produttore."), 400
+        return jsonify(candidates=_web_candidates(name,request.form.get("provider")))
+    except company_web.ERRORS:
+        return jsonify(error="Fonte non raggiungibile o non consentita. Prova un altro sito."), 422
+
+
+def _complete_producer(name, website, data, logo):
+    """Re-read under a write lock, even if a different operator created the row during the lookup."""
+    with transaction():
+        db.execute("INSERT INTO brands(name) VALUES (:name) ON CONFLICT(name) DO NOTHING", {"name":name})
+        if db.database_backend() == "postgresql":
+            fetchone("SELECT name FROM brands WHERE name=:name FOR UPDATE", {"name":name})
+        row = get_brand(name)
+        if row.get("website_url") and row["website_url"] != website:
+            raise ValueError("Il sito è cambiato durante la ricerca. Riprova.")
+        changes = {k:v for k,v in data.items() if k in profiles.FIELDS and v and not profiles.read(row).get(k)}
+        if changes:
+            profiles.save(name,row,changes,fill=True)
+        existing = get_brand_summary(name)
+        new_logo = ""
+        if logo and not existing["image_url"]:
+            new_logo = _store_producer_logo_bytes(logo[0],name,logo[1])
+        values = {k:data.get(k) or website for k in ("website_url","source_url") if not row.get(k)}
+        if values or new_logo:
+            db.execute("""UPDATE brands SET website_url=:website, source_url=:source, logo_url=:logo,
+                          updated_at=CURRENT_TIMESTAMP WHERE name=:name""",
+                       dict(name=name, website=row["website_url"] or website,
+                            source=row["source_url"] or data.get("source_url") or website,
+                            logo=row["logo_url"] or new_logo))
+            if new_logo:
+                db.execute("""UPDATE articles SET brand_image_url=:logo
+                              WHERE brand=:name AND coalesce(brand_image_url,'')=''""",dict(name=name,logo=new_logo))
+        count = len(changes) + len(values) + bool(new_logo)
+        _audit("brand_refresh", name)
+        return count
+
+
 @bp.post("/brands/<path:brand>/refresh")
 @login_required
 @require_writer
 def refresh_brand(brand: str):
     name = brand.strip()
-    candidates = _google_brand_candidates(name) if _is_plugin_enabled("google_web_search", "lookup") else []
-    if not candidates:
-        flash("Nessun dato produttore aggiornabile trovato via ricerca web.", "error")
-        return redirect(url_for("store_organizer.brand_detail", brand=name))
-    selected = candidates[0]
-    website_url = selected.get("url", "")
-    logo_url = selected.get("logo_url", "") or _extract_logo_from_url(website_url)
-    old_logo = (get_brand_summary(name) or {}).get("image_url", "")
-    if logo_url:
-        try:
-            logo_url = _localize_producer_logo(logo_url, name)
-        except Exception as exc:
-            flash(f"Logo produttore non copiato localmente: {exc}", "error")
-            return redirect(url_for("store_organizer.brand_detail", brand=name))
-    if old_logo and logo_url and logo_url != old_logo:
-        _delete_local_producer_logo_url(old_logo)
-    upsert_brand(name, website_url=website_url, logo_url=logo_url, source_url=website_url, raw_payload={"updated_from": "google_web_search", "candidate": selected})
-    _audit("brand_refresh", name, website_url)
-    flash("Dati produttore aggiornati dalla ricerca web.", "ok")
-    return redirect(url_for("store_organizer.brand_detail", brand=name))
+    current = get_brand_summary(name)
+    if not current:
+        abort(404)
+    if not _web_enabled():
+        abort(403)
+    back = redirect(url_for(".brand_detail",brand=name))
+    website = current.get("website_url") or profiles.web_link(request.form.get("url"))
+    try:
+        if not website:
+            candidates = _web_candidates(name,"google")
+            if len(candidates)!=1:
+                flash("Seleziona il sito corretto nella ricerca web e conferma il completamento.", "error")
+                return back
+            website = candidates[0]["url"]
+        data = company_web.inspect_site(website)
+        logo = None
+        if data.get("logo_url") and not current["image_url"]:
+            try:
+                logo = _web_logo(data["logo_url"])
+            except company_web.ERRORS:
+                flash("Logo non disponibile. Gli altri dati sono stati verificati.", "error")
+        count = _complete_producer(name,website,data,logo)
+        flash(f"Campi completati dal web · {count}. Dati esistenti conservati.", "ok")
+    except company_web.ERRORS:
+        flash("Impossibile completare la scheda. Verifica il sito e riprova.", "error")
+    return back
 
 
 @bp.post("/articles/<path:barcode>/update")
@@ -1305,7 +1486,7 @@ def create_batch(barcode: str):
         request.form.get("notes", "").strip(),
         request.form.get("batch_code", "").strip(),
         request.form.get("purchase_unit_price", "").strip(),
-        location=request.form.get("location", "").strip(),
+        location_id=_selected_location(request.form),
         purchase_currency=_purchase_currency(request.form),
     )
     if not batch:
@@ -1330,7 +1511,7 @@ def update_batch(batch_id: int):
         request.form.get("serial_numbers", existing.get("serial_numbers") or ""),
         request.form.get("notes", existing.get("notes") or ""),
         delete_if_zero=get_config("articles.delete_zero_quantity_batches", "0") == "1",
-        location=request.form.get("location"),
+        location_id=_selected_location(request.form),
         purchase_currency=_purchase_currency(request.form) if "purchase_currency" in request.form else None,
         batch_code=request.form.get("batch_code", existing.get("batch_code") or ""),
         purchase_unit_price=request.form.get("purchase_unit_price", existing.get("purchase_unit_price") or ""),
@@ -1390,7 +1571,7 @@ def api_update_batch(batch_id: int):
         payload.get("serial_numbers", existing.get("serial_numbers") or ""),
         payload.get("notes", existing.get("notes") or ""),
         delete_if_zero=get_config("articles.delete_zero_quantity_batches", "0") == "1",
-        location=payload.get("location"),
+        location_id=_selected_location(payload),
         batch_code=payload.get("batch_code") if "batch_code" in payload else None,
         purchase_unit_price=payload.get("purchase_unit_price") if "purchase_unit_price" in payload else None,
     )
@@ -1406,7 +1587,69 @@ def batch_detail(batch_id: int):
     if not batch:
         flash("Batch non trovato.", "error")
         return redirect(url_for("store_organizer.index"))
-    return render_template("batch_detail.html", batch=batch)
+    return render_template("batch_detail.html", batch=batch,prices=_batch_offer(batch))
+
+
+def _batch_offer(batch):
+    stored = json.loads(batch.get("offer_data") or "{}")
+    article = db_get_article(batch["article_barcode"])
+    shared = article.get("shared") or {}
+    stored["fallback"] = shared.get("url","")
+    stored["source"] = stored.get("link") or stored["fallback"]
+    stored["original"] = shared
+    stored.setdefault("history",[])
+    return stored
+
+
+@bp.post("/batches/<int:batch_id>/offer")
+@login_required
+@require_writer
+def batch_offer(batch_id):
+    from itsdangerous import BadData, URLSafeTimedSerializer
+    signer = URLSafeTimedSerializer(current_app.secret_key,salt="batch-offer-v1")
+    batch = get_article_batch(batch_id)
+    if not batch:
+        abort(404)
+    action = request.form.get("action")
+    link = shared_products.first_link(request.form.get("link",""))
+    if action=="preview":
+        try:
+            if not link:
+                raise ValueError
+            page = shared_products.get_page(link)
+            item = {key:page[key] for key in ("name","ids","offer","observed","shared_url","final_url")}
+            if not item["offer"]:
+                raise ValueError
+            state = _batch_offer(batch)
+            signed = signer.dumps([batch_id, current_user.get_id(), inventree_inventory.fingerprint(state), item])
+            return render_template("batch_detail.html",batch=batch,prices=state,proposal=item,proof=signed)
+        except company_web.ERRORS:
+            flash("Offerta non leggibile. Nessuna modifica salvata.", "error")
+            return redirect(url_for(".batch_detail",batch_id=batch_id,_anchor="offer"))
+    if action not in ("save","reset","confirm") or (action=="save" and not link):
+        abort(400)
+    with transaction():
+        if db.database_backend()=="postgresql":
+            fetchone("SELECT id FROM article_batches WHERE id=:id FOR UPDATE",dict(id=batch_id))
+        batch = get_article_batch(batch_id)
+        if not batch:
+            abort(404)
+        state = _batch_offer(batch)
+        if action=="confirm":
+            try:
+                bid, user, revision, item = signer.loads(request.form.get("proof",""),max_age=900)
+            except BadData:
+                abort(409)
+            if (bid,user,revision)!=(batch_id,current_user.get_id(),inventree_inventory.fingerprint(state)):
+                abort(409)
+            state["history"].insert(0,item)
+            link = item["shared_url"]
+        db.execute("UPDATE article_batches SET offer_data=:value WHERE id=:id",
+                   dict(id=batch_id,value=json.dumps({"link":"" if action=="reset" else link,
+                                                     "history":state["history"]},ensure_ascii=False)))
+        _audit("batch_offer_"+action,str(batch_id))
+    flash("Offerta aggiornata. Prezzo d’acquisto e giacenza invariati.", "ok")
+    return redirect(url_for(".batch_detail",batch_id=batch_id,_anchor="offer"))
 
 
 @bp.post("/batches/<int:batch_id>/documents")
@@ -1594,6 +1837,71 @@ def google_name_lookup():
     })
 
 
+@bp.post("/api/product-link")
+@bp.post("/api/amazon-share")
+@login_required
+@require_writer
+def shared_product():
+    value = request.form.get("link","")
+    link = shared_products.first_link(value)
+    url, asin = amazon_share.shared_link(link)
+    if not link or (request.path.endswith("amazon-share") and not url):
+        return jsonify(error="Incolla il link di condivisione a un prodotto."),400
+    if asin and (local := db_get_article(asin)):
+        return jsonify(existing=url_for(".article_detail",barcode=local["barcode"]))
+    try:
+        article = shared_products.get_page(link)
+        if article["barcode"] and (local := db_get_article(article["barcode"])):
+            return jsonify(existing=url_for(".article_detail",barcode=local["barcode"]))
+        return jsonify(article=shared_products.preview(article))
+    except company_web.ERRORS:
+        return jsonify(asin=asin,error="Pagina pubblica non disponibile o ambigua. Incolla il testo della scheda oppure usa un catalogo abilitato."),422
+
+
+@bp.post("/api/equipment")
+@login_required
+@require_writer
+def equipment_preview():
+    if not _is_plugin_enabled("icecat","lookup"):
+        abort(403)
+    brand = request.form.get("brand","").strip()
+    code = request.form.get("mpn","").strip()
+    if not brand or not code or len(brand)>128 or len(code)>128:
+        return jsonify(error="Indica marca e codice produttore."),400
+    try:
+        result = EquipmentPlugin(plugin_manager.lookup_service,"icecat").icecat(code,brand)
+        return jsonify(article=result.article.__dict__)
+    except (ValueError,TypeError,AttributeError,KeyError,requests.RequestException):
+        return jsonify(error="Nessuna corrispondenza esatta. Verifica marca, MPN e configurazione Icecat."),422
+
+
+@bp.post("/api/labels/catalog")
+@login_required
+@require_writer
+def label_catalog():
+    code = request.form.get("code","").strip()
+    parsed = parse_code_payload(code)
+    if parsed["type"] not in ("barcode","asin"):
+        return jsonify(error="GTIN o ASIN non valido. Verifica il codice."), 400
+    code = parsed["value"]
+    if db_get_article(db.resolve_article_code(code)):
+        return jsonify(error="Articolo già presente nel magazzino."), 409
+    _, results = plugin_manager.lookup(code)
+    match = next((r for r in results if r.found and r.article),None)
+    if not match:
+        return jsonify(error="Nessuna corrispondenza nei cataloghi attivi.")
+    return jsonify(source=match.source,article={key:getattr(match.article,key) for key in
+                                              ("name","brand","category","description")})
+
+
+@bp.post("/api/product-code")
+@login_required
+def scan_product_code():
+    code = request.form.get("code", "")[:4096].strip()
+    target = _local_scan(code, "local")
+    return target if target is not None else get_article(code)
+
+
 @bp.route("/api/articles/<path:code>", methods=["GET", "POST"])
 @login_required
 def get_article(code: str):
@@ -1638,7 +1946,9 @@ def get_article(code: str):
 
     return jsonify({
         "found": False,
-        "code": code,
+        "code": parsed["value"],
+        "search_links": [{"source":r.source,"search_url":r.raw_payload["search_url"]} for r in external_results
+                         if isinstance(r.raw_payload,dict) and r.raw_payload.get("search_url")],
         "lookups": [result.to_dict() for result in external_results],
         "parsed": parsed,
         "manual_required": bool(getattr(current_user, "can_write", False)),
@@ -1653,6 +1963,7 @@ def _purchase_currency(payload):
     return currency
 
 
+@bp.app_template_global("stock_revision_for")
 def _stock_revision(article):
     return inventree_inventory.fingerprint([article["barcode"], article["quantity"],
                                           [[r["id"], r["quantity"], r["batch_code"], r["location"]]
@@ -1813,6 +2124,7 @@ def recognize_article():
 @require_writer
 def add_label_batch():
     data = request.form
+    location_id = _selected_location(data)
     barcode = normalize_barcode(data.get("barcode", ""))
     quantity = _quantity(data.get("quantity"))
     serials = data.get("serial_numbers", "").strip()
@@ -1836,7 +2148,7 @@ def add_label_batch():
             if len(set(submitted)) != len(submitted) or used.intersection(submitted):
                 return jsonify(error="Seriale già presente. Verifica i lotti dell’articolo.", barcode=barcode), 409
         batch = create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials,
-                                     batch_code=data.get("batch_code", "").strip())
+                                     batch_code=data.get("batch_code", "").strip(), location_id=location_id)
         _audit("batch_label_create", str(batch["id"]), barcode)
     return jsonify(barcode=barcode, url=url_for("store_organizer.article_detail", barcode=barcode)), 201
 
@@ -1847,6 +2159,7 @@ def add_label_batch():
 def save_label_article():
     # The operator submits reviewed fields. No raw OCR or QR payload is persisted.
     data = request.form
+    location_id = _selected_location(data)
     barcode = normalize_barcode(data.get("barcode", ""))
     name = data.get("name", "").strip()
     if not barcode or not name:
@@ -1887,7 +2200,7 @@ def save_label_article():
                           provenance="Etichetta verificata")
         upsert_article(article, source="Etichetta verificata")
         if quantity:
-            create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials, batch_code=lot)
+            create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials, batch_code=lot, location_id=location_id)
         _audit("article_label_create", barcode)
     return jsonify(barcode=barcode, url=url_for("store_organizer.article_detail", barcode=barcode)), 201
 
@@ -1901,16 +2214,49 @@ def api_create_manual_article():
     name = (payload.get("name") or "").strip()
     if not barcode or not name:
         return jsonify({"status": "error", "error": "Codice/SKU e nome articolo sono obbligatori."}), 400
+    location_id = _selected_location(payload)
     quantity = _quantity(payload.get("quantity", 0))
+    shared_url = profiles.web_link(payload.get("shared_url"))
+    shared = {}
+    if shared_url:
+        if db_get_article(barcode):
+            return jsonify(error="Codice già presente. La scheda è stata conservata."),409
+        shared = {"url":shared_url, "final":profiles.web_link(payload.get("final_url")),
+                  "code":payload.get("barcode","").strip()[:140], "photos":[]}
+        for key in ("ids","offer"):
+            try:
+                fields = json.loads(payload.get("shared_"+key,"{}"))
+                if not isinstance(fields,dict) or len(fields)>20:
+                    raise ValueError
+                shared[key] = {k[:60]:str(v)[:256] for k,v in fields.items()}
+            except (TypeError,ValueError,RecursionError):
+                abort(400)
+        shared["observed"] = str(payload.get("observed",""))[:32]
     image_url = (payload.get("image_url") or "").strip()
     image_file = request.files.get("image_file")
     try:
         if image_file and image_file.filename:
             image_url = _save_article_image_file(image_file, name)
         elif image_url:
-            image_url = _localize_article_image(image_url, name)
+            if amazon_share.media_url(image_url):
+                _, mime, body = company_web.fetch(image_url,_PRODUCER_LOGO_MAX_BYTES,allow=amazon_share.media_url)
+                image_url = _store_article_image_bytes(body,name,_PRODUCER_LOGO_ALLOWED_TYPES.get(mime,""))
+            else:
+                image_url = _localize_article_image(image_url, name)
     except Exception as exc:
         return jsonify({"status": "error", "error": f"Immagine articolo non copiata localmente: {exc}"}), 400
+    if shared:
+        from concurrent.futures import ThreadPoolExecutor
+        urls = list(dict.fromkeys(request.form.getlist("shared_image")))[:5]
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            for image in pool.map(shared_products.photo,urls):
+                if image:
+                    shared["photos"].append(_store_article_image_bytes(image,name,".jpg"))
+        unavailable = len(urls) - len(shared["photos"])
+        if not image_url and shared["photos"]:
+            image_url = shared["photos"].pop(0)
+        if unavailable:
+            flash("Alcune immagini della pagina non erano più disponibili.", "error")
     article = Article(
         barcode=barcode,
         name=name,
@@ -1923,19 +2269,36 @@ def api_create_manual_article():
         image_url=image_url,
         brand_image_url=(payload.get("brand_image_url") or "").strip(),
     )
-    upsert_article(article, source="Inserimento manuale", raw_payload={"manual": True}, quantity=0)
-    quantity_date = (payload.get("quantity_date") or "").strip()
-    if article.brand:
-        brand_url = (payload.get("brand_url") or payload.get("website_url") or "").strip()
-        brand_logo = (payload.get("brand_image_url") or "").strip()
-        if brand_url or brand_logo:
-            if brand_logo:
-                brand_logo = _localize_producer_logo(brand_logo, article.brand)
-            upsert_brand(article.brand, website_url=brand_url, logo_url=brand_logo, source_url=brand_url, raw_payload={"source": "manual_article_form"})
-    if quantity:
-        create_article_batch(article.barcode, quantity, quantity_date, (payload.get("serial_numbers") or "").strip(), "Batch iniziale da inserimento manuale", (payload.get("batch_code") or "").strip(), (payload.get("purchase_unit_price") or "").strip())
-    saved = db_get_article(article.barcode)
-    _audit("article_manual_create", article.barcode, article.name)
+    brand_url = profiles.web_link(payload.get("brand_url") or payload.get("website_url"))
+    try:
+        brand_logo = _localize_producer_logo(article.brand_image_url, article.brand) if article.brand else ""
+    except company_web.ERRORS:
+        return jsonify(error="Logo non disponibile. Rimuovi l’URL del logo e riprova."),400
+    with transaction():
+        if location_id and not locations.get(location_id,lock=True):
+            abort(409)
+        if shared:
+            inserted = fetchone("INSERT INTO articles (barcode,name) VALUES (:code,:name) "
+                                "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",dict(code=barcode,name=name))
+            if not inserted:
+                return jsonify(error="Codice già presente. La scheda è stata conservata."),409
+        existing = (get_brand(article.brand) or {}) if article.brand else {}
+        article = replace(article,brand_image_url=existing.get("logo_url") or brand_logo)
+        upsert_article(article, source="Link condiviso" if shared else "Inserimento manuale", raw_payload={"manual": True}, quantity=0)
+        if shared:
+            db.execute("UPDATE articles SET shared_data=:data WHERE barcode=:barcode",
+                       {"data":json.dumps(shared,ensure_ascii=False),"barcode":barcode})
+        if article.brand and (brand_url or brand_logo):
+            upsert_brand(article.brand,website_url=existing.get("website_url") or brand_url,
+                         logo_url=article.brand_image_url, source_url=existing.get("source_url") or brand_url,
+                         raw_payload=existing.get("raw_payload") or {"source":"manual_article_form"})
+        if quantity:
+            create_article_batch(article.barcode, quantity, (payload.get("quantity_date") or "").strip(),
+                                 (payload.get("serial_numbers") or "").strip(), "Batch iniziale da inserimento manuale",
+                                 (payload.get("batch_code") or "").strip(), (payload.get("purchase_unit_price") or "").strip(),
+                                 location_id=location_id,purchase_currency=article.currency)
+        saved = db_get_article(article.barcode)
+        _audit("article_manual_create", article.barcode, article.name)
     return jsonify({"status": "ok", "article": saved})
 
 
@@ -1975,7 +2338,8 @@ def import_inventree():
                 _, summary = inventree_inventory.prepare(plan, mode)
             return jsonify(status="ok", preview=True, **summary)
         result = inventree_inventory.apply_inventory(plan, mode, token, payload.get("revision"),
-                                                     _article_image_upload_dir(), _article_image_public_url, _audit)
+                                                     _article_image_upload_dir(), _article_image_public_url, _audit,
+                                                     _producer_logo_upload_dir(), _producer_logo_public_url)
         return jsonify(status="ok", **result)
     except inventree_inventory.Changed:
         return jsonify(error="Dati o giacenze cambiati. Genera una nuova anteprima."), 409
@@ -2144,3 +2508,93 @@ def admin_backup():
     _audit("backup_full", "application")
     filename = f"store-organizer-backup-{APP_VERSION}-{APP_BUILD}.zip"
     return send_file(backup, as_attachment=True, download_name=filename, mimetype="application/zip")
+
+@bp.post("/batches/<int:batch_id>/transfer")
+@login_required
+@require_writer
+def batch_transfer(batch_id):
+    destination = _selected_location(request.form)
+    amount = _quantity(request.form.get("quantity"))
+    expected = _quantity(request.form.get("available"))
+    source = request.form.get("origin", "")
+    try:
+        with transaction():
+            target = db.transfer_batch(batch_id, destination, amount, expected, source,
+                                       request.form.getlist("serial"))
+            _audit("batch_transfer", str(batch_id),
+                   f"{source or '-'} -> {destination}, qty={amount}, lot={target}")
+    except LookupError:
+        abort(409, description="Il lotto è cambiato. Ricarica la scheda prima di trasferire.")
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for(".batch_detail", batch_id=batch_id, _anchor="transfer"))
+    flash(f"Trasferite {amount} unità nel lotto #{target}. Totale articolo invariato.", "ok")
+    return redirect(url_for(".batch_detail", batch_id=target))
+
+
+@bp.get("/reader")
+@login_required
+def code_reader():
+    return render_template("reader.html")
+
+
+def _local_scan(code, mode):
+    """Resolve labels locally, even if an old label contains a previous host name."""
+    batch = re.fullmatch(r"STORE-ORGANIZER-BATCH:(\d{1,18})", code, re.I)
+    place = re.fullmatch(r"(?:https?://[^/?#]+)?(?:/[^/?#]+)*/locations/([0-9a-f]{32})/?", code, re.I)
+    if not place:
+        place = re.fullmatch(r"STORE-ORGANIZER-LOCATION:([0-9a-f]{32})", code, re.I)
+    if batch or (mode == "batch" and re.fullmatch(r"\d{1,18}", code)):
+        bid = int(batch[1] if batch else code)
+        if get_article_batch(bid):
+            return jsonify(target=url_for(".batch_detail", batch_id=bid))
+        return jsonify(error="Lotto inesistente o eliminato."), 404
+    if mode == "batch" and not place:
+        matches = fetchall("SELECT id FROM article_batches WHERE batch_code=:code LIMIT 2", {"code":code})
+        if len(matches) == 1:
+            return jsonify(target=url_for(".batch_detail", batch_id=matches[0]["id"]))
+        return jsonify(error="Tag assente o ambiguo. Leggi il QR del lotto."), 404
+    if place or mode == "place":
+        key = place[1].lower() if place else code
+        matches = fetchall("""SELECT uid FROM locations WHERE uid=:key OR lower(label)=lower(:key)
+                           OR lower(name)=lower(:key) LIMIT 2""", {"key":key})
+        if len(matches) == 1:
+            return jsonify(target=url_for(".location_detail", uid=matches[0]["uid"]))
+        return jsonify(error="Ubicazione assente o ambigua. Leggi il QR o il percorso completo."), 404
+    return None
+
+
+@bp.post("/api/reader")
+@login_required
+def read_code():
+    mode = request.form.get("mode", "local")
+    if mode not in ("local","intake","place","batch"):
+        abort(400)
+    if mode == "intake" and not current_user.can_write:
+        abort(403)
+    if "photo" in request.files:
+        try:
+            choices = labels.reader_codes(request.files["photo"])
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
+        if not choices:
+            return jsonify(error="Nessun simbolo leggibile. Avvicina il codice o scegli un’altra foto."), 404
+        # The user checks the decoded value before any possible provider call.
+        return jsonify(choices=choices)
+    code = request.form.get("code","").strip()
+    if not code or len(code) > 4096 or "\0" in code:
+        abort(400)
+    target = _local_scan(code, mode)
+    if target is not None:
+        return target
+    parsed = parse_code_payload(code)
+    if parsed["type"] == "qr_url" or (parsed["type"] == "qr_text" and
+            (len(code)>180 or "://" in code or not normalize_barcode(code))):
+        return jsonify(error="QR non riconosciuto. Per una pagina prodotto usa Nuovo articolo."), 400
+    value = parsed["value"]
+    key = db.resolve_article_code(value)
+    if fetchone("SELECT barcode FROM articles WHERE barcode=:key", {"key":key}):
+        return jsonify(target=url_for(".article_detail", barcode=key))
+    if mode == "intake":
+        return get_article(code)
+    return jsonify(error="Codice assente in archivio.", search=url_for(".index", q=value)), 404

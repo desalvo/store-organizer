@@ -11,7 +11,7 @@
 
 <section class="card lookup-card">
   <form id="lookup-form" autocomplete="off">
-    <label for="barcode">Barcode, QR code o URL con GTIN/EAN/UPC/ISBN</label>
+    <label for="barcode">Barcode, QR, GTIN, ISBN, ASIN o link prodotto Amazon</label>
     <div class="input-row">
       <input id="barcode" name="barcode" type="text" autofocus placeholder="Scansiona o inserisci il codice e premi Invio">
       <button type="submit">Cerca codice</button>
@@ -28,6 +28,7 @@
   <div id="result" class="result empty">Nessuna ricerca effettuata.</div>
 </section>
 
+{% include "_equipment.html" %}
 {% include "label_reader.html" %}
 
 <datalist id="category-options">
@@ -35,4 +36,5 @@
 </datalist>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>
-<script src="{{ url_for('static', filename='js/labels.js') }}"></script>{% endblock %}
+<script src="{{ url_for('static', filename='js/labels.js') }}"></script>
+<script src="{{ url_for('static', filename='js/equipment.js') }}"></script>{% endblock %}

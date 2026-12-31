@@ -7,6 +7,8 @@ from app.db import get_config
 from app.external_services import ExternalLookupService, LookupResult
 
 from .registry import removed
+from .equipment import EquipmentPlugin, EQUIPMENT, amazon_url
+from .product_codes import ProductCodePlugin, CATALOGUES, LINKS
 from .import_plugins import CsvImportPlugin, InvenTreeImportPlugin
 from .lookup_plugins import BarcodeFinderApiLookupPlugin, BarcodeFinderWebLookupPlugin, BarcodeLookupPlugin, DuckDuckGoInstantAnswerPlugin, DynamsoftUpcLookupPlugin, EanSearchWebLookupPlugin, GoUpcWebLookupPlugin, GoogleWebSearchLinkPlugin, Gs1VerifiedLookupPlugin, OpenFoodFactsLookupPlugin, OpenGtinDbLookupPlugin, ScanbotEanLookupPlugin, ShoppingScraperGtinFreeLookupPlugin, UpcItemDbLookupPlugin, WikidataGtinLookupPlugin
 
@@ -15,6 +17,11 @@ class PluginManager:
     def __init__(self) -> None:
         self.lookup_service = ExternalLookupService()
         self.lookup_plugins = [
+            EquipmentPlugin(self.lookup_service,"icecat"),
+            *(ProductCodePlugin(self.lookup_service,key) for key in CATALOGUES if key!="goupc_api"),
+            EquipmentPlugin(self.lookup_service,"amazon_sp"),
+            EquipmentPlugin(self.lookup_service,"keepa"),
+            EquipmentPlugin(self.lookup_service,"amazon_it"),
             WikidataGtinLookupPlugin(self.lookup_service),
             OpenGtinDbLookupPlugin(self.lookup_service),
             UpcItemDbLookupPlugin(self.lookup_service),
@@ -27,6 +34,7 @@ class PluginManager:
             ScanbotEanLookupPlugin(self.lookup_service),
             Gs1VerifiedLookupPlugin(self.lookup_service),
             GoUpcWebLookupPlugin(self.lookup_service),
+            ProductCodePlugin(self.lookup_service, "goupc_api"),
             BarcodeLookupPlugin(self.lookup_service),
             DuckDuckGoInstantAnswerPlugin(self.lookup_service),
             GoogleWebSearchLinkPlugin(self.lookup_service),
@@ -49,12 +57,16 @@ class PluginManager:
 
     def lookup(self, value: str) -> tuple[dict[str, str], list[LookupResult]]:
         parsed = parse_code_payload(value)
+        if parsed["type"] == "barcode":
+            parsed["raw"] = parsed["value"]
         if parsed["type"] == "empty":
             return parsed, [LookupResult(False, "validation", error="Codice vuoto o non valido")]
         results: list[LookupResult] = []
         missing = removed()
         for plugin in self.lookup_plugins:
             if plugin.info.name in missing or not plugin.enabled():
+                continue
+            if parsed["type"]=="asin" and plugin.info.name not in EQUIPMENT:
                 continue
             supports = getattr(plugin, "supports", lambda payload: payload.get("type") == "barcode")
             if not supports(parsed):
@@ -77,6 +89,8 @@ class PluginManager:
         links without performing network calls.
         """
         parsed = parse_code_payload(value)
+        if parsed["type"] == "barcode":
+            parsed["raw"] = parsed["value"]
         if parsed["type"] == "empty":
             return []
         links: list[dict[str, str]] = []
@@ -86,6 +100,10 @@ class PluginManager:
             if plugin.info.name in missing or not plugin.enabled():
                 continue
             info = plugin.info
+            if info.name in EQUIPMENT and info.name!="amazon_it":
+                continue
+            if info.name in (CATALOGUES | EQUIPMENT) and not plugin.supports(parsed):
+                continue
             url = _manual_search_url(info.name, parsed)
             if not url or url in seen:
                 continue
@@ -101,6 +119,7 @@ class PluginManager:
 
 
 _PLUGIN_DISPLAY_NAMES = {
+    **{k:v[0] for k,v in (CATALOGUES | EQUIPMENT).items()},
     "wikidata_gtin": "Wikidata GTIN",
     "opengtindb": "Open EAN/GTIN DB",
     "upcitemdb": "UPCitemdb",
@@ -138,7 +157,10 @@ def _manual_search_url(plugin_name: str, parsed: dict[str, str]) -> str:
     raw = parsed.get("raw") or parsed.get("value") or ""
     value = parsed.get("value") or raw
     quoted_value = quote_plus(value)
+    if plugin_name=="amazon_it":
+        return amazon_url(parsed)
     templates = {
+        **LINKS,
         "wikidata_gtin": "https://www.wikidata.org/w/index.php?search={raw}",
         "opengtindb": "https://opengtindb.org/?ean={barcode}&cmd=query",
         "upcitemdb": "https://www.upcitemdb.com/upc/{barcode}",

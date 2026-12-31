@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Ubicazioni · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero"><div><p class="eyebrow">Magazzino</p><h1>Ubicazioni</h1></div>
+  {% if current_user.can_write %}<a class="button-link" href="#add-location">+ Nuova ubicazione</a>{% endif %}
+</section>
+<section class="card">
+  <label>Cerca ubicazione<input id="place-search" type="search" placeholder="Nome, posizione o note"></label>
+  <p id="place-count" role="status" class="hint">{{ places|length }} ubicazioni</p>
+  <div class="place-grid">
+    {% for p in places %}<a class="place-card" href="{{ url_for('.location_detail', uid=p.uid) }}" data-place="{{ p.label }} {{ p.notes }}">
+      <small>{{ p.position or 'Magazzino' }}</small><strong>{{ p.name }}</strong>
+      <span>{{ p.lots }} lotti · {{ p.units }} unità</span><span>Apri scheda e QR ↗</span>
+    </a>{% endfor %}
+  </div>
+</section>
+{% if current_user.can_write %}
+<section class="card" id="add-location">
+  <h2>Nuova ubicazione</h2>
+  <form method="post" class="manual-article-form" action="{{ url_for('.save_location') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="manual-form-grid">{% include '_location_fields.html' %}</div>
+    <div class="actions-row"><button type="submit">Crea ubicazione</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

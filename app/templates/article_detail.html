@@ -61,6 +61,18 @@
   </div>
 </section>
 
+{% if article.shared.url %}
+<section class="card">
+  <h2>Pagina di origine</h2>
+  <a href="{{ article.shared.url }}" target="_blank" rel="noopener noreferrer">Apri link condiviso ↗</a>
+  {% if article.shared.final and article.shared.final != article.shared.url %} · <a href="{{ article.shared.final }}" target="_blank" rel="noopener noreferrer">Pagina prodotto ↗</a>{% endif %}
+  <dl class="profile">
+    {% if article.shared.observed %}<dt>Rilevazione</dt><dd>{{ article.shared.observed }}</dd>{% endif %}
+    {% for group in [article.shared.ids,article.shared.offer] %}{% for k,v in group.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}{% endfor %}
+  </dl>
+  {% for image in article.shared.photos %}<a href="{{ image }}" target="_blank" rel="noopener"><img src="{{ image }}" width="120" alt="Foto prodotto {{ loop.index }}"></a>{% endfor %}
+</section>
+{% endif %}
 {% if current_user.can_write %}
 <section class="card" id="edit-article">
   <div class="section-title"><div><p class="eyebrow">Modifica articolo</p><h2>Fotografia, nome e descrizione</h2></div></div>
@@ -115,7 +127,8 @@
       <p><strong>Quantità:</strong> {{ batch.quantity }} · <strong>ID:</strong> <code>{{ batch.id }}</code>{% if batch.purchase_unit_price %} · <strong>Prezzo unitario acquisto:</strong> {{ batch.purchase_unit_price }}{% endif %}</p>
       {% if batch.serial_numbers %}<p class="muted small">Seriali/identificativi presenti: {{ batch.serial_numbers.splitlines()|length }}</p>{% endif %}
       {% if batch.documents %}<p class="muted small">Documenti: {{ batch.documents|length }}</p>{% endif %}
-      {% if batch.location %}<p><strong>Ubicazione</strong> {{ batch.location }}</p>{% endif %}
+      {% if batch.location %}<p><strong>Ubicazione</strong> {% if batch.location_id %}<a href="{{ url_for('store_organizer.location_detail', uid=batch.location_id) }}">{{ batch.location }}</a>{% else %}{{ batch.location or "—" }}{% endif %}</p>{% endif %}
+      {% if current_user.can_write and batch.quantity %}<a class="button-link secondary-link" href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}#transfer">{{ icon('move',18) }} Sposta giacenza</a>{% endif %}
       {% if batch.notes %}<p>{{ batch.notes }}</p>{% endif %}
     </article>
     {% else %}<p class="hint">Nessun batch registrato.</p>{% endfor %}
@@ -145,7 +158,7 @@
     <label>Numeri identificativi o seriali, uno per riga
       <textarea name="serial_numbers" rows="4" placeholder="SN001\nSN002\n..."></textarea>
     </label>
-    <label>Ubicazione<input name="location" placeholder="Magazzino / Scaffale A3"></label>
+    {% include '_location_picker.html' %}
     <label>Note batch
       <textarea name="notes" rows="3"></textarea>
     </label>

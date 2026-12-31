@@ -1,6 +1,6 @@
 """Administrative retention, backup queue and inventory reporting endpoints."""
 import csv
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 import io
 import json
 import os
@@ -214,3 +214,28 @@ def statistics():
         _audit("report_export", kind)
         return csv_response(kind, result["exports"][kind])
     return render_template("statistics.html", **result)
+
+
+@ops.get("/inventory")
+@login_required
+def warehouse():
+    from .reports import snapshot
+    with transaction(snapshot=True):
+        observed = datetime.now(timezone.utc).strftime("%d/%m/%Y · %H:%M:%S UTC")
+        result = snapshot(request.args)
+    rows = result.pop("rows")
+    if request.args.get("export") == "csv":
+        _audit("report_export", "inventory")
+        def export():
+            yield ["Rilevazione", "Codice", "Articolo", "Produttore", "ID lotto", "Lotto",
+                   "Ubicazione", "Unità", "Acquisto unitario", "Valuta"]
+            for row in rows:
+                for lot in row["lots"]:
+                    yield [observed, row["code"], row["name"], row["maker"], lot["id"], lot["batch_code"],
+                           lot["location"], lot["quantity"], lot["purchase_unit_price"],
+                           lot["purchase_currency"] or row["currency"]]
+        return csv_response("inventario", export())
+    pages = max(1, (len(rows)+39)//40)
+    page = max(1, min(pages, request.args.get("page", 1, type=int)))
+    return render_template("warehouse.html", observed=observed, count=len(rows), page=page, pages=pages,
+                           entries=rows[40*(page-1):40*page], **result)

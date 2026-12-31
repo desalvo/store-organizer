@@ -1,0 +1,108 @@
+"""Stable identities for shelf labels, independent of their displayed names."""
+from uuid import uuid4
+
+from .database import database_backend, execute, fetchall, fetchone, transaction
+
+
+def normalize(value):
+    return " / ".join(" ".join(part.split()).casefold() for part in value.split("/"))
+
+
+def fields(name, position="", notes=""):
+    name, position, notes = (str(value or "").strip() for value in (name, position, notes))
+    if not name:
+        raise ValueError("Il nome dell’ubicazione è obbligatorio.")
+    label = " / ".join(filter(None, (position, name)))
+    return dict(name=name, position=position, notes=notes, label=label, norm=normalize(label))
+
+
+def from_label(label, notes=""):
+    position, _, name = label.strip().rpartition("/")
+    if not name.strip():
+        return fields(label, notes=notes)
+    return fields(name, position, notes)
+
+
+def options():
+    return fetchall("SELECT uid,label FROM locations ORDER BY lower(label),uid")
+
+
+def listing():
+    return fetchall("""SELECT l.*, coalesce(b.lots,0) AS lots, coalesce(b.units,0) AS units
+        FROM locations l LEFT JOIN (SELECT location_id,count(*) AS lots,sum(quantity) AS units
+        FROM article_batches GROUP BY location_id) b ON b.location_id=l.uid ORDER BY lower(l.label),l.uid""")
+
+
+def get(uid, lock=False):
+    if lock and database_backend() == "postgresql":
+        return fetchone("SELECT * FROM locations WHERE uid=:uid FOR UPDATE", {"uid":uid})
+    return fetchone("SELECT * FROM locations WHERE uid=:uid", {"uid":uid})
+
+
+@transaction()
+def save(values, uid=None):
+    if uid:
+        if not get(uid, lock=True):
+            raise ValueError("Ubicazione non trovata.")
+        if fetchone("SELECT uid FROM locations WHERE norm=:norm AND uid<>:uid", dict(values, uid=uid)):
+            raise ValueError("Esiste già un’ubicazione con lo stesso nome e posizione.")
+        params = dict(values, uid=uid)
+        execute("""UPDATE locations SET name=:name, position=:position, notes=:notes, label=:label,
+                   norm=:norm WHERE uid=:uid""", params)
+        execute("UPDATE article_batches SET location=:label WHERE location_id=:uid", params)
+    else:
+        uid = uuid4().hex
+        inserted = fetchone("""INSERT INTO locations(uid,name,position,notes,label,norm)
+            VALUES(:uid,:name,:position,:notes,:label,:norm) ON CONFLICT(norm) DO NOTHING RETURNING uid""",
+            dict(values, uid=uid))
+        if not inserted:
+            raise ValueError("Esiste già un’ubicazione con lo stesso nome e posizione.")
+    return get(uid)
+
+
+@transaction()
+def remove(uid):
+    if not get(uid, lock=True):
+        raise ValueError("Ubicazione non trovata.")
+    if fetchone("SELECT id FROM article_batches WHERE location_id=:uid LIMIT 1", {"uid":uid}):
+        raise ValueError("Sposta prima i lotti collegati a questa ubicazione.")
+    execute("DELETE FROM locations WHERE uid=:uid", {"uid":uid})
+
+
+def ensure(values, external_id=None, enrich=True):
+    """Match the original InvenTree identity even after a local rename."""
+    found = None
+    if external_id:
+        found = fetchone("SELECT * FROM locations WHERE external_id=:key", {"key":external_id})
+    if not found:
+        found = fetchone("SELECT * FROM locations WHERE norm=:norm", values)
+        if found and external_id and found["external_id"] and found["external_id"] != external_id:
+            raise ValueError("Due ubicazioni InvenTree hanno lo stesso percorso. Distinguile prima dell’importazione.")
+    if not found:
+        found = save(values)
+    if external_id and not found["external_id"]:
+        execute("UPDATE locations SET external_id=:key WHERE uid=:uid", dict(key=external_id, uid=found["uid"]))
+    if enrich and values["notes"] and not found["notes"]:
+        execute("UPDATE locations SET notes=:notes WHERE uid=:uid", dict(notes=values["notes"], uid=found["uid"]))
+    return found
+
+
+def assignment(uid, legacy=""):
+    if uid:
+        place = get(uid, lock=True)
+        if not place:
+            raise ValueError("Ubicazione inesistente. Aggiorna l’elenco.")
+    elif legacy and legacy.strip():
+        place = ensure(from_label(legacy))
+    else:
+        return "", ""
+    return place["uid"], place["label"]
+
+
+def migrate():
+    for row in fetchall("""SELECT DISTINCT location FROM article_batches
+                           WHERE location<>'' AND coalesce(location_id,'')='' ORDER BY location"""):
+        uid, label = assignment("", row["location"])
+        execute("""UPDATE article_batches SET location_id=:uid, location=:label
+                   WHERE location=:old AND coalesce(location_id,'')=''""",
+                dict(uid=uid, label=label, old=row["location"]))

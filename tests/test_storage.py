@@ -19,7 +19,7 @@ from app.restore_postgres import restore_postgres
 def populate():
     db.upsert_article(Article("0012", "Caffè, prova", description="Prima\nSeconda"), quantity=3)
     db.upsert_brand("ABC", website_url="https://example.invalid")
-    batch = db.create_article_batch("0012", 7, "2026-12-29", "X1\nX2", batch_code="A4", purchase_unit_price="4.25")
+    batch = db.create_article_batch("0012", 7, "2026-12-29", "X1\nX2", batch_code="A4", purchase_unit_price="4.25", location="Sala / A4")
     db.add_batch_document(batch["id"], "doc.pdf", "test.pdf", "application/pdf", 4)
     db.add_audit_log("admin", "test")
     db.set_config("test.backup", "ripristino")
@@ -141,6 +141,7 @@ def test_postgres_restore_all_tables_and_identity(app, new_schema, monkeypatch):
         assert db.get_config("test.backup") == "ripristino"
         assert db.get_article("0012")["description"] == "Prima\nSeconda"
         assert db.get_article_batch(batch_id)["documents"][0]["stored_filename"] == "test.pdf"
+        assert db.locations.get(db.get_article_batch(batch_id)["location_id"])["name"] == "A4"
         assert db.create_article_batch("0012", 1)["id"] > batch_id
         assert db.get_article("0012")["quantity"] == 11
 

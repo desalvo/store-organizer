@@ -8,6 +8,7 @@ from typing import Iterable, Optional
 
 from werkzeug.security import generate_password_hash
 
+from . import locations, profiles
 from .catalog import Article, normalize_barcode
 from .database import database_backend, execute, fetchall, fetchone, transaction
 
@@ -25,6 +26,9 @@ def init_db() -> None:
     _seed_default_configs()
     _seed_initial_admin()
     _apply_migrations()
+    if not _migration_applied("0.1.5-001"):
+        locations.migrate()
+        _mark_migration("0.1.5-001", "Shared stock locations and manufacturer profiles")
     _backfill_categories_from_legacy_field()
     if not _migration_applied("0.1.3-002"):
         execute("""UPDATE batch_documents SET
@@ -201,12 +205,18 @@ def create_schema() -> None:
     execute("CREATE INDEX IF NOT EXISTS audit_date ON audit_log(created_at)")
     execute("CREATE INDEX IF NOT EXISTS stock_article ON article_batches(article_barcode,id)")
     execute("CREATE INDEX IF NOT EXISTS docs_batch ON batch_documents(batch_id)")
+    execute("""CREATE TABLE IF NOT EXISTS locations (
+        uid TEXT PRIMARY KEY, name TEXT NOT NULL, position TEXT NOT NULL, notes TEXT NOT NULL,
+        label TEXT NOT NULL, norm TEXT NOT NULL UNIQUE, external_id TEXT UNIQUE)""")
     _ensure_schema_columns()
+    execute("CREATE INDEX IF NOT EXISTS stock_location ON article_batches(location_id)")
 
 
 def _ensure_schema_columns() -> None:
     for table, names in (("batch_documents", ("kind","retain_until","article_barcode","article_name","batch_label")),
-                         ("article_batches", ("purchase_currency",))):
+                         ("articles", ("shared_data",)),
+                         ("brands", ("profile_data",)),
+                         ("article_batches", ("purchase_currency","location_id","offer_data","transfer_path"))):
         sqlite = database_backend() == "sqlite"
         present = {row["name"] for row in fetchall(f"PRAGMA table_info({table})")} if sqlite else set()
         for name in names:
@@ -331,6 +341,13 @@ def _seed_default_configs() -> None:
         "auth.sso.token_url": ("", "authentication", 0),
         "auth.sso.userinfo_endpoint": ("", "authentication", 0),
         "auth.sso.scope": ("openid email profile", "authentication", 0),
+        **{f"provider.{key}.enabled": ("0","providers",0)
+           for key in ("openproductsfacts","openbeautyfacts","openpetfoodfacts","openlibrary","goupc_api")},
+        **{f"provider.{key}.enabled": ("0","providers",0) for key in ("amazon_sp","amazon_it","icecat","keepa")},
+        **{f"provider.{setting}": ("","providers",1) for setting in (
+           "icecat.token","amazon_sp.client_id","amazon_sp.client_secret","amazon_sp.refresh_token","keepa.api_key")},
+        "provider.icecat.username": ("","providers",0),
+        "provider.goupc_api.api_key": ("","providers",1),
         "provider.wikidata.enabled": ("1", "providers", 0),
         "provider.opengtindb.enabled": ("1", "providers", 0),
         "provider.opengtindb.queryid": ("400000000", "providers", 0),
@@ -552,7 +569,7 @@ def list_articles(query: str = "", min_quantity: int | None = None) -> list[dict
                 "LEFT JOIN categories pc ON pc.id = c.parent_id WHERE ac.article_barcode = a.barcode AND (c.name ILIKE :q OR c.description ILIKE :q OR pc.name ILIKE :q)"
                 ")"
             )
-        details = ("a.description LIKE :q OR a.inventree_search LIKE :q OR EXISTS ("
+        details = ("a.description LIKE :q OR a.shared_data LIKE :q OR a.inventree_search LIKE :q OR EXISTS ("
                    "SELECT 1 FROM article_batches b WHERE b.article_barcode=a.barcode AND "
                    "(b.location LIKE :q OR b.batch_code LIKE :q OR b.serial_numbers LIKE :q))")
         if backend != "sqlite":
@@ -614,8 +631,9 @@ def _hydrate_article_categories(article: dict) -> dict:
         hydrated.append(item)
     article.pop("inventree_search", None)
     article["inventree"] = json.loads(article.pop("inventree_data", "") or "{}")
+    article["shared"] = json.loads(article.pop("shared_data", "") or "{}")
     data = article["inventree"]
-    article["product_code"] = data.get("product_code") or data.get("ipn") or next(
+    article["product_code"] = article["shared"].get("code") or data.get("product_code") or data.get("ipn") or next(
         (item["code"] for role in ("manufacturers", "suppliers") for item in data.get(role, [])
          if item.get("code")), article["barcode"])
     article["categories"] = hydrated
@@ -813,16 +831,17 @@ def label_stock(barcode, *, lock=False):
 
 
 @transaction()
-def create_article_batch(barcode: str, quantity: int, batch_date: str = "", serial_numbers: str = "", notes: str = "", batch_code: str = "", purchase_unit_price: str = "", location: str = "", purchase_currency: str = "") -> dict | None:
+def create_article_batch(barcode: str, quantity: int, batch_date: str = "", serial_numbers: str = "", notes: str = "", batch_code: str = "", purchase_unit_price: str = "", location: str = "", purchase_currency: str = "", location_id: str = "") -> dict | None:
     normalized = normalize_barcode(barcode)
     if not _lock_stock(normalized):
         return None
+    location_id, location = locations.assignment(location_id, location)
     row = fetchone(
         """
-        INSERT INTO article_batches (article_barcode, batch_date, batch_code, quantity, purchase_unit_price, serial_numbers, notes, location, purchase_currency)
-        VALUES (:barcode, :batch_date, :batch_code, :quantity, :purchase_unit_price, :serial_numbers, :notes, :location, :currency) RETURNING id
+        INSERT INTO article_batches (article_barcode, batch_date, batch_code, quantity, purchase_unit_price, serial_numbers, notes, location, purchase_currency, location_id)
+        VALUES (:barcode, :batch_date, :batch_code, :quantity, :purchase_unit_price, :serial_numbers, :notes, :location, :currency, :location_id) RETURNING id
         """,
-        {"barcode": normalized, "batch_date": (batch_date or "")[:10], "batch_code": (batch_code or "").strip(), "quantity": int(quantity or 0), "purchase_unit_price": (purchase_unit_price or "").strip(), "serial_numbers": serial_numbers or "", "notes": notes or "", "location": (location or "").strip(), "currency": purchase_currency or ""},
+        {"barcode": normalized, "batch_date": (batch_date or "")[:10], "batch_code": (batch_code or "").strip(), "quantity": int(quantity or 0), "purchase_unit_price": (purchase_unit_price or "").strip(), "serial_numbers": serial_numbers or "", "notes": notes or "", "location": location, "location_id": location_id, "currency": purchase_currency or ""},
     )
     _sync_article_quantity_from_batches(normalized)
     return get_article_batch(int(row["id"])) if row else None
@@ -841,7 +860,7 @@ def delete_article_batch(batch_id: int) -> dict | None:
 
 
 @transaction()
-def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", serial_numbers: str = "", notes: str = "", delete_if_zero: bool = False, batch_code: str | None = None, purchase_unit_price: str | None = None, location: str | None = None, purchase_currency: str | None = None) -> dict | None:
+def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", serial_numbers: str = "", notes: str = "", delete_if_zero: bool = False, batch_code: str | None = None, purchase_unit_price: str | None = None, location: str | None = None, purchase_currency: str | None = None, location_id: str | None = None) -> dict | None:
     existing = get_article_batch(int(batch_id))
     if not existing:
         return None
@@ -849,17 +868,19 @@ def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", ser
     quantity_int = int(quantity or 0)
     if delete_if_zero and quantity_int <= 0:
         return delete_article_batch(int(batch_id))
+    if location_id is not None or location is not None:
+        location_id, location = locations.assignment(location_id, location)
     execute(
         """
         UPDATE article_batches
-        SET quantity = :quantity, purchase_currency=COALESCE(:currency,purchase_currency), location = :location, batch_date = :batch_date, batch_code = :batch_code, purchase_unit_price = :purchase_unit_price, serial_numbers = :serial_numbers, notes = :notes, updated_at = CURRENT_TIMESTAMP
+        SET quantity = :quantity, purchase_currency=COALESCE(:currency,purchase_currency), location = COALESCE(:location, location), location_id=COALESCE(:location_id, location_id), batch_date = :batch_date, batch_code = :batch_code, purchase_unit_price = :purchase_unit_price, serial_numbers = :serial_numbers, notes = :notes, updated_at = CURRENT_TIMESTAMP
         WHERE id = :id
         """,
         {
             "id": int(batch_id),
             "quantity": quantity_int,
             "currency": purchase_currency,
-            "location": ((existing.get("location") or "") if location is None else location).strip(),
+            "location": location, "location_id": location_id,
             "batch_date": (batch_date or "")[:10],
             "batch_code": ((existing.get("batch_code") or "") if batch_code is None else (batch_code or "")).strip(),
             "purchase_unit_price": ((existing.get("purchase_unit_price") or "") if purchase_unit_price is None else (purchase_unit_price or "")).strip(),
@@ -984,14 +1005,21 @@ def get_brand(name: str) -> Optional[dict]:
 
 def list_brands() -> list[dict]:
     producers = {row["name"]: dict(row, image_url=row.get("logo_url"), article_count=0, total_quantity=0)
-                 for row in fetchall("SELECT name,website_url,logo_url FROM brands WHERE name<>''")}
+                 for row in fetchall("SELECT name,website_url,logo_url,source_url,profile_data FROM brands WHERE name<>''")}
+    codes = {}
     for article in fetchall("SELECT brand,brand_image_url,inventree_data,quantity FROM articles"):
+        for manufacturer in json.loads(article.get("inventree_data") or "{}").get("manufacturers", []):
+            if manufacturer.get("code"):
+                codes.setdefault(manufacturer.get("name"), set()).add(manufacturer["code"])
         for name in brand_names(article):
             producer = producers.setdefault(name, dict(name=name, website_url="", article_count=0, total_quantity=0))
             producer["article_count"] += 1
             producer["total_quantity"] += int(article["quantity"] or 0)
             if name == article["brand"] and not producer.get("image_url"):
                 producer["image_url"] = article.get("brand_image_url")
+    for name, row in producers.items():
+        row["terms"] = " ".join(filter(None, (name, row.get("website_url"), row.get("source_url"),
+                                              *profiles.read(row).values(), *sorted(codes.get(name, ())))))
     return sorted(producers.values(), key=lambda p: p["name"].casefold())
 
 
@@ -1028,10 +1056,11 @@ def get_brand_summary(brand: str) -> Optional[dict]:
     registry = get_brand(brand) or {}
     if not articles and not registry:
         return None
-    first_with_logo = next((a for a in articles if a.get("brand_image_url")), articles[0] if articles else {})
+    first_with_logo = next((a for a in articles if a["brand"] == brand and a.get("brand_image_url")), {})
     logo_url = registry.get("logo_url") or first_with_logo.get("brand_image_url", "")
     return {
         "name": brand,
+        "profile": profiles.read(registry),
         "image_url": logo_url,
         "brand_image_url": logo_url,
         "website_url": registry.get("website_url", ""),
@@ -1098,3 +1127,43 @@ def list_audit_logs(limit: int = 200) -> list[dict]:
 
 def list_migrations() -> list[dict]:
     return fetchall("SELECT * FROM app_schema_migrations ORDER BY version")
+
+
+@transaction()
+def transfer_batch(batch_id, destination, amount, expected, origin, selected):
+    """Move a lot or split it without booking a stock variation or duplicating documents."""
+    row = fetchone("SELECT article_barcode FROM article_batches WHERE id=:id", {"id": batch_id})
+    if not row or not _lock_stock(row["article_barcode"]):
+        raise LookupError
+    uid, label = locations.assignment(destination)
+    if database_backend() == "postgresql":
+        fetchone("SELECT id FROM article_batches WHERE id=:id FOR UPDATE", {"id": batch_id})
+    batch = get_article_batch(batch_id)
+    if (not batch or batch["article_barcode"] != row["article_barcode"]
+            or (batch["location_id"] or "") != origin or batch["quantity"] != expected):
+        raise LookupError
+    if not uid or uid == origin or not 0 < amount <= expected:
+        raise ValueError("Scegli una diversa ubicazione e una quantità disponibile.")
+    params = dict(batch, uid=uid, label=label, amount=amount)
+    if amount == expected:
+        execute("""UPDATE article_batches SET location_id=:uid, location=:label,
+                   updated_at=CURRENT_TIMESTAMP WHERE id=:id""", params)
+        return batch_id
+    serials = [s.strip() for s in (batch["serial_numbers"] or "").splitlines() if s.strip()]
+    if (len(selected) != len(set(selected)) or not set(selected).issubset(serials)
+            or (serials and (len(serials) != len({s.casefold() for s in serials})
+                             or len(serials) > expected or len(selected) > amount
+                             or len(serials) - len(selected) > expected - amount))):
+        raise ValueError("Verifica i seriali selezionati e le quantità nelle due ubicazioni.")
+    moved = set(selected)
+    params.update(remaining="\n".join(s for s in serials if s not in moved),
+                  moved="\n".join(s for s in serials if s in moved),
+                  lineage=f"{batch['transfer_path'] or ''}{batch_id} ")
+    execute("""UPDATE article_batches SET quantity=quantity-:amount, serial_numbers=:remaining,
+               updated_at=CURRENT_TIMESTAMP WHERE id=:id""", params)
+    part = fetchone("""INSERT INTO article_batches
+        (article_barcode, batch_date, batch_code, quantity, purchase_unit_price, purchase_currency,
+         serial_numbers, notes, location, location_id, offer_data, transfer_path)
+        VALUES (:article_barcode, :batch_date, :batch_code, :amount, :purchase_unit_price, :purchase_currency,
+                :moved, :notes, :label, :uid, :offer_data, :lineage) RETURNING id""", params)
+    return int(part["id"])

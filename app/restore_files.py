@@ -44,11 +44,11 @@ def _check_references(zf, files, articles):
                 name = f"uploads/batches/{batch['id']}/{doc['stored_filename']}"
                 if name not in files or zf.getinfo(name).file_size != doc["size_bytes"]:
                     raise ValueError(f"Allegato assente o incompleto per il lotto {batch['id']}.")
-        image = article.get("image_url") or ""
-        if image.startswith("/uploads/article-images/"):
-            name = "uploads/article_images/" + image.rsplit("/", 1)[-1]
-            if name not in files:
-                raise ValueError(f"Foto mancante per {article['barcode']}.")
+        for image in [article.get("image_url") or "", *(article.get("shared") or {}).get("photos", [])]:
+            if image.startswith("/uploads/article-images/"):
+                name = "uploads/article_images/" + image.rsplit("/", 1)[-1]
+                if name not in files:
+                    raise ValueError(f"Foto mancante per {article['barcode']}.")
 
 
 def stage_backup(archive, destination):
@@ -62,7 +62,7 @@ def stage_backup(archive, destination):
         backend = manifest.get("database_backend")
         if backend == "postgresql" and manifest.get("database_format") == PG_FORMAT:
             tables = set(manifest.get("row_counts", {}))
-            if tables not in (set(TABLES), set(TABLES) - {"inventory_history"}):
+            if tables not in (set(TABLES), set(TABLES) - {"locations"}, set(TABLES) - {"locations","inventory_history"}):
                 raise ValueError("Inventario tabelle non valido.")
             required = {f"database/postgresql/{table}.csv" for table in tables}
         elif backend == "sqlite" and manifest.get("database_format") == "sqlite3":

@@ -109,8 +109,8 @@ details.category-group + details.category-group { margin-top: 14px; }
 details.category-group summary { list-style: none; cursor: pointer; padding: 14px 16px; }
 details.category-group summary::-webkit-details-marker { display: none; }
 details.category-group .table-wrap { padding: 0 14px 14px; }
-details.category-group[open] .collapse-hint::after { content: ' · chiudi'; }
-details.category-group:not([open]) .collapse-hint::after { content: ' · clicca per aprire'; }
+details.category-group[open] .collapse-hint::after { content: 'Chiudi sezione'; }
+details.category-group:not([open]) .collapse-hint::after { content: 'Apri sezione'; }
 .image-button { padding: 0; background: transparent; border: 0; color: inherit; cursor: zoom-in; }
 .image-button img { display: block; }
 .image-modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 32px; background: rgba(0,0,0,.78); }

@@ -1,0 +1,42 @@
+{% macro quote(row) %}
+  <p>{{ row.observed }} · <a href="{{ row.shared_url or row.url }}" target="_blank" rel="noopener noreferrer">Apri fonte ↗</a></p>
+  {% if row.name %}<strong>{{ row.name }}</strong>{% endif %}
+  <dl class="profile">
+    {% for k,v in row.ids.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}
+    {% for k,v in row.offer.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}
+  </dl>
+{% endmacro %}
+<section class="card" id="offer">
+  <h2>Offerta del lotto</h2>
+  {% if prices.source %}
+    <a href="{{ prices.source }}" target="_blank" rel="noopener noreferrer">Apri {{ 'link del lotto' if prices.link else 'link dell’articolo' }} ↗</a>
+  {% endif %}
+  {% if current_user.can_write %}
+  <form method="post" class="manual-article-form" action="{{ url_for('.batch_offer',batch_id=batch.id,_anchor='offer') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Link di condivisione o pagina del prodotto<input type="text" name="link" value="{{ prices.source }}" placeholder="https://…"></label>
+    <div class="actions-row">
+      <button name="action" value="preview">Ricontrolla offerta</button>
+      <button class="secondary" name="action" value="save">Salva solo link</button>
+      {% if prices.link %}<button class="secondary" name="action" value="reset">{{ 'Usa link articolo' if prices.fallback else 'Rimuovi link' }}</button>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+  {% if prices.history %}<h3>Ultima rilevazione</h3>{{ quote(prices.history[0]) }}
+  {% elif prices.original.offer %}<h3>Alla creazione dell’articolo</h3>{{ quote(prices.original) }}{% endif %}
+  {% if proposal %}
+    <h3>Nuova rilevazione da confermare</h3>{{ quote(proposal) }}
+    <p>Verifica il prodotto, la variante e il venditore. La rilevazione aggiorna la fonte del lotto. Il costo di acquisto resta invariato.</p>
+    <form method="post" action="{{ url_for('.batch_offer',batch_id=batch.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="proof" value="{{ proof }}">
+      <button name="action" value="confirm">Conferma rilevazione</button>
+      <a href="{{ url_for('.batch_detail',batch_id=batch.id,_anchor='offer') }}">Annulla</a>
+    </form>
+  {% endif %}
+  {% if prices.history|length > 1 %}
+    <details><summary>Rilevazioni precedenti ({{ prices.history|length - 1 }})</summary>
+      {% for row in prices.history[1:] %}{{ quote(row) }}{% endfor %}
+    </details>
+  {% endif %}
+</section>

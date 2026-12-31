@@ -258,6 +258,11 @@ def _extract(text, add, source, *, symbol=False):
             pairs = parse_qs(url.query, max_num_fields=40)
         except ValueError:
             return
+        from .code_utils import parse_code_payload
+        parsed = parse_code_payload(text)
+        if parsed["type"] == "asin":
+            add("barcode",parsed["value"],source,1)
+            return
         if _digital_link(url.path, add, source):
             return
         for key, values in pairs.items():
@@ -605,3 +610,11 @@ def product_image(file):
 
     image = _resize(_decode(file.read(MAX_BYTES + 1)), 1600)
     return cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()
+
+def reader_codes(upload):
+    """Read symbols only. No persistence, OCR, vision service or network lookup."""
+    import cv2
+    image = _resize(_decode(upload.read(MAX_BYTES + 1)), 2400)
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    return list(dict.fromkeys(symbol.text.strip() for symbol, _ in _symbols(gray)
+                              if 0 < len(symbol.text.strip()) <= 4096))

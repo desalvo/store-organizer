@@ -21,7 +21,7 @@ def restore_postgres(archive):
     with zipfile.ZipFile(archive) as zf:
         manifest = json.loads(zf.read("manifest.json"))
         if (manifest.get("application") != APP_NAME or manifest.get("database_format") != PG_FORMAT
-                or set(manifest.get("row_counts", {})) not in (set(TABLES), set(TABLES) - {"inventory_history"})):
+                or set(manifest.get("row_counts", {})) not in (set(TABLES), set(TABLES) - {"locations"}, set(TABLES) - {"locations","inventory_history"})):
             raise ValueError("Archivio PostgreSQL incompatibile.")
         if len(set(zf.namelist())) != len(zf.namelist()) or zf.testzip() is not None:
             raise ValueError("Archivio duplicato o danneggiato.")
@@ -35,13 +35,16 @@ def restore_postgres(archive):
                     if table not in manifest["row_counts"]:
                         continue
                     columns = pg_columns(conn, table)
-                    # A pre-0.1.3 archive lacks exactly these additive columns.
-                    optional = {"articles": {"inventree_data", "inventree_search"}, "article_batches": {"location","purchase_currency"},
+                    # Only the known pre-0.1.3 and pre-0.1.5 column sets are supported.
+                    optional = {"articles": {"inventree_data", "inventree_search","shared_data"}, "article_batches": {"location","purchase_currency","location_id","offer_data","transfer_path"},
+                                "brands":{"profile_data"},
                                 "batch_documents":{"kind","retain_until","article_name","article_barcode","batch_label"}}.get(table)
                     if optional:
                         with zf.open(f"database/postgresql/{table}.csv") as header:
                             names = next(csv.reader([header.readline(4096).decode("utf-8")]), [])
-                        if names == [name for name in columns if name not in optional]:
+                        if (names == [name for name in columns if name not in optional]
+                                or (table == "articles" and names == [n for n in columns if n != "shared_data"])
+                                or (table == "article_batches" and names == [n for n in columns if n not in ("location_id","offer_data","transfer_path")])):
                             columns = names
                     statement = sql.SQL("COPY {} ({}) FROM STDIN WITH (FORMAT CSV, HEADER MATCH, ENCODING 'UTF8')").format(
                         sql.Identifier(table), sql.SQL(", ").join(map(sql.Identifier, columns))

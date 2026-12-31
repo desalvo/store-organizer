@@ -97,9 +97,20 @@
           <div><code>{{ item.product_code or item.barcode }}</code><strong>{{ item.quantity or 0 }} pz</strong>{{ item.brand or '' }}</div>
         </div>
         <p class="muted">Giacenze per lotto</p>
+        {% if item.batches and current_user.can_write %}
+        <form data-stock-form class="quick-quantity" action="{{ url_for('store_organizer.edit_stock', barcode=item.barcode) }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="revision" value="{{ stock_revision_for(item) }}">
+          {% for batch in item.batches %}
+          <div><a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}">{{ batch.batch_code or batch.batch_date or batch.id }}{% if batch.location %} · {{ batch.location }}{% endif %}</a>
+            <input aria-label="Quantità lotto {{ batch.batch_code or batch.id }}" type="number" inputmode="numeric" min="0" max="2147483647" required name="{{ 'batch_' ~ batch.id if item.batches|length > 1 else 'quantity' }}" value="{{ batch.quantity }}"></div>
+          {% endfor %}
+          <div><strong>Totale <output>{{ item.quantity }}</output></strong><button type="submit">Salva giacenza</button></div>
+        </form>
+        {% else %}
         {% for batch in item.batches %}
           <a href="{{ url_for('store_organizer.batch_detail', batch_id=batch.id) }}"><code>{{ batch.batch_code or batch.batch_date or batch.id }}{% if batch.location %} · {{ batch.location }}{% endif %}</code><b>{{ batch.quantity }} pz</b></a>
-        {% else %}<p>Nessun lotto registrato</p>{% endfor %}
+        {% else %}<p>Nessun lotto registrato</p>{% endfor %}{% endif %}
         {% if current_user.can_write %}<a class="button-link" href="{{ detail }}#stock-editor">Modifica giacenza{% if not item.quantity %} o elimina{% endif %}</a>
         <a class="button-link secondary-link" href="{{ detail }}#new-batch">{{ icon('plus') }} Aggiungi lotto</a>{% endif %}
         <a class="full-detail" href="{{ detail }}">Scheda articolo {{ icon('up',18) }}</a>
@@ -131,14 +142,14 @@
   <details class="category-group" id="category-group-{{ group.id }}" data-category-id="{{ group.id }}">
     <summary class="group-header">
       <h3>{{ group.name }}</h3>
-      <span class="badge">{{ group.article_total|default(group.articles|length) }} articoli</span>
+      <span class="badge">{{ group.article_total|default(group.articles|length) }} {{ "articolo" if group.article_total|default(group.articles|length) == 1 else "articoli" }}</span>
       {% if group.description %}<span class="muted">{{ group.description }}</span>{% endif %}
-      <span class="muted collapse-hint">Apri sezione</span>
+      <span class="muted collapse-hint"></span>
     </summary>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Articolo</th><th>Produttore e provenienza</th><th>Categorie</th><th>Batch e quantità</th><th>Fonte</th>{% if current_user.can_write %}<th>Azioni</th>{% endif %}</tr>
+          <tr><th>Articolo</th><th>Produttore e provenienza</th><th>Categorie</th><th>Lotti e quantità</th><th>Fonte</th>{% if current_user.can_write %}<th>Azioni</th>{% endif %}</tr>
         </thead>
         <tbody>
           {% for article in group.articles %}
@@ -183,12 +194,12 @@
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="hidden" name="return_to" value="{{ request.full_path }}">
                       <input class="small-number" name="quantity" type="number" min="0" value="{{ batch.quantity }}" aria-label="Quantità batch {{ batch.id }}">
-                      <button type="submit" class="compact">Salva</button>
+                      <button type="submit" class="compact icon-action" aria-label="Salva" data-tip="Salva la giacenza del lotto">{{ icon('save',19) }}</button>
                     </form>
                     <form method="post" action="{{ url_for('store_organizer.delete_batch_route', batch_id=batch.id) }}" class="inline-batch-quantity-form preserve-scroll-form preserve-open-category" data-confirm="Eliminare questo batch?">
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="hidden" name="return_to" value="{{ request.full_path }}">
-                      <button type="submit" class="danger compact">Elimina</button>
+                      <button type="submit" class="danger compact icon-action" aria-label="Elimina" data-tip="Elimina il lotto">{{ icon('trash',19) }}</button>
                     </form>
                   </div>
                   {% endif %}
@@ -197,7 +208,7 @@
               </div>
             </td>
             <td>{{ article.source }}</td>
-            {% if current_user.can_write %}<td><a class="button-link secondary-link compact" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}#new-batch">Aggiungi batch</a><br><button type="button" class="danger compact delete-article" data-barcode="{{ article.barcode }}" {% if article.quantity %}disabled title="Giacenza presente"{% endif %}>Elimina</button></td>{% endif %}
+            {% if current_user.can_write %}<td><a class="button-link secondary-link compact icon-action" aria-label="Aggiungi lotto" data-tip="Aggiungi un lotto" href="{{ url_for('store_organizer.article_detail', barcode=article.barcode) }}#new-batch">{{ icon('plus',19) }}</a> <button type="button" class="danger compact delete-article icon-action" aria-label="Elimina articolo" data-tip="{{ 'Scarica prima la giacenza' if article.quantity else 'Elimina articolo' }}" data-barcode="{{ article.barcode }}" {% if article.quantity %}disabled title="Giacenza presente"{% endif %}>{{ icon('trash',19) }}</button></td>{% endif %}
           </tr>
           {% endfor %}
         </tbody>

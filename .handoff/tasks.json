@@ -253,11 +253,60 @@
   {
     "id": "SO-026",
     "title": "Check the 0.1.4 CI result, Docker Hub tags, version and OCI revision on the exact commit",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh",
-      "https://github.com/desalvo/store-organizer/actions/runs/52878833039"
+      "https://github.com/desalvo/store-organizer/actions/runs/52878833039",
+      "https://github.com/desalvo/store-organizer/actions/runs/52880479551"
+    ]
+  },
+  {
+    "id": "SO-027",
+    "title": "Store locations, split stock, import manufacturer profiles and complete blank fields from the web",
+    "status": "done",
+    "evidence": [
+      "app/locations.py",
+      "app/inventree_inventory.py",
+      "app/profiles.py",
+      "app/company_web.py",
+      "tests/test_directories.py",
+      "scripts/check_inventree.py"
+    ]
+  },
+  {
+    "id": "SO-028",
+    "title": "Offer optional lookup providers, link previews, product galleries and independent lot offers",
+    "status": "done",
+    "evidence": [
+      "app/plugins/equipment.py",
+      "app/plugins/product_codes.py",
+      "app/shared_products.py",
+      "app/amazon_share.py",
+      "tests/test_product_codes.py"
+    ]
+  },
+  {
+    "id": "SO-029",
+    "title": "Expose inventory totals and scanner input and keep narrow lists legible",
+    "status": "done",
+    "evidence": [
+      "app/reports.py",
+      "app/templates/warehouse.html",
+      "app/static/js/reader.js",
+      "app/static/css/lists.css",
+      "scripts/browser_smoke.py",
+      "docs/user_guide.md",
+      "docs/admin_guide.md"
+    ]
+  },
+  {
+    "id": "SO-030",
+    "title": "Verify full CI, Docker Hub 0.1.5 and latest and the OCI revision on the tested commit",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh"
     ]
   }
 ]

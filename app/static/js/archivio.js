@@ -76,11 +76,10 @@
     });
     search();
   }
-  const form = document.querySelector('[data-stock-form]');
-  form?.addEventListener('input', () => {
+  document.querySelectorAll('[data-stock-form]').forEach(form => form.addEventListener('input', () => {
     const total = [...form.querySelectorAll('[type=number]')].reduce((n, input) => n + Number(input.value), 0);
     form.querySelector('output').value = String(total);
-  });
+  }));
 
   const data = document.getElementById('category-data');
   if (!data) return;
@@ -190,3 +189,66 @@ document.addEventListener('submit', event => {
   const message = event.submitter?.dataset.ask;
   if (message && !window.confirm(message)) event.preventDefault();
 });
+
+// Preserve labels when narrow lists reflow into cards. Use the same headings as the table.
+(() => {
+  for (const table of document.querySelectorAll('.table-wrap table')) {
+    const titles = Array.from(table.tHead?.rows[0]?.cells || [], th => th.textContent.trim());
+    for (const body of table.tBodies) for (const row of body.rows) {
+      for (const cell of row.cells) {
+        if (cell.colSpan === 1 && titles[cell.cellIndex]) cell.dataset.heading = titles[cell.cellIndex];
+      }
+    }
+  }
+  const actions = document.querySelectorAll('.icon-action[data-tip]');
+  if (!actions.length) return;
+  const tip = document.createElement('div');
+  tip.id = 'list-tip';
+  tip.setAttribute('role','tooltip');
+  tip.hidden = true;
+  document.body.append(tip);
+  let timer, held, active;
+  function hide() {
+    clearTimeout(timer);
+    active?.removeAttribute('aria-describedby');
+    active = null;
+    tip.hidden = true;
+  }
+  function show(button) {
+    hide();
+    active = button;
+    tip.textContent = button.dataset.tip;
+    tip.hidden = false;
+    button.setAttribute('aria-describedby',tip.id);
+    const rect = button.getBoundingClientRect();
+    const x = rect.left + (rect.width - tip.offsetWidth) / 2;
+    tip.style.left = Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, x)) + 'px';
+    const y = rect.top - tip.offsetHeight - 8;
+    tip.style.top = (y >= 6 ? y : rect.bottom + 8) + 'px';
+  }
+  for (const button of actions) {
+    button.addEventListener('focus', () => show(button));
+    button.addEventListener('blur',hide);
+    button.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(button); });
+    button.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+    button.addEventListener('contextmenu', e => { if (held === button) e.preventDefault(); });
+    button.addEventListener('pointerdown', e => {
+      held = null;
+      if (e.pointerType !== 'touch') return;
+      timer = setTimeout(() => { held = button; show(button); },450);
+    });
+    button.addEventListener('click', e => {
+      if (held === button && e.detail) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        held = null;
+      }
+    },true);
+  }
+  document.addEventListener('pointerdown',hide,true);
+  document.addEventListener('pointerup',() => clearTimeout(timer),true);
+  document.addEventListener('pointercancel',hide,true);
+  document.addEventListener('keydown',e => { if (e.key === 'Escape') hide(); });
+  document.addEventListener('scroll',hide,true);
+  window.addEventListener('resize',hide);
+})();

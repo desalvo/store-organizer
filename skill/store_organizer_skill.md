@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.4
-- Build: 2026123103
+- Versione corrente: 0.1.5
+- Build: 2026123104
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -345,3 +345,7 @@ Il catalogo plugins/catalog.json su GitHub pubblica estensioni dichiarative API 
 ## 0.1.4 · Correzione del confronto fotografico
 
 Sul commit [0543181](https://github.com/desalvo/store-organizer/actions/runs/52878833039) sono passati sette controlli, compreso InvenTree con 102 parti. La prova del container si è fermata sulla sostituzione rapida della foto. Nessuna pubblicazione da quel tentativo. La finestra ora annulla la richiesta e scollega i comandi prima di chiudersi. Il test aggiuntivo simula tre selezioni consecutive e un evento di chiusura tardivo, poi verifica che la scelta sia confermabile e reversibile. Verificare tutti i job del nuovo commit e il digest sul registro pubblico.
+
+## 0.1.5 · 2026123104
+
+Inventario istantaneo, lettore HID o foto, trasferimenti parziali con seriali e documenti originari, ubicazioni con QR, anagrafiche da InvenTree e web, nove plugin di ricerca, link pubblici e offerte per lotto. Preservare il saldo nei trasferimenti e mantenere distinti prezzo di acquisto e rilevazioni. Controllare le tabelle da 320 a 1920 px, i QR dietro HAProxy, l’anteprima di importazione e i permessi di sola lettura. Vedere docs/RC.md e HANDOFF.md.

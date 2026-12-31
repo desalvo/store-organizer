@@ -11,13 +11,23 @@
   </div>
 </section>
 
+<section class="card">
+  <a href="{{ url_for('.producers_page') }}">← Tutti i produttori</a>
+  <h2>Profilo</h2>
+  <dl class="profile">
+    {% if brand.website_url %}<dt>Sito ufficiale</dt><dd><a href="{{ brand.website_url }}" rel="noopener noreferrer" target="_blank">{{ brand.website_url }}</a></dd>{% endif %}
+    {% if brand.source_url and brand.source_url != brand.website_url %}<dt>Fonte</dt><dd><a href="{{ brand.source_url }}" rel="noopener noreferrer" target="_blank">{{ brand.source_url }}</a></dd>{% endif %}
+    {% for key, title in fields.items() if brand.profile.get(key) %}<dt>{{ title }}</dt><dd>{{ brand.profile[key] }}</dd>{% endfor %}
+  </dl>
+</section>
 {% if current_user.can_write %}
 <section class="card">
   <div class="section-title">
-    <div><p class="eyebrow">Dati produttore</p><h2>Aggiorna URL e logo</h2></div>
+    <div><p class="eyebrow">Dati produttore</p><h2>Modifica scheda</h2></div>
   </div>
   <form method="post" action="{{ url_for('store_organizer.update_brand_route', brand=brand.name) }}" class="manual-article-form" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="name" value="{{ brand.name }}">
     <div class="manual-form-grid">
       <label>URL ufficiale produttore
         <input name="website_url" value="{{ brand.website_url or '' }}" placeholder="https://...">
@@ -31,8 +41,10 @@
       <label>URL sorgente
         <input name="source_url" value="{{ brand.source_url or brand.website_url or '' }}" placeholder="https://...">
       </label>
+      {% include "_company_web.html" %}
+      {% include "_profile_fields.html" %}
     </div>
-    <div class="actions-row"><button type="submit">Salva URL e logo</button></div>
+    <div class="actions-row"><button type="submit">Salva scheda</button></div>
   </form>
   {% if brand.image_url %}
   <form method="post" action="{{ url_for('store_organizer.delete_brand_logo_route', brand=brand.name) }}" class="input-row" data-confirm="Eliminare il logo del produttore?">
@@ -41,16 +53,16 @@
   </form>
   {% endif %}
 </section>
-<section class="card">
+{% if google_web_plugin_enabled %}<section class="card">
   <div class="section-title">
-    <div><p class="eyebrow">Ricerca web</p><h2>Aggiorna dati produttore</h2></div>
+    <div><p class="eyebrow">Ricerca web</p><h2>Completamento automatico</h2></div>
   </div>
-  <p class="hint">Cerca automaticamente una URL ufficiale e un logo/immagine del produttore usando il plugin Google Web Search configurato.</p>
+  <p class="hint">Usa il sito salvato o cerca una corrispondenza univoca. Vengono salvati solo i campi mancanti, logo compreso.</p>
   <form method="post" action="{{ url_for('store_organizer.refresh_brand', brand=brand.name) }}" class="input-row">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit">Aggiorna dati produttore da web</button>
+    <button type="submit">Completa dal web</button>
   </form>
-</section>
+</section>{% endif %}
 {% endif %}
 
 <section class="card">
@@ -80,4 +92,4 @@
   <img id="image-modal-img" alt="">
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/company_web.js') }}"></script><script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}

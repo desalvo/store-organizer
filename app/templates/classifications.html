@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Classificazioni · Store Organizer{% endblock %}
+{% from "_archivio.html" import icon %}
 {% macro render_category_node(category, level=0) %}
 <details class="classification-node" data-search-text="{{ (category.name ~ ' ' ~ (category.description or '') ~ ' ' ~ (category.path or ''))|lower }}" style="--level: {{ level }}">
   <summary class="classification-summary">
@@ -11,8 +12,8 @@
   </summary>
   <div class="classification-actions category-chip" draggable="true" data-category-id="{{ category.id }}" data-name="{{ category.name }}" data-description="{{ category.description }}" data-color="{{ category.color }}" data-parent-id="{{ category.parent_id or '' }}" data-child-count="{{ category.children|length }}" data-article-count="{{ category.article_count }}">
     <span class="muted">Percorso: {{ category.path or category.name }}</span>
-    <button type="button" class="secondary compact edit-category">Modifica</button>
-    <button type="button" class="danger compact delete-category">Elimina</button>
+    <button type="button" class="secondary compact edit-category icon-action" aria-label="Modifica" data-tip="Modifica la categoria">{{ icon('edit',19) }}</button>
+    <button type="button" class="danger compact delete-category icon-action" aria-label="Elimina" data-tip="Elimina la categoria">{{ icon('trash',19) }}</button>
   </div>
   {% if category.children %}
   <div class="classification-children">

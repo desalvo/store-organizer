@@ -14,6 +14,7 @@
     {% if vision_enabled %}
     <label><input id="use-vision" type="checkbox" data-revision="{{ vision_revision }}"> Autorizzo l’invio di copie ridotte delle foto a {{ vision_destination }} per questa lettura</label>
     {% endif %}
+    <label><input id="catalog-auto" type="checkbox"> Completa automaticamente dai cataloghi quando viene riconosciuto un solo GTIN o ASIN</label>
     <p class="hint">Il server legge testo, barcode e QR. Le foto restano temporanee fino alla tua conferma.</p>
     <button id="analyze" type="submit" disabled>Leggi foto</button>
     <span id="photo-status" role="status" aria-live="polite"></span>
@@ -35,11 +36,14 @@
     <form id="label-save" class="manual-section">
       <div class="manual-form-grid">
         <label>Codice articolo / SKU<input required name="barcode" maxlength="100"></label>
+        <div><button type="button" class="secondary" id="catalog-code">Cerca codice nei cataloghi</button>
+          <p role="status" id="catalog-status"></p></div>
         <label>Nome articolo<input required name="name" maxlength="300"></label>
         <label>Produttore<input name="brand"></label>
         <label>Modello<input name="model"></label>
         <label>Categoria<input name="category" list="category-options" placeholder="Senza categoria"></label>
         <label>Quantità da aggiungere<input name="quantity" type="number" min="0" value="1" required></label>
+        {% include '_location_picker.html' %}
         <label>Data del lotto<input name="quantity_date" type="date"></label>
         <label>Lotto<input name="batch_code"></label>
       </div>
