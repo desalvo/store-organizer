@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.5
-- Build: 2026123104
+- Versione corrente: 0.1.6
+- Build: 2026123105
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -349,3 +349,7 @@ Sul commit [0543181](https://github.com/desalvo/store-organizer/actions/runs/528
 ## 0.1.5 · 2026123104
 
 Inventario istantaneo, lettore HID o foto, trasferimenti parziali con seriali e documenti originari, ubicazioni con QR, anagrafiche da InvenTree e web, nove plugin di ricerca, link pubblici e offerte per lotto. Preservare il saldo nei trasferimenti e mantenere distinti prezzo di acquisto e rilevazioni. Controllare le tabelle da 320 a 1920 px, i QR dietro HAProxy, l’anteprima di importazione e i permessi di sola lettura. Vedere docs/RC.md e HANDOFF.md.
+
+## 0.1.6 · 2026123105
+
+Etichette e relative anteprime usano app/label_print.py e app/label_routes.py. Conservare il profilo B3S 50 × 30 a 203 dpi e la compatibilità con i QR precedenti. Il lettore risolve localmente articoli, lotti e UID delle ubicazioni. Una stampa deve essere di sola lettura. Provare le immagini generate, il PDF in millimetri e i blocchi ZPL con tests/test_print_labels.py e scripts/browser_smoke.py. Prima della prova sul dispositivo controllare la corrispondenza tra supporto fisico, margine, risoluzione e driver. Il server non effettua pairing Bluetooth.

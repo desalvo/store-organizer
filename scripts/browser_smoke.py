@@ -71,7 +71,11 @@ def exercise(browser, width, height):
                         button.clientWidth >= 40 && button.getAttribute('aria-label'));
             }"""), size
         page.set_viewport_size({"width": width, "height": height})
-        group.get_by_role("button", name="Salva", exact=True).focus()
+        # Do not let a queued resize or scroll event dismiss the keyboard tooltip.
+        save = group.get_by_role("button", name="Salva", exact=True)
+        save.scroll_into_view_if_needed()
+        page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        save.focus()
         expect(page.get_by_role("tooltip")).to_contain_text("giacenza")
         page.keyboard.press("Escape")
         expect(page.get_by_role("tooltip")).to_be_hidden()
@@ -106,6 +110,33 @@ def exercise(browser, width, height):
     expect(page.locator(".place-lot")).to_be_hidden()
     page.emulate_media(media="screen")
     place_url = page.url
+    page.get_by_role("link", name="Esporta etichetta").click()
+    expect(page.locator("#proof-img")).to_be_visible()
+    expect(page.locator("#proof-img")).to_have_js_property("naturalWidth", 400)
+    expect(page.locator("#proof-img")).to_have_js_property("naturalHeight", 240)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    with page.expect_download() as label:
+        page.click('[data-export="png"]')
+    assert label.value.suggested_filename.endswith("b3s-50x30mm.png")
+    page.click("#pick-label")
+    page.fill("#print-search input", code)
+    page.locator("#pick-results button").filter(has_text=name).click()
+    page.click("#print-picker [data-dismiss]")
+    expect(page.locator("#print-count")).to_have_text("2 etichette")
+    page.select_option("#print-options [name=printer]", "brother")
+    expect(page.locator("#print-size")).to_contain_text("29 × 90 mm")
+    with page.expect_download() as labels:
+        page.click('[data-export="pdf"]')
+    assert labels.value.suggested_filename.endswith("brother-29x90mm.pdf")
+    page.select_option("#print-options [name=printer]", "zebra")
+    page.fill("#print-options [name=width]", "76.2")
+    expect(page.locator("#print-size")).to_contain_text("76.2 × 30 mm")
+    with page.expect_download() as zpl:
+        page.click('[data-export="zpl"]')
+    assert zpl.value.suggested_filename.endswith(".zpl")
+    page.reload()
+    expect(page.locator("#print-options [name=width]")).to_have_value("76.2")
+    expect(page.locator("#print-count")).to_have_text("1 etichetta")
     page.goto("/reader")
     page.fill("#reader [name=code]", place_url)
     page.press("#reader [name=code]", "Enter")

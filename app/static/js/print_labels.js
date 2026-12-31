@@ -1,0 +1,196 @@
+(() => {
+  const byId = id => document.getElementById(id);
+  const {profiles, selected} = JSON.parse(byId('print-data').textContent);
+  const form = byId('print-options'), f = form.elements;
+  const picker = byId('print-picker'), search = byId('print-search');
+  const error = byId('print-error'), image = byId('proof-img');
+  const buttons = [...document.querySelectorAll('[data-export]')];
+  const queue = new Map(), prefKey = 'store:label:v1';
+  const kinds = {article:'Articolo', location:'Ubicazione', batch:'Lotto'};
+  let current, hits = [], previewTimer, searchTimer, serial = 0, searchId = 0, shareFile;
+  let exporting = false;
+  function sizePreset() {
+    const chosen = profiles[f.printer.value].sizes[f.roll.value];
+    if (chosen) [f.width.value, f.height.value] = chosen;
+    else f.width.focus();
+  }
+  function loadPrinter() {
+    const p = profiles[f.printer.value];
+    f.dpi.replaceChildren(...p.dpi.map(d => new Option(d+' dpi', d)));
+    f.roll.replaceChildren(...p.sizes.map(([w,h,label],i) =>
+      new Option([w+' × '+h+' mm',label].filter(Boolean).join(' · '), i)),new Option('Personalizzato', 'custom'));
+    [f.width.min,f.width.max] = p.widths;
+    f.margin.value = p.margin;
+    sizePreset();
+    buttons[2].hidden = f.printer.value !== 'zebra';
+    const instructions = {
+      b3s:'Salva il PNG e inseriscilo come immagine nell’app NIIMBOT. Scegli lo stesso rotolo, mantieni i bordi e stampa via Bluetooth dall’app.',
+      zebra:'Invia il file ZPL con un programma compatibile, dopo aver verificato risoluzione e calibrazione del supporto.'
+    };
+    byId('print-hint').textContent = instructions[f.printer.value === 'niimbot' ? 'b3s' : f.printer.value] ||
+      'Scegli un rotolo compatibile con il modello. Stampa il PDF con il driver al 100%, senza adattamento alla pagina.';
+  }
+  function matchRoll() {
+    const i = profiles[f.printer.value].sizes.findIndex(([w,h]) => w === +f.width.value && h === +f.height.value);
+    f.roll.value = i < 0 ? 'custom' : i;
+  }
+  function restore() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(prefKey)); } catch {}
+    if (saved && Object.hasOwn(profiles, saved.printer)) f.printer.value = saved.printer;
+    loadPrinter();
+    if (saved?.printer === f.printer.value) {
+      for (const key of ['dpi','width','height','margin','symbol']) f[key].value = saved[key];
+      f.flip.checked = saved.flip === '1';
+      matchRoll();
+    }
+  }
+  function entry(row, active, click) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'queue-item';
+    button.setAttribute('aria-pressed',active);
+    const caption = document.createElement('small');
+    caption.textContent = [kinds[row.item.split(':')[0]],row.reference].filter(Boolean).join(' · ');
+    button.append((active ? '✓ ' : '') + row.title,caption);
+    button.onclick = click;
+    return button;
+  }
+  function refreshQueue() {
+    if (!queue.has(current)) current = queue.keys().next().value;
+    byId('empty-queue').hidden = !!queue.size;
+    byId('queue-size').textContent = '(' + queue.size + ')';
+    const container = byId('print-queue');
+    container.replaceChildren();
+    for (const row of queue.values()) {
+      const line = document.createElement('div'), remove = document.createElement('button');
+      line.className = 'queue-entry';
+      remove.className = 'queue-remove';
+      remove.setAttribute('aria-label','Rimuovi ' + row.title);
+      remove.textContent = '×';
+      remove.onclick = () => { queue.delete(row.item); refreshQueue(); };
+      line.append(entry(row,current === row.item,() => { current = row.item; refreshQueue(); }),remove);
+      container.append(line);
+    }
+    preview();
+  }
+  function results() {
+    byId('pick-info').textContent = queue.size+' di 50 selezionate · ' +
+      (hits.length === 25 ? 'Primi 25 risultati, affina la ricerca.' : hits.length+' risultati');
+    byId('pick-results').replaceChildren(...hits.map(row => {
+      const chosen = queue.has(row.item);
+      const button = entry(row, chosen, () => {
+        if (chosen) queue.delete(row.item);
+        else { queue.set(row.item,row); current = row.item; }
+        results();
+        refreshQueue();
+        byId('pick-results').children[hits.indexOf(row)]?.focus({preventScroll:true});
+      });
+      button.disabled = !chosen && queue.size >= 50;
+      return button;
+    }));
+  }
+  function lookup() {
+    const version = ++searchId;
+    clearTimeout(searchTimer);
+    byId('pick-results').replaceChildren();
+    byId('pick-info').textContent = 'Ricerca…';
+    searchTimer = setTimeout(async () => {
+      try {
+        const response = await fetch(search.action + '?' + new URLSearchParams(new FormData(search)));
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (version === searchId) { hits = data; results(); }
+      } catch {
+        if (version === searchId) byId('pick-info').textContent = 'Ricerca non riuscita. Controlla la sessione.';
+      }
+    },180);
+  }
+  byId('pick-label').onclick = () => { picker.showModal(); search.elements.q.focus(); lookup(); };
+  search.oninput = lookup;
+  search.onsubmit = e => { e.preventDefault(); lookup(); };
+  async function generate(format) {
+    const data = new FormData(form);
+    data.set('format',format);
+    if (format === 'preview') { data.set('copies','1'); data.append('item',current); }
+    else for (const item of queue.keys()) data.append('item',item);
+    const response = await fetch(form.action,{method:'POST',body:data});
+    if (response.redirected) throw Error('Sessione scaduta. Accedi di nuovo.');
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw Error(result.error || 'Esportazione non riuscita. Controlla la sessione e le misure.');
+    }
+    return response;
+  }
+  function preview() {
+    const version = ++serial;
+    clearTimeout(previewTimer);
+    error.textContent = byId('print-size').textContent = byId('print-value').textContent = '';
+    image.hidden = byId('share-label').hidden = true;
+    byId('proof-empty').hidden = false;
+    byId('proof-empty').textContent = current ? 'Preparazione…' : 'Nessuna etichetta selezionata';
+    buttons.forEach(b => b.disabled = true);
+    const count = queue.size * +f.copies.value;
+    buttons[0].textContent = count > 1 ? 'PNG in ZIP' : 'Scarica PNG';
+    byId('print-count').textContent = count === 1 ? '1 etichetta' : count + ' etichette';
+    if (!current) return;
+    if (!form.checkValidity() || count > 50) {
+      byId('proof-empty').textContent = 'Controlla i valori';
+      error.textContent = count > 50 ? 'Riduci le copie o la selezione a 50 etichette.' : 'Verifica misure e copie.';
+      return;
+    }
+    previewTimer = setTimeout(async () => {
+      try {
+        const result = await (await generate('preview')).json();
+        if (version !== serial) return;
+        image.src = result.image;
+        image.hidden = false;
+        byId('proof-empty').hidden = true;
+        byId('print-size').textContent = f.width.value+' × '+f.height.value+' mm · '+result.size.join(' × ')+' px';
+        byId('print-value').textContent = result.payload;
+        buttons.forEach(b => b.disabled = exporting);
+        const prefs = {};
+        for (const key of ['printer','dpi','width','height','margin','symbol','flip']) prefs[key] = new FormData(form).get(key);
+        try { localStorage.setItem(prefKey,JSON.stringify(prefs)); } catch {}
+        if (count === 1 && navigator.share && navigator.canShare) {
+          const bytes = Uint8Array.from(atob(result.image.split(',')[1]), c => c.charCodeAt(0));
+          shareFile = new File([bytes],result.filename,{type:'image/png'});
+          byId('share-label').hidden = !navigator.canShare({files:[shareFile]});
+        }
+      } catch (e) {
+        if (version === serial) { error.textContent = e.message; byId('proof-empty').textContent = 'Anteprima non disponibile'; }
+      }
+    },180);
+  }
+  form.oninput = e => {
+    if (e.target === f.printer) loadPrinter();
+    if (e.target === f.roll) sizePreset();
+    if ([f.width,f.height].includes(e.target)) matchRoll();
+    preview();
+  };
+  form.onsubmit = e => e.preventDefault();
+  byId('share-label').onclick = async () => {
+    try { await navigator.share({files:[shareFile]}); }
+    catch (e) { if (e.name !== 'AbortError') error.textContent = 'Condivisione non disponibile. Scarica il PNG.'; }
+  };
+  for (const button of buttons) button.onclick = async () => {
+    if (exporting || !form.reportValidity()) return;
+    exporting = true;
+    error.textContent = '';
+    buttons.forEach(b => b.disabled = true);
+    try {
+      const response = await generate(button.dataset.export);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await response.blob());
+      a.download = response.headers.get('Content-Disposition').match(/filename="?([^";]+)/)[1];
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href),60000);
+    } catch (e) { error.textContent = e.message; }
+    finally { exporting = false; buttons.forEach(b => b.disabled = image.hidden); }
+  };
+  restore();
+  if (selected) queue.set(selected.item,selected);
+  refreshQueue();
+})();

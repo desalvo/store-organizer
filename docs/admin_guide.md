@@ -56,6 +56,36 @@ In Archivio la barra laterale raccoglie articoli, classificazioni, produttori, a
 - Tocca una scheda per vedere le quantità per lotto. Apri **Scheda articolo** per i dati completi. Con permessi di scrittura puoi scegliere **Aggiungi lotto**.
 - In fondo alla pagina apri **Gestione per categoria e lotto** per correggere quantità e classificazioni. La paginazione di questa sezione è indipendente dalle 24 schede per pagina del catalogo.
 
+## Esportare etichette per articoli, ubicazioni e lotti
+
+Apri **Etichette** dal menu oppure scegli **Esporta etichetta** in una scheda. L’operazione è disponibile anche in sola lettura. Non cambia la quantità in magazzino.
+
+1. Premi **Aggiungi**, scegli il tipo e cerca per nome, codice, percorso o tag. Con molti risultati restringi la ricerca. Seleziona le schede e premi **Fine**. Tocca una riga della selezione per vederne l’anteprima. La croce la toglie solo dalla stampa.
+2. Scegli stampante e rotolo. La prima proposta è **NIIMBOT B3S, 50 × 30 mm, 203 dpi**. Per altri rotoli scegli il formato oppure modifica direttamente le misure. La prima misura è la larghezza trasversale. La seconda è la lunghezza lungo l’avanzamento della carta, senza lo spazio fra le etichette. Su carta continua indica la lunghezza desiderata per il taglio.
+3. Controlla margini e orientamento. Il testo si dispone lungo il lato maggiore. Per invertire il verso usa **Ruota la stampa di 180°**. Il browser ricorda l’ultimo formato valido sul dispositivo. Ricontrollalo quando cambi rotolo. Selezione e numero di copie sono temporanei.
+4. Scegli **QR** o **Data Matrix** per uno scanner 2D. Per uno scanner lineare usa **Code 128**. I codici lunghi possono richiedere più spazio, soprattutto per le ubicazioni. Se il simbolo è troppo fitto, scegli Data Matrix o un formato più grande. I testi lunghi possono finire con puntini. Il contenuto codificato rimane intero.
+5. Seleziona le copie per ciascuna scheda. Una sola etichetta produce un PNG, più etichette producono uno ZIP di PNG numerati. Il PDF contiene una pagina per copia, nelle misure impostate. Ogni richiesta può comprendere al massimo 50 etichette e 40 megapixel complessivi. Dividi i lavori più grandi.
+
+### Sulla NIIMBOT B3S
+
+Con 50 × 30 mm a 203 dpi il PNG in bianco e nero misura 400 × 240 pixel. Premi **Scarica PNG** o, se il telefono lo offre, **Condividi PNG**. Salva l’immagine nella galleria se necessario. Apri l’app NIIMBOT, collega la B3S via Bluetooth, scegli lo stesso rotolo e inserisci il PNG come immagine. Mantieni le proporzioni e il bordo bianco. Evita filtri, ritagli e schermate dell’anteprima. Prova una copia prima della serie.
+
+### Su altre stampanti
+
+- **Brother QL e DYMO LabelWriter**. Seleziona il formato presente sulla confezione. Per esempio, DK-11201 è 29 × 90 mm e DK-11202 è 62 × 100 mm. Con DK-22205 imposta la lunghezza sulla larghezza fissa di 62 mm. Controlla i formati accettati dal modello. Apri il PDF e stampa con il driver al 100%, disattivando l’adattamento alla pagina.
+- **Zebra e compatibili ZPL**. Seleziona la risoluzione della testina. Usa il PDF con il driver o invia il file ZPL con l’utilità della postazione configurata per il linguaggio ZPL. Controlla prima la calibrazione del supporto. Se hai richiesto più copie, la quantità è già nel file.
+- **Universale**. Scegli un rotolo standard o inserisci le misure in millimetri. I formati 100 × 150 mm e 4 × 6 pollici (101,6 × 152,4 mm) sono distinti. Per rotoli continui da 58 o 80 mm considera la larghezza effettivamente stampabile e aumenta i margini se il driver taglia i bordi.
+
+Verifica una prova con **Lettore** in consultazione locale. Deve aprirsi la scheda attesa. I simboli esportati identificano record di questo archivio. Per aprire direttamente la pagina di un’ubicazione con la fotocamera del telefono rimane disponibile **Scarica QR in SVG** nella sua scheda.
+
+### Configurazione e limiti della stampa
+
+La 0.1.6 non aggiunge migrazioni né volumi. L’immagine include Cairo e DejaVu Sans. In un’installazione Python su Debian installa anche libcairo2 e fonts-dejavu-core e aggiorna le dipendenze da requirements.txt. Il server prepara i file in memoria. Non richiede accesso a USB, Bluetooth, CUPS o porte di stampa. Non collegare la stampante al pod. Il dispositivo dell’operatore gestisce i driver, l’app e il collegamento fisico.
+
+Le route di stampa richiedono il login. POST /api/print-labels richiede anche il token CSRF. Le schede vengono rilette dal database per ciascuna richiesta. I file possono contenere nomi, identificativi, marca e ubicazione. Tratta le copie salvate, condivise o importate in altre app secondo le regole del sito. La selezione non è salvata nel profilo utente. Le preferenze di formato sono locali al browser.
+
+I profili indicano misure per la preparazione dei file. Non rilevano il rotolo, il sensore, la superficie utile o il supporto proprietario. Verifica una prova con il supporto montato, controllando margini, densità, orientamento e rilettura. Il formato ZPL usa grafica monocromatica e non configura il sensore o la taglierina. Nessuna prova fisica è inclusa nei test automatici.
+
 ## Inserire un articolo da una o più foto
 
 Per aggiungere articoli serve il ruolo Writer o Admin. Nella pagina Magazzino premi **Leggi etichetta**. Puoi anche aprire **Nuovo articolo → Leggi l’etichetta**.
@@ -231,7 +261,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare senza migrare.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.5` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare senza migrare.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.6` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ### Installare e provare il plugin locale
 
@@ -690,7 +720,7 @@ Quando un articolo viene registrato nel database locale, l'immagine prodotto ind
 
 ## Installazione guidata con Helm
 
-La chart 0.1.5 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.6 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv

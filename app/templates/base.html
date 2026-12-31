@@ -34,6 +34,7 @@
       <nav aria-label="Menu principale">
         <a href="{{ url_for('store_organizer.index') }}" {% if inventory %}aria-current="page"{% endif %}>{{ icon('box',21) }} Articoli</a>
         <a href="{{ url_for('store_organizer.code_reader') }}" {% if request.endpoint == 'store_organizer.code_reader' %}aria-current="page"{% endif %}>{{ icon('barcode',21) }} Lettore</a>
+        <a href="{{ url_for('printing.studio') }}" {% if request.endpoint == 'printing.studio' %}aria-current="page"{% endif %}>{{ icon('printer',21) }} Etichette</a>
         <a href="{{ url_for('ops.warehouse') }}" {% if request.endpoint == 'ops.warehouse' %}aria-current="page"{% endif %}>{{ icon('list',21) }} Inventario</a>
         {% if current_user.can_write %}
           <a href="{{ url_for('store_organizer.classifications_page') }}">{{ icon('layers',21) }} Classificazioni</a>

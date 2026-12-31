@@ -19,6 +19,8 @@ def create_app() -> Flask:
     init_db()
     _seed_local_catalog()
     from .operations import ops
+    from .label_routes import printing
+    app.register_blueprint(printing)
     app.register_blueprint(bp)
     app.register_blueprint(ops)
     return app

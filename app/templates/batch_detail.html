@@ -7,6 +7,7 @@
     <p class="eyebrow">Riepilogo batch</p>
     <h1>Batch #{{ batch.id }}</h1>
     <p class="subtitle"><a href="{{ url_for('store_organizer.article_detail', barcode=batch.article_barcode) }}">{{ batch.article_name }}</a> · <code>{{ batch.article_barcode }}</code></p>
+    <a class="button-link" href="{{ url_for('printing.studio', item='batch:' ~ batch.id) }}">Esporta etichetta</a>
   </div>
 </section>
 

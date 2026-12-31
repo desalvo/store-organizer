@@ -2540,7 +2540,18 @@ def code_reader():
 
 def _local_scan(code, mode):
     """Resolve labels locally, even if an old label contains a previous host name."""
-    batch = re.fullmatch(r"STORE-ORGANIZER-BATCH:(\d{1,18})", code, re.I)
+    article = re.fullmatch(r"SOA:([^:]{1,256})", code, re.I)
+    if article and article[1].isalnum():
+        key = db.resolve_article_code(article[1])
+        if db_get_article(key):
+            return jsonify(target=url_for(".article_detail", barcode=key))
+        return jsonify(error="Articolo inesistente o eliminato."), 404
+    compact = re.fullmatch(r"SOL:([0-9]{1,39})", code, re.I)
+    if compact:
+        if int(compact[1]) >= 2**128:
+            return jsonify(error="Identificativo ubicazione non valido."), 400
+        code = f"STORE-ORGANIZER-LOCATION:{int(compact[1]):032x}"
+    batch = re.fullmatch(r"(?:SOB|STORE-ORGANIZER-BATCH):(\d{1,18})", code, re.I)
     place = re.fullmatch(r"(?:https?://[^/?#]+)?(?:/[^/?#]+)*/locations/([0-9a-f]{32})/?", code, re.I)
     if not place:
         place = re.fullmatch(r"STORE-ORGANIZER-LOCATION:([0-9a-f]{32})", code, re.I)
@@ -2549,13 +2560,18 @@ def _local_scan(code, mode):
         if get_article_batch(bid):
             return jsonify(target=url_for(".batch_detail", batch_id=bid))
         return jsonify(error="Lotto inesistente o eliminato."), 404
-    if mode == "batch" and not place:
+    if place:
+        uid = place[1].lower()
+        if locations.get(uid):
+            return jsonify(target=url_for(".location_detail", uid=uid))
+        return jsonify(error="Ubicazione inesistente o eliminata."), 404
+    if mode == "batch":
         matches = fetchall("SELECT id FROM article_batches WHERE batch_code=:code LIMIT 2", {"code":code})
         if len(matches) == 1:
             return jsonify(target=url_for(".batch_detail", batch_id=matches[0]["id"]))
         return jsonify(error="Tag assente o ambiguo. Leggi il QR del lotto."), 404
-    if place or mode == "place":
-        key = place[1].lower() if place else code
+    if mode == "place":
+        key = code
         matches = fetchall("""SELECT uid FROM locations WHERE uid=:key OR lower(label)=lower(:key)
                            OR lower(name)=lower(:key) LIMIT 2""", {"key":key})
         if len(matches) == 1:
@@ -2587,6 +2603,8 @@ def read_code():
     target = _local_scan(code, mode)
     if target is not None:
         return target
+    if code.isalnum() and fetchone("SELECT barcode FROM articles WHERE barcode=:key", {"key":code}):
+        return jsonify(target=url_for(".article_detail", barcode=code))
     parsed = parse_code_payload(code)
     if parsed["type"] == "qr_url" or (parsed["type"] == "qr_text" and
             (len(code)>180 or "://" in code or not normalize_barcode(code))):

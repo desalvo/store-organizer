@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "e1e012362bb9522aeb897c0a578b2e5c6691164c",
+  "baseline_source_commit": "ad0e21a0a72e45d7b544181ab29c518bc57eb80f",
   "status": "active",
-  "updated_at": "2026-12-31T04:43:00+01:00",
+  "updated_at": "2026-12-31T05:04:16+01:00",
   "last_agent": "Codex",
-  "summary": "Add inventory snapshots, lot transfers, shelf QR codes, readers, web profiles, provider plugins, shared product links and lot offer history. Reflow dense lists to match available space.",
+  "summary": "Export monochrome item, location and batch labels to PNG, ZIP, exact-size PDF and raster ZPL. Add printer and roll profiles, live previews and scanner round trips.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication, separate from site checks.",
-  "ci_status": "All nine jobs passed at e1e0123 for 0.1.4. Local SQLite, PostgreSQL, Chromium and Helm checks passed for 0.1.5. Verify the commit workflow and Docker Hub separately.",
+  "ci_status": "All nine jobs for ad0e21a passed. Local 0.1.6 SQLite, PostgreSQL 16, browser, scan, Helm, Bandit and dependency checks passed. Verify the 0.1.6 push and Docker tags separately.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -53,7 +53,14 @@
     "tests/test_product_photo.py",
     "https://github.com/desalvo/store-organizer/actions/runs/52875117847",
     "https://github.com/desalvo/store-organizer/actions/runs/52878833039",
-    "https://github.com/desalvo/store-organizer/actions/runs/52880479551"
+    "https://github.com/desalvo/store-organizer/actions/runs/52880479551",
+    "https://github.com/desalvo/store-organizer/actions/runs/52895997779",
+    "app/label_print.py",
+    "app/label_routes.py",
+    "app/templates/print_labels.html",
+    "app/static/js/print_labels.js",
+    "app/static/css/print_labels.css",
+    "tests/test_print_labels.py"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -104,7 +111,13 @@
     "tests/test_product_codes.py",
     "app/templates/warehouse.html",
     "app/static/js/reader.js",
-    "app/static/css/lists.css"
+    "app/static/css/lists.css",
+    "app/label_print.py",
+    "app/label_routes.py",
+    "app/templates/print_labels.html",
+    "app/static/js/print_labels.js",
+    "app/static/css/print_labels.css",
+    "tests/test_print_labels.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

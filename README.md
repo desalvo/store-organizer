@@ -1,6 +1,12 @@
 # Store Organizer
 
-Store Organizer **0.1.5** (build **2026123104**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.6** (build **2026123105**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+
+## Roll labels and printer profiles
+
+Open **Etichette** or **Esporta etichetta** on an item, location or batch. Select a roll, check the preview and scan a proof in **Lettore**. The default is NIIMBOT B3S at 50 × 30 mm and 203 dpi. Import the monochrome PNG into the NIIMBOT app and connect over Bluetooth from the phone. For Brother QL, DYMO LabelWriter and other printers use the actual-size PDF with the matching driver. Zebra-compatible printers can also use the raster ZPL download. Multiple images download as a numbered ZIP.
+
+Choose QR, Data Matrix or Code 128. Custom dimensions use roll width then feed length, excluding any gap. The read-only workflow does not contact a printer or change stock. Confirm media and margins on the actual device. Native Python installs require Cairo and DejaVu Sans (Debian packages `libcairo2` and `fonts-dejavu-core`), included in the Docker image. See the [operator guide](docs/user_guide.md) for a step-by-step test.
 
 ## Live inventory, scanning and storage locations
 
@@ -20,7 +26,7 @@ Camera and gallery open a side-by-side preview on mobile and desktop. Tap the pr
 
 ## Aggiornamento dalla 0.1.4 senza migrare
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.5` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.6` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Operations and reporting
 
@@ -305,7 +311,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.5. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.6. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 

@@ -303,10 +303,43 @@
   {
     "id": "SO-030",
     "title": "Verify full CI, Docker Hub 0.1.5 and latest and the OCI revision on the tested commit",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/52895997779"
+    ]
+  },
+  {
+    "id": "SO-031",
+    "title": "Export item, shelf and batch labels for NIIMBOT, Brother, DYMO, ZPL and custom rolls",
+    "status": "done",
+    "evidence": [
+      "app/label_print.py",
+      "app/label_routes.py",
+      "app/templates/print_labels.html",
+      "app/static/js/print_labels.js",
+      "app/static/css/print_labels.css",
+      "tests/test_print_labels.py",
+      "scripts/browser_smoke.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-032",
+    "title": "Verify all checks and the 0.1.6 and latest registry revision after the authorized push",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh"
+    ]
+  },
+  {
+    "id": "SO-033",
+    "title": "Check real B3S 50 × 30 mm media, mobile import and scan a physical proof before series printing",
+    "status": "pending",
+    "evidence": [
+      "docs/user_guide.md"
     ]
   }
 ]

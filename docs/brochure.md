@@ -10,7 +10,7 @@ Cerca per marca o codice. Apri la scheda del produttore e completa dal web i dat
 
 ### Tieni insieme merce e documenti
 
-Stampa il QR dello scaffale. Scansiona un lotto e spostalo anche in parte, scegliendo i seriali. Ritrova fatture e bolle nell’archivio dei lotti d’origine.
+Crea etichette per articoli, lotti e scaffali. Esporta PNG per NIIMBOT, PDF in misura reale o ZPL. Scansiona il lotto per spostare la merce e ritrovare i documenti d’origine.
 
 ### Prepara il prossimo ordine
 

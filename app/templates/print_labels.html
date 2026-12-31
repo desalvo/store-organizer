@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Etichette · Store Organizer{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/print_labels.css') }}">{% endblock %}
+{% block content %}
+<div id="print-studio">
+  <p class="eyebrow">Magazzino</p>
+  <h1>Etichette</h1>
+  <div class="print-layout">
+    <div>
+      <section class="card">
+        <div class="print-heading"><h2>Selezione <small id="queue-size"></small></h2>
+          <button type="button" class="secondary" id="pick-label">+ Aggiungi</button></div>
+        <div id="print-queue"></div>
+        <p id="empty-queue">Aggiungi articoli, ubicazioni o lotti per preparare le etichette.</p>
+      </section>
+      <form class="card" id="print-options" method="post" action="{{ url_for('printing.generate') }}">
+        <h2>Stampante e rotolo</h2>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="print-grid">
+          <label class="wide">Stampante<select name="printer">
+            {% for key, profile in profiles.items() %}<option value="{{ key }}">{{ profile.name }}</option>{% endfor %}
+          </select></label>
+          <label class="wide">Formato del rotolo<select name="roll"></select></label>
+          <label>Larghezza (mm)<input type="number" step=".1" inputmode="decimal" name="width" required></label>
+          <label>Lunghezza (mm)<input type="number" min="12" max="220" step=".1" inputmode="decimal" name="height" required></label>
+          <label>Risoluzione<select name="dpi"></select></label>
+          <label>Margine (mm)<input type="number" name="margin" min=".5" max="10" inputmode="decimal" step=".1" required></label>
+          <label>Codice<select name="symbol"><option value="qr">QR</option><option value="dm">Data Matrix</option><option value="128">Code 128</option></select></label>
+          <label>Copie per scheda<input type="number" name="copies" min="1" max="50" value="1" required></label>
+        </div>
+        <label class="turn"><input type="checkbox" name="flip" value="1"> Ruota la stampa di 180°</label>
+        <small>Misura prima la larghezza del rotolo, poi la lunghezza di una singola etichetta, escluso lo spazio tra due etichette.</small>
+      </form>
+    </div>
+    <section class="card proof">
+      <div class="print-heading"><h2>Anteprima</h2><span id="print-count"></span></div>
+      <div class="paper"><img id="proof-img" alt="Etichetta selezionata" hidden><span id="proof-empty">Nessuna etichetta selezionata</span></div>
+      <p class="proof-meta" id="print-size"></p>
+      <p class="proof-meta" id="print-value"></p>
+      <p id="print-error" role="alert"></p>
+      <div class="print-buttons">
+        <button type="button" data-export="png" disabled>Scarica PNG</button>
+        <button type="button" data-export="pdf" class="secondary" disabled>Scarica PDF</button>
+        <button type="button" data-export="zpl" class="secondary" hidden disabled>Scarica ZPL</button>
+        <button type="button" id="share-label" class="secondary" hidden>Condividi PNG</button>
+      </div>
+      <p id="print-hint"></p>
+      <small>Prova una copia e controlla il codice con <a href="{{ url_for('store_organizer.code_reader') }}">Lettore</a>. La stampa non modifica le giacenze.</small>
+    </section>
+  </div>
+  <dialog id="print-picker" aria-labelledby="pick-title">
+    <div class="print-heading"><h2 id="pick-title">Aggiungi etichette</h2><button type="button" class="secondary" data-dismiss>Fine</button></div>
+    <form id="print-search" action="{{ url_for('printing.search') }}">
+      <label>Tipo<select name="kind"><option value="article">Articoli</option><option value="location">Ubicazioni</option><option value="batch">Lotti</option></select></label>
+      <label>Cerca<input type="search" name="q" maxlength="150" placeholder="Nome o codice" autocomplete="off"></label>
+    </form>
+    <p id="pick-info" role="status"></p><div id="pick-results"></div>
+  </dialog>
+  <script type="application/json" id="print-data">{{ {'profiles': profiles, 'selected': selected}|tojson }}</script>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/print_labels.js') }}"></script>{% endblock %}

@@ -1,8 +1,15 @@
-# Store Organizer 0.1.5 · build 2026123104
+# Store Organizer 0.1.6 · build 2026123105
 
-GitHub main is authoritative. The previous checkpoint is [0.1.4 at e1e0123](https://github.com/desalvo/store-organizer/actions/runs/52880479551) with nine successful jobs and digest sha256:af873625e6bfb3d13109dfff6eaf4ef39966d3245c511bb8a627951ae5624da3. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.5 commit. Authorized scope includes main, full CI and Docker Hub 0.1.5 and latest only after eight successful checks. No Git tag, GitHub Release, deployment or site access.
+GitHub main is authoritative. All nine jobs for [0.1.5 at ad0e21a](https://github.com/desalvo/store-organizer/actions/runs/52895997779) passed. The linux/amd64 registry image matched that commit and both tags shared sha256:9c0c14e8ecf202e5e52a1a9b43416fc345db569b41d4f8f1d64bbc3073fecbe3. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.6 revision. Scope covers main, corrections, full CI and Docker Hub 0.1.6 and latest after eight checks. No Git tag, GitHub Release, deployment or site access.
 
-## Novità e verifica
+## Etichette 0.1.6
+
+- Aprire Etichette oppure Esporta etichetta su una scheda articolo, ubicazione o lotto. Per la B3S il formato iniziale è 50 × 30 mm a 203 dpi. Importare il PNG intero nell’app, collegare la stampante dal telefono e verificare una prova con Lettore. Lo stesso controllo vale per altre termiche, PDF al 100% e file ZPL. Supporti e collegamenti fisici restano da verificare.
+- La composizione non effettua scritture di magazzino. L’immagine include Cairo e DejaVu Sans. Nessuna modifica ai dati persistenti della 0.1.5. Le etichette sono locali al magazzino. Il vecchio SVG per aprire il link web rimane disponibile. Vedere docs/RC.md per le prove di rilettura e i limiti.
+- Confermare dopo il push i nove job, i digest dei tag e la revisione OCI. Conservare tutti i tag Docker precedenti. Il backup della Libreria va sincronizzato dalla revisione verificata.
+
+## Novità e verifica della 0.1.5
+
 
 - Aggiornare solo dopo backup. Il primo avvio collega le ubicazioni testuali ai record della rubrica. Controllare il QR SVG con il nome pubblico dietro HAProxy, l’importazione di loghi e sedi vuote, la ricerca e il completamento dei soli dati mancanti. Conservare Secret, PVC e Ingress.
 - Inventario usa una lettura coerente dei dati correnti e valorizza i costi per valuta. Sposta giacenza divide i lotti in transazione e mantiene i riferimenti all’archivio dei lotti d’origine. Testare seriali e totale prima e dopo la divisione.

@@ -8,6 +8,7 @@
     <h1>{{ article.name }}</h1>
     <a href="{{ url_for('ops.statistics', barcode=article.barcode) }}">Andamento giacenze e prezzi ↗</a>
     <p class="subtitle"><code>{{ article.product_code or article.barcode }}</code> · {{ article.provenance or 'Provenienza non indicata' }}</p>
+    <a class="button-link" href="{{ url_for('printing.studio', item='article:' ~ article.barcode) }}">Esporta etichetta</a>
   </div>
 </section>
 
