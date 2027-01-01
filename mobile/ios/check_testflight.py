@@ -89,7 +89,8 @@ class ExportTests(unittest.TestCase):
         self.app.mkdir(parents=True)
         self.info = dict(CFBundleIdentifier=BUNDLE, CFBundleVersion='32.1', CFBundleShortVersionString='0.1.23',
                          CFBundleSupportedPlatforms=['iPhoneOS'], UIDeviceFamily=[1,2], CFBundlePackageType='APPL',
-                         DTSDKName='iphoneos27.0', DTXcode='2700', MinimumOSVersion='16.0')
+                         DTSDKName='iphoneos27.0', DTXcode='2700', MinimumOSVersion='16.0',
+                         ITSAppUsesNonExemptEncryption=False)
         (self.app / 'Info.plist').write_bytes(plistlib.dumps(self.info))
         (self.archive / 'Info.plist').write_bytes(plistlib.dumps(dict(ApplicationProperties=dict(
             self.info, ApplicationPath='Applications/StoreOrganizer.app'))))
@@ -125,6 +126,21 @@ class ExportTests(unittest.TestCase):
             info = dict(self.info, DTSDKName=sdk, DTXcode=xcode)
             (self.app / 'Info.plist').write_bytes(plistlib.dumps(info))
             check_archive(self.archive,'0.1.23','32.1')
+
+    def test_export_compliance_flag(self):
+        key = 'ITSAppUsesNonExemptEncryption'
+        source = plistlib.loads((HERE / 'StoreOrganizer/Info.plist').read_bytes())
+        self.assertIs(source.get(key), False)
+        for value in (None, True, 'NO', 0):
+            with self.subTest(value=value):
+                info = dict(self.info)
+                if value is None:
+                    del info[key]
+                else:
+                    info[key] = value
+                (self.app / 'Info.plist').write_bytes(plistlib.dumps(info))
+                with self.assertRaisesRegex(ValueError, 'export compliance'):
+                    check_archive(self.archive,'0.1.23','32.1')
 
     def test_privacy(self):
         self.manifest.write_bytes(self.manifest.read_bytes().replace(b'CA92.1',b'CA92.9'))

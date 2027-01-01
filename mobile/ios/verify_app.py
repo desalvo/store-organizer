@@ -21,6 +21,9 @@ def verify(app, version=None, build=None):
     xcode = str(info.get('DTXcode', ''))
     if not sdk or int(sdk[1]) < 27 or not re.fullmatch(r'[0-9]{4}', xcode) or int(xcode) < 2700:
         raise ValueError('ITMS-90725: expected a device app built with Xcode 27 and iOS SDK 27 or later')
+    # The reviewed client delegates HTTPS to iOS. Reassess before adding crypto libraries.
+    if info.get('ITSAppUsesNonExemptEncryption') is not False:
+        raise ValueError('Check the approved export compliance declaration in the device app')
     manifest = plistlib.loads((app / 'PrivacyInfo.xcprivacy').read_bytes())
     entries = manifest.get('NSPrivacyAccessedAPITypes', [])
     if not any(item.get('NSPrivacyAccessedAPIType') == 'NSPrivacyAccessedAPICategoryUserDefaults'
@@ -37,4 +40,4 @@ if __name__ == '__main__':
     parser.add_argument('build')
     args = parser.parse_args()
     verify(args.app, args.version, args.build)
-    print('Verified device family, app identity, version, Xcode 27+, iOS SDK 27+ and privacy reason.')
+    print('Verified device family, app identity, version, Xcode 27+, iOS SDK 27+, export compliance flag and privacy reason.')

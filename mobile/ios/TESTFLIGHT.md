@@ -16,6 +16,12 @@ Da aprile 2027 [Apple richiede](https://developer.apple.com/app-store/submitting
 
 In caso di ITMS-90725 verifica la versione di Xcode e l’SDK del dispositivo. Per il nuovo invio occorre ricompilare con il nuovo SDK e incrementare il numero della build. Il controllo esamina anche DTSDKName e DTXcode nell’app archiviata prima dell’invio.
 
+## Conformità per l’esportazione
+
+Il client usa HTTPS tramite WebKit di iOS. Il progetto include la dichiarazione approvata `ITSAppUsesNonExemptEncryption` con valore booleano falso in `StoreOrganizer/Info.plist`. La CI controlla il valore nel prodotto e nell’archivio. Riesaminare la dichiarazione prima di integrare algoritmi propri, librerie di terze parti o nuove funzioni crittografiche. Vedi la [guida Apple](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption).
+
+Per una build precedente con **Conformità mancante** apri la build in TestFlight, seleziona **Gestisci** e completa il questionario per quella versione. Verifica poi l’assegnazione della build e del tester allo stesso gruppo interno. L’eventuale invito si gestisce da App Store Connect.
+
 ## Esecuzione e recupero
 
 Apri [Store Organizer CI](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml), scegli **Run workflow**, seleziona main e attiva TestFlight. I successivi push ordinari su main con ambiente protetto propongono automaticamente la stessa approvazione. I pull request, i fork, il primo push di preparazione e le esecuzioni manuali senza opzione non propongono invii. Se le protezioni mancano il push salta la distribuzione e la richiesta manuale TestFlight segnala errore. Un controllo della CI fallito impedisce la firma.

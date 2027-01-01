@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "0b6e211911498fd8a46dcb0fde9361cc5c004ce3",
+  "baseline_source_commit": "1e812d0a65c525910612d59075bf369304d2ffc5",
   "status": "active",
-  "updated_at": "2027-01-02T00:32:11+01:00",
+  "updated_at": "2027-01-02T00:38:51+01:00",
   "last_agent": "Codex",
-  "summary": "Record the B3S print and 69.1 upload, fix historical Docker tag checks and request Docker Hub 0.1.24 with a fresh Xcode 27 internal build.",
+  "summary": "Include and verify the iOS export compliance declaration for the Xcode 27 candidate and continue the Docker Hub 0.1.24 release.",
   "progress_percent": null,
   "progress_basis": "Eleven mandatory jobs gate Docker publication. Verify OCI identity and public tags separately. On-site checks remain open.",
-  "ci_status": "All eleven mandatory checks, Apple policy, Pages and internal TestFlight upload succeeded on 0b6e211. Verify the new Docker publication run separately.",
+  "ci_status": "Run 53216829111 on 1e812d0 was in progress before this change. Check all eleven jobs on the replacement commit before distribution. Previous 69.1 upload confirmed, awaiting manual compliance for that build.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -244,7 +244,9 @@
     "https://github.com/desalvo/store-organizer/actions/runs/53212740247",
     "https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793562895",
     "https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793613489",
-    "mobile/ios/check_sdk.sh"
+    "mobile/ios/check_sdk.sh",
+    "mobile/ios/StoreOrganizer/Info.plist",
+    "https://github.com/desalvo/store-organizer/actions/runs/53216829111"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -451,7 +453,8 @@
     "scripts/browser_manuals.py",
     "docs/site/style.css",
     "docs/site/reader.js",
-    "mobile/ios/check_sdk.sh"
+    "mobile/ios/check_sdk.sh",
+    "mobile/ios/StoreOrganizer/Info.plist"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

@@ -10,6 +10,7 @@ targets:
     sources:
       - path: StoreOrganizer
         excludes:
+          - Info.plist
           - PrivacyInfo.xcprivacy
       - path: StoreOrganizer/PrivacyInfo.xcprivacy
         buildPhase: resources
@@ -21,6 +22,7 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: StoreOrganizer/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: Store Organizer
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: Select photos for inventory or label reading.
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Connect to your Store Organizer server.

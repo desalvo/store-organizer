@@ -6,6 +6,10 @@
 
 The operator confirmed successful B3S printing from exported PNGs. Confirm the paper dimensions and scan a physical proof to complete SO-033. Docker Hub had 0.1.22 and latest at `sha256:7f6db5e996dec8aa1f4ec4360be1bd5ea5ff8f02bd569d01960b31c2ebf93527` before the requested server release. Neither 0.1.23 nor 0.1.24 was present. Check the publication run on main and the registry for the tested commit, identical 0.1.24 and latest digests and intact historical tags. Apple accepted 69.1 with the ITMS-90725 notice. The archived app identifies Xcode 26.6, SDK 26.5 and minimum OS 16.0. Build and export the new 0.1.24 candidate on xcode-27, check its SDK before signing and request a fresh owner review for internal TestFlight. The Docker Hub publication is independent of that manual review. No Git tag or cluster rollout.
 
+### Export compliance follow-up
+
+The [initial SDK run](https://github.com/desalvo/store-organizer/actions/runs/53216829111) on 1e812d0 was still in progress when the owner approved the OS-only encryption declaration. The next push supersedes that run before publication. The 69.1 binary lacked the flag and requires a separate answer in App Store Connect. Check the boolean false for ITSAppUsesNonExemptEncryption in the newly built device app and archive. Reassess this declaration before changing encryption usage or adding dependencies.
+
 ## Android, iPhone and iPad
 
 From the server prompt open Try demo or Manuals and info. No login is needed. The two example warehouses reset on close. The live inventory still requires a trusted server. See the [mobile guide](docs/mobile_guide.md), [PDF](docs/mobile_guide.pdf), [public reader](https://desalvo.github.io/store-organizer/manuali/) and [verification procedure](docs/RC.md). The installed version comes from the native package.

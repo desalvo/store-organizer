@@ -1096,5 +1096,17 @@
       "mobile/ios/TESTFLIGHT.md",
       ".github/workflows/ci.yml"
     ]
+  },
+  {
+    "id": "SO-087",
+    "title": "Embed and verify the owner-approved OS-only encryption declaration in the new Apple build",
+    "status": "in_progress",
+    "evidence": [
+      "mobile/ios/StoreOrganizer/Info.plist",
+      "mobile/ios/project.yml",
+      "mobile/ios/verify_app.py",
+      "mobile/ios/check_testflight.py",
+      "mobile/ios/TESTFLIGHT.md"
+    ]
   }
 ]
