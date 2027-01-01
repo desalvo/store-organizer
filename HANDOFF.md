@@ -2,6 +2,12 @@
 
 GitHub main is authoritative. The previous [0.1.21 run](https://github.com/desalvo/store-organizer/actions/runs/53158171588) passed all ten checks and published the tested image with digest `sha256:fed81a90565b3f80343a0a5d7428a27bcc5a799ee822e0db0293dd66229c086d` on commit `9005eb86d4bae006bb79b7422c311c30eceff584`. Verify Actions and Docker Hub for the new commit separately. No tag, deployment or store submission.
 
+## Android · verifica di avvio
+
+Nel [primo ciclo 0.1.22](https://github.com/desalvo/store-organizer/actions/runs/53163187577) su `bb4f79c50870a532b5612d06eb36faa8fd8df7df` sono passati otto job, compresi 278 test SQLite, 293 PostgreSQL 18, il container e la prova multi-magazzino a 390 e 1366 pixel. Il confronto dei codici è rimasto a 652/0/162. Il pacchetto Android si è avviato dopo la verifica della firma di prova. Il controllo non ha rilevato il campo HTTPS. iOS ancora in coda alla registrazione. Nessuna pubblicazione di questo commit.
+
+Il controllo aggiornato mantiene sveglio l’emulatore, riporta l’app in primo piano e richiede un campo di testo HTTPS abilitato nel pacchetto corretto. Controlla gli arresti anomali e usa ogni volta una nuova gerarchia. Superati sette casi XML locali e il controllo della sintassi shell. La nuova CI completa verifica l’emulatore e la pubblicazione. Il codice applicativo resta invariato.
+
 ## Più magazzini
 
 - Prima dell’aggiornamento verificare il backup completo, arrestare i vecchi worker e conservare volumi e configurazione. Il database precedente diventa Default con gli utenti esistenti. Per tornare indietro ripristinare insieme database e upload pre-migrazione.

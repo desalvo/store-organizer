@@ -28,15 +28,45 @@ until adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | grep -Fxq 
   fi
   sleep 3
 done
-adb shell input keyevent 82
+# The launcher, keyguard and package manager may still be starting when
+# sys.boot_completed changes. Stabilise only this disposable emulator.
+adb shell svc power stayon true
+adb shell settings put system screen_off_timeout 600000
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell input keyevent KEYCODE_HOME
 adb install dist/*.apk
-adb shell am start -W -n eu.desalvo.storeorganizer/eu.desalvo.store.StoreActivity
-for i in {1..10}; do
-  if adb shell uiautomator dump /sdcard/screen.xml && adb shell cat /sdcard/screen.xml | grep -F 'https://' >/dev/null; then
+package=eu.desalvo.storeorganizer
+component="$package/eu.desalvo.store.StoreActivity"
+dump="$RUNNER_TEMP/store-prompt.xml"
+check_crash() {
+  if adb logcat -b crash -d | grep -F "Process: $package," >/dev/null; then
+    echo "::error::Store Organizer crashed before showing the server prompt"
+    adb logcat -d -s AndroidRuntime:E
+    exit 1
+  fi
+}
+adb shell am start -W -n "$component"
+for i in {1..15}; do
+  check_crash
+  adb shell rm -f /sdcard/screen.xml
+  if adb shell uiautomator dump /sdcard/screen.xml &&
+     adb exec-out cat /sdcard/screen.xml > "$dump" && python3 check_prompt.py "$dump"; then
+    check_crash
     echo "Store Organizer HTTPS prompt visible"
     exit 0
   fi
+  adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' || true
+  if (( i == 3 || i == 8 )); then
+    # Recover foreground focus after first-boot system windows. Never accept
+    # another app's URL field and never retry an application crash.
+    adb shell input keyevent KEYCODE_WAKEUP
+    adb shell wm dismiss-keyguard
+    adb shell input keyevent KEYCODE_HOME
+    adb shell am start -W -n "$component"
+  fi
   sleep 2
 done
-adb logcat -d -s AndroidRuntime:E
+check_crash
+echo "::error::No enabled Store Organizer HTTPS input in a fresh UI dump"
 exit 1

@@ -2,6 +2,8 @@
 
 ## 0.1.22 · build 2027010111
 
+The [initial run](https://github.com/desalvo/store-organizer/actions/runs/53163187577) passed all eight server checks. The APK launched but the emulator test failed to find the HTTPS input. The updated smoke test checks fresh XML for the exact app, control class, enabled state and initial HTTPS text. It checks crash logs and recovers foreground focus during system startup. Locally, seven synthetic UI fixtures and shell syntax passed. Require the complete new run before publication.
+
 - Run `python -m pytest -q tests/test_warehouses.py tests/test_recovery.py tests/test_location_upgrade.py` on SQLite and with the CI PostgreSQL and legacy fixtures. Cover the initial Default inventory, stable shelf IDs, explicit grants, revocation on live sessions, stale forms, access to photos, local lots and documents, exact-code choices, CSV cancellation, shared storage, local edits and full restore.
 - Run `python scripts/browser_warehouses.py` only on the disposable test installation after stock migration checks. It adds inventories at desktop and phone widths, cancels and then confirms reuse or an independent item. The previous version’s QR, reader and mapper suites remain enabled.
 - Local sample upgrade from the previous release uses a named shelf, one seven-unit batch, a producer and a local writer. Verify both direct startup and staged backup recovery before use. Run Helm validation and review the new appendices in both manuals.

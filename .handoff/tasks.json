@@ -945,7 +945,19 @@
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh",
       "charts/store-organizer/Chart.yaml",
-      "docs/RC.md"
+      "docs/RC.md",
+      "https://github.com/desalvo/store-organizer/actions/runs/53163187577"
+    ]
+  },
+  {
+    "id": "SO-077",
+    "title": "Stabilize the disposable Android emulator and verify the enabled HTTPS field inside Store Organizer.",
+    "status": "done",
+    "evidence": [
+      "mobile/android/smoke.sh",
+      "mobile/android/check_prompt.py",
+      "docs/RC.md",
+      "https://github.com/desalvo/store-organizer/actions/runs/53163187577"
     ]
   }
 ]
