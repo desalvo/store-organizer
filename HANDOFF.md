@@ -1,12 +1,18 @@
 # Store Organizer 0.1.24 · build 2027010113
 
+## Docker Hub and iOS SDK 27
+
+[Source 0b6e211](https://github.com/desalvo/store-organizer/commit/0b6e211911498fd8a46dcb0fde9361cc5c004ce3) passed [all eleven checks](https://github.com/desalvo/store-organizer/actions/runs/53212740247). Verified Android and Apple packages, 278 SQLite tests, 293 PostgreSQL tests, and 652 correct, zero incorrect and 162 unread labels. [Pages](https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793562895) published all four guides. All twelve files matched the public site, including the PDFs. The [internal upload](https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793613489) completed for 0.1.24 (69.1), candidate.zip SHA-256 `9fad2b5490fcc7a4a7f3864cc6d8d6e02fa0d16469aa71b06b4f265220a1f8b9`. Check processing, tester access and physical installation separately.
+
+The operator confirmed successful B3S printing from exported PNGs. Confirm the paper dimensions and scan a physical proof to complete SO-033. Docker Hub had 0.1.22 and latest at `sha256:7f6db5e996dec8aa1f4ec4360be1bd5ea5ff8f02bd569d01960b31c2ebf93527` before the requested server release. Neither 0.1.23 nor 0.1.24 was present. Check the publication run on main and the registry for the tested commit, identical 0.1.24 and latest digests and intact historical tags. Apple accepted 69.1 with the ITMS-90725 notice. The archived app identifies Xcode 26.6, SDK 26.5 and minimum OS 16.0. Build and export the new 0.1.24 candidate on xcode-27, check its SDK before signing and request a fresh owner review for internal TestFlight. The Docker Hub publication is independent of that manual review. No Git tag or cluster rollout.
+
 ## Android, iPhone and iPad
 
 From the server prompt open Try demo or Manuals and info. No login is needed. The two example warehouses reset on close. The live inventory still requires a trusted server. See the [mobile guide](docs/mobile_guide.md), [PDF](docs/mobile_guide.pdf), [public reader](https://desalvo.github.io/store-organizer/manuali/) and [verification procedure](docs/RC.md). The installed version comes from the native package.
 
 The [0.1.23 run](https://github.com/desalvo/store-organizer/actions/runs/53207030042) on 30a29ac1f24e84e8ccc30a685511dc2efc438e0b passed the ten mandatory checks and Apple policy. Verified mobile artifacts and unsigned candidate 68.1 (SHA-256 of candidate.zip 18ffa36b2281bb91f24aa04bc60b672f7f704140d618fa00f7d5928dd73af89e). The first attempt failed credential validation before export. The second attempt left the queue without a runner. The third signed and uploaded 0.1.23 (68.1) to internal TestFlight after owner approval. Check processing, group access and installation separately.
 
-Local 0.1.24 checks include two Android sample tests, four resource languages, Apple export policy and 13 synthetic tests, PDF inspection, HTML link and inventory checks, search and navigation at 360 and 1280 pixels. Confirm the full CI on the incoming commit. The eleven required jobs gate Pages publication and the protected TestFlight request. Review each new candidate in apple-testflight. Only internal testing is in scope. No public submission, Docker publication, Git tag or cluster deployment. Keep using the published 0.1.22 server.
+Local 0.1.24 checks include two Android sample tests, four resource languages, Apple export policy and 13 synthetic tests, PDF inspection, HTML link and inventory checks, search and navigation at 360 and 1280 pixels. The original mobile run delivered Pages and the protected internal build independently of the server image.
 
 ## Previous · 0.1.23 · build 2027010112
 

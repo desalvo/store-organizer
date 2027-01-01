@@ -338,9 +338,11 @@
   {
     "id": "SO-033",
     "title": "Check real B3S 50 × 30 mm media, mobile import and scan a physical proof before series printing",
-    "status": "pending",
+    "status": "in_progress",
     "evidence": [
-      "docs/user_guide.md"
+      "docs/user_guide.md",
+      "docs/RC.md",
+      "HANDOFF.md"
     ]
   },
   {
@@ -1031,7 +1033,8 @@
       "https://github.com/desalvo/store-organizer/actions/runs/53199489373",
       ".github/workflows/ci.yml",
       "mobile/ios/testflight.py",
-      "https://github.com/desalvo/store-organizer/actions/runs/53207030042"
+      "https://github.com/desalvo/store-organizer/actions/runs/53207030042",
+      "https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793613489"
     ]
   },
   {
@@ -1060,11 +1063,38 @@
   {
     "id": "SO-084",
     "title": "Verify all eleven checks, public Pages navigation and the approved 0.1.24 internal TestFlight request",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "docs/RC.md",
       ".github/workflows/ci.yml",
-      "mobile/ios/TESTFLIGHT.md"
+      "mobile/ios/TESTFLIGHT.md",
+      "https://github.com/desalvo/store-organizer/actions/runs/53212740247",
+      "https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793562895",
+      "https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793613489",
+      "https://desalvo.github.io/store-organizer/manuali/"
+    ]
+  },
+  {
+    "id": "SO-085",
+    "title": "Publish the tested Linux amd64 0.1.24 server and latest to Docker Hub and verify existing tags",
+    "status": "in_progress",
+    "evidence": [
+      ".github/publish-docker.sh",
+      ".github/workflows/ci.yml",
+      "docs/RC.md",
+      "https://hub.docker.com/r/desalvo/store-organizer/tags"
+    ]
+  },
+  {
+    "id": "SO-086",
+    "title": "Build with Xcode and iOS SDK 27+, validate the archive and request a fresh internal TestFlight review for 0.1.24",
+    "status": "in_progress",
+    "evidence": [
+      "mobile/ios/check_sdk.sh",
+      "mobile/ios/verify_app.py",
+      "mobile/ios/check_testflight.py",
+      "mobile/ios/TESTFLIGHT.md",
+      ".github/workflows/ci.yml"
     ]
   }
 ]

@@ -13,7 +13,10 @@ python3 scripts/check_manuals.py "$site"
 python3 scripts/browser_manuals.py "$site"
 ```
 
-- In repository Settings → Pages select GitHub Actions. Only a push to main of this repository can deploy. The site contains four complete manuals from public Markdown, the matching PDFs, reader assets and two indexes. Check the [live site](https://desalvo.github.io/store-organizer/manuali/) without login after all eleven required jobs. Apple approval is separate. Keep Docker Hub at 0.1.22 until a separately requested release.
+- In repository Settings → Pages select GitHub Actions. Only a push to main of this repository can deploy. The site contains four complete manuals from public Markdown, the matching PDFs, reader assets and two indexes. Check the [live site](https://desalvo.github.io/store-organizer/manuali/) without login after all eleven required jobs. Apple approval is separate. A main push with `[dockerhub-0.1.24]` also requests publication of the tested server image after the eleven checks.
+- Use the xcode-27 runner for the iOS job and protected export. Verify Xcode and iPhoneOS SDK 27 or later, inspect DTSDKName and DTXcode on the device app and archived candidate, and keep MinimumOSVersion at 16.0. Check the owner-approved internal upload independently of Docker Hub.
+- Before and after publishing, compare the numbered tags through 0.1.22 against their original digests. Check that 0.1.24 and latest resolve to the same image, with the tested Git revision, Linux amd64 and version 0.1.24. There was no Docker release of 0.1.23.
+- The operator confirmed that PNG exports print correctly on a NIIMBOT B3S. Exact stock dimensions and a scan of the printed code remain separate field checks.
 - The [0.1.23 baseline](https://github.com/desalvo/store-organizer/actions/runs/53207030042) passed ten required checks. Compare 278 SQLite tests, 293 PostgreSQL tests and all five reader sets against the scores below, including skipped and unread cases.
 
 ## 0.1.23 · build 2027010112

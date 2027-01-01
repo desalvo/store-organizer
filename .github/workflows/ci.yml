@@ -461,17 +461,17 @@ jobs:
       build: ${{ steps.archive.outputs.build }}
       digest: ${{ steps.archive.outputs.digest }}
       artifact: ${{ steps.candidate.outputs.artifact-id }}
-    # Use the standard Intel pool on a second attempt if the Arm runner was unavailable.
-    runs-on: ${{ github.run_attempt == '2' && 'macos-26-intel' || 'macos-26' }}
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Check Xcode and iOS SDK before compilation
+        run: bash mobile/ios/check_sdk.sh
       - name: Check dimensions and generate Xcode project
         working-directory: mobile/ios
         run: |
-          xcodebuild -version
           python3 check_release.py
           python3 -m unittest -v check_testflight
           xcodebuild -help > "$RUNNER_TEMP/xcode-help" 2>&1
@@ -610,8 +610,7 @@ jobs:
     if: >-
       github.repository == 'desalvo/store-organizer' && github.ref == 'refs/heads/main' &&
       needs.apple-policy.outputs.enabled == 'true'
-    # Retry a queued-out export on the other macOS 26 pool. Keep the approved archive unchanged.
-    runs-on: ${{ github.run_attempt == '2' && 'macos-26-intel' || 'macos-26' }}
+    runs-on: xcode-27
     timeout-minutes: 28
     environment: apple-testflight
     permissions:
@@ -637,6 +636,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash mobile/ios/check_sdk.sh
           python3 mobile/ios/apple_gate.py approved
           echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - name: Sign with automatic provisioning and upload to TestFlight Internal Only

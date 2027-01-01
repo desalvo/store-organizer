@@ -57,7 +57,8 @@ pull_token=$(curl -fsS --retry 3 --max-time 30 "https://auth.docker.io/token?ser
 echo "::add-mask::$pull_token"
 published=$(manifest 0.1.24)
 current=$(manifest latest)
-test "$(manifest 0.1.21)" = "$previous"
+test "$(manifest 0.1.22)" = "$previous"
+test "$(manifest 0.1.21)" = "sha256:fed81a90565b3f80343a0a5d7428a27bcc5a799ee822e0db0293dd66229c086d"
 test "$(manifest 0.1.20)" = "sha256:bdc93f4806be5fc6986b23e93f4ab9234ce46873cbb2bd27301cea3a424c0b64"
 test "$(manifest 0.1.19)" = "sha256:9ece0d2f3732429c14800b7e83d53778631029daa623095f4a11fb87a8e35dee"
 test "$(manifest 0.1.18)" = "sha256:9a57a30f59d5410f70d935e3d78d785bba6f6f1a6543aa0ed87d8968049c2f6e"
@@ -97,7 +98,8 @@ if [[ "$current" != "$published" ]]; then
 fi
 test "$(manifest latest)" = "$published"
 test "$(manifest 0.1.24)" = "$published"
-test "$(manifest 0.1.21)" = "$previous"
+test "$(manifest 0.1.22)" = "$previous"
+test "$(manifest 0.1.21)" = "sha256:fed81a90565b3f80343a0a5d7428a27bcc5a799ee822e0db0293dd66229c086d"
 test "$(manifest 0.1.20)" = "sha256:bdc93f4806be5fc6986b23e93f4ab9234ce46873cbb2bd27301cea3a424c0b64"
 test "$(manifest 0.1.19)" = "sha256:9ece0d2f3732429c14800b7e83d53778631029daa623095f4a11fb87a8e35dee"
 test "$(manifest 0.1.18)" = "sha256:9a57a30f59d5410f70d935e3d78d785bba6f6f1a6543aa0ed87d8968049c2f6e"

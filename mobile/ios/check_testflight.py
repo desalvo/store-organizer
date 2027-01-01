@@ -88,7 +88,8 @@ class ExportTests(unittest.TestCase):
         self.app = self.archive / 'Products/Applications/StoreOrganizer.app'
         self.app.mkdir(parents=True)
         self.info = dict(CFBundleIdentifier=BUNDLE, CFBundleVersion='32.1', CFBundleShortVersionString='0.1.23',
-                         CFBundleSupportedPlatforms=['iPhoneOS'], UIDeviceFamily=[1,2], CFBundlePackageType='APPL')
+                         CFBundleSupportedPlatforms=['iPhoneOS'], UIDeviceFamily=[1,2], CFBundlePackageType='APPL',
+                         DTSDKName='iphoneos27.0', DTXcode='2700', MinimumOSVersion='16.0')
         (self.app / 'Info.plist').write_bytes(plistlib.dumps(self.info))
         (self.archive / 'Info.plist').write_bytes(plistlib.dumps(dict(ApplicationProperties=dict(
             self.info, ApplicationPath='Applications/StoreOrganizer.app'))))
@@ -110,6 +111,20 @@ class ExportTests(unittest.TestCase):
             (self.app / 'Info.plist').write_bytes(plistlib.dumps(dict(self.info, **change)))
             with self.assertRaises(ValueError):
                 check_archive(self.archive,'0.1.23','32.1')
+
+    def test_app_store_sdk_floor(self):
+        for sdk, xcode in [('iphoneos26.5','2660'), ('iphoneos26.5','2710'), ('iphoneos27.0','2660'),
+                           ('iphonesimulator27.1','2710'), ('iphoneos27bad','2710'), ('','2710'),
+                           ('iphoneos27.1',''), ('iphoneos27.1','bad')]:
+            with self.subTest(sdk=sdk, xcode=xcode):
+                info = dict(self.info, DTSDKName=sdk, DTXcode=xcode)
+                (self.app / 'Info.plist').write_bytes(plistlib.dumps(info))
+                with self.assertRaisesRegex(ValueError, 'ITMS-90725'):
+                    check_archive(self.archive,'0.1.23','32.1')
+        for sdk, xcode in [('iphoneos27.0','2700'), ('iphoneos27.2','2720'), ('iphoneos28.0','2800')]:
+            info = dict(self.info, DTSDKName=sdk, DTXcode=xcode)
+            (self.app / 'Info.plist').write_bytes(plistlib.dumps(info))
+            check_archive(self.archive,'0.1.23','32.1')
 
     def test_privacy(self):
         self.manifest.write_bytes(self.manifest.read_bytes().replace(b'CA92.1',b'CA92.9'))
