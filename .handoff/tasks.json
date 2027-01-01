@@ -813,12 +813,79 @@
   {
     "id": "SO-066",
     "title": "Check 0.1.20 server and mobile CI, catalogue diagnostics, artifacts and Docker Hub revision",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "charts/store-organizer/Chart.yaml",
+      "mobile/README.md",
+      "https://github.com/desalvo/store-organizer/actions/runs/53150597320"
+    ]
+  },
+  {
+    "id": "SO-067",
+    "title": "Add opt-in PN adapters, bounded queries and signed review with public fallback",
+    "status": "done",
+    "evidence": [
+      "app/market_api.py",
+      "app/routes.py",
+      "app/db.py",
+      "app/static/js/reader.js",
+      "tests/test_reader_workflows.py",
+      "scripts/browser_reader.py"
+    ]
+  },
+  {
+    "id": "SO-068",
+    "title": "Recover defocused EANs in the Reader with explicit review and a second perspective grid",
+    "status": "done",
+    "evidence": [
+      "app/blurred_ean.py",
+      "app/labels.py",
+      "tests/test_labels.py",
+      "scripts/check_artelab.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-069",
+    "title": "Refine stereo and add reference calibration, ARCore consensus and RoomPlan alignment",
+    "status": "done",
+    "evidence": [
+      "app/plugins/workshop/survey.py",
+      "app/static/js/survey.js",
+      "tests/test_stereo.py",
+      "mobile/ios/StoreOrganizer/Survey.swift",
+      "mobile/ios/Checks.swift",
+      "mobile/android/app/src/main/java/eu/desalvo/store/MeasureActivity.java",
+      "mobile/android/app/src/main/java/eu/desalvo/store/Server.java",
+      "docs/spatial-api.md"
+    ]
+  },
+  {
+    "id": "SO-070",
+    "title": "Prepare verified offline mobile signing and CI tests without production identities",
+    "status": "done",
+    "evidence": [
+      "mobile/README.md",
+      "mobile/android/release.sh",
+      "mobile/android/check-release.sh",
+      "mobile/ios/release.py",
+      "mobile/ios/check_release.py",
+      ".github/workflows/ci.yml"
+    ]
+  },
+  {
+    "id": "SO-071",
+    "title": "Verify 0.1.21 mobile packages, all ten CI checks, full label comparison and Docker Hub revision",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh",
       "charts/store-organizer/Chart.yaml",
-      "mobile/README.md"
+      "docs/RC.md",
+      "docs/user_guide.md",
+      "docs/admin_guide.md"
     ]
   }
 ]

@@ -9,6 +9,7 @@
 <canvas hidden id="wall"></canvas>
 <div class="sp-fields">
 <label>{{ tr('Spostamento (m)') }}<input name="baseline" required type="number" step="any" min="0.03" max="3"></label>
+<label>{{ tr('Larghezza nota della parete (m, facoltativa)') }}<input name="known_width" type="number" step="any" min="0.1" max="1000"></label>
 <label>{{ tr('Campo visivo orizzontale (°)') }}<input name="fov" required type="number" step="any" min="25" max="120"></label>
 <label>{{ tr('Distanza dalla parete alle spalle (m)') }}<input name="offset" required type="number" step="any" min="0" max="50"></label>
 </div>

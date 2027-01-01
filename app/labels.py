@@ -612,10 +612,19 @@ def product_image(file):
     image = _resize(_decode(file.read(MAX_BYTES + 1)), 1600)
     return cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()
 
-def reader_codes(upload):
+
+def reader_scan(upload):
     """Read symbols only. No persistence, OCR, vision service or network lookup."""
     import cv2
     image = _resize(_decode(upload.read(MAX_BYTES + 1)), 2400)
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    return list(dict.fromkeys(symbol.text.strip() for symbol, _ in _symbols(gray)
+    codes = list(dict.fromkeys(symbol.text.strip() for symbol, _ in _symbols(gray)
                               if 0 < len(symbol.text.strip()) <= 4096))
+    if codes:
+        return codes, False
+    from .blurred_ean import recover
+    return recover(gray), True
+
+
+def reader_codes(upload):
+    return reader_scan(upload)[0]

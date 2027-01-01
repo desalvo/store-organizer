@@ -10,3 +10,12 @@ ios/StoreOrganizer/*.lproj/
 ios/StoreOrganizer/Assets.xcassets/
 *.apk
 *.aab
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.ipa
+*.xcarchive/
+*.cer
+*.p8
+*.pem

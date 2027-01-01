@@ -23,7 +23,14 @@ public final class MeasureActivity extends Activity implements GLSurfaceView.Ren
     private GLSurfaceView surface;
     private Button capture;
     private boolean installing, running;
-    private volatile boolean sample;
+    // Publish one capture per tap. Only the GL thread writes its samples.
+    private static final class Capture {
+        final float[][] hits=new float[Server.SAMPLES][];
+        long timestamp;
+        int size;
+        boolean complete;
+    }
+    private volatile Capture pending;
     private int program, texture, width, height, count;
 
     private static FloatBuffer buffer() {
@@ -46,11 +53,18 @@ public final class MeasureActivity extends Activity implements GLSurfaceView.Ren
         root.addView(cross,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         Button back=new Button(this);
         back.setText(R.string.undo_button);
-        back.setOnClickListener(v->{ if(count==0) finish(); else { count--; label(); } });
+        back.setOnClickListener(v->{ if(pending!=null) { pending=null; label(); }
+            else if(count==0) finish(); else { count--; label(); } });
         root.addView(back,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START));
         capture=new Button(this);
         label();
-        capture.setOnClickListener(v->{capture.setEnabled(false); sample=true;});
+        capture.setOnClickListener(v->{
+            capture.setEnabled(false);
+            capture.setText(R.string.hold);
+            Capture request=new Capture();
+            pending=request;
+            capture.postDelayed(()->finishCapture(request,null),1500);
+        });
         root.addView(capture,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         setContentView(root);
     }
@@ -81,6 +95,7 @@ public final class MeasureActivity extends Activity implements GLSurfaceView.Ren
         } catch(Exception e) { fail(); }
     }
     @Override protected void onPause() {
+        if(pending!=null) { pending=null; label(); }
         if(running) { surface.onPause(); session.pause(); running=false; }
         super.onPause();
     }
@@ -136,10 +151,17 @@ public final class MeasureActivity extends Activity implements GLSurfaceView.Ren
             glVertexAttribPointer(0,2,GL_FLOAT,false,0,quad);
             glVertexAttribPointer(1,2,GL_FLOAT,false,0,uv);
             glDrawArrays(GL_TRIANGLE_STRIP,0,4);
-            if(sample) {
-                sample=false;
+            Capture request=pending;
+            if(request!=null && !request.complete && frame.getTimestamp()>request.timestamp) {
+                request.timestamp=frame.getTimestamp();
                 float[] xyz=hit(frame);
-                runOnUiThread(()->record(xyz));
+                if(xyz==null) request.size=0;
+                else request.hits[request.size++]=xyz;
+                if(request.size==Server.SAMPLES) {
+                    request.complete=true;
+                    float[] point=Server.stablePoint(request.hits);
+                    runOnUiThread(()->finishCapture(request,point));
+                }
             }
         } catch(Exception e) { runOnUiThread(this::fail); }
     }
@@ -153,8 +175,9 @@ public final class MeasureActivity extends Activity implements GLSurfaceView.Ren
         }
         return null;
     }
-    private void record(float[] point) {
-        if(isFinishing()) return;
+    private void finishCapture(Capture request,float[] point) {
+        if(isFinishing() || request!=pending) return;
+        pending=null;
         if(point!=null) points[count++]=point;
         if(count==4) {
             float[] dims=Server.dimensions(points);

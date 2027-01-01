@@ -20,21 +20,46 @@ enum Survey {
         return origin(url)
     }
 
-    // Project both ends of all walls onto axes aligned with the longest wall.
+    // Directions differing by 90 degrees describe the same rectangular frame.
     static func dimensions(_ walls: [Wall]) -> [Double]? {
         guard walls.count >= 3, let main = walls.max(by: { $0.length < $1.length }) else { return nil }
-        let length = hypot(main.direction.x, main.direction.y)
-        guard length > 0.9 else { return nil }
-        let axis = main.direction / length
-        let ends = walls.flatMap { w -> [SIMD2<Float>] in
-            let offset = w.direction * (w.length / 2)
-            return [w.center-offset, w.center+offset]
+        var angles = [Double]()
+        var cosine = 0.0, sine = 0.0
+        for wall in walls {
+            guard (0.1...1000).contains(wall.length), (0.1...1000).contains(wall.height),
+                  wall.center.x.isFinite, wall.center.y.isFinite,
+                  (0.9...1.1).contains(hypot(wall.direction.x, wall.direction.y)) else { return nil }
+            let angle = atan2(Double(wall.direction.y), Double(wall.direction.x))
+            angles.append(angle)
+            cosine += Double(wall.length) * cos(4 * angle)
+            sine += Double(wall.length) * sin(4 * angle)
         }
-        func span(_ direction: SIMD2<Float>) -> Float {
+        let reference = atan2(Double(main.direction.y), Double(main.direction.x))
+        let mean = atan2(sine, cosine) / 4
+        let quarter = Double.pi / 2
+        let orientation = mean + ((reference - mean) / quarter).rounded() * quarter
+        let axis = SIMD2<Double>(cos(orientation), sin(orientation))
+        let normal = SIMD2<Double>(-axis.y, axis.x)
+        var along = 0
+        var ends = [SIMD2<Double>]()
+        for (wall, angle) in zip(walls, angles) {
+            let alignment = abs(cos(angle - orientation))
+            guard alignment >= 0.985 || alignment <= 0.17 else { return nil }
+            if alignment >= 0.985 { along += 1 }
+            let center = SIMD2<Double>(Double(wall.center.x), Double(wall.center.y))
+            let offset = SIMD2<Double>(cos(angle), sin(angle)) * (Double(wall.length) / 2)
+            ends.append(center - offset)
+            ends.append(center + offset)
+        }
+        let heights = walls.map { Double($0.height) }.sorted()
+        let height = (heights[(walls.count - 1) / 2] + heights[walls.count / 2]) / 2
+        guard along > 0, along < walls.count, heights.last! - heights.first! <= 0.25 else { return nil }
+        func span(_ direction: SIMD2<Double>) -> Double {
             let positions = ends.map { ($0 * direction).sum() }
             return positions.max()! - positions.min()!
         }
-        let sizes = [span(axis), span(SIMD2(-axis.y,axis.x)), walls.map(\.height).sorted()[walls.count/2]]
-        return sizes.allSatisfy { (0.1...1000).contains($0) } ? sizes.map(Double.init) : nil
+        let sizes = [span(axis), span(normal), height]
+        guard sizes.allSatisfy({ (0.1...1000).contains($0) }) else { return nil }
+        return sizes.map { ($0 * 1000).rounded() / 1000 }
     }
 }

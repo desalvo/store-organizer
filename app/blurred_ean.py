@@ -83,14 +83,19 @@ _SHIFTS = np.array([a * (1 - _AXIS) + b * _AXIS + c * 4 * _AXIS * (1 - _AXIS)
                     for a in (-.25, 0, .25) for b in (-.25, 0, .25) for c in (-.8, -.4, 0, .4, .8)])
 
 
-def _profile(values):
+_WIDE = np.array([a * (1 - _AXIS) + b * _AXIS + c * 4 * _AXIS * (1 - _AXIS)
+                  for a in (-.6, -.3, 0, .3, .6) for b in (-.6, -.3, 0, .3, .6)
+                  for c in np.arange(-1.6, 1.7, .32)])
+
+
+def _profile(values, shifts):
     start, end = _guard(values), _guard(values[::-1])
     if start is None or end is None:
         return
     span = len(values) - 1 - end - start
     if span < 188:
         return
-    x = start + span * (_AXIS + _SHIFTS / 94)
+    x = start + span * (_AXIS + shifts / 94)
     bars = -np.interp(x, np.arange(len(values)), values).astype(np.float32)
     for profiles in (bars, bars[:, ::-1]):
         left = _normalize(profiles[:, 3:45].reshape(-1, 6, 7))
@@ -116,14 +121,23 @@ def recover(gray):
     """Return only readings corroborated in three separate horizontal strips."""
     if min(gray.shape) < 100 or max(gray.shape) < 220:
         return []
-    found = set()
-    for band in _regions(gray):
-        votes = {}
-        h = len(band)
-        radius = min(3, h // 36)
-        for y in np.linspace(.1 * h, .9 * h, 13).astype(int):
-            values = band[y - radius:y + radius + 1].mean(axis=0)
-            for code in set(_profile(values)):
-                votes[code] = votes.get(code, 0) + 1
-        found.update(code for code, count in votes.items() if count >= 3)
-    return sorted(found)
+    bands = list(_regions(gray))
+    for shifts in (_SHIFTS, _WIDE):
+        found = set()
+        for band in bands:
+            found.update(_consensus(band, shifts))
+        if found:
+            return sorted(found)
+    return []
+
+
+def _consensus(band, shifts):
+    # Every strip has one vote, regardless of how many template fits agree.
+    votes = {}
+    h = len(band)
+    radius = min(3, h // 36)
+    for y in np.linspace(.1 * h, .9 * h, 13).astype(int):
+        values = band[y - radius:y + radius + 1].mean(axis=0)
+        for code in set(_profile(values, shifts)):
+            votes[code] = votes.get(code, 0) + 1
+    return [code for code, count in votes.items() if count >= 3]

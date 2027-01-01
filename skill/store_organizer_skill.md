@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.20
-- Build: 2027010109
+- Versione corrente: 0.1.21
+- Build: 2027010110
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -432,3 +432,9 @@ I backup comprendono sorgenti applicativi, plugin e pacchetti dichiarativi conse
 - Il Lettore accetta PN compatti da 3 a 80 caratteri con almeno una cifra su eBay, AliExpress, ePRICE, RS Online, Mouser, Farnell e Amazon.it. Per Amazon è necessario amazon_it. Le API GTIN non ricevono il PN.
 - Una ricerca interroga solo il negozio scelto. Cambiando negozio si conserva il codice. Mostrare l’esito vicino al comando di lettura e offrire la ricerca nel browser con verifica della scheda.
 - Confermare ogni importazione PN. Rifiutare MPN discordanti e conservare l’originale insieme all’eventuale GTIN. Evitare duplicati e modifiche a giacenze preesistenti. Le prove con risposte simulate non certificano la disponibilità dei cataloghi.
+
+## 0.1.21 · 2027010110
+
+- Abilitazione API distinta dal plugin. Credenziali in Provider lookup per eBay, AliExpress, Mouser, Farnell e Amazon SP-API. Solo per PN nel catalogo scelto. Non registrare segreti o URL API con chiavi. Ogni anteprima richiede conferma entro dieci minuti.
+- Il Lettore prova i profili EAN dopo il fallimento dei simboli e richiede conferma. La stima stereo accetta known_width e indica dispersione in pixel. ARCore usa più fotogrammi e RoomPlan considera l’orientamento di tutte le pareti.
+- Per la firma locale consultare mobile/README.md. Le chiavi reali restano esterne. Mantenere separati prove CI, verifiche fisiche, pubblicazione Docker Hub e invii agli store.

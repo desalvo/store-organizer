@@ -51,3 +51,37 @@ def test_stereo_reject_unusable_images(login):
     db.upsert_user("reader", "Reader", "", "local", "pass")
     other, headers = login("reader", "pass")
     assert other.post(PATH, headers=headers, json=pair()).status_code == 403
+
+
+def fractional_pair(shift):
+    data = pair()
+    pixels = np.frombuffer(base64.b64decode(data["left"]), np.uint8).reshape((240, 320))
+    low = int(shift)
+    t = shift - low
+    right = (1 - t)*np.roll(pixels, -low, axis=1) + t*np.roll(pixels, -low-1, axis=1)
+    data["right"] = base64.b64encode(np.rint(right).astype(np.uint8)).decode()
+    return data
+
+
+@pytest.mark.parametrize("shift", [8.2, 12.25, 16.4, 17.65, 20.8])
+def test_subpixel_stereo(shift):
+    from app.plugins.workshop.survey import estimate
+    data = fractional_pair(shift)
+    result = estimate(data)
+    assert result["disparity_px"] == pytest.approx(shift, abs=0.01)
+    assert result["dimensions"][0] == pytest.approx(56/shift, abs=0.01)
+    assert result["spread_px"] < .01 and not result["calibrated"]
+
+
+def test_known_width_checks_scale_and_rejects_bad_inputs():
+    from app.plugins.workshop.survey import estimate
+    data = pair()
+    result = estimate(dict(data, known_width=3.36))
+    assert result["calibrated"] and result["dimensions"] == [3.36, 2.9, 2.52]
+    for width in (0, True, 2, 4.5, "3", float("nan")):
+        with pytest.raises(ValueError):
+            estimate(dict(data, known_width=width))
+    flipped = np.frombuffer(base64.b64decode(data["right"]), np.uint8).reshape((240, 320)).copy()
+    flipped[120:] = np.roll(flipped[120:], 5, axis=1)
+    with pytest.raises(ValueError):
+        estimate(dict(data,right=base64.b64encode(flipped).decode()))

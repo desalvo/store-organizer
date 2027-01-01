@@ -17,6 +17,7 @@ COPY = {
     'second': ['Pavimento · angolo destro', 'Floor · right corner', 'Sol · coin droit', 'Boden · rechte Ecke'],
     'third': ['Pavimento · angolo adiacente al destro', 'Floor · corner next to right corner', 'Sol · coin adjacent au coin droit', 'Boden · nächste Ecke rechts'],
     'top': ['Soffitto · punto sulla parete', 'Ceiling · point on wall', 'Plafond · point sur le mur', 'Decke · Punkt an der Wand'],
+    'hold': ['Resta fermo…','Hold still…','Ne bougez plus…','Still halten…'],
     'aim': ['Mira con il mirino e tocca qui', 'Aim the crosshair and tap here', 'Visez et appuyez ici', 'Zielen und hier tippen'],
     'retry': ['Misura non valida. Riprova.', 'Invalid measurement. Try again.', 'Mesure incorrecte. Réessayez.', 'Ungültige Messung. Erneut versuchen.'],
     'undo_button': ['Indietro','Back','Retour','Zurück'],

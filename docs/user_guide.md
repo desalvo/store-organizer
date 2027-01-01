@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.20 · Build 2027010109 · 1 gennaio 2027
+Versione 0.1.21 · Build 2027010110 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -546,3 +546,25 @@ Come amministratore, apri 3D Mapper e premi Misura con il dispositivo. Con RoomP
 ### Usa due foto o esplora il modello
 
 Con il worker attivo, apri Stima da due foto. Sposta la fotocamera a destra, a pari altezza e senza ruotare. Indica lo spostamento, l’angolo di campo e la distanza dal muro alle spalle. Tocca due angoli opposti della parete frontale. Invia le foto solo se autorizzato. Mappa delle quantità evidenzia i pezzi nelle ubicazioni posizionate. Nei browser compatibili prova Modello in XR.
+
+## Appendice · Cataloghi e misure
+
+### Scegli una scheda con il PN
+
+Nel Lettore seleziona il negozio e cerca il codice completo, ad esempio 32013-003500-100-RS. Se il negozio offre risultati API, confronta descrizione, prezzo e confezione con il prodotto. Il prezzo, quando presente, è quello osservato durante la ricerca.
+
+### Controlla prima di importare
+
+Apri il collegamento per verificare il prodotto. Premi Conferma e importa entro dieci minuti. Se la proposta scade, ripeti la ricerca. Se manca una scheda leggibile, apri la ricerca pubblica, incolla il link al prodotto oppure usa Nuovo articolo.
+
+### Leggi una foto sfocata
+
+Se il Lettore recupera un EAN dalle barre sfocate, confronta le cifre con quelle stampate e premi Leggi codice. In caso di dubbio ripeti la foto con luce diffusa. Un codice non confermato non viene inviato al negozio.
+
+### Calibra la stima da due foto
+
+Nel 3D Mapper seleziona i due angoli della stessa parete. Se hai misurato la larghezza fra quei punti, inseriscila in metri. Uno scarto superiore al 10% rispetto al riferimento blocca la stima. La dispersione in pixel descrive la coerenza dei punti, senza garantire la precisione in metri.
+
+### Misura con il telefono
+
+Su Android tieni fermo il mirino dopo ogni tocco. Su iPhone e iPad con RoomPlan inquadra almeno tre pareti, includendo un angolo retto. Confronta la stima con un metro e correggi la bozza prima di salvare la mappa.

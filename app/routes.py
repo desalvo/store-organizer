@@ -21,7 +21,7 @@ import requests
 from .auth import admin_required, authenticate_ldap, authenticate_local, handle_sso_callback, sso_enabled, sso_login_redirect
 from .backup import build_full_backup
 from itsdangerous import BadSignature, URLSafeSerializer
-from . import bulk, market_scan, stock_codes, shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
+from . import bulk, market_api, market_scan, stock_codes, shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
 from .database import fetchall, fetchone, transaction
 from sqlalchemy.exc import SQLAlchemyError
 from .catalog import Catalog, Article, normalize_barcode
@@ -757,16 +757,28 @@ def _provider_config_groups() -> list[dict]:
             "secret": bool(secret or row.get("is_secret")),
         }
 
+    def api_fields(key):
+        if key not in market_api.FIELDS:
+            return []
+        result = [field(f"provider.{key}.pn_enabled", "Ricerca PN tramite API",
+                        "Facoltativa. Richiede credenziali e può consumare la quota del servizio.", boolean=True)]
+        if key != "amazon_sp":
+            for param, label in market_api.FIELDS[key].items():
+                result.append(field(f"provider.{key}.{param}", label, "Configura solo per il tuo account.", secret=True))
+        return result
+
     additional = []
     for key, (title, description) in EQUIPMENT.items():
         fields = [field(f"provider.{key}.enabled","Stato","Attiva il plugin per le nuove ricerche.",boolean=True)]
         for param,label,secret in SETTINGS[key]:
             fields.append(field(f"provider.{key}.{param}",label,"Configura solo per il tuo account.",secret=secret))
+        fields.extend(api_fields(key))
         free = key in ("amazon_it","icecat")
         additional.append(dict(title=title,kind="Tecnologia e marketplace",description=description,
                                badge="opzione gratuita" if free else "richiede credenziali",free=free,fields=fields))
     for key, shop in SHOPS.items():
         fields = [field(f"provider.{key}.enabled","Stato","Attiva il plugin per le nuove ricerche.",boolean=True)]
+        fields.extend(api_fields(key))
         additional.append(dict(title=shop.name,kind="Tecnologia e marketplace",description=DESCRIPTION,
                                badge="opzione gratuita",free=True,fields=fields))
     for key, (title, description) in CATALOGUES.items():
@@ -2937,13 +2949,13 @@ def read_code():
             abort(403)
     if "photo" in request.files:
         try:
-            choices = labels.reader_codes(request.files["photo"])
+            choices, review = labels.reader_scan(request.files["photo"])
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
         if not choices:
             return jsonify(error=tr("Nessun simbolo leggibile. Avvicina il codice o scegli un’altra foto.")), 404
         # Decoding alone does not call a provider. The chosen reader mode handles the value.
-        return jsonify(choices=choices)
+        return jsonify(choices=choices, **({"review": True} if review else {}))
     code = request.form.get("code","").strip()
     if not code or len(code) > 4096 or "\0" in code:
         abort(400)
@@ -3071,10 +3083,21 @@ def _market_import(code, mode, providers):
         return jsonify(error=tr("Per cercare un PN su Amazon.it abilita il plugin amazon_it.")), 400
     link = request.form.get("product_link","").strip()
     confirmed = bool(link and request.form.get("confirm_product")==code)
-    try:
-        item, choices = market_scan.lookup(providers,mode,parsed,link,confirmed)
-    except (*company_web.ERRORS, TypeError, AttributeError):
-        item, choices = None, {}
+    auth = market_api.credentials(mode, providers) if pn else {}
+    if "api_proof" in request.form:
+        item = market_api.confirm(mode, pn, link, request.form["api_proof"]) if confirmed and auth else None
+        if not item:
+            return jsonify(error=tr("Proposta non valida o scaduta. Ripeti la ricerca.")), 400
+    else:
+        if auth and not link:
+            products = market_api.preview(mode, pn, auth)
+            if products:
+                return jsonify(market_url=url, public=public, products=products,
+                               error=tr("Risultati API. Verifica modello e confezione prima di confermare."))
+        try:
+            item, choices = market_scan.lookup(providers,mode,parsed,link,confirmed)
+        except (*company_web.ERRORS, TypeError, AttributeError):
+            item, choices = None, {}
     if not item:
         if choices is None:
             error = tr("Il codice della scheda non coincide. Nessun articolo creato.")
@@ -3082,6 +3105,8 @@ def _market_import(code, mode, providers):
             error = tr("Controlla la corrispondenza e conferma il prodotto.")
         else:
             error = tr("Scheda non verificabile. Apri la ricerca e controlla il prodotto.")
+        if auth and not link:
+            error = tr("Nessuna proposta API. Ricerca pubblica.") + " " + error
         return jsonify(market_url=url, public=public, error=error,
                        products=[dict(url=k,name=v) for k,v in (choices or {}).items()])
     key = item["barcode"]

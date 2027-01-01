@@ -437,6 +437,11 @@ def _seed_default_configs() -> None:
         "database.backend": (database_backend(), "database", 0),
     }
     from .plugins.marketplaces import SHOPS
+    from .market_api import FIELDS
+    for provider, fields in FIELDS.items():
+        defaults[f"provider.{provider}.pn_enabled"] = ("0", "providers", 0)
+        for key in fields:
+            defaults.setdefault(f"provider.{provider}.{key}", ("", "providers", 1))
     for provider in SHOPS:
         defaults[f"provider.{provider}.enabled"] = ("0", "providers", 0)
     execute("DELETE FROM app_config WHERE key LIKE 'provider.amazon.%'")

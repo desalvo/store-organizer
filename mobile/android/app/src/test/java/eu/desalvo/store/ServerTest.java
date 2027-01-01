@@ -4,6 +4,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ServerTest {
+    @Test public void stableAndUnstableHits() {
+        float[][] hits={{1,2,3},{1,2,3},{1,2,3},{1.01f,2,3},{1,2.01f,3},{1,2,7},{5,2,3}};
+        assertArrayEquals(new float[]{1,2,3}, Server.stablePoint(hits), .001f);
+        hits[0][0]=2;
+        assertNull(Server.stablePoint(hits));
+        hits[0][0]=Float.NaN;
+        assertNull(Server.stablePoint(hits));
+    }
     @Test public void restrictOrigins() {
         assertEquals("https://store:444", Server.configure("https://STORE:444/"));
         assertEquals("https://store", Server.origin("https://STORE:443/path?p=1"));

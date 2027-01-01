@@ -1,6 +1,12 @@
-# Store Organizer 0.1.20 · build 2027010109
+# Store Organizer 0.1.21 · build 2027010110
 
-GitHub main is authoritative. The previous [0.1.19 run](https://github.com/desalvo/store-organizer/actions/runs/53140737628) passed all ten checks and published the tested image. The verified 0.1.19 digest is sha256:9ece0d2f3732429c14800b7e83d53778631029daa623095f4a11fb87a8e35dee. This closes SO-062 through SO-064. Check the new SHA, Android and Apple artifacts, public catalogue diagnostics and manifests for 0.1.20 and latest. The owner authorized main, fixes, full CI and those two Docker Hub references after all checks pass. No Git tag, GitHub Release, deployment, store submission or cluster changes.
+GitHub main is authoritative. The previous [0.1.20 run](https://github.com/desalvo/store-organizer/actions/runs/53150597320) passed all ten checks and published the tested image with digest sha256:bdc93f4806be5fc6986b23e93f4ab9234ce46873cbb2bd27301cea3a424c0b64. This closes SO-066. The owner authorized main, fixes, complete CI and Docker Hub 0.1.21 and latest after all checks pass. No Git tag, GitHub Release, deployment, store submission or new production identity.
+
+## Verifiche 0.1.21
+
+- Controllare sul commit pubblicato i dieci job, gli artefatti per entrambe le piattaforme, le cinque serie di codici in [RC](docs/RC.md) e i manifest Docker Hub. In laboratorio superati i 31 casi del Lettore, i 7 stereo e i 47 casi etichette e ripristino. Superate anche le prove Chromium a 390 e 1440 pixel e la verifica Helm. L’esecuzione locale completa di ArteLab è stata interrotta. Usare il confronto integrale di Actions.
+- In Provider lookup è possibile abilitare separatamente le API per PN. Credenziali e quote sono del titolare. Le prove simulate coprono cinque API. L’accesso pubblico resta disponibile su tutti e sette i cataloghi. Controllare le credenziali su un account autorizzato prima dell’uso. [Guida utente](docs/user_guide.pdf#page=30) e [amministratore](docs/admin_guide.pdf#page=47).
+- Per stima stereo, RoomPlan e ARCore distinguere dati sintetici e collaudo con metro. [Firma locale](mobile/README.md) con identità esistenti. Nessuna chiave di produzione inclusa. Restano le prove fisiche e di impianto SO-005, SO-010, SO-033 e SO-038. Conservare il database di configurazione e i backup in modo protetto.
 
 ## Numeri di parte nel Lettore 0.1.20
 

@@ -354,3 +354,93 @@ def test_pn_structured_results_and_conflicting_metadata(login, monkeypatch):
         response = scan(session,"aliexpress",pn,product_link=url,confirm_product=pn)
         assert "non coincide" in response.json["error"] and not db.list_articles()
     assert calls == [search, url, url]
+
+
+def test_reader_blur_needs_review_before_lookup(login, monkeypatch):
+    from app import blurred_ean, labels
+    session = login()
+    db.set_config("provider.ebay.enabled", "1")
+    monkeypatch.setattr(labels, "_symbols", lambda gray: [])
+    monkeypatch.setattr(blurred_ean, "recover", lambda gray: [EAN])
+    calls = stub(monkeypatch, {})
+    assert scan(session, "ebay", photo=fixture(EAN, zx.BarcodeFormat.EAN13)).json == dict(choices=[EAN], review=True)
+    assert not calls and not db.list_articles()
+
+
+@pytest.mark.parametrize("key", ["ebay", "aliexpress", "mouser", "farnell", "amazon"])
+def test_authenticated_pn_workflow(login, monkeypatch, key):
+    from app import market_api
+    from app.plugins.equipment import MARKET
+    session = login()
+    plugin = key if key != "amazon" else "amazon_sp"
+    fields = market_api.FIELDS[plugin]
+    prefix = f"provider.{plugin}."
+    db.set_config(prefix+"enabled", "1")
+    if key == "amazon":
+        db.set_config("provider.amazon_it.enabled", "1")
+    for field in fields:
+        db.set_config(prefix+field, "private-value")
+    assert b"private-value" not in session[0].get("/admin/providers").data
+    assert not market_api.credentials(key, routes.market_scan.active(routes.plugin_manager))
+    db.set_config(prefix+"pn_enabled", "1")
+    seen = []
+    def query(method, url, **kw):
+        seen.append(url)
+        if "token" in url:
+            return dict(access_token="private-value")
+        assert PN in str(kw)
+        if key == "ebay":
+            valid = dict(title=PN, itemWebUrl="https://www.ebay.it/itm/123456789012?ref=a",
+                         price=dict(value="13.45",currency="EUR"))
+            return dict(itemSummaries=[None,dict(valid,itemWebUrl="https://outside.invalid/itm/1234"), valid, valid])
+        if key == "aliexpress":
+            assert len(kw["data"]["sign"]) == 64 and "app_secret" not in kw["data"]
+            products = dict(product=[dict(product_title=PN,product_id="100000000001",
+                                          target_sale_price="13.45",target_sale_price_currency="EUR")])
+            return dict(aliexpress_affiliate_product_query_response=dict(resp_result=dict(result=dict(products=products))))
+        if key == "mouser":
+            row = dict(ManufacturerPartNumber=PN, Description=PN, Manufacturer="Tech",
+                       ProductDetailUrl="https://www.mouser.it/ProductDetail/Brand/Tester",
+                       PriceBreaks=[dict(Quantity=1,Price="13,45 €",Currency="EUR")])
+            return dict(SearchResults=dict(Parts=[dict(row,ManufacturerPartNumber="BAD-123",
+                              ProductDetailUrl="https://www.mouser.it/ProductDetail/Brand/Other"),row]))
+        if key == "farnell":
+            return dict(manufacturerPartNumberSearchReturn=dict(products=[
+                dict(sku="12345",translatedManufacturerPartNumber=PN,displayName=PN)]))
+        assert kw["params"]["keywords"] == PN
+        return dict(items=[dict(asin=ASIN, summaries=[dict(itemName=PN,partNumber=PN,marketplaceId=MARKET)])])
+    monkeypatch.setattr(market_api, "_request", query)
+    pages = stub(monkeypatch, {})
+    response = scan(session,key,PN)
+    product, = response.json["products"]
+    assert PN in product["name"] and b"private-value" not in response.data
+    assert not db.list_articles()
+    proof = product["proof"]
+    form = dict(product_link=product["url"], confirm_product=PN, api_proof=proof)
+    for change in (dict(api_proof="x"+proof), dict(confirm_product=""), dict(product_link="https://example.org")):
+        assert scan(session,key,PN,**{**form, **change}).status_code == 400
+    assert scan(session,key,"XYZ-123",**dict(form,confirm_product="XYZ-123")).status_code == 400
+    db.set_config(prefix+"pn_enabled", "0")
+    assert scan(session,key,PN,**form).status_code == 400 and not db.list_articles()
+    db.set_config(prefix+"pn_enabled", "1")
+    assert scan(session,key,PN,**form).json["created"]
+    article, = db.list_articles()
+    assert article["quantity"] == 0 and article["pn_barcode"] == PN
+    if key in ("ebay", "mouser", "aliexpress"):
+        assert str(article["price"]) == "13.45"
+    assert not pages and len(seen) == (2 if key in ("ebay","amazon") else 1)
+
+
+def test_api_failure_preserves_public_review(login, monkeypatch):
+    from app import market_api
+    session = login()
+    for name in ("pn_enabled","enabled","app_key","app_secret"):
+        db.set_config("provider.aliexpress."+name, "1")
+    def timeout(*args, **kwargs):
+        raise market_api.requests.Timeout("private-value")
+    monkeypatch.setattr(market_api, "_request", timeout)
+    url = SHOPS["aliexpress"].search_url(PN)
+    calls = stub(monkeypatch, {url:'<a href="/item/12345.html">Test PN</a>'})
+    review = scan(session, "aliexpress", PN)
+    assert calls == [url] and review.json["products"][0]["name"] == "Test PN"
+    assert b"private-value" not in review.data and not db.list_articles()

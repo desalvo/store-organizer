@@ -15,6 +15,11 @@ def estimate(data):
     if not (type(w) is type(h) is int and 96 <= min(w, h) <= max(w, h) <= 416):
         raise ValueError()
     baseline, angle, offset = data["baseline"], data["fov"], data["offset"]
+    known = data.get("known_width")
+    if any(type(v) not in (int, float) for v in (baseline, angle, offset)):
+        raise ValueError()
+    if known is not None and (type(known) not in (int, float) or not 0.1 <= known <= 1000):
+        raise ValueError()
     if not (0.03 <= baseline <= 3 and 25 <= angle <= 120 and 0 <= offset <= 50):
         raise ValueError()
     x0, y0, x1, y1 = data["wall"]
@@ -46,15 +51,38 @@ def estimate(data):
         scores = cv2.matchTemplate(strip, patch, cv2.TM_CCOEFF_NORMED)
         _, score, _, (u, v) = cv2.minMaxLoc(scores)
         delta = x - u - pad
-        if score < 0.84 or delta < 4 or abs(v - 2) > 1:
+        if score < 0.80 or delta < 4 or abs(v - 2) > 1 or u == 0:
             continue
-        if u > 0:
-            a, b, c = map(float, scores[v, u - 1 : u + 2])
-            if 2 * b > a + c:
-                delta -= (c - a) / (2 * (2 * b - a - c))
+        a, b, c = map(float, scores[v, u - 1 : u + 2])
         scores[:, max(0, u - 4) : u + 5] = -1
-        if scores.max() < score - 0.08:
-            matches.append((x, y, delta))
+        if scores.max() >= score - 0.08:
+            continue
+
+        # The right patch must also find the original corner in the left frame.
+        target = strip[v:v + patch.shape[0], u:u + patch.shape[1]]
+        reverse = cv2.matchTemplate(left[y-pad-2:y+pad+3, u:], target, cv2.TM_CCOEFF_NORMED)
+        _, _, _, (rx, ry) = cv2.minMaxLoc(reverse)
+        if abs(rx - delta) > 1 or ry != 2:
+            continue
+
+        # Estimate fractional shift by fitting neighbouring samples in intensity
+        # space. A parabolic peak is biased on sharp, high-frequency texture.
+        step = 1 if a > c else -1
+        start = x - pad + step
+        neighbour = left[y-pad:y+pad+1, start:start+patch.shape[1]]
+        if neighbour.shape != patch.shape:
+            continue
+        reference = patch.astype(np.float32)
+        gradient = neighbour - reference
+        gradient -= gradient.mean()
+        norm = float(np.sum(gradient * gradient))
+        if norm < 1:
+            continue
+        fraction = float(np.sum((target - reference) * gradient)) / norm
+        if not -0.15 <= fraction <= 0.65:
+            continue
+        delta += step * max(0, min(fraction, 0.5))
+        matches.append((x, y, delta))
     if len(matches) < 10 or len(matches) < len(corners) * 0.35:
         raise ValueError()
     pts = np.array(matches)
@@ -66,12 +94,22 @@ def estimate(data):
         or np.ptp(good[:, 1]) < 0.45 * (y1 - y0)
     ):
         raise ValueError()
-    scale = baseline / float(np.median(good[:, 2]))
+    disparity = float(np.median(good[:, 2]))
+    spread = float(np.percentile(np.abs(good[:, 2] - disparity), 90))
+    if spread > max(0.45, disparity * 0.035):
+        raise ValueError()
+    scale = baseline / disparity
+    if known is not None:
+        if abs((x1 - x0) * scale - known) > known * 0.10:
+            raise ValueError()
+        scale = known / (x1 - x0)
     focal = w / (2 * math.tan(math.radians(angle / 2)))
     dims = [round(v, 3) for v in ((x1 - x0) * scale, offset + focal * scale, (y1 - y0) * scale)]
     if not all(0.1 <= v <= 1000 for v in dims):
         raise ValueError()
-    return dict(dimensions=dims, inliers=len(good), matches=len(matches))
+    return dict(dimensions=dims, inliers=len(good), matches=len(matches),
+                disparity_px=round(disparity, 3), spread_px=round(spread, 3),
+                calibrated=known is not None)
 
 
 if __name__ == "__main__":

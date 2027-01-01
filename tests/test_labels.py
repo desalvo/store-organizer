@@ -298,6 +298,7 @@ def test_defocused_ean_from_multiple_profiles(monkeypatch, turns):
     assert result["fields"]["barcode"] == "8000500310427"
     assert "sezioni" in result["candidates"]["barcode"][0]["source"]
     assert any("Verifica le cifre" in w for w in result["warnings"])
+    assert labels.reader_scan(photo(image)[0]) == (["8000500310427"], True)
 
 
 def test_no_guess_from_noise_or_a_single_strip(monkeypatch):
@@ -306,8 +307,9 @@ def test_no_guess_from_noise_or_a_single_strip(monkeypatch):
     assert not blurred_ean.recover(np.random.default_rng(42).integers(256, size=(320, 680), dtype=np.uint8))
     rows = np.zeros((180, 640), np.uint8)
     monkeypatch.setattr(blurred_ean, "_regions", lambda gray: [rows])
-    evidence = iter([["8000500310427"] * 3, ["8000500310427"]] + [[]] * 11)
-    monkeypatch.setattr(blurred_ean, "_profile", lambda values: next(evidence))
+    # Neither grid may count a strip twice, even if both pass the same two strips.
+    evidence = iter(([["8000500310427"] * 3, ["8000500310427"]] + [[]] * 11) * 2)
+    monkeypatch.setattr(blurred_ean, "_profile", lambda values, shifts: next(evidence))
     assert not blurred_ean.recover(rows)
 
 

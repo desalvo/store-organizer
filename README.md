@@ -1,12 +1,18 @@
 # Store Organizer
 
-Store Organizer **0.1.20** (build **2027010109**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.21** (build **2027010110**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+
+## Catalogue APIs and measurement in 0.1.21
+
+Under **Admin → Provider lookup**, enable PN lookup separately for a configured, enabled shop. Supported adapters include [eBay Browse](https://developer.ebay.com/api-docs/buy/browse/resources/item_summary/methods/search), [AliExpress Affiliate](https://open.aliexpress.com/), [Mouser Search](https://www.mouser.com/api-search/), [Farnell element14](https://partner.element14.com/search_api/Request_URL) and [Amazon SP-API](https://developer-docs.amazon.com/sp-api/reference/searchcatalogitems). Each service needs its own authorized account and may charge for use. Protect the configuration database and its backups. No API credentials ship with the application. Public search remains available on all seven shops when API access is absent or fails.
+
+Each API preview expires in ten minutes. Check the listing, variant, packaging and observed price before importing. A keyword match alone cannot validate a part. An EAN recovered from a defocused photo also requires review. The [stereo worker](docs/spatial-api.md) accepts an optional measured wall width and checks correspondence in both directions. See [mobile builds and local signing](mobile/README.md).
 
 ## Reading part numbers in 0.1.20
 
 Enable a shop in **Admin → Plugins**. In **Reader**, choose **Import from** eBay, AliExpress, RS Online, ePRICE, Mouser, Farnell or Amazon.it. Type a part number such as `32013-003500-100-RS` or scan it, then read the code. Switching shops keeps the code. Only the selected shop is queried. Review the listing before confirming. The reader rejects conflicting manufacturer numbers, stores the PN with its punctuation and opens an existing article instead of creating a duplicate. New articles start with zero stock.
 
-If a site requires JavaScript, blocks automated requests or returns no usable result, open the catalogue search in your browser and paste a public product URL for verification. A page that still cannot be read requires manual entry. Amazon PN searches require `amazon_it` and skip Keepa and SP-API. Plain numeric GTINs still require a valid check digit.
+If a site requires JavaScript, blocks automated requests or returns no usable result, open the catalogue search in your browser and paste a public product URL for verification. A page that still cannot be read requires manual entry. Amazon PN searches require `amazon_it`. Only the separate SP-API option in 0.1.21 enables keyword queries. Keepa receives no PN. Plain numeric GTINs still require a valid check digit.
 
 ## Server-backed mobile clients in 0.1.19
 
@@ -113,13 +119,13 @@ Camera and gallery open a side-by-side preview on mobile and desktop. Tap the pr
 
 ## Recover a PostgreSQL pod during a location upgrade
 
-If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.20` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
+If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.21` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
 
 The upgrade preserves the earlier directory as `legacy_locations` and integer batch keys in `legacy_location_id`. It imports `place`, `position`, `notes` and `qr_code`, including empty shelves. The reader resolves unambiguous old QR values locally. Batch links use the shelf number or the recorded path when a reference is missing or inconsistent. Review any unresolved assignments. The application archive restores the active directory and historical batch numbers. Keep a database backup for the original table and constraints.
 
 ## Aggiornamento dell’applicazione
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.20` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.21` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Operations and reporting
 
@@ -404,7 +410,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.20. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.21. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 
@@ -420,7 +426,7 @@ Questa procedura mantiene l'immagine applicativa e i dati. Per tornare alla moda
 
 ## Kubernetes: Docker Hub o immagine locale
 
-I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.20`. Per una nuova installazione esegui questi passaggi.
+I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.21`. Per una nuova installazione esegui questi passaggi.
 
 ```bash
 # Configurare prima il Secret a partire da k8s/secret.example.yaml

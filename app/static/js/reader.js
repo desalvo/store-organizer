@@ -72,7 +72,7 @@
       const row = document.createElement('p');
       row.className = 'actions-row';
       row.append(link(product.url,product.name+' ↗'),
-        action(tr('Conferma e importa'), () => read(null,product.url,true)));
+        action(tr('Conferma e importa'), () => read(null,product.url,true,product.proof)));
       status.append(row);
     }
     const search = document.createElement('p');
@@ -93,11 +93,12 @@
     }
     status.append(' ',link(form.dataset.new,tr('Nuovo articolo')));
   }
-  async function read(file, productLink='', confirmed=false) {
+  async function read(file, productLink='', confirmed=false, proof='') {
     if (submit.disabled) return;
     if (!file && !code.value.trim()) return ready();
     const data = new FormData(form);
     if (productLink) data.set('product_link',productLink);
+    if (proof) data.set('api_proof', proof);
     if (confirmed) data.set('confirm_product',code.value.trim());
     const dispatchPanel = document.getElementById('dispatch');
     if (dispatchPanel) dispatchPanel.inert = true;
@@ -121,7 +122,7 @@
         }
         if (result.choices.length === 1) {
           code.value = result.choices[0];
-          if (mode.value !== 'intake') {
+          if (!result.review && mode.value !== 'intake') {
             submit.disabled = mode.disabled = code.readOnly = false;
             queueMicrotask(() => read(null));
             return;

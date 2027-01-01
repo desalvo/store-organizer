@@ -64,7 +64,7 @@ def main():
         print(group, *(f"{key}={counts[group, key]}" for key in ("correct", "wrong", "blank", "unlabelled")))
 
     if args.check:
-        for group, floor in (("Dataset1", 195), ("Dataset2", 135)):
+        for group, floor in (("Dataset1", 198), ("Dataset2", 139)):
             if counts[group, "correct"] < floor or counts[group, "wrong"]:
                 raise SystemExit(f"{group} regression. Expected at least {floor} correct and zero wrong.")
 

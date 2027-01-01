@@ -45,7 +45,7 @@ SHOPS = {
                        ("www.aliexpress.com","aliexpress.com"), ("ae01.alicdn.com","ae-pic-a1.aliexpress-media.com")),
     "rs_online": Shop("RS Online", "https://it.rs-online.com/web/c/?searchTerm={code}", r"/web/p/(?:[^/]+/)*[\w-]+/?",
                       images=("media.rs-online.com","docs.rs-online.com")),
-    "farnell": Shop("Farnell", "https://it.farnell.com/search?st={code}", r"/(?:[^/]+/)+dp/[\w-]+/?",
+    "farnell": Shop("Farnell", "https://it.farnell.com/search?st={code}", r"/(?:[^/]+/)*dp/[\w-]+/?",
                     images=("it.farnell.com","uk.farnell.com","www.farnell.com")),
     "mouser": Shop("Mouser", "https://www.mouser.it/c/?q={code}", r"/(?:en/)?ProductDetail/[^/]+/[^/]+/?",
                    ("www.mouser.com",), ("eu.mouser.com",)),

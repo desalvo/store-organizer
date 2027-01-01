@@ -29,7 +29,9 @@ document.addEventListener('DOMContentLoaded',()=>{
       g.drawImage(left,0,0);wall.hidden=false;
     }catch{message(tr('Riprova.'));}
   };
+  form.addEventListener('input',()=>message(''));
   wall.onclick=e=>{
+    message('');
     if(!left)return;
     const rect=wall.getBoundingClientRect();
     const x=Math.min(wall.width-1,Math.floor((e.clientX-rect.left)*wall.width/rect.width));
@@ -51,8 +53,11 @@ document.addEventListener('DOMContentLoaded',()=>{
       const data={confirm:true,width:left.width,height:left.height,left:pack(left),right:pack(right),
         wall:[Math.min(a,x),Math.min(b,y),Math.max(a,x),Math.max(b,y)]};
       for(const field of ['baseline','fov','offset'])data[field]=form.elements[field].valueAsNumber;
+      const known=form.elements.known_width;
+      if(known.value)data.known_width=known.valueAsNumber;
       const result=await api('worker/stereo',data);
-      message(tr('Punti coerenti')+' '+result.inliers+' / '+result.matches+' · '+result.dimensions.join(' × ')+' m');
+      message(tr('Punti coerenti')+' '+result.inliers+' / '+result.matches+
+        ' · '+tr('Dispersione')+' '+result.spread_px+' px · '+result.dimensions.join(' × ')+' m');
       window.storeRoom(result.dimensions);
     }catch(err){message(err.message);}finally{form.inert=false;}
   };

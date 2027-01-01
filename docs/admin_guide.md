@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.20 · Build 2027010109 · 1 gennaio 2027
+Versione 0.1.21 · Build 2027010110 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -83,7 +83,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.20
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.21
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -100,7 +100,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.20 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.21 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -118,7 +118,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.20 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.21 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -531,7 +531,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.20` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.21` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -728,7 +728,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.20 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.21 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -915,3 +915,25 @@ RoomPlan stima l’ingombro rettangolare dalle pareti. ARCore usa piani o punti 
 ### Verifica il worker
 
 Attiva 3D Mapper e Worker 3D integrato. La stima stereoscopica invia due fotogrammi grigi ridotti. Servono fotografie parallele di una parete con dettagli e campo visivo noto. Il processo dura al massimo 9 secondi con limite di memoria virtuale di 1 GiB. Le immagini non sono archiviate. Se la stima fallisce, riprova o inserisci le misure a mano.
+
+## Appendice · API e applicazioni mobili
+
+### Attiva un catalogo alla volta
+
+In Admin, Plugin, abilita il negozio. In Provider lookup attiva Ricerca PN tramite API e salva le credenziali autorizzate. La funzione è disattivata inizialmente. Proteggi database e backup completi, che comprendono la configurazione dei provider.
+
+### Imposta le credenziali
+
+Per eBay Browse usa App ID e Cert ID di produzione. Per AliExpress Affiliate usa App Key e App Secret. Mouser Search ed element14 per Farnell usano la rispettiva API key. Per Amazon.it abilita amazon_it e amazon_sp e configura le credenziali LWA in Amazon.it SP-API.
+
+### Verifica il risultato
+
+Cerca un PN noto nel Lettore. Solo il fornitore selezionato riceve il codice. La conferma è legata a utente, negozio, PN e scheda e scade dopo dieci minuti. Se la richiesta fallisce o non restituisce proposte, il Lettore prova la ricerca pubblica. RS Online ed ePRICE usano il percorso pubblico.
+
+### Prepara una build firmata
+
+Segui mobile/README.md nel repository. Android richiede un keystore esistente. Su Mac installa il certificato Apple Distribution con chiave privata e il profilo corretto. Gli script verificano i file firmati e generano i relativi SHA-256. Nessun caricamento sugli store.
+
+### Controlla i rilievi
+
+Con il worker attivo inserisci una larghezza nota per calibrare la scala stereo. Verifica il campo visivo, lo spostamento e la distanza sul posto. Punti instabili, pareti poco riconoscibili e altezze incoerenti possono richiedere un nuovo rilievo o misure manuali.

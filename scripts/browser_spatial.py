@@ -144,6 +144,7 @@ def run(browser, width, engine):
         p.once("dialog", lambda d: d.accept())
         p.click("#survey button")
         expect(p.locator("#quality")).to_contain_text("Punti coerenti")
+        expect(p.locator("#quality")).to_contain_text("Dispersione")
         expect(p.locator("#save-map")).to_be_disabled()
         assert abs(float(p.input_value("#room-form [name=width]")) - 3.5) < 0.1
         p.locator("#stereo").evaluate("el=>el.open=false")

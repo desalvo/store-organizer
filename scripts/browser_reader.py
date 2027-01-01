@@ -41,7 +41,7 @@ def exercise(browser, width):
         else:
             route.fulfill(json=dict(error="Controlla la corrispondenza e conferma il prodotto.", public=True,
                                     market_url="https://www.ebay.it/sch/i.html?_nkw="+PN,
-                                    products=[dict(name="Connettore "+PN, url="https://www.ebay.it/itm/123456789012")]))
+                                    products=[dict(name="Connettore "+PN, proof="signed-preview", url="https://www.ebay.it/itm/123456789012")]))
     page.route("**/api/reader", fixture)
     code.fill(PN)
     code.press("Enter")
@@ -54,6 +54,7 @@ def exercise(browser, width):
     confirm.click()
     expect(status).to_have_text("Scheda controllata")
     assert PN in responses[-1] and "confirm_product" in responses[-1]
+    assert "api_proof" in responses[-1] and "signed-preview" in responses[-1]
     mode.select_option("aliexpress")
     expect(code).to_have_value(PN)
     expect(confirm).to_have_count(0)

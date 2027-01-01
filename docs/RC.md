@@ -1,5 +1,12 @@
 # Store Organizer · Verifiche prima della pubblicazione
 
+## 0.1.21 · build 2027010110
+
+- `python -m pytest -q tests/test_reader_workflows.py tests/test_labels.py tests/test_stereo.py` covers signed review, cross-PN and URL substitution, deactivation, API fallback, blur in all four orientations, two-pass strip consensus, reciprocal matching, inconsistent scales and mixed planes. Catalogue API payloads are fixtures. The optional public probes use no keys. Confirm real account results separately.
+- On the five deterministic stereo pairs in test_subpixel_stereo, compare absolute width error to 56 divided by the shift. Baseline c99f826 accepted four, mean 0.052854 m, rejecting 16.4 px. The new fit accepted five with mean 0.000313 m. These are linearly interpolated synthetic images with exact camera parameters, not a physical accuracy target.
+- Compare the GitHub Actions labels and autofocus jobs on this commit against [the 0.1.20 run](https://github.com/desalvo/store-organizer/actions/runs/53150597320). In order correct / wrong / unread, Dataset1 was 198 / 0 / 16 and Dataset2 139 / 0 / 74, ZXing EAN 137 / 0 / 28, UPC-A 126 / 0 / 41 and UPC-E 46 / 0 / 9. Total 646 / 0 / 168 across 814 labelled images. Keep all inputs including those without usable reference labels. Both ArteLab floors now match the previous scores and all five series require zero wrong. A wider perspective grid recovered four previous misses in local development checks. Only the complete jobs determine the comparison. The corpus was used for development and is not an independent field sample.
+- Browser checks exercise signed preview submission and visible stereo spread. Android runs a disposable signing test verifying the APK and AAB against the same certificate. Apple checks export policy independently of the Xcode simulator and unsigned device builds. See [mobile](../mobile/README.md) for private signing and field checks.
+
 ## Lettore 0.1.20 · build 2027010109
 
 Esegui `python -m pytest -q tests/test_reader_workflows.py` con le dipendenze di sviluppo. I 24 casi comprendono un PN con zeri e trattini sui sette cataloghi, scansione Code 128, plugin disabilitati, risultati ordinati, pagine strutturate, GTIN incorporato, annullamento, MPN discordanti e rilettura di un articolo già presente. Le risposte sono simulate. Solo la conferma di un PN crea un articolo e la giacenza iniziale è zero.
