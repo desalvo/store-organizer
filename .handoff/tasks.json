@@ -744,7 +744,7 @@
   {
     "id": "SO-062",
     "title": "Validate 0.1.19 mobile artifacts, server CI and Docker Hub image revision",
-    "status": "in_progress",
+    "status": "blocked",
     "evidence": [
       "mobile/android/smoke.sh",
       "mobile/ios/smoke.sh",
@@ -757,6 +757,18 @@
       "tests/test_stereo.py",
       "app/static/js/xr.js",
       "app/static/js/survey.js",
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53136955516"
+    ]
+  },
+  {
+    "id": "SO-063",
+    "title": "Verify the repaired Android launch, both artifacts, full CI and registry tags",
+    "status": "in_progress",
+    "evidence": [
+      "mobile/android/smoke.sh",
+      "mobile/ios/smoke.sh",
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh"
     ]
