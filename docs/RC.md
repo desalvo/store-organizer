@@ -2,6 +2,8 @@
 
 ## 0.1.22 · build 2027010111
 
+The [Android correction](https://github.com/desalvo/store-organizer/actions/runs/53163885598) passed the emulator and all server checks. Two queued macOS 15 jobs ended as cancelled with no executed steps. Docker Hub was skipped. The iOS job now selects a [standard macOS 26 runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) with the Intel pool on attempt two. The parsed workflow differs only in the runner selector. The deployment target, build flags, simulator test and all publication prerequisites remain unchanged.
+
 The [initial run](https://github.com/desalvo/store-organizer/actions/runs/53163187577) passed all eight server checks. The APK launched but the emulator test failed to find the HTTPS input. The updated smoke test checks fresh XML for the exact app, control class, enabled state and initial HTTPS text. It checks crash logs and recovers foreground focus during system startup. Locally, seven synthetic UI fixtures and shell syntax passed. Require the complete new run before publication.
 
 - Run `python -m pytest -q tests/test_warehouses.py tests/test_recovery.py tests/test_location_upgrade.py` on SQLite and with the CI PostgreSQL and legacy fixtures. Cover the initial Default inventory, stable shelf IDs, explicit grants, revocation on live sessions, stale forms, access to photos, local lots and documents, exact-code choices, CSV cancellation, shared storage, local edits and full restore.

@@ -946,7 +946,8 @@
       ".github/publish-docker.sh",
       "charts/store-organizer/Chart.yaml",
       "docs/RC.md",
-      "https://github.com/desalvo/store-organizer/actions/runs/53163187577"
+      "https://github.com/desalvo/store-organizer/actions/runs/53163187577",
+      "https://github.com/desalvo/store-organizer/actions/runs/53163885598"
     ]
   },
   {
@@ -957,7 +958,19 @@
       "mobile/android/smoke.sh",
       "mobile/android/check_prompt.py",
       "docs/RC.md",
-      "https://github.com/desalvo/store-organizer/actions/runs/53163187577"
+      "https://github.com/desalvo/store-organizer/actions/runs/53163187577",
+      "https://github.com/desalvo/store-organizer/actions/runs/53163885598"
+    ]
+  },
+  {
+    "id": "SO-078",
+    "title": "Route the same iOS builds and simulator tests to macOS 26 after two cancellations before runner assignment.",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      "mobile/ios/smoke.sh",
+      "docs/RC.md",
+      "https://github.com/desalvo/store-organizer/actions/runs/53163885598"
     ]
   }
 ]

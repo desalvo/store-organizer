@@ -2,6 +2,10 @@
 
 GitHub main is authoritative. The previous [0.1.21 run](https://github.com/desalvo/store-organizer/actions/runs/53158171588) passed all ten checks and published the tested image with digest `sha256:fed81a90565b3f80343a0a5d7428a27bcc5a799ee822e0db0293dd66229c086d` on commit `9005eb86d4bae006bb79b7422c311c30eceff584`. Verify Actions and Docker Hub for the new commit separately. No tag, deployment or store submission.
 
+## Verifica su macOS
+
+Nel [secondo ciclo](https://github.com/desalvo/store-organizer/actions/runs/53163885598) sul commit `99f9ca7ddbc571b71c6d4a4ad64f8eaf4e55eee7` sono passati nove controlli, compreso Android con verifica del campo HTTPS. I due tentativi iOS sono stati annullati in coda prima di eseguire Xcode. Docker Hub non è stato aggiornato. Il nuovo ciclo usa macOS 26 mantenendo tutti i controlli, compresi XCUITest e la verifica degli artefatti. Resta necessario l’esito positivo di tutti i dieci job per pubblicare.
+
 ## Android · verifica di avvio
 
 Nel [primo ciclo 0.1.22](https://github.com/desalvo/store-organizer/actions/runs/53163187577) su `bb4f79c50870a532b5612d06eb36faa8fd8df7df` sono passati otto job, compresi 278 test SQLite, 293 PostgreSQL 18, il container e la prova multi-magazzino a 390 e 1366 pixel. Il confronto dei codici è rimasto a 652/0/162. Il pacchetto Android si è avviato dopo la verifica della firma di prova. Il controllo non ha rilevato il campo HTTPS. iOS ancora in coda alla registrazione. Nessuna pubblicazione di questo commit.

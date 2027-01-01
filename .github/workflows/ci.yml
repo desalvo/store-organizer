@@ -452,7 +452,8 @@ jobs:
           retention-days: 30
 
   ios:
-    runs-on: macos-15
+    # Use the standard Intel pool on a second attempt if the Arm runner was unavailable.
+    runs-on: ${{ github.run_attempt == '2' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
