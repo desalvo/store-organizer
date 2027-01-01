@@ -1620,6 +1620,18 @@ def update_batch(batch_id: int):
     return redirect(request.form.get("return_to") or url_for("store_organizer.article_detail", barcode=target_barcode))
 
 
+def _batch_return_url(barcode=None, batch_id=None):
+    # A forced inventory fragment overrides the restored row in WebKit.
+    # Preserve the catalog filters or return to the originating detail page.
+    target = request.form.get("return_to", "")
+    allowed = {url_for(".index")}
+    if barcode:
+        allowed.add(url_for(".article_detail", barcode=barcode))
+    if batch_id is not None:
+        allowed.add(url_for(".batch_detail", batch_id=batch_id))
+    return target if target.partition("?")[0] in allowed else None
+
+
 @bp.post("/batches/<int:batch_id>/delete")
 @login_required
 @require_writer
@@ -1627,11 +1639,12 @@ def delete_batch_route(batch_id: int):
     existing = get_article_batch(batch_id)
     if not existing:
         flash(tr("Batch non trovato."), "error")
-        return redirect(request.form.get("return_to") or url_for("store_organizer.index"))
+        return redirect(_batch_return_url() or url_for(".index"))
     deleted = delete_article_batch(batch_id)
     _audit("batch_delete", str(batch_id), existing.get("article_barcode", ""))
     flash(tr("Batch eliminato.") if deleted else tr("Batch non eliminato."), "ok" if deleted else "error")
-    return redirect((request.form.get("return_to") or url_for("store_organizer.article_detail", barcode=existing["article_barcode"])) + "#inventory-list")
+    return redirect(_batch_return_url(existing["article_barcode"]) or
+                    url_for(".article_detail", barcode=existing["article_barcode"], _anchor="batches"))
 
 
 @bp.post("/batches/<int:batch_id>/quantity")
@@ -1653,8 +1666,10 @@ def update_batch_quantity(batch_id: int):
     _audit("batch_quantity_update", str(batch_id), "deleted" if batch and batch.get("deleted") else str(request.form.get("quantity", "")))
     flash(tr("Batch eliminato perché la quantità è 0.") if batch and batch.get("deleted") else tr("Quantità batch aggiornata."), "ok")
     if batch and batch.get("deleted"):
-        return redirect(url_for(".article_detail", barcode=existing["article_barcode"], _anchor="batches"))
-    return redirect((request.form.get("return_to") or request.referrer or url_for("store_organizer.index")) + "#inventory-list")
+        return redirect(_batch_return_url(existing["article_barcode"]) or
+                        url_for(".article_detail", barcode=existing["article_barcode"], _anchor="batches"))
+    return redirect(_batch_return_url(existing["article_barcode"], batch_id) or
+                    url_for(".index", _anchor="inventory-list"))
 
 
 @bp.post("/api/batches/<int:batch_id>")

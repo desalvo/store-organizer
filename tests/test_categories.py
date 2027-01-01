@@ -247,6 +247,7 @@ def test_producers_management_and_batch_delete(tmp_path, monkeypatch):
         assert 'sito ufficiale' in producers
         response = client.post(f'/batches/{batch_id}/delete', data={'csrf_token': token, 'return_to': '/articles/8888888888880'})
         assert response.status_code in (302, 303)
+        assert response.location == '/articles/8888888888880'
         assert list_article_batches('8888888888880') == []
 
 

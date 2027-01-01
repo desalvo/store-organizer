@@ -4,6 +4,8 @@ GitHub main is authoritative. All nine jobs for [0.1.16 at ecd0278](https://gith
 
 ## Controlli del magazzino e posizione nei plugin 0.1.17
 
+- Durante la [prima esecuzione per 4238010](https://github.com/desalvo/store-organizer/actions/runs/53124906073) è emerso un salto alla lista dopo il salvataggio della quantità in WebKit. Rimosso il frammento forzato per il ritorno alla pagina di origine. Verificati modifica in elenco filtrato e nuovo lotto su WebKit e Chromium a 390 e 1440 px. Per la pubblicazione verificare la CI sul commit aggiornato.
+
 - Caselle da 17 px con area di selezione da 44 px in elenco e griglia. Il collegamento alla ricerca vocale o parametrica rimane nel campo di ricerca. Il suggerimento si adatta alla larghezza disponibile.
 - Il ritorno alla stessa pagina dopo un salvataggio mantiene la posizione e le sezioni aperte. I plugin mostrano il messaggio sulla scheda aggiornata. La posizione usa sessionStorage della singola scheda, senza valori dei moduli. Nuove destinazioni, ricerche e annullamenti sono gestiti separatamente.
 - Chromium e WebKit su 18 larghezze per la geometria. Verificati 32 salvataggi su telefono simulato e desktop. I browser locali mostravano il difetto del microfono e il salto a inizio pagina. Le caselle native su iPhone erano più grandi di quelle riprodotte in laboratorio. Restano le prove fisiche. Superati 239 test SQLite e 254 PostgreSQL 16, 21 letture sintetiche, Bandit, sintassi JavaScript, Helm 3 e 4 e navigazione PDF. [Verifiche](docs/RC.md), [utente](docs/user_guide.pdf#page=25), [amministratore](docs/admin_guide.pdf#page=42).

@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "ecd0278d539642e9c9604b8b38de6477a7921f21",
+  "baseline_source_commit": "42380102d2de6901f91697e218f1c45bf226d396",
   "status": "active",
-  "updated_at": "2027-01-01T11:20:29+01:00",
+  "updated_at": "2027-01-01T11:23:43+01:00",
   "last_agent": "Codex",
-  "summary": "Keep search controls inline, compact list checkboxes and restore the active section after saves in Store Organizer 0.1.17.",
+  "summary": "Preserve the originating row and filters when saving batch quantities in WebKit and Chromium.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "0.1.16 at ecd0278 passed 9 jobs including publication. For 0.1.17 local SQLite, PostgreSQL 16, Chromium, WebKit, Bandit, JS, labels, Helm 3/4 and PDF checks passed. Verify the pushed commit, all eight checks, Docker Hub tags and OCI revision. No site or physical phone test.",
+  "ci_status": "First 0.1.17 run for 4238010 was still in progress at correction. Local WebKit and Chromium verified inline batch and item return positions. Verify all eight checks and Docker Hub on the updated commit. No site or physical phone test.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -140,7 +140,8 @@
     "app/templates/_category_checks.html",
     "https://github.com/desalvo/store-organizer/actions/runs/53122599772",
     "app/static/js/position.js",
-    "app/templates/admin_plugins.html"
+    "app/templates/admin_plugins.html",
+    "https://github.com/desalvo/store-organizer/actions/runs/53124906073"
   ],
   "detail_paths": [
     "HANDOFF.md",

@@ -20,7 +20,6 @@
       path: location.pathname, time: Date.now(), y: scrollY,
       plugin: plugin?.dataset.plugin, form: list.indexOf(form), count: list.length,
       top: (plugin || form).getBoundingClientRect().top,
-      inline: form.matches('.preserve-open-category'),
       open: sections().flatMap((el, i) => el.open ? [sectionKey(el, i)] : [])
     };
     try {
@@ -36,7 +35,7 @@
     state = JSON.parse(raw);
   } catch { return; }
   if (!main || !state || !Array.isArray(state.open) || state.path !== location.pathname || Date.now() - state.time > 120000 ||
-      (location.hash && !(state.inline && location.hash === '#inventory-list')) ||
+      location.hash ||
       ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)) return;
 
   sections().forEach((el, i) => {

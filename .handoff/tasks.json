@@ -673,5 +673,17 @@
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh"
     ]
+  },
+  {
+    "id": "SO-058",
+    "title": "Preserve the originating row and filters when saving batch quantities in WebKit and Chromium.",
+    "status": "done",
+    "evidence": [
+      "app/routes.py",
+      "app/static/js/position.js",
+      "tests/test_categories.py",
+      "scripts/browser_smoke.py",
+      "docs/RC.md"
+    ]
   }
 ]

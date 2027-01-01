@@ -95,6 +95,8 @@ def exercise(browser, width, height):
     group.locator("input[name=quantity]").fill("7")
     group.get_by_role("button", name="Salva", exact=True).click()
     expect(group.locator(".batch-summary-cell strong")).to_have_text("Totale: 7")
+    assert page.evaluate("location.hash") == ""
+    expect(group.locator("input[name=quantity]")).to_be_in_viewport()
     assert group.get_attribute("open") is not None
     with page.expect_event("dialog") as prompt:
         page.once("dialog", lambda dialog: dialog.dismiss())
