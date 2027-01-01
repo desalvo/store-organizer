@@ -3,7 +3,19 @@
 {% block title %}{{ tr('Backup · Store Organizer') }}{% endblock %}
 {% block content %}
 <header class="stats-header"><p class="eyebrow">{{ tr('Admin · Protezione dati') }}</p><h1>{{ tr('Backup completo') }}</h1>
-<p>{{ tr('Database, impostazioni, storico, documenti, fotografie e file locali. Proteggi le copie perché contengono dati riservati.') }}</p></header>
+<p>{{ tr('Database, impostazioni, storico, documenti, fotografie e file locali. Proteggi le copie perché contengono dati riservati.') }}</p>
+<p>{{ tr('Include mappe 3D, plugin anche disattivati, profili e memorie locali. I pesi originali vengono riscaricati dopo il ripristino. Conserva separatamente i segreti del server.') }}</p></header>
+{% if recovery.status in ('pending','failed') %}
+<section class="card"><h2>{{ tr('Ripristino modelli') }}</h2>
+<p>{{ recovery.models.keys()|join(' · ') }}</p>
+{% if recovery.status=='failed' %}
+<p>{{ tr('Originali non disponibili. Verifica rete e spazio, riprova o scegli un modello sostitutivo.') }}</p>
+<form class="op-tools" method="post">{{ csrf() }}<input type="hidden" name="confirm" value="1">
+<button name="op" value="recover_models">{{ tr('Riprova') }}</button>
+<a href="{{ url_for('store_organizer.admin_vision') }}">{{ tr('Intelligenza artificiale') }}</a>
+<a href="{{ url_for('work.page',name='voice') if 'voice' in modules else url_for('store_organizer.admin_plugins') }}">{{ tr('Ricerca vocale') }}</a></form>
+{% else %}<p>{{ tr('In coda ·') }} {{ tr('Aggiorna stato') }}</p>{% endif %}</section>
+{% endif %}
 <section class="card"><h2>{{ tr('Stato delle copie sul server') }}</h2>
 <p role="status">{% if queue %}{{ tr('In coda ·') }} {{ queue }}<br>{% endif %}{{ tr(status) }}</p>
 <p>{% if upcoming %}{{ tr('Prossima copia ·') }} {{ upcoming.strftime('%Y-%m-%d %H:%M') }} UTC{% else %}{{ tr('Pianificazione disattivata') }}{% endif %}</p>

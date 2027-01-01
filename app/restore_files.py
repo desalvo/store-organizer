@@ -84,12 +84,16 @@ def stage_backup(archive, destination):
         hashes = manifest.get("file_sha256")
         if hashes is not None and set(hashes) != files:
             raise ValueError("Inventario dei file incompleto.")
+        from .recovery_bundle import bundle_inventory
+        bundle = bundle_inventory(names, manifest)
+        if bundle and hashes is None:
+            raise ValueError("Mancano le impronte del backup.")
         _check_references(zf, files, articles)
         target.mkdir(mode=0o700)
         try:
             for folder in ("data", "uploads"):
                 (target / folder).mkdir()
-            for name in sorted(files | ({SQLITE_FILE} if backend == "sqlite" else set())):
+            for name in sorted(files | set(bundle) | ({SQLITE_FILE} if backend == "sqlite" else set())):
                 out = target / ("data/.vision/settings.json" if name == profile else name)
                 out.parent.mkdir(parents=True, exist_ok=True)
                 digest = hashlib.sha256()
@@ -97,10 +101,23 @@ def stage_backup(archive, destination):
                     while chunk := source.read(1024 * 1024):
                         dest.write(chunk)
                         digest.update(chunk)
-                if name == profile:
+                if name == profile or name.startswith(("data/.voice/", "data/.vision/")):
                     out.chmod(0o600)
+                if name in bundle and digest.hexdigest() != bundle[name]:
+                    raise ValueError("Verifica del pacchetto applicativo fallita.")
                 if hashes is not None and name in files and digest.hexdigest() != hashes[name]:
                     raise ValueError("Verifica SHA-256 dei file fallita.")
+            if bundle:
+                models = json.loads((target / "exports/models.json").read_text())
+                if not isinstance(models, dict):
+                    raise ValueError("Inventario modelli non valido.")
+                if models:
+                    from .model_recovery import QUEUE
+                    queue = target / "data/.vision" / QUEUE
+                    queue.parent.mkdir(parents=True, exist_ok=True)
+                    with queue.open("x") as stream:
+                        json.dump(dict(status="pending", models=models), stream)
+                    queue.chmod(0o600)
             if backend == "sqlite":
                 _verify_sqlite(target / SQLITE_FILE, articles)
         except BaseException:

@@ -64,6 +64,9 @@ def change(key, op, default=None):
         abort(400)
     if state == "enabled" and len(cfg.active) == 1:
         abort(409, description=tr("Mantieni attiva almeno una lingua."))
+    if "enabled" in (state, new_state):
+        from .workshop.store import put
+        put("activation", key, True)
     db.set_config(key, new_state)
     if code == cfg.default and new_state != "enabled":
         db.set_config(PREFIX+"default", "auto")

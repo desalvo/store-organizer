@@ -1,4 +1,4 @@
-"""Opt-in local transcription. Do not retain audio, transcripts or put weights in backups."""
+"""Opt-in local transcription. No audio or transcript retention. Backups retain catalog identities only."""
 
 import hashlib
 import os

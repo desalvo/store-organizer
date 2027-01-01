@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.17
-- Build: 2027010106
+- Versione corrente: 0.1.18
+- Build: 2027010107
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -414,3 +414,9 @@ Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiu
 
 - In elenco e griglia selezionare la casella o il bordo della sua etichetta. Il trattino su Seleziona pagina indica una selezione parziale. Il microfono apre Ricerca vocale e resta nel campo di ricerca anche su telefono. La dettatura si avvia nella pagina dedicata.
 - Nei Plugin verificare che la scheda appena aggiornata mantenga la posizione e riporti la risposta del server. Verificare anche sezioni espandibili e salvataggio dei provider. Il ripristino usa la memoria di sessione della scheda e non salva il contenuto dei campi. Con sessionStorage bloccato resta la navigazione standard del browser. Verifiche in scripts/browser_bulk.py e scripts/browser_workshop.py.
+
+## 0.1.18 · 2027010107
+
+Magazzino AR e 3D Mapper sono moduli indipendenti in Admin → Plugin. Il primo legge QR nel browser con consenso, risolve anche codici da lettore e mostra dati per ubicazione. Il secondo gestisce edifici, piani a quota reale, stanze, scaffali e punti. La mappa condivisa è un record con revisione. Solo gli amministratori possono salvarla. Il worker integrato converte la griglia ed esporta GLB nello stesso container. Il contratto per futuri client nativi è in docs/spatial-api.md. La foto stima i punti solo su un fronte di misure note.
+
+I backup comprendono sorgenti applicativi, plugin e pacchetti dichiarativi conservati, documenti, mappe e dati locali di conoscenza. I pesi ufficiali sono identificati da catalogo e impronta. Dopo lo staging il supervisore dell’immagine li recupera senza bloccare il web. Verificare Admin → Backup per eventuali sostituzioni. Conservare separatamente chiave principale, manifest, sistemi esterni e segreti. Nessuna nuova tabella o modifica ai PVC.

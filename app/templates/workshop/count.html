@@ -1,7 +1,7 @@
 {% extends "workshop/layout.html" %}
 {% block panel %}
 {% if not session_data %}
-<form method="post" class="card">{{ scan(true) }}<div class="rail">{{ shelf('',false) }}{{ act('start','Inizia conta') }}</div></form>
+<form method="post" class="card">{{ scan(true) }}<div class="rail">{{ shelf(request.args.get('place',''),false) }}{{ act('start','Inizia conta') }}</div></form>
 {% for ref,s in sessions.items() %}<p><a href="{{ url_for('work.page',name=name,ref=ref) }}">{{ s.label }} · {{ s.date }} · {{ tr('Completata') if s.closed else tr('Riprendi') }} ↗</a></p>{% endfor %}
 {% else %}
 {% set s=session_data %}

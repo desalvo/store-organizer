@@ -1,5 +1,5 @@
 # Use a unique release name up to 45 characters. All names derive from it.
-image: desalvo/store-organizer:0.1.17
+image: desalvo/store-organizer:0.1.18
 imagePullPolicy: IfNotPresent
 # A separately provisioned Secret. Empty means <release>-secret.
 existingSecret: ""

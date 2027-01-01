@@ -1,0 +1,41 @@
+#spatial { overflow-wrap:anywhere; }
+#spatial :is(button,input,select) { max-width:100%; min-width:0; }
+#spatial button { min-height:44px; white-space:normal; }
+#spatial .photo-pick { position:relative;overflow:hidden;cursor:pointer;background:white;color:#0d5346;border:1px solid #abb8af;padding:12px 16px;border-radius:12px;flex:0 0 auto; }
+.photo-pick input { position:absolute; inset:0; opacity:0;cursor:pointer; }
+.photo-pick:focus-within { outline:3px solid #a85824; }
+.lens,.viewport { position:relative; isolation:isolate; border-radius:18px; overflow:hidden; background:#0f362f; margin-block:14px; }
+.lens video,.lens canvas { display:block; width:100%; height:auto; object-fit:contain; }
+#target { min-height:210px; color:#f7ecd5; padding:24px; display:grid;place-content:center;text-align:center; }
+#target span { font-size:62px; }
+#markers { position:absolute; inset:0; pointer-events:none; }
+#markers button,#manual { position:absolute;color:white;background:#093a33ea;box-shadow:0 2px 6px #0005;border:1px solid #9de8d1; }
+#markers button { width:148px;display:block;padding:4px 8px;pointer-events:auto;font-size:14px;overflow:hidden;text-overflow:ellipsis; }
+#spatial #markers button,#markers small { white-space:nowrap; }
+#markers small { display:block;overflow:hidden;text-overflow:ellipsis;color:inherit;font-weight:400; }
+#markers button.found,#pins .found { background:#ffdf9a;color:#143932; }
+#markers .point { position:absolute; width:13px;height:13px;border:2px solid white;border-radius:50%;background:#dfa146; transform:translate(-50%,-50%); }
+#manual { bottom:10px;left:4%;right:4%;border-radius:14px;padding:8px;max-height:85%;overflow:auto; }
+.sp-item { display:flex;align-items:center;gap:12px;padding:14px 6px;border-top:1px solid var(--border); }
+.sp-item img { width:46px;height:46px;object-fit:cover;border-radius:10px; }
+.sp-item small { display:block; }
+.sp-item strong { margin-left:auto; }
+#world { width:100%;height:clamp(265px,47vh,560px);display:block;touch-action:none;cursor:grab; }
+#world:focus-visible { outline:3px solid #fac982;outline-offset:-4px; }
+#caption { position:absolute;left:12px;top:10px;max-width:90%;color:#e2eee6;font:13px Mono,monospace;pointer-events:none; }
+#spatial .sp-controls { align-items:center;gap:6px; }
+#spatial .sp-controls button { min-width:44px;padding:8px 12px;width:auto; }
+#scale { font:13px Mono,monospace; }
+.sp-editor details { border-top:1px solid var(--border); padding-block:14px; }
+.sp-editor summary { font-weight:700;cursor:pointer; }
+.sp-fields { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:10px;margin-block:16px; }
+.sp-fields label { min-width:0; }
+#spatial .sp-fields input { max-width:100%; }
+#spatial output:not(:empty) { display:block;padding:10px 12px;margin:10px 0;border-radius:10px;background:#fff0cf;color:#58330f; }
+@media (max-width:540px) {
+  #spatial .rail button { width:auto; }
+  #spatial .rail label.grow { flex-basis:140px; }
+  #spatial #work-search label.grow { flex-basis:115px; }
+  #spatial .rail:has(#building) { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #spatial .rail .photo-pick { padding:12px; }
+}

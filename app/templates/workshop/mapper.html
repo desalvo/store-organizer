@@ -1,0 +1,88 @@
+{% extends "workshop/spatial.html" %}
+{% macro n(field,label,min,v,max=1000,step='any') %}
+<label>{{ tr(label) }}<input required name="{{ field }}" type="number" step="{{ step }}" min="{{ min }}" max="{{ max }}" value="{{ v }}"></label>
+{% endmacro %}
+{% block scene %}
+<div class="rail">
+<label>{{ tr('Edificio') }}<select id="building"></select></label>
+<label>{{ tr('Piano') }}<select id="floor"></select></label>
+<label class="grow">{{ tr('Stanza') }}<select id="room"></select></label>
+<label>{{ tr('Vista') }}<select id="mode">
+<option value="orbit">{{ tr('Assonometria') }}</option><option value="plan">{{ tr('Pianta') }}</option>
+<option value="building">{{ tr('Edificio 3D') }}</option><option value="floor">{{ tr('Intero piano') }}</option><option value="walk">{{ tr('Prima persona') }}</option>
+</select></label>
+</div>
+<div class="viewport">
+<canvas id="world" tabindex="0" aria-label="{{ tr('Mappa interattiva') }}"></canvas>
+<span id="caption"></span>
+</div>
+<div class="rail sp-controls">
+<button data-step="-1" aria-label="{{ tr('Ruota a sinistra') }}">↶</button>
+<button data-step="1" aria-label="{{ tr('Ruota a destra') }}">↷</button>
+<button data-move="1" aria-label="{{ tr('Avanti') }}">＋</button>
+<button data-move="-1" aria-label="{{ tr('Indietro') }}">−</button>
+<button id="reset-view" class="secondary">{{ tr('Centra') }}</button>
+<span id="scale"></span>
+</div>
+<small>{{ tr('Trascina per ruotare. In prima persona usa le frecce. Tocca un punto per vedere gli articoli.') }}</small>
+<div id="pins" class="rail"></div>
+{% if current_user.is_admin %}
+<section class="card sp-editor">
+<div class="rail"><strong id="revision"></strong>
+<button id="save-map" disabled>{{ tr('Salva mappa') }}</button>
+<button id="undo" class="secondary" disabled>{{ tr('Annulla modifica') }}</button></div>
+<output id="edit-status" role="status"></output>
+<details id="rooms"><summary>{{ tr('Stanze e piani') }}</summary>
+<div class="rail"><button id="new-room" class="secondary">{{ tr('Nuova stanza') }}</button>
+<button id="delete-room" class="danger">{{ tr('Elimina stanza') }}</button></div>
+<form id="room-form">
+<div class="sp-fields">
+<label>{{ tr('Edificio') }}<input name="building" required maxlength="80" value="A"></label>
+<label>{{ tr('Piano') }}<input name="floor" required maxlength="80" value="0"></label>
+{{ n('elevation','Quota piano (m)',-1000,0,10000) }}
+<label>{{ tr('Stanza') }}<input name="title" required maxlength="80"></label>
+{{ n('width','Larghezza (m)',0.1,6) }}{{ n('depth','Profondità (m)',0.1,4) }}{{ n('height','Altezza (m)',0.1,3) }}
+{{ n('x','X (m)',-10000,0,10000) }}{{ n('z','Z (m)',-10000,0,10000) }}
+</div>
+<button id="apply-room">{{ tr('Applica alla bozza') }}</button>
+</form>
+</details>
+<details id="racks"><summary>{{ tr('Scaffali') }}</summary>
+<form id="shelf-form">
+<label>{{ tr('Scaffale') }}<select id="rack"></select></label>
+<div class="sp-fields">
+<label>{{ tr('Nome') }}<input required name="title" maxlength="80"></label>
+{{ n('x','X (m)',0,0) }}{{ n('z','Z (m)',0,0) }}{{ n('width','Larghezza (m)',0,2) }}
+{{ n('depth','Profondità (m)',0,0.6) }}{{ n('height','Altezza (m)',0,2) }}{{ n('levels','Ripiani',1,4,16,1) }}
+</div>
+<div class="rail"><button>{{ tr('Applica alla bozza') }}</button><button type="button" class="danger" id="delete-shelf">{{ tr('Elimina') }}</button></div>
+</form>
+</details>
+<details id="points"><summary>{{ tr('Posiziona ubicazione') }}</summary>
+<p>{{ tr('Seleziona un’ubicazione. Tocca la pianta per X e Z, poi indica la quota Y.') }}</p>
+<form id="anchor-form">
+<label>{{ tr('Ubicazione') }}<select id="pin" required></select></label>
+<div class="sp-fields">{{ n('x','X (m)',0,1) }}{{ n('y','Y (m)',0,1) }}{{ n('z','Z (m)',0,1) }}</div>
+<div class="rail"><button>{{ tr('Applica alla bozza') }}</button><button type="button" id="unlink" class="danger">{{ tr('Scollega') }}</button></div>
+</form>
+</details>
+<details id="capture-qr" hidden><summary>{{ tr('Posiziona i QR in 3D') }}</summary>
+<p>{{ tr('Scegli lo scaffale inquadrato frontalmente, con i bordi a filo della foto. Controlla le stime prima di salvare.') }}</p>
+<label>{{ tr('Scaffale') }}<select id="front"></select></label>
+<div id="estimates"></div>
+<button id="estimate">{{ tr('Applica alla bozza') }}</button>
+</details>
+<details id="exchange"><summary>{{ tr('Importazione ed esportazione') }}</summary>
+<label>{{ tr('Importa bozza JSON') }}<input type="file" id="import" accept=".json,application/json"></label>
+{% if 'geometry' in modules %}
+<div class="rail">
+{% if 'map' in modules %}<button id="grid" class="secondary">{{ tr('Bozza dalla griglia 2D') }}</button>{% endif %}
+<button id="glb" class="secondary">{{ tr('Esporta GLB') }}</button>
+</div>
+{% else %}<p>{{ tr('Per esportare in GLB abilita il worker 3D nei plugin.') }}</p>{% endif %}
+</details>
+</section>
+{% endif %}
+<button class="secondary" id="export">{{ tr('Esporta JSON') }}</button>
+<script src="{{ url_for('static',filename='js/scene.js') }}" defer></script>
+{% endblock %}

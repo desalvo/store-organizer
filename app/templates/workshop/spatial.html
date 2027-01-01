@@ -1,0 +1,25 @@
+{% extends "workshop/layout.html" %}
+{% block styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static',filename='css/spatial.css') }}">{% endblock %}
+{% block panel %}
+<div id="spatial" data-api="{{ url_for('spatial.capabilities') }}" data-ref="{{ ref }}"
+     data-worker="{{ url_for('static',filename='js/qr-worker.js') }}"
+     {% for k in ['ar','mapper','count'] if k in modules %}data-{{ k }}="{{ url_for('work.page',name=k) }}"{% endfor %}>
+<form id="work-search" class="rail">
+<label class="grow">{{ tr('Trova articolo') }}<input type="search" name="q" maxlength="320" placeholder="{{ tr('Nome o codice') }}" value="{{ key }}"></label>
+{% if name=='ar' and 'voice' in modules %}<button type="button" class="mic" aria-label="{{ tr('Ricerca vocale') }}" aria-pressed="false">{{ icon('mic',24) }}</button>{% endif %}
+<button value="search" type="submit">{{ tr('Cerca') }}</button>
+</form>
+<output id="voice-status" role="status"></output><button type="button" hidden id="stop-voice" class="secondary">{{ tr('Annulla') }}</button>
+<div class="rail" id="results"></div>
+<div class="rail">
+<label class="grow">{{ tr('Ubicazione') }}<select id="where"><option value="">—</option>
+{% for p in places %}<option value="{{ p.uid }}">{{ p.label }}</option>{% endfor %}</select></label>
+<button id="open-place" class="secondary">{{ tr('Apri') }}</button>
+</div>
+<output id="spatial-status" aria-live="polite"></output>
+{% block scene %}{% endblock %}
+<div id="contents"></div>
+</div>
+<script src="{{ url_for('static',filename='js/spatial.js') }}" defer></script>
+<script src="{{ url_for('static',filename='js/'+name+'.js') }}" defer></script>
+{% endblock %}

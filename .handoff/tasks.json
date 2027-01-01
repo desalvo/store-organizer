@@ -668,10 +668,11 @@
   {
     "id": "SO-057",
     "title": "Verify the authorized 0.1.17 push, full CI, Docker Hub tags and OCI revision",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
-      ".github/publish-docker.sh"
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53125229978"
     ]
   },
   {
@@ -684,6 +685,46 @@
       "tests/test_categories.py",
       "scripts/browser_smoke.py",
       "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-059",
+    "title": "Add web AR, multi-floor 3D mapping, spatial APIs, in-container geometry and recoverable plugin data.",
+    "status": "done",
+    "evidence": [
+      "docs/spatial-api.md",
+      "app/plugins/workshop/spatial.py",
+      "app/plugins/workshop/geometry.py",
+      "app/templates/workshop/ar.html",
+      "app/templates/workshop/mapper.html",
+      "app/templates/workshop/spatial.html",
+      "app/templates/workshop/geometry.html",
+      "app/static/js/spatial.js",
+      "app/static/js/scene.js",
+      "app/static/js/mapper.js",
+      "app/static/js/ar.js",
+      "app/static/js/qr-worker.js",
+      "app/static/vendor/jsqr/LICENSE",
+      "app/static/vendor/jsqr/jsQR.js",
+      "app/static/css/spatial.css",
+      "app/model_recovery.py",
+      "app/recovery_bundle.py",
+      "app/backup.py",
+      "app/restore_files.py",
+      "app/vision_process.py",
+      "app/plugins/registry.py",
+      "tests/test_spatial.py",
+      "scripts/browser_spatial.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-060",
+    "title": "Verify the authorized 0.1.18 commit, eight CI checks, Docker Hub tags and OCI revision",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh"
     ]
   }
 ]

@@ -83,6 +83,9 @@ def no_cache(response):
     response.headers["Cache-Control"] = "private, no-store"
     if request.endpoint == "work.page" and request.view_args["name"] in SEARCH and "voice" in active():
         response.headers["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=()"
+    if request.endpoint == "work.page" and request.view_args["name"] == "ar" and response.status_code == 200:
+        mic = "(self)" if "voice" in active() else "()"
+        response.headers["Permissions-Policy"] = f"camera=(self), microphone={mic}, geolocation=()"
     return response
 
 
@@ -288,6 +291,8 @@ def page(name):
                     if key not in voice.installed():
                         fail()
                     put("settings", "model", key)
+                    from ...model_recovery import selected
+                    selected("voice")
                 _audit("work_" + op, key)
                 flash(tr("Salvato."), "ok")
                 return redirect(url_for("work.page", name=name), 303)

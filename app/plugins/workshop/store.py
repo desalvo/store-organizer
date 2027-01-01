@@ -24,6 +24,9 @@ MODULES = {
     "prices": "Confronto prezzi",
     "lights": "Trova il cassetto",
     "map": "Mappa del magazzino",
+    "ar": "Magazzino AR",
+    "mapper": "3D Mapper",
+    "geometry": "Worker 3D integrato",
 }
 SEARCH = {"voice", "speech", "semantic", "spec"}
 WRITERS = {"count", "kits", "invoice", "loans", "prices", "warranty", "orders"}
@@ -89,6 +92,8 @@ def change(name, op, confirm):
         (name == "kits" and records("hold")) or (name in {"loans", "use"} and records(name + "_active"))
     ):
         raise ValueError(tr("Chiudi prima prestiti o prenotazioni aperti."))
+    if "enabled" in (state, target):
+        put("activation", "work."+name, True)
     put("module", name, target)
 
 

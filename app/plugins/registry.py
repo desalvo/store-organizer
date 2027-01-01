@@ -149,7 +149,14 @@ def installed():
 
 
 def change(key, op, entry=None, body=None):
+    from .workshop.store import put
     existing = installed().get(key)
+    if existing and (existing["enabled"] or op=="enable"):
+        put("activation",key,True)
+    if existing and op in ("remove","update"):
+        # Keep declarative packages for recovery without re-enabling or running them.
+        put("extension_archive",key+"@"+existing["entry"]["version"],
+            {k:existing[k] for k in ("entry","body")})
     if op in ("install","update"):
         verify(entry,body.encode())
         if key!=entry["id"] or (existing and version(existing["entry"]["version"])>=version(entry["version"])):

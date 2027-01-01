@@ -1,6 +1,13 @@
-# Store Organizer 0.1.17 · build 2027010106
+# Store Organizer 0.1.18 · build 2027010107
 
-GitHub main is authoritative. All nine jobs for [0.1.16 at ecd0278](https://github.com/desalvo/store-organizer/actions/runs/53122599772) passed. Docker Hub 0.1.16 and latest were verified at sha256:49db250bf93685cb36cf4e3115359c44303ee6af8b270e854a288aa1f12a64bd. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.17 commit. Authorization covers main, fixes, full CI and Docker Hub 0.1.17 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+GitHub main is authoritative. All nine jobs for [0.1.17 at 288c1ed](https://github.com/desalvo/store-organizer/actions/runs/53125229978) passed. Docker Hub 0.1.17 and latest were verified at sha256:4c108b922747858a75a590945f9ad8d76bcb56274825dcd55a17caf1d4f21367. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.18 commit. Authorization covers main, fixes, full CI and Docker Hub 0.1.18 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+
+## Magazzino AR, 3D Mapper e backup 0.1.18
+
+- Magazzino AR legge più QR sul dispositivo, con fotocamera su HTTPS, foto, lettore e selezione manuale. Ricerca e schede mostrano le giacenze effettive. Il consenso è limitato alla pagina. 3D Mapper gestisce quote di piano anche negative e punti fisici in stanze e scaffali. Le stime da QR richiedono un fronte noto. Le app native, la fotogrammetria e la scansione LiDAR rimangono sviluppi separati. Vedi [API v1](docs/spatial-api.md).
+- Il worker integrato, facoltativo, usa un processo breve nel container per GLB e griglia 2D. I dati restano in work_records. Nessun nuovo servizio, PVC o requisito GPU. Per aggiornare un impianto esistente preservare Secret, database e volumi e cambiare solo l’immagine con il gestore già in uso.
+- ZIP con applicazione, estensioni, dati e documenti, mappe e memorie locali. Dopo lo staging il supervisore recupera i pesi originali per impronta. Se necessario l’amministratore sceglie un’alternativa. Restano esterni i segreti di infrastruttura e i servizi remoti. I pacchetti già eliminati prima di questa versione non sono recuperabili retroattivamente.
+- [Verifiche locali](docs/RC.md) con SQLite, PostgreSQL 16, fotogrammi sintetici, foto e recupero isolato. Restano le prove sul sito e su dispositivi fisici. Aggiornati manuali, copertine, indici, localizzazioni e chart.
 
 ## Controlli del magazzino e posizione nei plugin 0.1.17
 

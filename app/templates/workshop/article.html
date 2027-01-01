@@ -8,7 +8,7 @@
 {% if held %}<p>{{ tr('Prenotati') }} <b>{{ held }}</b></p>{% endif %}
 {% for e in assignments %}<p>{{ e.owner }} · {{ e.qty }} {{ tr('pz') }}{% if e.serials %} · {{ e.serials|join(', ') }}{% endif %}</p>{% endfor %}
 {% endif %}
-{% set tools = ['spec','map','orders','prices','warranty']|select('in', modules)|list %}
+{% set tools = ['spec','map','ar','mapper','orders','prices','warranty']|select('in', modules)|list %}
 <div class="op-tools work-menu">
   {% for key in ['use','loans'] if key in modules %}
   <a href="{{ url_for('work.page',name=key,code=article.barcode) }}">{{ tr(modules[key]) }} ↗</a>

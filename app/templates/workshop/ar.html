@@ -1,0 +1,21 @@
+{% extends "workshop/spatial.html" %}
+{% block scene %}
+<div class="rail">
+<button id="start">{{ tr('Avvia fotocamera') }}</button>
+<button id="stop" class="secondary" hidden>{{ tr('Ferma fotocamera') }}</button>
+<label class="photo-pick">{{ tr('Foto QR') }}<input id="photo" type="file" accept="image/*"></label>
+</div>
+<div class="lens">
+<video id="feed" autoplay playsinline muted hidden></video>
+<canvas id="still" hidden></canvas>
+<div id="target"><span aria-hidden="true">⌖</span>{{ tr('Inquadra uno o più QR delle ubicazioni.') }}</div>
+<div id="markers"></div>
+<div id="manual" hidden></div>
+</div>
+<div class="rail">
+<small>{{ tr('Le immagini restano sul dispositivo. Al server arrivano solo i codici.') }}</small>
+{% if 'mapper' in modules and current_user.is_admin %}<button id="capture" class="secondary" hidden>{{ tr('Posiziona i QR in 3D') }}</button>{% endif %}
+</div>
+<form id="reader" class="rail"><label class="grow">{{ tr('Codice ubicazione') }}<input name="code" maxlength="4096" required autocomplete="off"></label>
+<button class="secondary">{{ tr('Leggi codice') }}</button></form>
+{% endblock %}

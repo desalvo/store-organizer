@@ -30,7 +30,9 @@ def create_app() -> Flask:
     from .operations import ops
     from .label_routes import printing
     from .plugins.workshop import work
+    from .plugins.workshop.spatial import spatial
     app.register_blueprint(work)
+    app.register_blueprint(spatial)
     app.register_blueprint(printing)
     app.register_blueprint(bp)
     app.register_blueprint(ops)

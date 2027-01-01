@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.17 · Build 2027010106 · 1 gennaio 2027
+Versione 0.1.18 · Build 2027010107 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -23,6 +23,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 15 · Operazioni multiple
 - 16 · Strumenti di magazzino
 - 17 · Assegnazioni e acquisti
+- 18 · Mappe 3D e ripristino
 
 ## 01 · Amministrazione e accessi
 
@@ -81,7 +82,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.17
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.18
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -98,7 +99,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.17 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.18 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -116,7 +117,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.17 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.18 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -529,7 +530,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.17` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.18` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -543,7 +544,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 **Ferma** libera il motore mantenendo i pesi. **Avvia** riutilizza i file verificati. **Verifica e aggiorna** controlla le impronte della versione installata del server e ripristina i file mancanti o danneggiati. Per una nuova versione del runtime o del catalogo aggiorna prima l’immagine. Durante il cambio di variante il file precedente viene rimosso dopo l’avvio della nuova. Se manca spazio, torna alla variante precedente oppure rimuovi i pesi e installa solo quella desiderata.
 
-Apri **Rimuovi il plugin locale**, seleziona la conferma e premi **Rimuovi i pesi**. Rimangono il runtime nell’immagine, i profili, le foto e gli articoli. Lo ZIP applicativo esclude `.vision`. Conserva separatamente e in sicurezza il file `/app/data/.vision/settings.json` e la SECRET_KEY per recuperare i profili. Puoi riscaricare i pesi. Evita di ripristinare lo stato temporaneo del processo.
+Apri **Rimuovi il plugin locale**, seleziona la conferma e premi **Rimuovi i pesi**. Rimangono il runtime nell’immagine, i profili, le foto e gli articoli. Lo ZIP include il profilo cifrato di visione e il catalogo dei pesi presenti. Conserva a parte la SECRET_KEY. Al ripristino il server riscarica e verifica i pesi. Evita di copiare lo stato temporaneo del processo.
 
 ## Scegliere un server esterno
 
@@ -657,7 +658,7 @@ Per una copia periodica scegli la destinazione, ogni giorno o ogni settimana, l�
 - **Locale o NAS.** Senza configurazione la destinazione è la sottocartella `.backups` dei dati, normalmente `/app/data/.backups`. Su Kubernetes monta preferibilmente un PVC dedicato in `/app/backups` e imposta `SO_BACKUP_DIR=/app/backups`. Con Helm usa `backupExistingClaim` oppure `--backup-claim` nel wizard dopo la migrazione. Il PVC deve essere già pronto e scrivibile da UID/GID 10001. Funzionano anche volumi NFS e SMB montati dal sistema. Evita la cartella degli upload. La copia sullo stesso volume non protegge dal guasto del volume.
 - **S3, MinIO o Ceph RGW.** Nel Secret caricato dal server imposta `SO_BACKUP_S3_BUCKET`, `AWS_DEFAULT_REGION` e, se necessario, `SO_BACKUP_S3_ENDPOINT` con URL HTTPS e `SO_BACKUP_S3_PREFIX` (predefinito store-organizer). Usa un’identità di servizio supportata dall’SDK oppure `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY` nel Secret. Concedi accesso al solo prefisso, incluse scrittura, multipart e lettura dei metadati con HeadObject. Dopo il rinnovo delle variabili riavvia il pod. Verifica una prima copia, riscaricala e prova il ripristino in isolamento.
 - **Capacità.** Prevedi spazio temporaneo per lo ZIP, per la copia SQLite quando applicabile e per ogni copia salvata. Gli ZIP non vengono eliminati dall’app. Imposta il ciclo di vita del bucket o del NAS. Verifica il consumo effettivo dopo la prima copia e calcola il fabbisogno moltiplicando la dimensione per le copie da conservare, con margine per la crescita. Gli allegati e le foto risiedono sul PVC uploads, i report installati e lo storico nel database.
-- **Perimetro.** La copia comprende tutte le tabelle, i file locali, le immagini, i documenti anche storici, le estensioni installate e il profilo AI con le chiavi cifrate. Conserva separatamente SECRET_KEY, Secret e manifest. Modelli scaricabili, file temporanei del motore, backup precedenti e contenuti esterni raggiunti solo via URL sono esclusi. Proteggi il file ZIP con la cifratura del supporto. Durante un ripristino isolato verifica le scadenze e la pianificazione prima di riattivare la manutenzione e l’accesso S3.
+- **Perimetro.** La copia comprende tutte le tabelle, i file locali, le immagini, i documenti anche storici, le estensioni installate e il profilo AI con le chiavi cifrate. Conserva separatamente SECRET_KEY, Secret e manifest. Sono inclusi mappe e dati dei plugin. Restano esclusi pesi scaricabili, file temporanei, altri backup e contenuti raggiunti solo via URL. Proteggi il file ZIP con la cifratura del supporto. Durante un ripristino isolato verifica le scadenze e la pianificazione prima di riattivare la manutenzione e l’accesso S3.
 
 ## Backup e ripristino
 
@@ -726,7 +727,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.17 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.18 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -834,7 +835,7 @@ Prova il ripristino di un backup completo prima dell’aggiornamento. La migrazi
 
 ### Installa la trascrizione locale
 
-Abilita Ricerca vocale e premi Apri. Nel riquadro Whisper · CPU scegli Installa accanto a Base, circa 148 MB. Il primo download richiede accesso a Hugging Face. L’app controlla dimensione e impronta SHA-256 prima di attivare i pesi. Conserva la cartella .voice sul volume dati. I modelli sono esclusi dal backup e vanno reinstallati dopo un ripristino su volume vuoto.
+Abilita Ricerca vocale e premi Apri. Nel riquadro Whisper · CPU scegli Installa accanto a Base, circa 148 MB. Il primo download richiede accesso a Hugging Face. L’app controlla dimensione e impronta SHA-256 prima di attivare i pesi. Conserva la cartella .voice sul volume dati. Il server recupera i pesi originali dopo il ripristino. Verifica lo stato in Admin → Backup.
 
 ### Verifica l’audio
 
@@ -869,3 +870,25 @@ Configura i servizi facoltativi tramite variabili di ambiente e proteggi le cred
 ### Prova la segnalazione luminosa
 
 Configura SO_HA_URL e SO_HA_TOKEN per Home Assistant. In Trova il cassetto associa un’entità light oppure un canale MQTT preceduto da mqtt: alla sua ubicazione. Verifica la luce e lo spegnimento dopo circa trenta secondi più il tempo del controllo periodico. In caso di connessione interrotta verifica lo spegnimento anche sul dispositivo.
+
+## 18 · Mappe 3D e ripristino
+
+### Abilita gli strumenti
+
+In Admin → Plugin abilita Magazzino AR e 3D Mapper anche separatamente. La fotocamera richiede HTTPS, permesso del browser e una pagina AR aperta. Se un proxy blocca la fotocamera controlla Permissions-Policy. Abilita Worker 3D integrato per esportare GLB o convertire la Mappa del magazzino 2D. Il processo usa il container del server su richiesta, senza nuovi pod, porte o volumi.
+
+### Organizza i piani
+
+Inserisci edificio, nome del piano e quota in metri rispetto allo zero comune. Ogni piano ha una sola quota. Indica per ciascuna stanza origine X e Z, larghezza, profondità e altezza. La griglia 2D genera una bozza con celle di un metro. Controlla misure e posizioni prima di confermare. Solo gli amministratori possono sostituire la mappa. Se la revisione cambia, esporta la bozza JSON prima di ricaricare.
+
+### Collega client e scanner
+
+Le API /api/spatial/v1 usano sessione, ruoli e CSRF. Per una scansione nativa normalizza stanze, scaffali e punti in metri. Verifica la bozza con preview prima di inviarla con revisione e conferma. Consulta docs/spatial-api.md per il contratto. La versione web stima i punti dei QR su una superficie nota. La scansione LiDAR richiede un client compatibile.
+
+### Ripristina dati e plugin
+
+Verifica lo ZIP con python -m app.restore_files archivio.zip destinazione. Usa una cartella nuova. Conserva application come copia dei sorgenti e dei manuali. Segui il capitolo 10 per ripristinare database, data e uploads. Controlla exports/plugins.json, spatial.json e models.json. Verifica anche le memorie locali in data/knowledge e le estensioni disattivate. Conserva a parte Secret, chiave originale, manifest e servizi esterni.
+
+### Verifica i modelli
+
+Dopo il ripristino riavvia l’immagine ufficiale con il volume data recuperato. Il supervisore riscarica i pesi originali e verifica dimensione e SHA-256. Se mancano rete, spazio o modello, apri Admin → Backup. Riprova oppure scegli esplicitamente un sostituto nelle impostazioni di visione o ricerca vocale. Non è necessario scaricare pesi per usare i QR.

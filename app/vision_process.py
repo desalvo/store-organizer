@@ -179,22 +179,33 @@ def serve(cfg, cancelled):
 
 
 def supervise(event):
+    from . import model_recovery
     last = None
     last_report = -10
     while not event.is_set():
         cfg = v.config()
-        signature = (cfg["revision"], cfg["provider"])
+        try:
+            recovery = model_recovery.recover(event)
+        except (ValueError, OSError, TypeError, KeyError):
+            event.wait(5)
+            continue
+        if event.is_set() or cfg["revision"] != v.config()["revision"]:
+            continue
+        signature = (cfg["revision"], cfg["provider"], recovery.get("ticket"))
         if signature != last:
             phase, detail = "idle", "Motore locale fermo"
             last = signature
 
             def cancelled():
-                return event.is_set() or v.config()["revision"] != cfg["revision"]
+                return (event.is_set() or v.config()["revision"] != cfg["revision"]
+                        or (v.read(model_recovery.QUEUE) or {}).get("status")=="pending")
 
             try:
                 if cfg.get("remove"):
                     remove_files(cfg)
                     detail = "Modelli locali rimossi"
+                elif model_recovery.blocked(cfg, recovery):
+                    raise Fault("Verifica i modelli in Admin → Backup.")
                 elif cfg["provider"] == "embedded":
                     serve(cfg, cancelled)
                     continue

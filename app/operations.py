@@ -180,6 +180,14 @@ def _backup_status(status):
 @login_required
 @require_admin
 def backups():
+    from . import model_recovery, vision
+    recovery = vision.read(model_recovery.QUEUE) or {}
+    if request.method == "POST" and request.form.get("op") == "recover_models":
+        if recovery.get("status") != "failed" or request.form.get("confirm") != "1":
+            abort(400)
+        model_recovery.request_retry()
+        _audit("model_recovery_retry")
+        return redirect(url_for("ops.backups"))
     s3 = bool(os.getenv("SO_BACKUP_S3_BUCKET"))
     if request.method == "POST":
         dest = request.form.get("destination")
@@ -212,7 +220,7 @@ def backups():
     cfg = jobs.schedule()
     slot = jobs.latest_slot(cfg, jobs.now())
     upcoming = slot + timedelta(days=1 if cfg["frequency"]=="daily" else 7) if slot else None
-    return render_template("backups.html",cfg=cfg,s3=s3,upcoming=upcoming,queue=db.get_config("backup.queue"),
+    return render_template("backups.html",recovery=recovery,cfg=cfg,s3=s3,upcoming=upcoming,queue=db.get_config("backup.queue"),
                            status=_backup_status(db.get_config("backup.status","Nessuna esecuzione registrata.")))
 
 

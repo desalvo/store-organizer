@@ -629,6 +629,13 @@ def admin_vision():
             except OSError:
                 flash(tr("Impossibile scrivere sul volume dati."), "error")
             else:
+                from .plugins.workshop.store import put
+                provider = vision.read("settings.json", {}).get("provider")
+                if provider and provider != "off":
+                    put("activation", "vision."+provider, True)
+                if op in ("install", "start", "update"):
+                    from .model_recovery import selected as selected_model
+                    selected_model("vision")
                 _audit("vision_" + op, cfg["provider"])
                 flash(tr("Preferenze salvate. Controlla lo stato del motore."), "success")
         return redirect(url_for("store_organizer.admin_vision"))
@@ -2664,6 +2671,9 @@ def admin_plugins():
                 with transaction():
                     maintenance.lock()
                     if key in builtins:
+                        if builtins[key]["enabled"] or op=="enable":
+                            from .plugins.workshop.store import put
+                            put("activation", key, True)
                         missing = registry.removed()
                         if op=="remove":
                             missing.add(key)
@@ -2812,7 +2822,7 @@ def admin_backup():
         backup = build_full_backup(strict=True)
     except (ValueError, OSError):
         _audit("backup_failure","download")
-        return "Backup interrotto. Verifica spazio, foto e documenti sul volume.", 409
+        return "Backup interrotto. Verifica spazio, foto, documenti e modelli locali.", 409
     _audit("backup_full", "application")
     filename = f"store-organizer-backup-{APP_VERSION}-{APP_BUILD}.zip"
     return send_file(backup, as_attachment=True, download_name=filename, mimetype="application/zip")

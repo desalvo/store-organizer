@@ -6,6 +6,9 @@
   <a href="{{ url_for('.locations_page') }}">{{ tr('← Tutte le ubicazioni') }}</a>
   <p class="eyebrow">{{ place.position }}</p><h1>{{ place.name }}</h1>
   {% if 'lights' in modules %}{% from 'workshop/tools.html' import lamp with context %}{{ lamp(place.uid) }}{% endif %}
+  {% for plugin in ['ar','mapper'] if plugin in modules %}
+  <a class="button-link secondary-link" href="{{ url_for('work.page',name=plugin,ref=place.uid) }}">{{ tr(modules[plugin]) }} ↗</a>
+  {% endfor %}
   <p class="place-notes">{{ place.notes }}</p>
   <strong>{{ lots|length }} {{ tr('lotti ·') }} {{ lots|sum(attribute='quantity') }} {{ tr('unità') }}</strong>
 </div></section>

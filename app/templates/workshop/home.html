@@ -1,6 +1,6 @@
 {% extends "workshop/layout.html" %}
 {% block panel %}
-<div class="work-tiles">{% for key,title in modules.items() %}
+<div class="work-tiles">{% for key,title in modules.items() if key != 'geometry' %}
 <a class="card" href="{{ url_for('work.page',name=key) }}"><span class="eyebrow">{{ '%02d'|format(loop.index) }} / {{ tr('Plugin') }}</span><h2>{{ tr(title) }} ↗</h2></a>
 {% endfor %}</div>
 {% if current_user.is_admin %}<a class="button-link secondary-link" href="{{ url_for('store_organizer.admin_plugins') }}#work-plugins">{{ tr('Plugin') }}</a>{% endif %}

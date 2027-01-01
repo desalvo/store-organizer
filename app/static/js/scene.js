@@ -1,0 +1,178 @@
+/* Metric scene, orthographic plan and orbit, clipped first-person perspective. */
+window.createScene = (select, place, enter) => {
+  const {$,labels,hit,where}=window.spatial;
+  const canvas=$('world'), ctx=canvas.getContext('2d'), mode=$('mode');
+  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
+  let room, floor=[], building=[], yaw, pitch, zoom, eye, pins=[], regions=[], drag, fromScreen;
+  function reset(){
+    yaw=mode.value==='walk'?0:.64; pitch=mode.value==='building'?.32:.53;zoom=1;
+    eye=room?[room.width/2,Math.min(room.height*.7,1.55),room.depth*.92]:[0,0,0];
+    draw();
+  }
+  function draw(){
+    const W=canvas.clientWidth,H=canvas.clientHeight, ratio=Math.min(2,window.devicePixelRatio || 1);
+    canvas.width=W*ratio;canvas.height=H*ratio;
+    ctx.scale(ratio,ratio);
+    pins=[];regions=[];fromScreen=null;
+    const stack=mode.value==='building', multi=mode.value==='floor'||stack, plan=mode.value==='floor'||mode.value==='plan', walk=mode.value==='walk';
+    $('caption').textContent=room?[room.building,room.floor, stack?tr('Edificio 3D'):multi?tr('Intero piano'):room.name].join(' / '):tr('Nessuna stanza');
+    $('scale').textContent=room?[room.width,room.depth,room.height].join(' × ')+' m':'';
+    if(!room)return;
+    const rooms=stack?building:multi?floor:[room];
+    const bottom=Math.min(...rooms.map(r=>r.elevation));
+    const height=Math.max(...rooms.map(r=>r.elevation+r.height))-bottom;
+    let offset=0, level=0;
+    const x0=Math.min(...rooms.map(r=>r.x)),z0=Math.min(...rooms.map(r=>r.z));
+    const w=Math.max(...rooms.map(r=>r.x+r.width))-x0,d=Math.max(...rooms.map(r=>r.z+r.depth))-z0;
+    const sn=Math.sin(yaw),cs=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+    const wide=plan?w:Math.abs(cs)*w+Math.abs(sn)*d;
+    const tall=plan?d:(Math.abs(sn)*w+Math.abs(cs)*d)*sp+height*cp;
+    const scale=.8*zoom*Math.min(W/wide,(H-36)/tall);
+    const faces=[],tags=[];
+    function space([x,y,z]){
+      if(walk){
+        x-=eye[0];y-=eye[1];z-=eye[2];
+        return [x*cs+z*sn,-y,x*sn-z*cs];
+      }
+      x-=w/2;z-=d/2;y+=offset-height/2;
+      if(plan)return [x,z,-y];
+      const depth=z*cs-x*sn;
+      return [x*cs+z*sn,depth*sp-y*cp,-depth*cp-y*sp];
+    }
+    function project([x,y,z]){
+      const k=walk?.76*W/z:scale;
+      return [W/2+k*x,H/2+12+k*y];
+    }
+    if(!multi&&plan)fromScreen=(x,y)=>[(x-W/2)/scale+w/2,(y-H/2-12)/scale+d/2];
+    function face(points,fill,line='#7ba89a',layer=0) {
+      let vs=points.map(space);
+      if(walk){
+        const cut=[];
+        for(let i=0;i<vs.length;i++){
+          const a=vs[i],b=vs[(i+1)%vs.length];
+          if(a[2]>=.04)cut.push(a);
+          if((a[2]>=.04)!==(b[2]>=.04)){
+            const t=(.04-a[2])/(b[2]-a[2]);
+            cut.push(a.map((v,j)=>v+(b[j]-v)*t));
+          }
+        }
+        vs=cut;
+      }
+      if(vs.length<3)return;
+      faces.push({depth:vs.reduce((sum,p)=>sum+p[2],0)/vs.length,layer:layer+level*10,points:vs.map(project),fill,line});
+    }
+    function tag(point,label,uid,r){
+      const p=space(point);
+      if(walk&&p[2]<.04)return;
+      const [x,y]=project(p);
+      if(x<0||y<0||x>W||y>H)return;
+      tags.push({x,y,label,uid,r});
+    }
+    const rect=(x,y,z,w,d)=>[[x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d]];
+    for(const r of rooms){
+      offset=r.elevation-bottom;
+      level=rooms.findIndex(o=>o.floor===r.floor);
+      const a=r.x-x0,b=r.z-z0, rw=r.width,rd=r.depth;
+      const base=rect(a,0,b,rw,rd),high=rect(a,r.height,b,rw,rd);
+      face(base,stack&&r.floor!==room.floor?'#b8d3c772':r===room?'#dce8dd':'#b8d3c7','#91b3a5',-3);
+      if(multi){
+        const [x,y]=project(space(base[0]));
+        if(!stack)regions.push({x,y,w:rw*scale,h:rd*scale,r});
+        tag([a+rw/2,0,b+rd/2],stack?r.floor+' · '+r.name:r.name,null,r);
+      }
+      if(!plan&&!stack) {
+        const far=[cs>0,sn>0,cs<=0,sn<=0];
+        for(let i=0;i<4;i++)if(walk||far[i]){
+          const j=(i+1)%4;
+          face([base[i],base[j],high[j],high[i]],i%2?'#aacaba':'#c3dace','#779b8f',-4);
+        }
+      }
+      const step=Math.max(1,Math.ceil(Math.max(rw,rd)/24));
+      for(let x=step;x<rw;x+=step)face(rect(a+x,0,b,.012,rd),'#bdd3c8',null,-2);
+      for(let z=step;z<rd;z+=step)face(rect(a,0,b+z,rw,.012),'#bdd3c8',null,-2);
+      for(const sh of r.shelves){
+        const x=sh.x+a,z=sh.z+b;
+        const slab=h=>rect(x,h,z,sh.width,sh.depth);
+        if(plan)face(slab(sh.height),'#548577','#225444');
+        else {
+          const low=slab(0),upper=slab(sh.height);
+          for(const [i,j] of [[1,2],[3,0]])face([low[i],low[j],upper[j],upper[i]],'#346659','#164137');
+          for(let t=0;t<=sh.levels;t++)face(slab(sh.height*t/sh.levels),'#619487','#1a5449');
+        }
+        if(!multi)tag([x+sh.width/2,sh.height,z+sh.depth/2],sh.name);
+      }
+      for(const m of r.anchors)tag([a+m.x,m.y,b+m.z],labels.get(m.uid)||'?',m.uid,r);
+    }
+    faces.sort((a,b)=>a.layer-b.layer || b.depth-a.depth);
+    for(const f of faces) {
+      ctx.beginPath();
+      f.points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+      ctx.fillStyle=f.fill;ctx.fill();
+      if(f.line){ctx.strokeStyle=f.line;ctx.stroke();}
+    }
+    ctx.font='bold 12px sans-serif';ctx.textAlign='center';
+    tags.sort((a,b)=>Number(!!a.uid)-Number(!!b.uid)||Number(hit(a.uid))-Number(hit(b.uid)));
+    for(const t of tags) {
+      const {x,y,label,uid}=t;
+      if(uid){
+        pins.push(t);
+        const focus=where.value===uid||hit(uid);
+        ctx.beginPath();ctx.arc(x,y,focus?10:7,0,Math.PI*2);
+        ctx.fillStyle=focus?'#ffbf57':'#075c4b';ctx.fill();
+        ctx.lineWidth=2;ctx.strokeStyle='white';ctx.stroke();
+        if(!focus&&(multi||tags.length>25))continue;
+      }
+      const span=Math.min(W*.48,ctx.measureText(label).width+14);
+      const left=clamp(x-span/2,1,W-span), top=clamp(y-(uid?35:10),0,H-21);
+      ctx.fillStyle='#0c332de6';ctx.fillRect(left,top,span,20);
+      ctx.fillStyle='#fff9eb';ctx.fillText(label,left+span/2,top+14,span-8);
+    }
+  }
+  function step(turn,forward){
+    if(mode.value==='walk'){
+      yaw+=turn*.28;
+      if(room){
+        eye[0]=clamp(eye[0]+Math.sin(yaw)*forward*.3,.03,room.width-.03);
+        eye[2]=clamp(eye[2]-Math.cos(yaw)*forward*.3,.03,room.depth-.03);
+      }
+    }else{
+      if(turn && !['orbit','building'].includes(mode.value)){mode.value='orbit';reset();}
+      yaw+=turn*.32;zoom=clamp(zoom*Math.pow(1.2,forward),.4,6);
+    }
+    draw();
+  }
+  canvas.onpointerdown=e=>{
+    drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false};canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove=e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.hypot(dx,dy)>5)drag.moved=true;
+    if(!drag.moved||fromScreen||mode.value==='floor')return;
+    yaw=drag.yaw+dx*.012;pitch=clamp(drag.pitch+dy*.01,.07,1.5);draw();
+  };
+  canvas.onpointercancel=()=>{drag=null;};
+  canvas.onpointerup=e=>{
+    const tap=drag&&!drag.moved;drag=null;if(!tap)return;
+    const x=e.offsetX,y=e.offsetY;
+    const pin=pins.findLast(t=>Math.hypot(x-t.x,y-t.y)<16);
+    if(pin){select(pin.uid);return;}
+    const target=regions.find(t=>x>=t.x&&x<t.x+t.w&&y>=t.y&&y<t.y+t.h);
+    if(target){enter(target.r.id);return;}
+    if(fromScreen)place(...fromScreen(x,y));
+  };
+  canvas.onkeydown=e=>{
+    const i=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key);
+    if(i<0)return;
+    e.preventDefault();step([-1,1,0,0][i],[0,0,1,-1][i]);
+  };
+  document.querySelectorAll('[data-step],[data-move]').forEach(b=>b.onclick=()=>step(+b.dataset.step||0,+b.dataset.move||0));
+  mode.onchange=reset;$('reset-view').onclick=reset;
+  new ResizeObserver(draw).observe(canvas);
+  return {draw,reset,update(r,all){
+    const changed=r?.id!==room?.id;
+    room=r;floor=r?all.filter(p=>p.floor===r.floor&&p.building===r.building):[];
+    building=r?all.filter(p=>p.building===r.building).sort((a,b)=>a.elevation-b.elevation):[];
+    if(changed)reset();else draw();
+  }};
+};

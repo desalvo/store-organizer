@@ -87,9 +87,26 @@ def _add_files(zf, directory, prefix, excluded, hashes):
             continue
         if path.is_symlink() or not path.is_file() or path.resolve() in excluded:
             continue
+        relative = path.relative_to(directory)
+        name = f"{prefix}/{relative.as_posix()}"
         if prefix == "data" and path.name.lower().endswith((".sqlite3", ".sqlite", ".db", "-wal", "-shm", "-journal")):
-            continue
-        name = f"{prefix}/{path.relative_to(directory).as_posix()}"
+            # Snapshot plugin SQLite indexes with committed WAL data, not stale root databases.
+            if len(relative.parts) == 1 or path.name.lower().endswith(("-wal", "-shm", "-journal")):
+                continue
+            with path.open("rb") as source:
+                sqlite_file = source.read(16) == b"SQLite format 3\x00"
+            if sqlite_file:
+                with TemporaryDirectory() as work:
+                    snapshot = Path(work) / "index.sqlite"
+                    uri = path.absolute().as_uri() + "?mode=ro"
+                    with closing(sqlite3.connect(uri, uri=True)) as src, closing(sqlite3.connect(snapshot)) as dst:
+                        src.backup(dst)
+                        if dst.execute("PRAGMA quick_check").fetchone() != ("ok",):
+                            raise ValueError("Indice SQLite non valido.")
+                    with snapshot.open("rb") as source:
+                        hashes[name] = hashlib.file_digest(source, "sha256").hexdigest()
+                    zf.write(snapshot, name)
+                continue
         digest = hashlib.sha256()
         with path.open("rb") as source, zf.open(name, "w", force_zip64=True) as dest:
             while chunk := source.read(1024 * 1024):
@@ -99,6 +116,7 @@ def _add_files(zf, directory, prefix, excluded, hashes):
 
 
 def build_full_backup(*, strict=False):
+    from . import recovery_bundle
     backend = database_backend()
     manifest = {
         "application": APP_NAME, "version": APP_VERSION, "build": APP_BUILD,
@@ -106,7 +124,8 @@ def build_full_backup(*, strict=False):
         "created_at": datetime.now(timezone.utc).isoformat(),
         "database_backend": backend,
         "database_format": PG_FORMAT if backend == "postgresql" else "sqlite3",
-        "contents": ["database", "data", "uploads", "configuration-export", "users-export",
+        "bundle_sha256": {},
+        "contents": ["application", "plugins", "spatial", "model-catalog", "knowledge", "database", "data", "uploads", "configuration-export", "users-export",
                      "articles-export", "categories-export", "schema-migrations"],
     }
     buffer = SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b")
@@ -115,6 +134,7 @@ def build_full_backup(*, strict=False):
         with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             zf.writestr("database/backend.txt", backend)
             with transaction(snapshot=True) as conn:
+                recovery_bundle.write_index(zf, manifest)
                 documents = fetchall("SELECT * FROM batch_documents ORDER BY id")
                 zf.writestr("exports/documents.json", _json(documents))
                 for name, export in (("articles", list_articles), ("categories", list_categories),
@@ -130,6 +150,8 @@ def build_full_backup(*, strict=False):
             data = project_path(os.getenv("STORE_ORGANIZER_DATA_DIR", "data"))
             uploads = project_path(os.getenv("SO_UPLOAD_DIR", "uploads"))
             manifest["file_sha256"] = {}
+            recovery_bundle.sources(zf, manifest["bundle_sha256"])
+            recovery_bundle.model_files(zf, manifest["bundle_sha256"], excluded)
             _add_files(zf, data, "data", excluded, manifest["file_sha256"])
             _add_files(zf, uploads, "uploads", excluded, manifest["file_sha256"])
             profile = data / ".vision" / "settings.json"

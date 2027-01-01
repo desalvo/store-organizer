@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.17 · Build 2027010106 · 1 gennaio 2027
+Versione 0.1.18 · Build 2027010107 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -21,6 +21,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 13 · Operazioni multiple
 - 14 · Strumenti di magazzino
 - 15 · Assegnazioni e acquisti
+- 16 · Magazzino AR e 3D Mapper
 
 ## 01 · Primi passi
 
@@ -500,3 +501,25 @@ In Documenti di acquisto carica un PDF, un’immagine o un CSV. Controlla il tes
 ### Pianifica gli acquisti
 
 In Riordino intelligente indica soglia minima, obiettivo, confezione, tempi e quantità già ordinate. Consulta Confronto prezzi prima di ordinare al fornitore. L’acquisto resta manuale. Registra la fine della garanzia in Garanzie e controlla gli avvisi nella panoramica.
+
+## 16 · Magazzino AR e 3D Mapper
+
+### Inquadra le etichette
+
+Apri Strumenti di magazzino e scegli Magazzino AR. Premi Avvia fotocamera e autorizza il browser. Inquadra i QR delle ubicazioni, anche più di uno. Tocca il riquadro di uno scaffale per aprire il riepilogo di articoli, quantità e lotti. Premi Ferma fotocamera quando hai finito. I fotogrammi restano sul dispositivo.
+
+### Trova un articolo
+
+Cerca per nome o codice, oppure usa il microfono se Ricerca vocale è attiva. Le ubicazioni corrispondenti sono evidenziate. Puoi usare anche Foto QR, un lettore o la lista Ubicazione. La selezione manuale rimane un riferimento sullo schermo. Per avviare un inventario apri il collegamento nella scheda e conferma la conta nel relativo strumento.
+
+### Esplora più piani
+
+In 3D Mapper scegli edificio, piano e stanza. Edificio 3D mostra i piani alle rispettive quote. Intero piano riunisce le stanze di un livello. Passa a Pianta o Assonometria per uno scaffale, oppure usa Prima persona e le frecce. Tocca un punto per leggere la giacenza. L’elenco sotto la vista permette di raggiungere anche punti sovrapposti.
+
+### Disegna il magazzino
+
+Come amministratore, apri Stanze e piani. Per ogni stanza indica dimensioni in metri, posizione X e Z e quota del piano. Per esempio, usa −3 m per il seminterrato, 0 m per il piano terra e 3,2 m per il primo piano. Aggiungi scaffali e ripiani. Applica ogni modifica alla bozza. In Pianta tocca il punto desiderato, scegli l’ubicazione e specifica Y dal pavimento.
+
+### Posiziona più QR insieme
+
+Inquadra frontalmente lo scaffale riempiendo la foto. Premi Posiziona i QR in 3D, scegli stanza e scaffale e controlla le coordinate stimate. La profondità è quella del fronte dello scaffale. Correggi i punti, applica alla bozza e premi Salva mappa. Conferma la revisione condivisa. Spostare un punto grafico lascia invariati i lotti e le quantità.
