@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.14 · Build 2027010103 · 1 gennaio 2027
+Versione 0.1.15 · Build 2027010104 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -21,6 +21,8 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 13 · Lingue e percorsi di categoria
 - 14 · Cataloghi e scarichi
 - 15 · Operazioni multiple
+- 16 · Strumenti di magazzino
+- 17 · Assegnazioni e acquisti
 
 ## 01 · Amministrazione e accessi
 
@@ -79,7 +81,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.14
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.15
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -96,7 +98,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.14 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.15 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -114,7 +116,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.14 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.15 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -527,7 +529,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.14` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.15` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -724,7 +726,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.14 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.15 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -822,4 +824,48 @@ La conferma verifica il riepilogo dell’operatore e rilegge i dati nella transa
 
 ### Controllo dell’interfaccia
 
-Verifica da desktop e telefono che Scatta foto sia leggibile su fondo verde e che la galleria si apra dal comando accanto. La versione delle risorse web cambia con la build. La 0.1.14 non richiede una nuova migrazione del database.
+Verifica da desktop e telefono che Scatta foto sia leggibile su fondo verde e che la galleria si apra dal comando accanto. La versione delle risorse web cambia con la build. La 0.1.15 aggiunge una tabella per i plugin.
+
+## 16 · Strumenti di magazzino
+
+### Aggiorna e abilita i moduli
+
+Prova il ripristino di un backup completo prima dell’aggiornamento. La migrazione 0.1.15-001 crea la tabella work_records. In Admin → Plugin → Strumenti di magazzino abilita solo i moduli necessari. Sono inclusi e inizialmente disattivati. Installazione e rimozione riguardano il catalogo locale. Le registrazioni persistono. Controlla le autorizzazioni con un utente in sola lettura.
+
+### Installa la trascrizione locale
+
+Abilita Ricerca vocale e premi Apri. Nel riquadro Whisper · CPU scegli Installa accanto a Base, circa 148 MB. Il primo download richiede accesso a Hugging Face. L’app controlla dimensione e impronta SHA-256 prima di attivare i pesi. Conserva la cartella .voice sul volume dati. I modelli sono esclusi dal backup e vanno reinstallati dopo un ripristino su volume vuoto.
+
+### Verifica l’audio
+
+Apri la ricerca tramite HTTPS, autorizza il microfono e prova una domanda breve nella lingua della sessione. L’app elabora l’audio temporaneamente. SO_VOICE_URL ha precedenza sul modello locale e invia le registrazioni al servizio configurato. Verifica le sue regole di conservazione. Abilita separatamente Risposta parlata e prova Ascolta con una voce locale del dispositivo.
+
+### Configura la ricerca
+
+Aggiungi le abbreviazioni nel Dizionario locale. In Ricerca parametrica definisci campi e unità per categoria. Prova due relè da 12 e 24 V, poi una scheda con dati mancanti. La ricerca semantica può usare un servizio privato impostato con SO_EMBED_URL. In tal caso la domanda e i testi del catalogo vengono inviati al servizio.
+
+### Verifica una conta
+
+Controlla un cassetto con due lotti e un seriale. Salva e sospendi, poi riprendi con lo stesso operatore. Verifica la distinzione tra zero e campo vuoto. In un ambiente di prova modifica il lotto in parallelo e controlla che la rettifica superata venga respinta.
+
+## 17 · Assegnazioni e acquisti
+
+### Controlla il totale posseduto
+
+Prova In uso con un lotto di dieci unità. Assegna un seriale a un impianto e verifica che la quantità a magazzino scenda a nove. Cercalo nella scheda e prova un secondo prelievo dello stesso seriale. Registra il rientro in un’altra ubicazione. Controlla anche un prestito con rientro parziale. Chiudi le assegnazioni prima di disattivare il relativo plugin.
+
+### Verifica le prenotazioni
+
+Importa una distinta CSV con colonne MPN e Qty. Prenota un kit, verifica che uno scarico concorrente rispetti la riserva e controlla i seriali al consumo. Rilascia tutte le prenotazioni residue prima di disattivare il modulo. I componenti alternativi inseriti dall’operatore richiedono una verifica tecnica.
+
+### Controlla la ricezione
+
+Documenti di acquisto propone le righe leggibili da testo, PDF o foto. Prova un documento con codice, quantità, prezzo unitario e lotto. Verifica il risultato prima di confermare. Riprova lo stesso riferimento per controllare la protezione dai duplicati. Registra la fine della garanzia per lotto, indipendentemente dal periodo di conservazione del documento.
+
+### Collega i servizi
+
+Configura i servizi facoltativi tramite variabili di ambiente e proteggi le credenziali con un Secret. SO_PRICE_URL riceve i codici e restituisce offerte per confronto manuale o aggiornamento giornaliero. SO_ALERT_URL riceve le variazioni degli avvisi attivi per riordini, prestiti e garanzie. Consulta il README per formati e autorizzazioni.
+
+### Prova la segnalazione luminosa
+
+Configura SO_HA_URL e SO_HA_TOKEN per Home Assistant. In Trova il cassetto associa un’entità light oppure un canale MQTT preceduto da mqtt: alla sua ubicazione. Verifica la luce e lo spegnimento dopo circa trenta secondi più il tempo del controllo periodico. In caso di connessione interrotta verifica lo spegnimento anche sul dispositivo.

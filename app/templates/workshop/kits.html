@@ -1,0 +1,34 @@
+{% extends "workshop/layout.html" %}
+{% block panel %}
+{% if not project %}
+<form class="card" method="post" enctype="multipart/form-data">
+<div class="rail"><label>{{ tr('Progetto') }}<input name="name" required></label>
+<label>{{ tr('Kit richiesti') }}<input name="units" value="1" type="number" min="1" required></label></div>
+<label>CSV · KiCad <input type="file" name="file" accept=".csv,.txt,.tsv"></label>
+<label>{{ tr('Distinta base') }} · {{ tr('Codice') }} / {{ tr('Quantità') }}<textarea name="lines" placeholder="MPN;Qty&#10;RL012;2&#10;C100;3"></textarea></label>
+<label>{{ tr('Alternative da verificare') }}<textarea name="alternatives" placeholder="RL012;RL013"></textarea></label>
+{{ act('create','Calcola') }}</form>
+{% for k,p in projects.items() %}<p><a href="{{ url_for('work.page',name=name,ref=k) }}">{{ p.name }} · {{ p.units }} × · {{ p.date }} · {{ tr({'draft':'Bozza','held':'Prenotati','done':'Completata'}[p.status]) }} ↗</a></p>{% endfor %}
+{% else %}
+<p><a href="{{ url_for('work.page',name=name) }}">{{ tr(modules[name]) }} ↗</a></p>
+<section class="card"><h2>{{ project.name }} · {{ project.units }} ×</h2>
+{% if plan %}<p class="units"><b>{{ plan.capacity }}</b> {{ tr('Kit realizzabili') }}</p>
+{% for unit,v in plan.costs.items() %}<p>{{ tr('Costo stimato') }} · {{ v.unit }} {{ unit }} / kit · {{ tr('Totale') }} {{ v.total }} {{ unit }}</p>{% endfor %}
+{% if plan.incomplete %}<p>{{ tr('Stima parziale') }}</p>{% endif %}
+{% for p in plan.parts %}<div class="strip"><a href="{{ url_for('store_organizer.article_detail',barcode=p.code) }}">{{ p.name }} · {{ p.code }}</a>
+<p>{{ tr('Richiesti') }} {{ p.needed }} · {{ tr('Disponibili') }} {{ p.free }} · {{ tr('Prenotati') }} {{ p.reserved }}</p>
+{% if p.missing %}<strong>{{ tr('Mancanti') }} · {{ p.missing }}</strong>{% endif %}
+{% if p.alternatives %}<p>{{ tr('Alternative da verificare') }} · {% for code in p.alternatives %}<a href="{{ url_for('store_organizer.article_detail',barcode=code) }}">{{ code }}</a> {% endfor %}</p>{% endif %}</div>{% endfor %}
+<form method="post">{{ stamp(ref,project) }}{{ csrf() }}
+{% if project.status=='draft' %}<div class="rail"><button data-review name="action" value="reserve" {{ 'disabled' if plan.capacity<project.units }}>{{ tr('Prenota') }}</button>
+<button data-review name="action" value="delete" class="danger">{{ tr('Elimina') }}</button></div>
+{% else %}<h2>{{ tr('Lista di prelievo') }}</h2>
+{% for p in plan.picks %}<div class="strip"><strong>{{ p.location }} · {{ p.name }} · #{{ p.id }}</strong>
+<input name="rev_{{ p.id }}" type="hidden" value="{{ p.rev }}"><label>{{ tr('Prelievo') }} / {{ p.available }}<input type="number" required min="0" max="{{ p.available }}" name="qty_{{ p.id }}" value="{{ p.qty }}"></label>
+{{ serial(p.serials,'serial_'~p.id) }}</div>{% endfor %}
+<div class="rail"><button name="action" value="consume" data-review>{{ tr('Scarica giacenze') }}</button><button name="action" value="release" class="secondary" data-review>{{ tr('Libera prenotazione') }}</button></div>
+{% endif %}</form>
+{% else %}<p>{{ tr('Completata') }} · {{ project.closed }} · {{ project.operator }}</p>
+{% for p in project.lines %}<p>{{ p.location }} · {{ p.code }} · #{{ p.id }} · {{ p.qty }} {{ tr('pz') }} · {{ p.serials|join(', ') }}</p>{% endfor %}{% endif %}</section>
+{% endif %}
+{% endblock %}

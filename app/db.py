@@ -25,6 +25,8 @@ def init_db() -> None:
         # Serialise schema bootstrap across Gunicorn workers.
         execute("SELECT pg_advisory_xact_lock(1483310961)")
     numeric_key, legacy_directory = create_schema()
+    if not _migration_applied("0.1.15-001"):
+        _mark_migration("0.1.15-001", "Optional workshop plugin data")
     _seed_default_configs()
     _seed_initial_admin()
     _apply_migrations()
@@ -75,6 +77,8 @@ def record_stock(barcode, reason):
 
 def create_schema() -> tuple[bool, bool]:
     """Report preserved numeric keys and legacy directories requiring migration."""
+    from .plugins.workshop import store
+    store.schema()
     execute(
         """
         CREATE TABLE IF NOT EXISTS articles (
@@ -648,7 +652,9 @@ def _article_search(query, params, backend):
         columns = ("barcode", "name", "brand", "provenance", "category", "description",
                    "shared_data", "inventree_search", "item_barcode", "pn_barcode")
         text = " OR ".join(f"a.{column} LIKE :q ESCAPE '!'" for column in columns)
-        result = f"({text} OR {category_test} OR {location_test})"
+        assigned = """EXISTS (SELECT 1 FROM work_records w WHERE w.article=a.barcode
+                       AND w.kind='lent' AND w.payload LIKE :q ESCAPE '!')"""
+        result = f"({text} OR {category_test} OR {location_test} OR {assigned})"
     return result if backend == "sqlite" else result.replace(" LIKE ", " ILIKE ")
 
 
@@ -928,6 +934,8 @@ def delete_article(barcode: str) -> bool:
     if locked["quantity"] or fetchone(
             "SELECT id FROM article_batches WHERE article_barcode=:code AND quantity<>0 LIMIT 1", {"code": normalized}):
         raise ValueError(tr("Eliminazione bloccata. L’articolo ha ancora una giacenza."))
+    from .plugins.workshop.store import move_identity
+    move_identity(normalized)
     record_stock(normalized, "eliminazione")
     execute("DELETE FROM article_batches WHERE article_barcode = :barcode", {"barcode": normalized})
     execute("DELETE FROM article_categories WHERE article_barcode = :barcode", {"barcode": normalized})
@@ -983,7 +991,7 @@ def batch_state(batch):
 
 
 @transaction()
-def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", serial_numbers: str | None = None, notes: str = "", delete_if_zero: bool = False, batch_code: str | None = None, purchase_unit_price: str | None = None, location: str | None = None, purchase_currency: str | None = None, location_id: str | None = None, *, removed_serials=None, expected=None, purchase_url=None) -> dict | None:
+def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", serial_numbers: str | None = None, notes: str = "", delete_if_zero: bool = False, batch_code: str | None = None, purchase_unit_price: str | None = None, location: str | None = None, purchase_currency: str | None = None, location_id: str | None = None, *, removed_serials=None, expected=None, purchase_url=None, reason="lotto") -> dict | None:
     existing = get_article_batch(int(batch_id))
     if not existing:
         return None
@@ -1024,7 +1032,7 @@ def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", ser
             "notes": notes or "",
         },
     )
-    _sync_article_quantity_from_batches(existing["article_barcode"])
+    _sync_article_quantity_from_batches(existing["article_barcode"],reason)
     return get_article_batch(int(batch_id))
 
 
@@ -1042,6 +1050,8 @@ def list_article_batches(barcode: str) -> list[dict]:
 def _sync_article_quantity_from_batches(barcode: str, reason="lotto") -> None:
     row = fetchone("SELECT COALESCE(SUM(quantity), 0) AS total, MAX(batch_date) AS last_date FROM article_batches WHERE article_barcode = :barcode", {"barcode": normalize_barcode(barcode)})
     if row:
+        from .plugins.workshop.store import check_stock
+        check_stock(normalize_barcode(barcode), row["total"])
         execute("UPDATE articles SET quantity = :quantity, quantity_date = :quantity_date, updated_at=CURRENT_TIMESTAMP WHERE barcode = :barcode", {"quantity": int(row["total"] or 0), "quantity_date": row["last_date"] or "", "barcode": normalize_barcode(barcode)})
         record_stock(barcode, reason)
 

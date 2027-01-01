@@ -12,7 +12,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng libcairo2 fonts-dejavu-core libgomp1 libglib2.0-0t64 \
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg poppler-utils tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng libcairo2 fonts-dejavu-core libgomp1 libglib2.0-0t64 \
     && rm -rf /var/lib/apt/lists/*
 
 # Keep the loader and libraries from the same immutable amd64 runtime isolated from Python.

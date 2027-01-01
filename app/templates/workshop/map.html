@@ -1,0 +1,13 @@
+{% extends "workshop/layout.html" %}
+{% block panel %}
+{{ selector() }}
+{% if current_user.is_admin %}<details><summary>{{ tr('Posiziona ubicazione') }}</summary>
+<form method="post"><div class="rail">{{ shelf() }}<label>{{ tr('Locale') }}<input name="room" required></label>
+{% for axis in ['x','y'] %}<label>{{ axis|upper }}<input type="number" min="1" max="12" value="1" name="{{ axis }}" required></label>{% endfor %}</div>
+{{ act('grid') }}<button name="action" value="clear_grid" data-review formnovalidate class="secondary">{{ tr('Scollega') }}</button></form></details>{% endif %}
+{% for room in rooms %}<section class="card"><h2>{{ room }}</h2><div class="map-frame"><div class="floor">
+{% for s in shelves if s.room==room %}<a style="grid-area:{{ s.y }}/{{ s.x }}" href="{{ url_for('store_organizer.location_detail',uid=s.uid) }}">{{ s.name }}<small>{{ s.units }} {{ tr('pz') }}</small></a>{% endfor %}
+</div></div></section>{% endfor %}
+{% for s in shelves %}<div class="rail strip"><a href="{{ url_for('store_organizer.location_detail',uid=s.uid) }}">{{ s.label }} ↗</a>
+<span>{{ s.room }} {% if s.room %} · X{{ s.x }} Y{{ s.y }}{% endif %}</span><b>{{ s.units }} {{ tr('pz') }}</b>{{ lamp(s.uid) }}</div>{% endfor %}
+{% endblock %}

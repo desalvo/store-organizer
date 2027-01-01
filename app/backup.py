@@ -22,7 +22,7 @@ from .i18n import tr
 
 TABLES = (
     "articles", "categories", "brands", "article_categories", "locations", "article_batches",
-    "batch_documents", "users", "app_config", "app_schema_migrations", "audit_log", "inventory_history",
+    "batch_documents", "users", "app_config", "app_schema_migrations", "audit_log", "inventory_history", "work_records",
 )
 PG_FORMAT = "store-organizer-pg-csv-v1"
 
@@ -83,7 +83,7 @@ def _add_files(zf, directory, prefix, excluded, hashes):
         if (path.resolve().is_relative_to(skip) or ".backups" in path.relative_to(directory).parts
                 or path.name.endswith((".so-backup.zip",".so-backup.partial"))):
             continue
-        if prefix == "data" and path.relative_to(directory).parts[0] == ".vision":
+        if prefix == "data" and path.relative_to(directory).parts[0] in {".vision",".voice"}:
             continue
         if path.is_symlink() or not path.is_file() or path.resolve() in excluded:
             continue

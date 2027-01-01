@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "workshop/tools.html" import act, selector, shelf, scan, serial, lamp, money, link, stamp with context %}
+{% from "_op.html" import csrf with context %}
+{% block title %}{{ tr(modules[name]) if name else tr('Strumenti di magazzino') }} · Store Organizer{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/workshop.css') }}">{% endblock %}
+{% block content %}
+<div class="workshop" data-name="{{ name }}" data-scan="{{ url_for('work.scan') }}" data-voice="{{ url_for('work.transcribe') }}">
+<header><a class="eyebrow" href="{{ url_for('work.home') if name else url_for('store_organizer.index') }}">{{ tr('Strumenti di magazzino') if name else tr('Articoli') }} ↗</a>
+<h1>{{ tr(modules[name]) if name else tr('Strumenti di magazzino') }}</h1></header>
+{% block panel %}{% endblock %}
+<dialog class="sheet" id="work-review"><h2>{{ tr('Conferma modifiche') }}</h2>
+<p id="work-action"></p><div id="work-details"></div>
+<div class="rail"><button class="secondary" type="button" data-cancel>{{ tr('Indietro') }}</button><button type="button" data-commit>{{ tr('Conferma') }}</button></div></dialog>
+</div>
+<script src="{{ url_for('static',filename='js/workshop.js') }}" defer></script>
+{% endblock %}

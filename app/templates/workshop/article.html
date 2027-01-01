@@ -1,0 +1,19 @@
+{% if 'use' in modules or 'loans' in modules or 'kits' in modules or loaned %}
+<div class="custody">
+  <div><small>{{ tr('A magazzino') }}</small><b>{{ article.quantity }}</b></div>
+  {% if 'use' in modules %}<div><small>{{ tr('In uso') }}</small><b>{{ in_service[article.barcode] }}</b></div>{% endif %}
+  {% if 'loans' in modules or loaned %}<div><small>{{ tr('In prestito') }}</small><b>{{ loaned }}</b></div>{% endif %}
+  <div><small>{{ tr('Totale posseduto') }}</small><b>{{ article.quantity + in_service[article.barcode] + loaned }}</b></div>
+</div>
+{% if held %}<p>{{ tr('Prenotati') }} <b>{{ held }}</b></p>{% endif %}
+{% for e in assignments %}<p>{{ e.owner }} · {{ e.qty }} {{ tr('pz') }}{% if e.serials %} · {{ e.serials|join(', ') }}{% endif %}</p>{% endfor %}
+{% endif %}
+{% set tools = ['spec','map','orders','prices','warranty']|select('in', modules)|list %}
+<div class="op-tools work-menu">
+  {% for key in ['use','loans'] if key in modules %}
+  <a href="{{ url_for('work.page',name=key,code=article.barcode) }}">{{ tr(modules[key]) }} ↗</a>
+  {% endfor %}
+  {% if tools %}<details><summary>{{ tr('Strumenti di magazzino') }}</summary>
+    {% for key in tools %}<a href="{{ url_for('work.page',name=key,code=article.barcode) }}">{{ tr(modules[key]) }} ↗</a>{% endfor %}
+  </details>{% endif %}
+</div>

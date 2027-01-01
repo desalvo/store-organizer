@@ -161,10 +161,18 @@ def loop(event):
     while not event.wait(15):
         try:
             tick()
+            from .plugins.workshop.services import scheduled
+            scheduled(now())
         except Exception as exc:
             logging.error(tr("Manutenzione interrotta (%s)"), type(exc).__name__)
-        if event.wait(45):
-            return
+        from .plugins.workshop.services import switch_off
+        for _ in range(3):
+            try:
+                switch_off()
+            except Exception:
+                logging.exception("Pending lights")
+            if event.wait(15):
+                return
 
 
 if __name__ == "__main__":

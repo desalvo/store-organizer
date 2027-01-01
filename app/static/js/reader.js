@@ -142,6 +142,9 @@
   for (const field of form.querySelectorAll('input[type=file]')) {
     field.onchange = () => { if (field.files.length) read(field.files[0]); field.value = ''; };
   }
-  if (mode.value === 'dispatch') mode.onchange();
+  if (mode.value === 'dispatch') {
+    mode.onchange();
+    if (form.dataset.item) { code.value=form.dataset.item;read(null); }
+  }
   window.addEventListener('pageshow', ready);
 })();

@@ -3,7 +3,9 @@
 {% block content %}
 <header class="stats-header"><p class="eyebrow">{{ tr('Barcode e QR') }}</p><h1>{{ tr('Lettore') }}</h1></header>
 <section class="card">
-  <form id="reader" class="manual-article-form" action="{{ url_for('.read_code') }}" method="post" autocomplete="off" data-new="{{ url_for('.article_lookup_page') }}">
+  {% set amount=request.args.get('amount',0)|int if 'voice' in modules and request.args.mode=='dispatch' and current_user.can_write else 0 %}
+  {% if amount>0 %}<p>{{ tr('Quantità richiesta') }} · <b>{{ amount }}</b> · {{ tr('Controlla quantità, destinazione e seriali.') }}</p>{% endif %}
+  <form id="reader" data-suggest="{{ amount }}" data-item="{{ request.args.get('item','') if amount>0 else '' }}" class="manual-article-form" action="{{ url_for('.read_code') }}" method="post" autocomplete="off" data-new="{{ url_for('.article_lookup_page') }}">
     <label>{{ tr('Operazione') }}
       <select name="mode">
         <option value="local">{{ tr('Cerca in magazzino') }}</option>

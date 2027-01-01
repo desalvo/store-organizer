@@ -62,7 +62,7 @@ def stage_backup(archive, destination):
         backend = manifest.get("database_backend")
         if backend == "postgresql" and manifest.get("database_format") == PG_FORMAT:
             tables = set(manifest.get("row_counts", {}))
-            if tables not in (set(TABLES), set(TABLES) - {"locations"}, set(TABLES) - {"locations","inventory_history"}):
+            if tables not in (set(TABLES), set(TABLES) - {"work_records"}, set(TABLES) - {"work_records","locations"}, set(TABLES) - {"work_records","locations","inventory_history"}):
                 raise ValueError("Inventario tabelle non valido.")
             required = {f"database/postgresql/{table}.csv" for table in tables}
         elif backend == "sqlite" and manifest.get("database_format") == "sqlite3":

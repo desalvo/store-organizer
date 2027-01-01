@@ -1,6 +1,29 @@
 # Store Organizer
 
-Store Organizer **0.1.14** (build **2027010103**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.15** (build **2027010104**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+
+## Workshop plugins in 0.1.15
+
+Back up and test restore before upgrading. Migration `0.1.15-001` creates `work_records` on both database engines. In **Admin → Plugins → Warehouse tools** enable any of 14 bundled modules. All start disabled. Removing a module hides its controls and preserves its data. Close outstanding assignments and release reservations before disabling the corresponding plugin. See the [user guide](docs/user_guide.pdf#page=26) and [administrator guide](docs/admin_guide.pdf#page=43).
+
+- **Voice search and spoken results** are separate. Open voice search as admin, scroll to Whisper · CPU and install Base (148 MB) for local transcription. Downloading Tiny, Base or Small verifies size and SHA-256. Files in `STORE_ORGANIZER_DATA_DIR/.voice` are outside backups. Reinstall after an empty-volume restore. Use HTTPS, give the browser microphone permission and tap to record for up to 15 seconds. Edit the transcription or type instead. Spoken results use an installed local voice. A movement request opens a draft for manual review.
+- **Parametric and semantic search** support category and location filters, named fields and units, missing specifications, local vocabulary and optional semantic ranking. Try “condensatori 100 µF almeno 25 V”. Define category fields as `C = µF` and item values as `C = 100 µF`. Administrators can add aliases, one pair per line, in voice search.
+- **Guided counting** reads a location label and counts each lot. Leave unchecked lots blank, enter confirmed zeros explicitly and mark missing serials. Save and resume as the same operator. Clear a line to restart its serial scans. Recheck out-of-place items and stale quantities before applying corrections.
+- **In use** keeps installed components in the owned total. **Loans and returns** also track a due date. Assign a lot, quantity, person or installation and serials. Return part or all to a chosen location. The same serial cannot be issued again while away. **Kits and projects** accept text or CSV (including KiCad MPN and Qty), calculate capacity, cost estimates and shortages, reserve and then consume selected stock. Verify proposed alternatives yourself.
+- **Purchase documents** extract structured lines from CSV, text, text PDFs (first five pages) and photos. Review every proposed row and use an unambiguous product code, quantity, unit price and optional lot separated by semicolons. **Warranties** and **smart restocking** provide reminders. Set on-order quantities, minimum, target, lead time and pack size. **Price comparison** retains offers per currency. Purchases remain manual.
+- **Warehouse maps** place locations on a 12 × 12 grid per room. **Find the drawer** triggers a light or MQTT topic through Home Assistant. The maintenance service attempts switch-off after 30 seconds and retries on failure. Configure an independent timeout at the device where required.
+
+### Optional private services
+
+All integrations below use POST. Leave URLs empty for local operation. Configure endpoints through Compose or the application Secret (`existingSecret` in Helm). Use private HTTPS endpoints, restrict egress, and supply corresponding `SO_*_TOKEN` bearer credentials only through protected configuration. Verify the receiving service’s retention policy before activation.
+
+| Setting | Contract |
+|---|---|
+| `SO_VOICE_URL` | Overrides local transcription. Multipart `file`, `language` and `model` (`SO_VOICE_MODEL`, default `whisper-1`). Returns `{"text":"..."}`. Audio stays transient in Store Organizer. |
+| `SO_EMBED_URL` | Semantic search sends the query and candidate texts as `input` lists with `model` (`SO_EMBED_MODEL`). Return `data` entries with `index` and `embedding`. |
+| `SO_PRICE_URL` | Manual or daily refresh sends `{"codes":["RL012"]}`. Return `{"offers":[{"code":"RL012","price":"1.20","supplier":"A","currency":"EUR","url":"https://example.org/RL012"}]}`. |
+| `SO_ALERT_URL` | Changed, nonempty summaries send `{"alerts":[["orders","RL012",5,""]]}` with type, code, amount and optional date. Include loans due within seven days and warranties within thirty. |
+| `SO_HA_URL` | Home Assistant base URL. Configure a `light.*` entity or `mqtt:topic` in the plugin. Uses light services or MQTT publish with `ON` and `OFF`. |
 
 ## Bulk inventory changes in 0.1.14
 
@@ -60,13 +83,13 @@ Camera and gallery open a side-by-side preview on mobile and desktop. Tap the pr
 
 ## Recover a PostgreSQL pod during a location upgrade
 
-If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.14` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
+If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.15` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
 
 The upgrade preserves the earlier directory as `legacy_locations` and integer batch keys in `legacy_location_id`. It imports `place`, `position`, `notes` and `qr_code`, including empty shelves. The reader resolves unambiguous old QR values locally. Batch links use the shelf number or the recorded path when a reference is missing or inconsistent. Review any unresolved assignments. The application archive restores the active directory and historical batch numbers. Keep a database backup for the original table and constraints.
 
 ## Aggiornamento dell’applicazione
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.14` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.15` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Operations and reporting
 
@@ -351,7 +374,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.14. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.15. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 
@@ -367,7 +390,7 @@ Questa procedura mantiene l'immagine applicativa e i dati. Per tornare alla moda
 
 ## Kubernetes: Docker Hub o immagine locale
 
-I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.14`. Per una nuova installazione esegui questi passaggi.
+I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.15`. Per una nuova installazione esegui questi passaggi.
 
 ```bash
 # Configurare prima il Secret a partire da k8s/secret.example.yaml

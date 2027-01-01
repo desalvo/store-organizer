@@ -79,6 +79,10 @@
       remove.className = 'secondary';
       remove.onclick = () => { cart.delete(lot.id); field.remove(); update(); };
       bar.append(row.result,remove);
+      if (row.loose && !lot.serials.length && Number(form.dataset.suggest)>0) {
+        row.loose.value=Number(form.dataset.suggest);
+        delete form.dataset.suggest;
+      }
       field.append(bar);
       lines.append(field);
       cart.set(lot.id,row);

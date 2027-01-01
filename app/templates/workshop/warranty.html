@@ -1,0 +1,14 @@
+{% extends "workshop/layout.html" %}
+{% block panel %}
+<section class="card">{{ selector() }}
+{% for b in lots %}{% set w=warranties.get(b.id|string,{}) %}
+<form class="strip" method="post"><strong>#{{ b.id }} · {{ b.batch_code }} · {{ b.location }}</strong>
+<input type="hidden" name="code" value="{{ key }}"><input type="hidden" name="lot" value="{{ b.id }}"><input name="revision" type="hidden" value="{{ revision(b) }}">
+<label>{{ tr('Fine garanzia') }}<input type="date" name="due" required value="{{ w.due }}"></label>
+<label>{{ tr('Note') }}<input name="note" value="{{ w.note }}"></label>
+{{ link(w.url or b.purchase_url or '') }}{{ act('warranty') }}</form>{% endfor %}</section>
+{% for bid,w in warranties.items()|sort(attribute='1.due') %}<section class="card">
+<p><a href="?code={{ w.code }}">{{ w.name }}</a> · #{{ bid }} · <b>{{ w.due }}</b></p>
+<p>{{ w.note }}</p>{% if w.url %}<a target="_blank" rel="noreferrer" href="{{ w.url }}">{{ tr('Documenti') }} ↗</a>{% endif %}
+<form method="post"><input type="hidden" name="ref" value="{{ bid }}">{{ act('close','Rimuovi promemoria',true) }}</form></section>{% endfor %}
+{% endblock %}

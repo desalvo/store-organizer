@@ -1,0 +1,13 @@
+{% extends "workshop/layout.html" %}
+{% block panel %}
+<section class="card">{{ selector() }}
+{% if services_ready.PRICE %}<form method="post">{{ act('refresh','Aggiorna prezzi') }}</form>{% endif %}
+{% if key %}<form method="post"><input type="hidden" name="code" value="{{ key }}">
+<div class="rail"><label>{{ tr('Fornitore') }}<input name="supplier" required></label>
+<label>{{ tr('Prezzo') }}<input name="price" inputmode="decimal" required></label>{{ money() }}</div>
+{{ link() }}{{ act('offer') }}</form>{% endif %}</section>
+{% for list,title in [(offers,'Confronto prezzi'),(history,'Storico')] %}{% if list %}
+<section class="card"><h2>{{ tr(title) }}</h2>{% for o in list %}
+<div class="strip">{{ o.date }} · {% if o.url %}<a href="{{ o.url }}" rel="noreferrer" target="_blank">{{ o.supplier }} ↗</a>{% else %}{{ o.supplier }}{% endif %} · <strong>{{ o.price }} {{ o.currency }}</strong></div>{% endfor %}</section>
+{% endif %}{% endfor %}
+{% endblock %}

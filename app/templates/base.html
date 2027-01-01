@@ -55,6 +55,7 @@
         {% if current_user.can_write %}{{ nav_item('store_organizer.classifications_page','layers',tr('Gestione categorie')) }}{% endif %}
         {{ nav_item('store_organizer.producers_page','building',tr('Produttori'),tr('Operatori')) }}
         <strong class="rail-section">{{ tr('Strumenti') }}</strong>
+        {% if modules %}{{ nav_item('work.home','layers',tr('Strumenti di magazzino')) }}{% endif %}
         {{ nav_item('ops.statistics','chart',tr('Statistiche')) }}
         {% if current_user.can_write %}{{ nav_item('ops.documents','folder',tr('Documenti')) }}{% endif %}
         {{ nav_item('store_organizer.docs_index','book',tr('Manuali')) }}

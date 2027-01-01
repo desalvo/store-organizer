@@ -29,6 +29,8 @@ def create_app() -> Flask:
     _seed_local_catalog()
     from .operations import ops
     from .label_routes import printing
+    from .plugins.workshop import work
+    app.register_blueprint(work)
     app.register_blueprint(printing)
     app.register_blueprint(bp)
     app.register_blueprint(ops)

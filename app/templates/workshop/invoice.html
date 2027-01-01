@@ -1,0 +1,15 @@
+{% extends "workshop/layout.html" %}
+{% block panel %}
+<form method="post" class="card" enctype="multipart/form-data"><label>PDF · JPG · PNG · CSV<input type="file" name="file" accept=".csv,.pdf,.txt,image/png,image/jpeg" required></label>
+{{ act('read','Leggi documento') }}</form>
+{% if raw %}<details {{ 'open' if not proposal }}><summary>{{ tr('Testo riconosciuto') }}</summary><pre>{{ raw }}</pre></details>{% endif %}
+<form method="post" class="card">
+<label>{{ tr('Fornitore e riferimento univoco') }}<input required name="reference"></label>
+<div class="rail"><label>{{ tr('Data') }}<input type="date" name="date" required value="{{ today }}"></label>
+{{ money() }}{{ shelf('',false) }}</div>
+<label>{{ tr('URL documentazione di acquisto') }}<input type="url" name="url"></label>
+<label>{{ tr('Codice') }} / {{ tr('Quantità') }} / {{ tr('Prezzo unitario') }} / {{ tr('Lotto') }}
+<textarea name="lines" required rows="6" placeholder="RL012;5;1.25;L001">{{ proposal }}</textarea></label>
+{{ act('receive','Carica lotti',true) }}</form>
+{% for r in receipts.values() %}<p>{{ r.date }} · {{ r.label }} {% for bid in r.ids %}<a href="{{ url_for('store_organizer.batch_detail',batch_id=bid) }}">#{{ bid }}</a> {% endfor %}</p>{% endfor %}
+{% endblock %}

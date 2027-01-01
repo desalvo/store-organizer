@@ -1,0 +1,35 @@
+{% from "_op.html" import csrf with context %}
+{% macro act(op, label='', confirm=false, attrs='') %}{{ csrf() }}
+<button name="action" value="{{ op }}" {% if confirm %}data-review="1"{% endif %}>{{ tr(label or 'Salva') }}</button>
+{% endmacro %}
+{% macro selector() %}
+<form method="get" class="rail">
+<label>{{ tr('Articolo') }}<select name="code" data-jump><option value="">—</option>
+{% for p in products %}<option value="{{ p.barcode }}" {{ 'selected' if key==p.barcode }}>{{ p.name }} · {{ p.barcode }}</option>{% endfor %}</select></label>
+<button class="secondary">{{ tr('Apri') }}</button></form>
+{% endmacro %}
+{% macro shelf(selected='',required=true,field='location') %}
+<label>{{ tr('Ubicazione') }}<select name="{{ field }}" {{ 'required' if required }}><option value="">—</option>
+{% for p in places %}<option value="{{ p.uid }}" {{ 'selected' if selected==p.uid }}>{{ p.label }}</option>{% endfor %}</select></label>
+{% endmacro %}
+{% macro scan(place=false) %}
+<div class="rail" data-scanner="{{ 'place' if place else 'code' }}">
+<label>{{ tr('Scansiona o digita il codice') }}<input name="scan" autocomplete="off"></label>
+<button type="button" class="secondary">{{ tr('Leggi codice') }}</button>
+<label class="button-link">{{ tr('Scatta foto') }}<input type="file" class="photo-input" capture="environment" accept="image/*"></label>
+<label class="button-link secondary-link">{{ tr('Scegli dalla galleria') }}<input type="file" class="photo-input" accept="image/*"></label>
+<output role="status"></output></div>
+{% endmacro %}
+{% macro serial(numbers, field='serial') %}{% if numbers %}
+<div class="serial-list">{% for s in numbers %}<label><input type="checkbox" name="{{ field }}" value="{{ s }}">{{ s }}</label>{% endfor %}</div>
+{% endif %}{% endmacro %}
+{% macro lamp(uid) %}{% if 'lights' in modules and uid and uid in lamps %}
+<form method="post" action="{{ url_for('work.page',name='lights') }}">{{ csrf() }}<input type="hidden" name="location" value="{{ uid }}"><button class="secondary" name="action" value="identify">{{ tr('Accendi LED') }}</button></form>
+{% endif %}{% endmacro %}
+{% macro money() %}
+<label>{{ tr('Valuta') }}<input name="currency" value="EUR" required pattern="[A-Z]{3}"></label>
+{% endmacro %}
+{% macro link(value='') %}
+<label>URL<input name="url" type="url" placeholder="https://" value="{{ value }}"></label>
+{% endmacro %}
+{% macro stamp(ref, data) %}<input type="hidden" name="ref" value="{{ ref }}"><input type="hidden" name="revision" value="{{ fp(data) }}">{% endmacro %}

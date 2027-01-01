@@ -23,3 +23,6 @@ data/.vision/
 *.part
 data/.backups/
 *.so-backup.partial
+
+data/.voice/
+ggml-*.bin

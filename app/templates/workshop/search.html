@@ -1,0 +1,73 @@
+{% extends "workshop/layout.html" %}
+{% block panel %}
+<form method="post" class="search-panel" id="work-search">{{ csrf() }}
+<div class="rail">
+<label class="grow"><input type="search" name="q" aria-label="{{ tr('Cerca') }}" maxlength="320" placeholder="{{ tr('Dove sono i relè da 12 volt?') }}" value="{{ request.form.get('q','') }}"></label>
+{% if 'voice' in modules %}<button type="button" class="mic" aria-label="{{ tr('Ricerca vocale') }}" aria-pressed="false">{{ icon('mic',24) }}</button>{% endif %}
+<button class="secondary go" name="action" value="search" aria-label="{{ tr('Cerca') }}">{{ icon("search",20) }}</button></div>
+<div class="rail"><output id="voice-status" role="status"></output><button type="button" hidden id="stop-voice" class="secondary">{{ tr('Annulla') }}</button></div>
+{% if 'voice' in modules and not services_ready.VOICE and voice_model not in local_voices %}<small>{{ tr('Servizio non configurato.') }} · Whisper / SO_VOICE_URL</small>{% endif %}
+{% if answer and answer.ambiguous %}<b>{{ tr('Scegli il percorso completo.') }}</b>
+{% for loc in answer.ambiguous %}<button class="secondary" type="button" data-place="{{ loc.uid }}">{{ loc.label }}</button>{% endfor %}{% endif %}
+<div class="rail">{% for tag in (answer.filters if answer else []) %}<span class="chip">{{ tag }}</span>{% endfor %}
+{% if answer and answer.place %}<button type="button" data-place="" class="secondary">{{ tr('Ubicazione') }} ×</button>{% endif %}
+{% if request.form.get('context') %}<button class="secondary" type="button" data-clear>{{ request.form.context }} ×</button>{% endif %}</div>
+<input type="hidden" name="context" value="{{ request.form.get('context','') }}">
+<details {{ 'open' if name in ('spec','semantic') or (answer and answer.place) }}><summary>{{ tr('Filtri') }}</summary>
+<div class="rail">{{ shelf(answer.place if answer else '',false) }}
+<label>{{ tr('Categoria') }}<select name="category"><option value="">—</option>{% for c in categories %}<option {{ 'selected' if request.form.category==c.path }}>{{ c.path }}</option>{% endfor %}</select></label>
+{% if 'spec' in modules %}
+<label>{{ tr('Caratteristica') }}<input name="field" list="properties" placeholder="V" value="{{ request.form.get('field','') }}"></label>
+<datalist id="properties">{% for schema in schemas.values() %}{% for k in schema %}<option>{{ k }}</option>{% endfor %}{% endfor %}</datalist>
+<label>{{ tr('Confronto') }}<select name="operator">{% for op in ['=','>=','<=','>','<'] %}<option {{ 'selected' if request.form.operator==op }}>{{ op }}</option>{% endfor %}</select></label>
+<label>{{ tr('Valore') }}<input name="value" placeholder="25 V" value="{{ request.form.get('value','') }}"></label>{% endif %}</div>
+<label class="tick"><input type="checkbox" name="available" value="1" {{ 'checked' if request.form.available }}>{{ tr('Disponibili') }}</label>
+{% if 'semantic' in modules %}<label class="tick"><input type="checkbox" name="semantic" value="1" {{ 'checked' if request.form.semantic or (name=='semantic' and not answer) }}>{{ tr('Ricerca semantica') }} · {{ tr('Modello privato') if services_ready.EMBED else tr('Dizionario locale') }}</label>{% endif %}
+</details></form>
+{% if answer and not answer.ambiguous %}
+<p class="eyebrow">{{ tr('Risultati') }} · {{ answer.results|length }}</p>
+<div class="work-tiles">
+{% for r in answer.results %}
+<section class="card answer" data-product="{{ r.code }}"><div class="rail"><span class="eyebrow">{{ r.category }}</span><code>{{ r.code }}</code></div>
+<h2>{{ r.name }}</h2>{% if r.assignment %}<p><b>{{ tr('In uso' if r.assignment.kind=='use' else 'In prestito') }}</b> · {{ r.assignment.owner }}</p>{% endif %}<div class="units"><b>{{ r.qty }}</b> {{ tr('A magazzino') }}{% if r.qty!=r.total %} · {{ tr('Totale') }} {{ r.total }}{% endif %}
+{% if r.used %} · {{ tr('In uso') }} {{ r.used }}{% endif %}</div>
+{% for k,v in r.attributes.items() %}<span class="chip">{{ k }} · {{ v }}</span>{% endfor %}
+<div class="distribution">{% for p in r.places %}<i style="flex:{{ p.qty }}"></i>{% endfor %}</div>
+{% for p in r.places %}<div class="shelf"><span class="spoken">{{ p.label }} · {{ p.qty }} {{ tr('pz') }}</span>{{ lamp(p.uid) }}</div>{% endfor %}
+{% if current_user.can_write and answer.draft %}
+{% if answer.draft.kind=='transfer' %}
+<form method="post" action="{{ url_for('store_organizer.bulk_editor') }}">{{ csrf() }}
+<input type="hidden" name="action" value="transfer"><input type="hidden" name="kind" value="article"><input type="hidden" name="selected" value="{{ r.code }}">
+<input type="hidden" name="suggested" value="{{ answer.draft.qty }}"><input type="hidden" name="destination" value="{{ answer.draft.destination }}">
+<button>{{ tr('Sposta giacenze') }} · {{ answer.draft.qty }}</button></form>
+{% else %}<a class="button-link" href="{{ url_for('store_organizer.code_reader', mode='dispatch',item=r.code,amount=answer.draft.qty) }}">{{ tr('Scarica giacenze') }} · {{ answer.draft.qty }}</a>{% endif %}
+{% endif %}
+<div class="rail">{% if 'speech' in modules %}<button type="button" class="speak">{{ tr('Ascolta') }}</button>{% endif %}
+<a class="button-link secondary-link" href="{{ url_for('store_organizer.article_detail',barcode=r.code) }}">{{ tr('Apri scheda') }} ↗</a>
+{% if 'voice' in modules %}<button type="button" class="secondary follow">{{ tr('Chiedi ancora') }}</button>{% endif %}</div></section>
+{% endfor %}</div>
+{% if answer.missing %}<details><summary>{{ tr('Dati mancanti') }} · {{ answer.missing|length }}</summary>
+{% for p in answer.missing %}<p><a href="{{ url_for('work.page',name='spec' if 'spec' in modules else name,code=p.barcode) }}">{{ p.name }}</a></p>{% endfor %}</details>{% endif %}
+{% endif %}
+{% if name=='spec' and current_user.can_write %}
+<section class="card"><h2>{{ tr('Caratteristiche') }}</h2>{{ selector() }}
+{% if key %}<form method="post"><input type="hidden" name="code" value="{{ key }}">
+{% if suggestions %}<div class="rail"><small>{{ tr("Campi per categoria") }}</small>
+{% for field,units in suggestions.items() %}{% for unit in units %}<span class="chip">{{ field }} · {{ unit }}</span>{% endfor %}{% endfor %}</div>{% endif %}
+<label>{{ key }}<textarea name="fields" rows="5" placeholder="V = 25 V&#10;C = 100 µF">{% for k,v in attributes.items() %}{{ k }} = {{ v }}{{ '\n' }}{% endfor %}</textarea></label>
+{{ act('attributes') }}</form>{% endif %}
+{% if current_user.is_admin %}<details><summary>{{ tr('Campi per categoria') }}</summary>
+<form method="post"><select name="category" id="schema">{% for c in categories %}<option value="{{ c.id }}">{{ c.path }}</option>{% endfor %}</select>
+<textarea name="fields" data-fields="{{ schemas|tojson|forceescape }}" placeholder="V = V&#10;C = µF"></textarea>{{ act('fields') }}</form></details>{% endif %}</section>
+{% elif name=='voice' and current_user.is_admin %}
+<section class="card" id="local-voice"><h2>Whisper · CPU</h2>
+{% if services_ready.VOICE %}<strong>{{ tr('Servizio privato attivo') }} · SO_VOICE_URL</strong>
+{% else %}<p>{{ tr('Audio temporaneo. Il download da Hugging Face parte solo su richiesta.') }}</p>
+{% for k,v in voice_models.items() %}<form method="post" class="rail">{{ csrf() }}<input type="hidden" name="model" value="{{ k }}">
+<strong>{{ k }} · {{ (v[0]/1000000)|round|int }} MB</strong>
+{% if k in local_voices %}{% if k==voice_model %}<span>{{ tr('Attivo') }}</span>{% else %}<button name="action" value="choose_model">{{ tr('Abilita') }}</button>{% endif %}
+<button name="action" value="delete_model" data-review class="secondary">{{ tr('Elimina') }}</button>
+{% else %}<button name="action" value="install_model">{{ tr('Installa') }}</button>{% endif %}</form>{% endfor %}{% endif %}</section>
+<details><summary>{{ tr('Dizionario locale') }}</summary><form method="post"><textarea name="aliases" placeholder="banco = A3">{{ aliases }}</textarea>{{ act('aliases') }}</form></details>
+{% endif %}
+{% endblock %}

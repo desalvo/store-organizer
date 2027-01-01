@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.14 · Build 2027010103 · 1 gennaio 2027
+Versione 0.1.15 · Build 2027010104 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -19,6 +19,8 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 11 · Panoramica, lingue e categorie
 - 12 · Scansioni e movimenti
 - 13 · Operazioni multiple
+- 14 · Strumenti di magazzino
+- 15 · Assegnazioni e acquisti
 
 ## 01 · Primi passi
 
@@ -454,3 +456,47 @@ Deseleziona i lotti da lasciare fermi. Indica per ciascuno la quantità da spost
 ### Conferma il movimento
 
 Premi Vedi riepilogo e verifica destinazione, quantità, residui e seriali. Conferma trasferimento applica tutte le righe insieme. Il lotto diviso conserva i riferimenti di acquisto e rimanda ai documenti d’origine. La quantità totale di ogni articolo resta invariata. Se i dati sono cambiati, riparti dalla lista aggiornata.
+
+## 14 · Strumenti di magazzino
+
+### Cerca con la voce
+
+Apri Ricerca vocale e tocca il microfono. Chiedi «Dove sono i relè da 12 volt?». Tocca di nuovo per fermarti oppure annulla. Controlla la trascrizione e correggila se serve. Puoi sempre digitare la domanda. Con Risposta parlata attiva, premi Ascolta sulla scheda che ti interessa per sentire disponibilità e ubicazioni.
+
+### Restringi i risultati
+
+Premi Chiedi ancora sul prodotto e chiedi «Quanti ne ho in laboratorio?». Confronta la quantità nel locale con quella complessiva. Quando due cassetti si chiamano A3, scegli il percorso completo. Per estendere la ricerca rimuovi il filtro Ubicazione. Un comando di spostamento o scarico prepara una proposta. Devi scegliere i lotti e confermare.
+
+### Confronta le caratteristiche
+
+In Ricerca parametrica seleziona un articolo e inserisci una caratteristica per riga, ad esempio C = 100 µF e V = 25 V. Cerca «condensatori 100 µF almeno 25 V» o usa i filtri. Consulta Dati mancanti per completare le schede. La ricerca semantica aiuta a trovare componenti con nomi diversi. Verifica sempre le specifiche.
+
+### Trova il cassetto
+
+Apri Mappa del magazzino e scegli il locale. Segui il percorso indicato sulla scheda. Se il cassetto è associato a una luce, premi il pulsante accanto all’ubicazione. L’accensione è temporanea.
+
+### Conta un’ubicazione
+
+Avvia Inventario guidato, scegli l’ubicazione o leggi il QR e premi Inizia conta. Scansiona i pezzi o indica le quantità reali. Lascia vuoti i lotti da verificare e scrivi zero solo per quelli controllati e vuoti. Spunta i seriali assenti. Puoi salvare e sospendere la sessione. Prima di Rettifica e chiudi controlla differenze e note. Se nel frattempo la giacenza è cambiata, ripeti la verifica.
+
+## 15 · Assegnazioni e acquisti
+
+### Metti un articolo in uso
+
+Apri la scheda di un articolo e scegli In uso. Nel lotto giusto indica quantità, persona, progetto o impianto e seleziona i seriali interessati. Premi Assegna e controlla il riepilogo. Se assegni il relè S02 al banco ottico partendo da dieci pezzi, ne restano nove in magazzino e uno in uso. Il totale posseduto resta dieci.
+
+### Registra un rientro
+
+Per un’attrezzatura da restituire entro una data usa Prestiti e rientri. Per un componente installato a tempo indeterminato usa In uso. Quando recuperi anche solo parte dei pezzi, apri l’assegnazione, scegli Registra rientro e specifica quantità, seriali e ubicazione di destinazione. Controlla lo storico dopo la conferma.
+
+### Prepara un kit
+
+In Kit e progetti indica il numero di kit e importa una distinta CSV, anche esportata da KiCad. Per ogni kit servono due relè e tre morsetti. Con dieci relè e dodici morsetti puoi prepararne quattro. Controlla carenze e costi per valuta. Verifica tu le eventuali alternative. Prenota i pezzi, poi segui i prelievi per ubicazione e conferma lotti e seriali al consumo.
+
+### Ricevi una fornitura
+
+In Documenti di acquisto carica un PDF, un’immagine o un CSV. Controlla il testo riconosciuto e completa le righe con codice, quantità, prezzo unitario e lotto. Inserisci un riferimento univoco, la data, la valuta, l’ubicazione e, se presente, il collegamento al documento. Conferma solo dopo il confronto con la fornitura ricevuta.
+
+### Pianifica gli acquisti
+
+In Riordino intelligente indica soglia minima, obiettivo, confezione, tempi e quantità già ordinate. Consulta Confronto prezzi prima di ordinare al fornitore. L’acquisto resta manuale. Registra la fine della garanzia in Garanzie e controlla gli avvisi nella panoramica.

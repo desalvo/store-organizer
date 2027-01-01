@@ -1,0 +1,23 @@
+{% extends "workshop/layout.html" %}
+{% block panel %}
+{% if current_user.can_write %}
+<section class="card">{{ selector() }}{{ scan() }}
+{% for b in lots if b.quantity %}<form method="post" class="strip" data-product="{{ key }}">
+<input name="lot" type="hidden" value="{{ b.id }}"><input name="code" type="hidden" value="{{ key }}"><input type="hidden" name="revision" value="{{ revision(b) }}">
+<strong>#{{ b.id }} · {{ b.location }} · {{ b.quantity }} {{ tr('pz') }}</strong>
+<div class="rail"><label>{{ tr('Quantità') }}<input type="number" name="qty" value="1" min="1" max="{{ b.quantity }}" required></label>
+<label>{{ tr('Persona, progetto o impianto') }}<input name="owner" required maxlength="160"></label>
+{% if name=='loans' %}<label>{{ tr('Rientro previsto') }}<input type="date" name="due" required min="{{ today }}"></label>{% endif %}</div>
+{{ serial(serials(b.serial_numbers)) }}{{ act('assign','Assegna',true) }}</form>{% endfor %}</section>
+{% endif %}
+<div class="work-tiles">{% for ref,e in assigned.items() if not key or e.code==key %}
+<section class="card"><p class="eyebrow">{{ e.start }} · {{ e.code }}</p><h2>{{ e.name }}</h2>
+<strong>{{ e.owner }} · {{ e.qty }} {{ tr('pz') }}</strong><p>{{ e.due }} {{ e.serials|join(', ') }}</p>
+{% if current_user.can_write %}<details><summary>{{ tr('Registra rientro') }}</summary><form method="post">
+{{ stamp(ref,e) }}<input type="hidden" name="code" value="{{ e.code }}">
+<label>{{ tr('Quantità') }}<input name="qty" type="number" min="1" max="{{ e.qty }}" required value="{{ e.qty }}"></label>
+{{ serial(e.serials) }}{{ shelf() }}{{ act('return','Registra rientro',true) }}</form></details>{% endif %}</section>
+{% else %}<p>{{ tr('Nessuna assegnazione attiva.') }}</p>{% endfor %}</div>
+{% if current_user.can_write %}<details><summary>{{ tr('Storico') }}</summary>
+{% for e in history if not key or key==e.code %}<p>{{ e.returned or e.start }} · {{ e.actor }} · {{ e.owner }} · {{ e.name }} · {{ e.qty }} {{ tr('pz') }} · {{ e.serials|join(', ') }} · {{ e.destination if e.returned else tr(modules[name]) }}</p>{% endfor %}</details>{% endif %}
+{% endblock %}

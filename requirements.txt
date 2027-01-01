@@ -15,3 +15,4 @@ opencv-python-headless==5.1.0.95
 zxing-cpp==3.2.3
 boto3==1.45.11
 cairocffi==1.7.1
+pywhispercpp==1.5.3

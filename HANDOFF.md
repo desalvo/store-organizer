@@ -1,6 +1,15 @@
-# Store Organizer 0.1.14 · build 2027010103
+# Store Organizer 0.1.15 · build 2027010104
 
-GitHub main is authoritative. All nine jobs for [0.1.13 at e217fe8](https://github.com/desalvo/store-organizer/actions/runs/53073632709) passed. Docker Hub 0.1.13 and latest were verified at sha256:3abcad1cb03f3cf4a28f44fec3db0ff7f1ff2bff7357c57a537553dd1dbb269b. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.14 checkpoint. Authorization covers main, fixes, full CI and Docker Hub 0.1.14 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+GitHub main is authoritative. All nine jobs for [0.1.14 at 20cea3e](https://github.com/desalvo/store-organizer/actions/runs/53076613573) passed. Docker Hub 0.1.14 and latest were verified at sha256:7e1491f33a9f215ee7502838dfc0c869612828c6b0446a68fd5bfac535e2035c. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.15 checkpoint. Authorization covers main, fixes, full CI and Docker Hub 0.1.15 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+
+## Strumenti di magazzino 0.1.15
+
+- La migrazione 0.1.15-001 crea work_records. Verificare un backup completo e il ripristino isolato prima dell’aggiornamento. I 14 moduli sono disattivati inizialmente. In Admin → Plugin abilitarli singolarmente. La rimozione conserva i dati. Chiudere prima assegnazioni e prenotazioni.
+- Ricerca vocale usa Whisper su CPU dopo l’installazione del modello o un endpoint privato configurato esplicitamente. La risposta parlata è separata. Provare «Dove sono i relè da 12 volt?», scegliere un articolo e restringere al laboratorio. La voce può preparare una bozza. Confermare manualmente lotti, seriali e movimento. Ricerca parametrica e semantica integrano filtri, unità e campi per categoria.
+- Inventario guidato distingue zero e lotti da contare, conserva i seriali letti e verifica i cambiamenti alla chiusura. In uso e Prestiti e rientri mantengono le quantità possedute separate da quelle presenti in magazzino. Kit e progetti gestisce distinte, costi, prenotazioni e consumi.
+- Verificare le proposte da documento, le date delle garanzie e le quantità da riordinare. I prezzi si possono inserire a mano. Per prezzi esterni, notifiche, ricerca semantica remota e luci tramite Home Assistant, inclusi i canali MQTT, vedere il [README](README.md). La mappa funziona anche senza periferiche.
+- Superati 239 test SQLite e 254 PostgreSQL, Chromium 390 e 1440 px, 21 letture sintetiche, Bandit, sintassi JavaScript, Helm 3 e 4, indici e collegamenti PDF. [Verifiche](docs/RC.md), [utente](docs/user_guide.pdf#page=26), [amministratore](docs/admin_guide.pdf#page=43). Prove locali con audio italiano sintetico e servizi simulati. Restano le prove sul sito con telefono, rumore, periferiche e servizi reali.
+- Dopo il push verificare i nove job, i manifest di 0.1.15 e latest, il digest precedente e la revisione OCI.
 
 ## Operazioni multiple, ricerca e lettore 0.1.14
 

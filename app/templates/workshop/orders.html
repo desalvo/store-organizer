@@ -1,0 +1,14 @@
+{% extends "workshop/layout.html" %}
+{% block panel %}
+<section class="card">{{ selector() }}
+{% if key %}<form method="post"><input type="hidden" name="code" value="{{ key }}">
+<div class="rail">{% for k,t,default in [('minimum','Scorta minima',1),('target','Obiettivo',5),('pack','Confezione',1),('lead','Giorni di consegna',0),('ordered','Già ordinati',0)] %}
+<label>{{ tr(t) }}<input name="{{ k }}" required type="number" min="{{ 1 if k=='pack' else 0 }}" value="{{ rule.get(k,default) }}"></label>{% endfor %}</div>
+{{ link(rule.get('url','')) }}{{ act('rule') }}
+{% if rule %}<button name="action" value="remove" data-review class="danger">{{ tr('Elimina') }}</button>{% endif %}</form>{% endif %}</section>
+<div class="work-tiles">{% for r in rules %}<section class="card"><h2><a href="?code={{ r.code }}">{{ r.name }}</a></h2>
+<div class="units"><b>{{ r.amount }}</b> {{ tr('Da riordinare') }}</div>
+<p>{{ tr('Disponibili') }} {{ r.free }} · {{ tr('Già ordinati') }} {{ r.ordered }}</p>
+<p>{{ tr('Autonomia stimata in giorni') }} · {{ r.days }}</p>
+{% if r.url %}<a href="{{ r.url }}" rel="noreferrer" target="_blank">{{ tr('Fornitore') }} ↗</a>{% endif %}</section>{% endfor %}</div>
+{% endblock %}

@@ -577,6 +577,38 @@
   {
     "id": "SO-050",
     "title": "Verify the authorized 0.1.14 push, full CI, Docker Hub tags and OCI revision",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53076613573"
+    ]
+  },
+  {
+    "id": "SO-051",
+    "title": "Add 14 optional workshop modules including local voice and technical search, guided counts, in-use stock, loans, kits, procurement, maps and lights in Store Organizer 0.1.15.",
+    "status": "done",
+    "evidence": [
+      "app/plugins/workshop/__init__.py",
+      "app/plugins/workshop/kits.py",
+      "app/plugins/workshop/movement.py",
+      "app/plugins/workshop/recognize.py",
+      "app/plugins/workshop/search.py",
+      "app/plugins/workshop/services.py",
+      "app/plugins/workshop/store.py",
+      "app/plugins/workshop/supply.py",
+      "app/plugins/workshop/voice.py",
+      "app/templates/workshop/layout.html",
+      "app/static/js/workshop.js",
+      "app/static/css/workshop.css",
+      "tests/test_workshop.py",
+      "scripts/browser_workshop.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-052",
+    "title": "Verify the authorized 0.1.15 push, full CI, Docker Hub tags and OCI revision",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",

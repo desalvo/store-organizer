@@ -10,6 +10,8 @@
         data-apply="{{ url_for('.bulk_change', stage='apply') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if transfer %}
+      {% set suggestion=request.form.get('suggested',0)|int if 'voice' in modules else 0 %}
+      {% if suggestion>0 %}<p>{{ tr('Quantità richiesta') }} · <b>{{ suggestion }}</b> · {{ tr('Controlla quantità, destinazione e seriali.') }}</p>{% endif %}
       <input type="hidden" name="origin" value="">
       <section class="card bulk-destination">
         <h2>{{ tr('Ubicazione') }}</h2>
@@ -17,14 +19,14 @@
       </section>
       <section class="card">
         <div class="section-title"><h2>{{ tr('Lotti di partenza') }}</h2>
-          <label class="bulk-check"><input type="checkbox" data-select-page checked> {{ tr('Seleziona tutti') }}</label>
+          <label class="bulk-check"><input type="checkbox" data-select-page {{ "checked" if not suggestion }}> {{ tr('Seleziona tutti') }}</label>
         </div>
         <p>{{ tr('Riduci la quantità per spostare solo una parte del lotto. Le unità rimanenti restano alla loro origine.') }}</p>
         {% if empty %}<p class="hint">{{ tr('Senza giacenze disponibili') }} · {{ empty|join(', ') }}</p>{% endif %}
         {% for row in entries %}
           <article class="bulk-row" data-id="{{ row.id }}" data-barcode="{{ row.barcode }}" data-revision="{{ row.revision }}">
             <label class="bulk-check">
-              <input type="checkbox" data-include checked>
+              <input type="checkbox" data-include {{ "checked" if not suggestion or (entries|length==1 and suggestion<=row.available) }}>
               <strong>{{ row.name }}</strong>
             </label>
             <div class="bulk-meta"><code>{{ row.barcode }}</code> · {{ tr('Lotto #') }}{{ row.id }}
@@ -32,7 +34,7 @@
             <p>{{ icon('pin',16) }} {{ row.location or tr('Senza ubicazione') }} · <b>{{ row.available }} {{ tr('pz') }}</b></p>
             <div class="bulk-amount">
               <label>{{ tr('Quantità da trasferire') }}
-                <input name="quantity" type="number" min="1" max="{{ row.available }}" value="{{ row.available }}" inputmode="numeric" required>
+                <input name="quantity" type="number" min="1" max="{{ row.available }}" value="{{ suggestion if suggestion>0 and suggestion<=row.available else row.available }}" inputmode="numeric" required>
               </label>
               <span>{{ tr('Residuo') }} <output>0</output></span>
             </div>

@@ -17,6 +17,13 @@
 {% block content %}
 <header class="stats-header"><p class="eyebrow">{{ tr('Admin · Store Organizer') }} {{ version }}</p><h1>{{ tr('Plugin') }}</h1>
 <p>{{ tr('Gestisci le lingue, i plugin inclusi e il catalogo GitHub.') }}</p></header>
+<section class="card" id="work-plugins">
+<h2>{{ tr('Strumenti di magazzino') }}</h2>
+<p>{{ tr('I dati restano disponibili dopo la reinstallazione.') }}</p>
+<div class="language-plugins">{% for key,title in module_names.items() %}{% set state=work_states[key] %}
+<div data-plugin="work.{{ key }}"><strong>{{ tr(title) }}</strong>
+<p>{% if state=='enabled' %}<a href="{{ url_for('work.page',name=key) }}">{{ tr('Apri') }} ↗</a>{% else %}{{ tr('Disattivato') if state=='disabled' else tr('Disponibile') }}{% endif %}</p>
+{{ controls('work.'~key,state!='missing',state=='enabled') }}</div>{% endfor %}</div></section>
 <section class="card" id="language-plugins">
 <h2>{{ tr('Lingue dell’interfaccia') }}</h2>
 <form method="post" class="op-tools">{{ csrf() }}

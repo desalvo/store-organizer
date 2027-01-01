@@ -78,6 +78,10 @@ def matches(value, parsed="", *, lots=True):
                     add(row, "Lotto")
                 if any(s.casefold() in keys for s in lines(row["serial_numbers"])):
                     add(row, "Seriale")
+            for row in fetchall("""SELECT a.barcode,a.name,w.payload,w.kind FROM articles a
+                    JOIN work_records w ON w.article=a.barcode WHERE w.kind IN ('use_active','loans_active')"""):
+                if any(s.casefold() in keys for s in json.loads(row["payload"])["serials"]):
+                    add(row, "In uso" if row["kind"] == "use_active" else "In prestito")
     return sorted(found.values(), key=lambda r: (r["name"].casefold(), r["barcode"]))
 
 
@@ -94,6 +98,8 @@ def validate(barcode, raw, quantity, batch_id=None):
         raise Conflict(tr("Ci sono più seriali che unità. Seleziona i seriali in uscita o correggi la quantità."))
     if not numbers:
         return ""
+    from .plugins.workshop.store import check_lent
+    check_lent(barcode, numbers)
     folded = {s.casefold() for s in numbers}
     if len(folded) != len(numbers):
         raise Conflict(tr("Seriale ripetuto nel lotto. Inserisci un solo componente per riga."))

@@ -21,7 +21,7 @@ def restore_postgres(archive):
     with zipfile.ZipFile(archive) as zf:
         manifest = json.loads(zf.read("manifest.json"))
         if (manifest.get("application") != APP_NAME or manifest.get("database_format") != PG_FORMAT
-                or set(manifest.get("row_counts", {})) not in (set(TABLES), set(TABLES) - {"locations"}, set(TABLES) - {"locations","inventory_history"})):
+                or set(manifest.get("row_counts", {})) not in (set(TABLES), set(TABLES) - {"work_records"}, set(TABLES) - {"work_records","locations"}, set(TABLES) - {"work_records","locations","inventory_history"})):
             raise ValueError("Archivio PostgreSQL incompatibile.")
         if len(set(zf.namelist())) != len(zf.namelist()) or zf.testzip() is not None:
             raise ValueError("Archivio duplicato o danneggiato.")
@@ -30,6 +30,8 @@ def restore_postgres(archive):
             if inspect(conn).get_table_names():
                 raise ValueError("Ripristino annullato. Lo schema di destinazione contiene già tabelle.")
             create_schema()
+            if "work_records" in manifest["row_counts"]:
+                conn.exec_driver_sql("DELETE FROM work_records")
             with conn.connection.driver_connection.cursor() as cur:
                 for table in TABLES:
                     if table not in manifest["row_counts"]:

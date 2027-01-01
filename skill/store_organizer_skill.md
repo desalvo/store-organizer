@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.14
-- Build: 2027010103
+- Versione corrente: 0.1.15
+- Build: 2027010104
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -397,3 +397,10 @@ Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiu
 - Da Articoli si selezionano più schede per aggiungere, sostituire o rimuovere categorie. Ricerca estesa ai percorsi, con prefissi categoria: e ubicazione: e varianti nelle quattro lingue.
 - Sposta giacenze accetta più lotti anche con quantità parziali e seriali. Le selezioni sono limitate alla pagina e a 200 voci per operazione. Verificare sempre destinazione e residui. La conferma è vincolata al riepilogo dello stesso operatore.
 - Il Lettore evidenzia Scatta foto. Le risorse CSS e JavaScript includono la build. Verificare con tests/test_bulk.py e scripts/browser_bulk.py su un ambiente isolato.
+
+## 0.1.15 · 2027010104
+
+- In Admin → Plugin → Strumenti di magazzino gestire separatamente i 14 moduli. La migrazione 0.1.15-001 introduce work_records. Includere il database nel backup e verificare il ripristino isolato. I pesi in .voice richiedono reinstallazione su volume nuovo.
+- Per la dettatura abilitare Ricerca vocale e installare Base da Apri → Whisper · CPU. Controllare HTTPS e permesso del microfono. L’eventuale SO_VOICE_URL ha precedenza. Per leggere le disponibilità usare Risposta parlata e una voce locale. Controllare la trascrizione e confermare manualmente ogni operazione.
+- La quantità posseduta è la somma di magazzino, uso e prestito. I pezzi prenotati per i kit sono già in magazzino. Registrare rientri, scarichi e assegnazioni per lotto e seriale. Controllare le rettifiche della conta prima della conferma.
+- Verificare anche la ricerca parametrica e semantica, i promemoria, la mappa, le luci e la proposta da documento con dati di prova. Contratti dei servizi nel README. Casi riproducibili in tests/test_workshop.py e scripts/browser_workshop.py.

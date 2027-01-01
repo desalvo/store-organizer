@@ -373,6 +373,8 @@ def clean_description(text, links):
 
 def _move_code(old, new):
     # The migration shares the inventory write transaction and stock locks.
+    from .plugins.workshop.store import move_identity
+    move_identity(old, new)
     params = {"old":old, "new":new}
     execute("UPDATE batch_documents SET article_barcode=:new WHERE article_barcode=:old AND batch_id IN "
             "(SELECT id FROM article_batches WHERE article_barcode=:old)",params)

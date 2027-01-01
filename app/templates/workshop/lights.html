@@ -1,0 +1,9 @@
+{% extends "workshop/layout.html" %}
+{% block panel %}
+{% if not services_ready.HA %}<p>{{ tr('Servizio non configurato.') }} · SO_HA_URL</p>{% endif %}
+{% if current_user.is_admin %}<form method="post" class="card">{{ shelf() }}
+<label>Home Assistant / MQTT<input name="target" placeholder="light.a3 / mqtt:store/a3/set" required></label>
+{{ act('lamp') }}<button name="action" value="unlink" formnovalidate data-review class="secondary">{{ tr('Scollega') }}</button></form>{% endif %}
+{% for s in shelves if s.uid in lamps %}<div class="strip rail"><strong>{{ s.label }}</strong>
+{% if current_user.is_admin %}<code>{{ lamps[s.uid] }}</code>{% endif %}{{ lamp(s.uid) }}</div>{% endfor %}
+{% endblock %}

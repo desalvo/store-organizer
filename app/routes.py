@@ -2622,7 +2622,12 @@ def admin_plugins():
     op, key = request.form.get("op"),request.form.get("key","")
     if request.method == "POST":
         try:
-            if key.startswith(languages.PREFIX):
+            if key.startswith("work."):
+                from .plugins.workshop.store import change
+                change(key[5:],op,request.form.get("confirm"))
+                _audit("work_module_"+op,key)
+                flash(tr("Stato plugin aggiornato."),"ok")
+            elif key.startswith(languages.PREFIX):
                 languages.change(key, op, request.form.get("default"))
                 _audit("language_"+op, key, request.form.get("default", ""))
                 flash(tr("Impostazioni delle lingue aggiornate."), "ok")

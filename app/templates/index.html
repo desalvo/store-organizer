@@ -38,7 +38,7 @@
       <input type="hidden" name="category" value="{{ selected }}">
       <button aria-label="{{ tr('Cerca') }}" type="submit">{{ icon('search',21) }}</button>
       <input type="search" id="query" name="q" value="{{ query }}" placeholder="{{ tr('Nome, codice, categoria o ubicazione') }}" aria-label="{{ tr('Cerca articoli') }}">
-      <kbd>/</kbd>
+      {% if advanced %}<a class="voice-link" href="{{ url_for('work.page',name=advanced) }}" aria-label="{{ tr(modules[advanced]) }}">{{ icon('mic' if 'voice' in modules else 'filter',20) }}</a>{% else %}<kbd>/</kbd>{% endif %}
     </form>
     <button type="button" data-open="category-picker">
       <span>{% if selected_path %}{{ selected_path }}{% elif selected %}{{ tr('Categoria selezionata') }}{% else %}{{ tr('Tutte le categorie') }}{% endif %}</span>{{ icon('down',15) }}
@@ -103,10 +103,12 @@
         <button type="button" class="choose-item" data-stock="stock-{{ loop.index }}">
           <span class="item-info">
             <strong>{{ item.name }}</strong>
+            {% if in_service[item.barcode] %}<small>{{ tr('In uso') }} · {{ in_service[item.barcode] }}</small>{% endif %}
             <small>{% if view == 'grid' %}{{ category }} / {% endif %}{{ code }}</small>
           </span>
           <span class="row-place">{{ places[:2]|map(attribute=0)|join(', ') or '—' }}{% if places|length > 2 %} +{{ places|length - 2 }}{% endif %}</span>
-          {% if not qty %}<span class="availability out">{{ tr('Esaurito') }}</span>
+          {% if not qty and in_service[item.barcode] %}<span class="availability">{{ tr('In uso') }}</span>
+          {% elif not qty %}<span class="availability out">{{ tr('Esaurito') }}</span>
           {% elif qty <= threshold %}<span class="availability low">{{ tr('Scorta bassa') }}</span>
           {% else %}<span class="availability ok">{{ tr('Disponibile') }}</span>{% endif %}
           <b>{{ qty }}</b>
