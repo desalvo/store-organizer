@@ -43,7 +43,7 @@ def test_production_session_and_probes(monkeypatch):
 
 
 def test_permissions_and_disabled_session(login):
-    db.upsert_user("reader", "Reader", "", "local", "sample")
+    db.upsert_user("reader", "Reader", "", "local", "sample", warehouse_ids=[1])
     client, headers = login("reader", "sample")
     assert client.get("/admin/backup").status_code == 302
     assert client.post("/api/articles/manual", headers=headers, json={}).status_code == 403
@@ -125,7 +125,7 @@ def test_external_lookup_preview_and_csrf_persistence(login, monkeypatch):
 
 
 def test_writer_csv_and_paginated_inventree(login, monkeypatch):
-    db.upsert_user("op", "Writer", "", "local", "sample", role="writer")
+    db.upsert_user("op", "Writer", "", "local", "sample", role="writer", warehouse_ids=[1])
     writer, headers = login("op", "sample")
     payload = {"file": (io.BytesIO(b"\xef\xbb\xbfbarcode,name\n0123,Switch\n"), "list.csv")}
     assert writer.post("/api/import/csv", data=payload, headers=headers).json["imported"] == 1

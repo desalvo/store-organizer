@@ -36,18 +36,20 @@ def schema():
     execute("""CREATE TABLE IF NOT EXISTS work_records (
         kind TEXT NOT NULL, ref TEXT NOT NULL, article TEXT NOT NULL DEFAULT '',
         payload TEXT NOT NULL, PRIMARY KEY(kind,ref))""")
-    execute("CREATE INDEX IF NOT EXISTS work_article ON work_records(article,kind)")
+
+
+def seed():
     for name in MODULES:
         execute(
-            """INSERT INTO work_records(kind,ref,payload) VALUES ('module',:name,:value)
-                   ON CONFLICT(kind,ref) DO NOTHING""",
+            """INSERT INTO work_records(warehouse_id, kind,ref,payload) VALUES (:active_wh, 'module',:name,:value)
+                   ON CONFLICT(warehouse_id,kind,ref) DO NOTHING""",
             dict(name=name, value=json.dumps("disabled")),
         )
 
 
 def records(kind, article=None):
     rows = fetchall(
-        """SELECT ref,payload FROM work_records WHERE kind=:kind
+        """SELECT ref,payload FROM (SELECT * FROM work_records WHERE warehouse_id=:active_wh) work_records WHERE kind=:kind
                        AND (:allrows=1 OR article=:article) ORDER BY ref""",
         dict(kind=kind, article=article or "", allrows=int(article is None)),
     )
@@ -56,21 +58,21 @@ def records(kind, article=None):
 
 def read(kind, ref, default=None):
     r = fetchone(
-        "SELECT payload FROM work_records WHERE kind=:kind AND ref=:ref", dict(kind=kind, ref=str(ref))
+        "SELECT payload FROM (SELECT * FROM work_records WHERE warehouse_id=:active_wh) work_records WHERE kind=:kind AND ref=:ref", dict(kind=kind, ref=str(ref))
     )
     return json.loads(r["payload"]) if r else default
 
 
 def put(kind, ref, value, article=""):
     execute(
-        """INSERT INTO work_records(kind,ref,article,payload) VALUES (:kind,:ref,:article,:value)
-        ON CONFLICT(kind,ref) DO UPDATE SET payload=EXCLUDED.payload,article=EXCLUDED.article""",
+        """INSERT INTO work_records(warehouse_id, kind,ref,article,payload) VALUES (:active_wh, :kind,:ref,:article,:value)
+        ON CONFLICT(warehouse_id,kind,ref) DO UPDATE SET payload=EXCLUDED.payload,article=EXCLUDED.article""",
         dict(kind=kind, ref=str(ref), article=article, value=json.dumps(value, ensure_ascii=False)),
     )
 
 
 def remove(kind, ref):
-    execute("DELETE FROM work_records WHERE kind=:kind AND ref=:ref", dict(kind=kind, ref=str(ref)))
+    execute("DELETE FROM work_records WHERE warehouse_id=:active_wh AND kind=:kind AND ref=:ref", dict(kind=kind, ref=str(ref)))
 
 
 @transaction()
@@ -171,7 +173,7 @@ def check_identity(code):
         records("use_active", code)
         or records("loans_active", code)
         or fetchone(
-            "SELECT ref FROM work_records WHERE article=:code AND kind IN ('lent','hold')",
+            "SELECT ref FROM (SELECT * FROM work_records WHERE warehouse_id=:active_wh) work_records WHERE article=:code AND kind IN ('lent','hold')",
             dict(code=code),
         )
         or any(code in p["parts"] and p["status"] != "done" for p in records("project").values())

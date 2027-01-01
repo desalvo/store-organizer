@@ -105,13 +105,13 @@ def report(args,start,end):
     names = {c["id"]:c["path"] for c in categories}
     include = set(db._category_descendant_ids(category)) if category else None
     groups, batches = defaultdict(list), defaultdict(list)
-    for row in fetchall("SELECT * FROM article_categories"):
+    for row in fetchall("SELECT * FROM (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) article_categories"):
         groups[row["article_barcode"]].append(row["category_id"])
-    for row in fetchall("SELECT * FROM article_batches ORDER BY batch_date,id"):
+    for row in fetchall("SELECT * FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches ORDER BY batch_date,id"):
         batches[row["article_barcode"]].append(row)
     items, brands, codes, display = {}, set(), {}, {}
     owners = {r["barcode"] for r in db.stock_codes.matches(code)} if code else set()
-    for a in fetchall("SELECT barcode,name,brand,currency,image_url,inventree_data FROM articles ORDER BY lower(name)"):
+    for a in fetchall("SELECT barcode,name,brand,currency,image_url,inventree_data FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles ORDER BY lower(name)"):
         key = a["barcode"]
         display[key] = json.loads(a["inventree_data"] or "{}").get("product_code") or key
         codes[display[key]] = a["name"]
@@ -121,7 +121,7 @@ def report(args,start,end):
             continue
         items[key] = a
     events, currencies, latest = [], {"EUR"}, {}
-    for event in fetchall("SELECT * FROM inventory_history ORDER BY created_at,id"):
+    for event in fetchall("SELECT * FROM (SELECT * FROM inventory_history WHERE warehouse_id=:active_wh) inventory_history ORDER BY created_at,id"):
         key = event["barcode"]
         currencies.add(event["currency"] or "EUR")
         if key in items or (key not in display and not maker and not category and (not code or code == key)):
@@ -204,16 +204,16 @@ def snapshot(args):
     wanted = set(db._category_descendant_ids(categories)) if categories else None
     groups = defaultdict(set)
     if wanted is not None:
-        for link in fetchall("SELECT article_barcode,category_id FROM article_categories"):
+        for link in fetchall("SELECT article_barcode,category_id FROM (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) article_categories"):
             groups[link["article_barcode"]].add(link["category_id"])
     grouped = defaultdict(list)
     for lot in fetchall("""SELECT id,article_barcode,batch_code,quantity,location,location_id,
-            purchase_currency,purchase_unit_price FROM article_batches ORDER BY location,id"""):
+            purchase_currency,purchase_unit_price FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches ORDER BY location,id"""):
         grouped[lot["article_barcode"]].append(lot)
     totals, by_place, values = Counter(), Counter(), Counter()
     rows = []
     for item in fetchall("""SELECT barcode,name,brand,quantity,currency,inventree_data,item_barcode,pn_barcode
-                            FROM articles ORDER BY lower(name),barcode"""):
+                            FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles ORDER BY lower(name),barcode"""):
         key = item["barcode"]
         if wanted is not None and not wanted.intersection(groups[key]):
             continue
@@ -272,7 +272,7 @@ def overview_metrics():
     for event in fetchall("""WITH deltas AS (
         SELECT created_at, reason,
                quantity-lag(quantity,1,0) OVER (PARTITION BY barcode ORDER BY id) AS delta
-        FROM inventory_history)
+        FROM (SELECT * FROM inventory_history WHERE warehouse_id=:active_wh) inventory_history)
         SELECT substr(CAST(created_at AS TEXT),1,10) AS day,
           sum(CASE WHEN delta>0 THEN delta ELSE 0 END) AS received,
           sum(CASE WHEN delta<0 THEN -delta ELSE 0 END) AS issued

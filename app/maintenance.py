@@ -62,7 +62,7 @@ def remove_document(doc_id, actor, expired_on=None):
         name = doc["stored_filename"]
         if not name or Path(name).name != name or folder.resolve() != folder:
             raise ValueError(tr("Percorso documento non valido."))
-        execute("DELETE FROM batch_documents WHERE id=:id", {"id":doc_id})
+        execute("DELETE FROM batch_documents WHERE warehouse_id=:active_wh AND id=:id", {"id":doc_id})
         db.add_audit_log(actor, "document_expire" if expired_on else "document_delete", str(doc_id))
         (folder / name).unlink(missing_ok=True)
         return True
@@ -125,9 +125,11 @@ def tick(stamp=None):
     days = int(db.get_config("audit.days", "0"))
     if days:
         purge((stamp.date() - timedelta(days=days)).isoformat(), "system", True)
-    for row in fetchall("SELECT id FROM batch_documents WHERE retain_until<>'' AND retain_until<=:day", {"day":day}):
+    from .database import maintenance_scope
+    for row in fetchall("SELECT id,warehouse_id FROM batch_documents WHERE retain_until<>'' AND retain_until<=:day", {"day":day}):
         try:
-            remove_document(row["id"], "system", day)
+            with maintenance_scope(row["warehouse_id"]):
+                remove_document(row["id"], "system", day)
         except (ValueError, OSError):
             logging.error(tr("Errore di scadenza documento %s"), row["id"])
     with transaction():

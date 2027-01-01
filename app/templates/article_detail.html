@@ -7,6 +7,7 @@
   <div>
     <p class="eyebrow">{{ tr('Dettaglio articolo') }}</p>
     <h1>{{ article.name }}</h1>
+    {% if article.catalog_shared %}<p>{{ tr('Scheda condivisa. Le modifiche ai dati articolo creano una copia locale.') }}</p>{% endif %}
     {% if modules %}{% include 'workshop/article.html' %}{% endif %}
     <a href="{{ url_for('ops.statistics', barcode=article.barcode) }}">{{ tr('Andamento giacenze e prezzi ↗') }}</a>
     <p class="subtitle"><code>{{ article.product_code or article.barcode }}</code> · {{ tr(article.provenance) if article.provenance in ('Inserimento manuale','Etichetta verificata') else article.provenance or tr('Provenienza non indicata') }}</p>

@@ -62,7 +62,7 @@ def test_photo_access_limits_and_bad_images(login):
     invalid = {"photos": (io.BytesIO(b"bad"), "photo.png")}
     assert client.post(path, headers=headers, data=invalid).status_code == 400
     assert client.post(path, headers=headers, data={"photos": [text_label() for _ in range(5)]}).status_code == 400
-    db.upsert_user("reader", "Reader", "", "local", "sample")
+    db.upsert_user("reader", "Reader", "", "local", "sample", warehouse_ids=[1])
     reader, rh = login("reader", "sample")
     assert reader.post(path, headers=rh).status_code == 403
     assert reader.post("/api/articles/from-label", headers=rh).status_code == 403
@@ -181,7 +181,7 @@ def test_reviewed_batch_only_once_and_no_overwrite(login, monkeypatch):
     payload.update(last_batch=item["batches"][0]["id"], previous=5)
     assert "Seriale" in client.post(url, headers=headers, data=payload).json["error"]
     assert db.get_article("LAB55")["quantity"] == 5
-    db.upsert_user("reader", "Reader", "", "local", "sample")
+    db.upsert_user("reader", "Reader", "", "local", "sample", warehouse_ids=[1])
     reader, rh = login("reader", "sample")
     assert reader.post(url, headers=rh, data=payload).status_code == 403
 

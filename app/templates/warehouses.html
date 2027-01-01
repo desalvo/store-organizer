@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Magazzini') }} · Store Organizer{% endblock %}
+{% macro hidden(action, wid=None) %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="action" value="{{ action }}">
+{% if wid %}<input type="hidden" name="warehouse_id" value="{{ wid }}">{% endif %}
+{% endmacro %}
+{% block content %}
+<section class="card depot">
+  <h1>{{ tr('Magazzini') }}</h1>
+  <form method="post">{{ hidden('create') }}
+    <label>{{ tr('Nuovo magazzino') }}<input name="name" required maxlength="100"></label>
+    <button>{{ tr('Crea') }}</button>
+  </form>
+  <p>{{ tr('Archiviando un magazzino conservi i dati e revochi le assegnazioni.') }}</p>
+  {% for w in warehouses %}
+  <div class="depot-row">
+    <form method="post">{{ hidden('rename', w.id) }}
+      <input name="name" maxlength="100" required value="{{ w.name }}" aria-label="{{ tr('Nome') }}">
+      <button>{{ tr('Rinomina') }}</button>
+    </form>
+    <form method="post">{{ hidden('restore' if w.archived else 'archive', w.id) }}
+      {% if w.archived %}<button>{{ tr('Ripristina') }}</button>
+      {% elif g.warehouse_choices|length > 1 %}
+      <details><summary>{{ tr('Archivia') }}</summary><button>{{ tr('Conferma archiviazione') }}</button></details>
+      {% endif %}
+    </form>
+  </div>
+  {% endfor %}
+</section>
+<section class="card depot">
+  <h2>{{ tr('Assegnazioni') }}</h2>
+  <p>{{ tr('Gli amministratori accedono a tutti i magazzini. Per revocare ogni accesso deseleziona tutti i magazzini e salva.') }}</p>
+  <a href="{{ url_for('store_organizer.admin_users') }}">{{ tr('Utenti') }}</a>
+  {% for u in users if not u.is_admin and u.role != 'admin' %}
+  <form method="post" class="depot-row">{{ hidden('access') }}
+    <input type="hidden" name="user_id" value="{{ u.id }}">
+    <strong>{{ u.username }} · {{ tr(u.role) }}</strong>
+    {% for w in g.warehouse_choices %}
+    <label><input type="checkbox" name="warehouse_id" value="{{ w.id }}" {% if w.id in grants.get(u.id,[]) %}checked{% endif %}> {{ w.name }}</label>
+    {% endfor %}
+    <button>{{ tr('Salva') }}</button>
+  </form>
+  {% endfor %}
+</section>
+{% endblock %}

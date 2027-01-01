@@ -1,5 +1,12 @@
 # Store Organizer · Verifiche prima della pubblicazione
 
+## 0.1.22 · build 2027010111
+
+- Run `python -m pytest -q tests/test_warehouses.py tests/test_recovery.py tests/test_location_upgrade.py` on SQLite and with the CI PostgreSQL and legacy fixtures. Cover the initial Default inventory, stable shelf IDs, explicit grants, revocation on live sessions, stale forms, access to photos, local lots and documents, exact-code choices, CSV cancellation, shared storage, local edits and full restore.
+- Run `python scripts/browser_warehouses.py` only on the disposable test installation after stock migration checks. It adds inventories at desktop and phone widths, cancels and then confirms reuse or an independent item. The previous version’s QR, reader and mapper suites remain enabled.
+- Local sample upgrade from the previous release uses a named shelf, one seven-unit batch, a producer and a local writer. Verify both direct startup and staged backup recovery before use. Run Helm validation and review the new appendices in both manuals.
+- The 0.1.21 baseline on [9005eb8](https://github.com/desalvo/store-organizer/actions/runs/53158171588) passed 273 SQLite and 288 PostgreSQL tests. Correct, wrong and empty primary fields on the same fixtures were 199/0/15 and 142/0/71 for ArteLab, 138/0/27 for ZXing EAN, 127/0/40 for UPC-A and 46/0/9 for UPC-E. Total 652/0/162. Seven catalogues received the complete sample PN. None returned a verified product from that unauthenticated runner. Check the new run independently.
+
 ## 0.1.21 · build 2027010110
 
 - `python -m pytest -q tests/test_reader_workflows.py tests/test_labels.py tests/test_stereo.py` covers signed review, cross-PN and URL substitution, deactivation, API fallback, blur in all four orientations, two-pass strip consensus, reciprocal matching, inconsistent scales and mixed planes. Catalogue API payloads are fixtures. The optional public probes use no keys. Confirm real account results separately.

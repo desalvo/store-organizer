@@ -1,6 +1,13 @@
-# Store Organizer 0.1.21 · build 2027010110
+# Store Organizer 0.1.22 · build 2027010111
 
-GitHub main is authoritative. The previous [0.1.20 run](https://github.com/desalvo/store-organizer/actions/runs/53150597320) passed all ten checks and published the tested image with digest sha256:bdc93f4806be5fc6986b23e93f4ab9234ce46873cbb2bd27301cea3a424c0b64. This closes SO-066. The owner authorized main, fixes, complete CI and Docker Hub 0.1.21 and latest after all checks pass. No Git tag, GitHub Release, deployment, store submission or new production identity.
+GitHub main is authoritative. The previous [0.1.21 run](https://github.com/desalvo/store-organizer/actions/runs/53158171588) passed all ten checks and published the tested image with digest `sha256:fed81a90565b3f80343a0a5d7428a27bcc5a799ee822e0db0293dd66229c086d` on commit `9005eb86d4bae006bb79b7422c311c30eceff584`. Verify Actions and Docker Hub for the new commit separately. No tag, deployment or store submission.
+
+## Più magazzini
+
+- Prima dell’aggiornamento verificare il backup completo, arrestare i vecchi worker e conservare volumi e configurazione. Il database precedente diventa Default con gli utenti esistenti. Per tornare indietro ripristinare insieme database e upload pre-migrazione.
+- Da Magazzini gli admin rinominano, creano, archiviano, ripristinano e assegnano gli accessi. Nuovi writer e reader senza assegnazioni, anche LDAP e SSO. Il cambio di magazzino rinnova la protezione CSRF. Percorsi facoltativi per edificio, piano, stanza e posizione. Gli ID delle ubicazioni restano invariati.
+- Un codice principale esatto, normalizzato, propone nome e produttore del catalogo comune. La conferma collega anche descrizione e foto. Sono campi da considerare condivisibili. La modifica dei dati crea una copia locale. Giacenze, prezzi, lotti, foto secondarie, documenti, report e mappe rimangono separati.
+- [Manuale utente](docs/user_guide.pdf#page=31) e [manuale amministratore](docs/admin_guide.pdf#page=48). Controllare [le prove](docs/RC.md) sul nuovo commit, i due archivi mobili e la corrispondenza tra Docker Hub e revisione OCI. Restano da verificare sul posto SO-005, SO-010, SO-033 e SO-038.
 
 ## Verifiche 0.1.21
 

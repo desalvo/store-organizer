@@ -46,7 +46,7 @@ def test_export_read_back_and_permissions(login, app, symbol):
     db.upsert_article(Article("TEST42", "Modulo relè", brand="Fabbrica"), quantity=3)
     place = locations.save(locations.fields("A3", "Deposito"))
     batch = db.create_article_batch("TEST42", 2, batch_code="LAB")
-    db.upsert_user("etich", "Etichette", "", "local", "demo", role="reader")
+    db.upsert_user("etich", "Etichette", "", "local", "demo", role="reader", warehouse_ids=[1])
     client, headers = login("etich", "demo")
     assert app.test_client().get("/print-labels").status_code == 302
     assert client.post(API, data={"item": "article:TEST42"}).status_code == 400

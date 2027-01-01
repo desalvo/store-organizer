@@ -192,9 +192,9 @@ def location_directory(records, stock, parts):
 
 
 def directory_plan(inventory, mode):
-    producers = {b["name"]: b for b in fetchall("SELECT name,website_url,source_url,logo_url,profile_data FROM brands")
+    producers = {b["name"]: b for b in fetchall("SELECT name,website_url,source_url,logo_url,profile_data FROM (SELECT * FROM brands WHERE warehouse_id=:active_wh) brands")
                  if b["name"] in inventory.producers} if inventory.producers else {}
-    locations = fetchall("SELECT * FROM locations ORDER BY uid") if inventory.places else []
+    locations = fetchall("SELECT * FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations ORDER BY uid") if inventory.places else []
     logos = {name: record["images"] for name,record in inventory.producers.items()
              if record["images"] and not producers.get(name,{}).get("logo_url")
              and not (mode == "new" and name in producers)}
@@ -226,14 +226,14 @@ def import_producers(inventory, mode, existing, logos, directory, url, moved):
         if mode == "update":
             website = item["website"] or website
             source = item["source"] or source
-        execute("""INSERT INTO brands(name,website_url,logo_url,source_url)
-                   VALUES(:name,:website,:logo,:source) ON CONFLICT(name) DO UPDATE SET
+        execute("""INSERT INTO brands(warehouse_id, name,website_url,logo_url,source_url)
+                   VALUES(:active_wh, :name,:website,:logo,:source) ON CONFLICT(warehouse_id,name) DO UPDATE SET
                    website_url=EXCLUDED.website_url, logo_url=EXCLUDED.logo_url,
                    source_url=EXCLUDED.source_url, updated_at=CURRENT_TIMESTAMP""",
                 dict(name=name, website=website, logo=logo, source=source))
         profiles.save(name, old, item["profile"], fill=mode == "fill")
         if logo:
-            execute("""UPDATE articles SET brand_image_url=:logo WHERE brand=:name AND coalesce(brand_image_url,'')=''""",
+            execute("""UPDATE articles SET brand_image_url=:logo WHERE warehouse_id=:active_wh AND brand=:name AND coalesce(brand_image_url,'')=''""",
                     dict(name=name, logo=logo))
 
 
@@ -376,18 +376,18 @@ def _move_code(old, new):
     from .plugins.workshop.store import move_identity
     move_identity(old, new)
     params = {"old":old, "new":new}
-    execute("UPDATE batch_documents SET article_barcode=:new WHERE article_barcode=:old AND batch_id IN "
-            "(SELECT id FROM article_batches WHERE article_barcode=:old)",params)
-    execute("UPDATE article_categories SET article_barcode=:new WHERE article_barcode=:old",params)
-    execute("UPDATE article_batches SET article_barcode=:new WHERE article_barcode=:old",params)
-    execute("UPDATE inventory_history SET barcode=:new WHERE barcode=:old",params)
-    execute("UPDATE articles SET barcode=:new WHERE barcode=:old",params)
+    execute("UPDATE batch_documents SET article_barcode=:new WHERE warehouse_id=:active_wh AND article_barcode=:old AND batch_id IN "
+            "(SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE article_barcode=:old)",params)
+    execute("UPDATE article_categories SET article_barcode=:new WHERE warehouse_id=:active_wh AND article_barcode=:old",params)
+    execute("UPDATE article_batches SET article_barcode=:new WHERE warehouse_id=:active_wh AND article_barcode=:old",params)
+    execute("UPDATE inventory_history SET barcode=:new WHERE warehouse_id=:active_wh AND barcode=:old",params)
+    execute("UPDATE articles SET barcode=:new WHERE warehouse_id=:active_wh AND barcode=:old",params)
 
 def prepare(inventory, mode):
     """Match the original part even after a change of IPN. Never merge by name."""
     local = {r["barcode"]: r for r in fetchall(
         "SELECT barcode,name,brand,category,description,price,currency,provenance,image_url,brand_image_url,"
-        "source,quantity,inventree_data FROM articles")}
+        "source,quantity,inventree_data FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles")}
     source = fingerprint(inventory.origin)
     ids = {}
     for code, row in local.items():
@@ -397,7 +397,7 @@ def prepare(inventory, mode):
             ids[data["part"]] = code
     batches = defaultdict(list)
     for row in fetchall("SELECT id,article_barcode,quantity,batch_date,batch_code,location,serial_numbers,"
-                        "notes,purchase_unit_price FROM article_batches ORDER BY id"):
+                        "notes,purchase_unit_price FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches ORDER BY id"):
         batches[row["article_barcode"]].append(row)
     summary = dict(created=0, updated=0, preserved=0, skipped=inventory.skipped, pages=inventory.pages,
                    sample=[], renamed=0, fallback=0, warnings=list(inventory.warnings), units=0, batches=0, protected=0,
@@ -433,7 +433,7 @@ def prepare(inventory, mode):
         rename = (code!=candidate and mode!="new" and
                   (code==technical or (previous.get("code_source")=="InvenTree" and data["code_source"]!="InvenTree")))
         target = candidate if rename else code
-        if rename and db.fetchone("SELECT id FROM inventory_history WHERE barcode=:target LIMIT 1",
+        if rename and db.fetchone("SELECT id FROM (SELECT * FROM inventory_history WHERE warehouse_id=:active_wh) inventory_history WHERE barcode=:target LIMIT 1",
                                   {"target": target}):
             raise ValueError(tr('{} già in uso o presente nello storico. Nessuna scheda unita.', target))
         if target in codes or code in codes:
@@ -496,7 +496,8 @@ def prepare(inventory, mode):
                                           location=next((r["location"] for r in entry.stock or [] if r["location"]), "")))
     producers, locations, logos = directory_plan(inventory, mode)
     summary.update(location_count=len(inventory.places), producer_count=len(inventory.producers), logos=len(logos))
-    summary["revision"] = fingerprint([source, mode, inventory.catalog, inventory.stock, inventory.photos, inventory.skipped,
+    from .database import warehouse_id
+    summary["revision"] = fingerprint([warehouse_id(), source, mode, inventory.catalog, inventory.stock, inventory.photos, inventory.skipped,
                                        inventory.warnings, revision, inventory.places, inventory.producers,
                                        producers, locations])
     return changes, summary
@@ -547,21 +548,21 @@ def _save_entry(entry, linked):
     if entry.former:
         _move_code(entry.former,article.barcode)
     leaf = _category_chain(entry)
-    old = db.fetchone("SELECT raw_payload,category,source,inventree_data FROM articles WHERE barcode=:code", {"code": article.barcode})
+    old = db.fetchone("SELECT raw_payload,category,source,inventree_data FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE barcode=:code", {"code": article.barcode})
     db.upsert_article(article, source="InvenTree", raw_payload=old["raw_payload"] if old else None, category_id=leaf)
     search = [entry.metadata.get(k, "") for k in ("ipn", "product_code", "category", "keywords", "default_location")]
     search.extend(entry.metadata["aliases"] + entry.metadata["identifiers"])
     for field in ("manufacturers", "suppliers", "parameters"):
         search.extend(str(value) for item in entry.metadata.get(field, []) for value in item.values())
-    execute("UPDATE articles SET inventree_data=:data,inventree_search=:terms WHERE barcode=:code",
+    execute("UPDATE articles SET inventree_data=:data,inventree_search=:terms WHERE warehouse_id=:active_wh AND barcode=:code",
             {"data": json.dumps(entry.metadata, ensure_ascii=False), "code": article.barcode,
              "terms": " ".join(search)})
     for maker in entry.metadata.get("manufacturers", []):
         if maker["name"]:
-            execute("INSERT INTO brands (name) VALUES (:name) ON CONFLICT(name) DO NOTHING", {"name": maker["name"]})
+            execute("INSERT INTO brands (warehouse_id, name) VALUES (:active_wh, :name) ON CONFLICT(warehouse_id,name) DO NOTHING", {"name": maker["name"]})
     if article.category:
         cid = leaf or db.ensure_category(article.category)
-        links = fetchall("SELECT c.id,c.name,c.parent_id FROM categories c JOIN article_categories a ON c.id=a.category_id "
+        links = fetchall("SELECT c.id,c.name,c.parent_id FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) c JOIN (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) a ON c.id=a.category_id "
                          "WHERE a.article_barcode=:code", {"code": article.barcode})
         if cid and cid not in [r["id"] for r in links]:
             exclude = {"Senza categoria"}
@@ -597,7 +598,10 @@ def apply_inventory(inventory, mode, token, revision, directory, public_url, aud
     if not revision or revision != summary["revision"]:
         raise Changed
     descriptions = {entry.metadata["part"]: entry.article.description for entry in inventory.entries}
-    targets = {entry.article.barcode: entry.photos for entry in changes if entry.photos}
+    from .warehouse_catalog import review_import
+    reused = review_import(entry.article.barcode for entry in changes if not entry.former)
+    targets = {entry.article.barcode: entry.photos for entry in changes
+               if entry.photos and entry.article.barcode not in reused}
     moved = []
     with tempfile.TemporaryDirectory(dir=directory) as work:
         with ThreadPoolExecutor(max_workers=4) as pool:

@@ -1,3 +1,6 @@
 <label>{{ tr('Nome') }}<input name="name" required value="{{ place.name if place else '' }}" placeholder="{{ tr('Scaffale A3') }}"></label>
+<label>{{ tr('Edificio') }}<input name="building" value="{{ place.building if place else '' }}"></label>
+<label>{{ tr('Piano') }}<input name="floor_name" value="{{ place.floor_name if place else '' }}"></label>
+<label>{{ tr('Stanza') }}<input name="room" value="{{ place.room if place else '' }}"></label>
 <label>{{ tr('Posizione (facoltativa)') }}<input name="position" value="{{ place.position if place else '' }}" placeholder="{{ tr('Laboratorio / Piano 1') }}"></label>
 <label>{{ tr('Note') }}<textarea name="notes" rows="3">{{ place.notes if place else '' }}</textarea></label>

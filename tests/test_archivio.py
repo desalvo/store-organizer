@@ -46,7 +46,7 @@ def test_scan_permissions_and_explicit_consent(login, monkeypatch):
     page = catalog(client)
     assert 'data-open="scan"' in page and 'capture="environment"' in page
     assert "checked" not in re.search(r'<input id="use-vision"[^>]*>', page)[0]
-    db.upsert_user("reader", "Reader", "", "local", "sample")
+    db.upsert_user("reader", "Reader", "", "local", "sample", warehouse_ids=[1])
     reader, _ = login("reader", "sample")
     page = catalog(reader)
     for token in ('data-open="scan"', 'id="photo-form"', 'data-open="administration"', 'id="use-vision"'):

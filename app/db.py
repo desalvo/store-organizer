@@ -29,6 +29,10 @@ def init_db() -> None:
         _mark_migration("0.1.15-001", "Optional workshop plugin data")
     _seed_default_configs()
     _seed_initial_admin()
+    from .warehouse_schema import bootstrap
+    bootstrap()
+    if not _migration_applied("0.1.22-001"):
+        _mark_migration("0.1.22-001", "Warehouses, explicit access and shared catalogue cards")
     _apply_migrations()
     pending_locations = not _migration_applied("0.1.5-001")
     if legacy_directory:
@@ -43,9 +47,9 @@ def init_db() -> None:
         _mark_migration("0.1.5-001", "Shared stock locations and manufacturer profiles")
     if not _migration_applied("0.1.10-001"):
         # A previous import may have cached an empty path or just an identifier.
-        execute("""UPDATE article_batches SET location=(SELECT label FROM locations
+        execute("""UPDATE article_batches SET location=(SELECT label FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations
                    WHERE uid=article_batches.location_id)
-                   WHERE EXISTS (SELECT 1 FROM locations WHERE uid=article_batches.location_id
+                   WHERE warehouse_id=:active_wh AND EXISTS (SELECT 1 FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE uid=article_batches.location_id
                    AND label<>coalesce(article_batches.location,''))""")
         _mark_migration("0.1.10-001", "Optional item and part number barcodes")
     if not _migration_applied("0.1.12-001"):
@@ -55,22 +59,22 @@ def init_db() -> None:
     _backfill_categories_from_legacy_field()
     if not _migration_applied("0.1.3-002"):
         execute("""UPDATE batch_documents SET
-            article_barcode=(SELECT b.article_barcode FROM article_batches b WHERE b.id=batch_documents.batch_id),
-            article_name=(SELECT a.name FROM article_batches b JOIN articles a ON a.barcode=b.article_barcode WHERE b.id=batch_documents.batch_id),
-            batch_label=(SELECT b.batch_code FROM article_batches b WHERE b.id=batch_documents.batch_id)
-            WHERE article_barcode=''""")
-        for item in fetchall("SELECT barcode FROM articles"):
+            article_barcode=(SELECT b.article_barcode FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b WHERE b.id=batch_documents.batch_id),
+            article_name=(SELECT a.name FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b JOIN (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a ON a.barcode=b.article_barcode WHERE b.id=batch_documents.batch_id),
+            batch_label=(SELECT b.batch_code FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b WHERE b.id=batch_documents.batch_id)
+            WHERE warehouse_id=:active_wh AND article_barcode=''""")
+        for item in fetchall("SELECT barcode FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles"):
             record_stock(item["barcode"], "apertura")
         _mark_migration("0.1.3-002", "Independent batch archive and dated inventory observations")
 
 
 def record_stock(barcode, reason):
     """Observe the balance and latest priced lot (date then ID) or catalogue price."""
-    execute("""INSERT INTO inventory_history (barcode,name,brand,quantity,price,currency,reason)
-        SELECT a.barcode,a.name,a.brand,a.quantity,COALESCE(b.purchase_unit_price,a.price),
+    execute("""INSERT INTO inventory_history (warehouse_id, barcode,name,brand,quantity,price,currency,reason)
+        SELECT :active_wh,a.barcode,a.name,a.brand,a.quantity,COALESCE(b.purchase_unit_price,a.price),
                COALESCE(NULLIF(b.purchase_currency,''),NULLIF(a.currency,''),'EUR'),:reason
-        FROM articles a LEFT JOIN article_batches b ON b.id=(
-            SELECT id FROM article_batches WHERE article_barcode=a.barcode AND purchase_unit_price<>''
+        FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a LEFT JOIN (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b ON b.id=(
+            SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE article_barcode=a.barcode AND purchase_unit_price<>''
             ORDER BY COALESCE(NULLIF(batch_date,''),substr(CAST(created_at AS TEXT),1,10)) DESC,id DESC LIMIT 1)
         WHERE a.barcode=:code""", {"code":normalize_barcode(barcode), "reason":reason})
 
@@ -244,6 +248,9 @@ def create_schema() -> tuple[bool, bool]:
     numeric_key = database_backend() == "postgresql" and locations.preserve_numeric_key()
     _ensure_schema_columns()
     _scope_category_names()
+    from .warehouse_schema import schema
+    schema()
+    store.seed()
     execute("CREATE INDEX IF NOT EXISTS stock_location ON article_batches(location_id)")
     return numeric_key, legacy_directory
 
@@ -266,7 +273,7 @@ def _scope_category_names():
         if previous:
             execute("UPDATE sqlite_sequence SET seq=max(seq,:seq) WHERE name='categories'", previous)
     # NULL parents also need a unique sibling set. Retain old case-only variants.
-    execute("CREATE UNIQUE INDEX IF NOT EXISTS categories_siblings ON categories (coalesce(parent_id,0),name)")
+    # The sibling constraint is installed after the warehouse column is present.
 
 
 def _ensure_schema_columns() -> None:
@@ -371,7 +378,7 @@ def _apply_migrations() -> None:
 def _backfill_categories_from_legacy_field() -> None:
     """Populate category relations and guarantee that every article has one category."""
     default_id = ensure_default_category()
-    rows = fetchall("SELECT barcode, category FROM articles")
+    rows = fetchall("SELECT barcode, category FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles")
     for row in rows:
         if get_article_category_ids(row["barcode"]):
             continue
@@ -496,7 +503,7 @@ def list_config(section: str | None = None) -> list[dict]:
 
 
 @transaction()
-def upsert_article(article: Article, source: str = "local", raw_payload: object | None = None, quantity: int | None = None, *, category_id: int | None = None) -> None:
+def upsert_article(article: Article, source: str = "local", raw_payload: object | None = None, quantity: int | None = None, *, category_id: int | None = None, reserved=False) -> None:
     payload = json.dumps(raw_payload or {}, ensure_ascii=False) if not isinstance(raw_payload, str) else raw_payload
     data = asdict(article)
     data.setdefault("provenance", "")
@@ -505,7 +512,19 @@ def upsert_article(article: Article, source: str = "local", raw_payload: object 
     data["barcode"] = normalize_barcode(article.barcode)
     if not data["barcode"]:
         raise ValueError(tr("Codice articolo mancante."))
+    from . import warehouse_catalog as catalog
+    catalog.lock_code(data["barcode"])
     current = _lock_stock(data["barcode"])
+    data["card_uid"] = ""
+    if not current or reserved:
+        uid = catalog.decide(data["barcode"], locked=True)
+        if uid:
+            master = fetchone("SELECT brand FROM catalog_cards WHERE uid=:uid", dict(uid=uid))
+            data.update(card_uid=uid, name="", brand=master["brand"], description="", image_url="", brand_image_url="")
+    elif current["card_uid"]:
+        master = fetchone("SELECT * FROM catalog_cards WHERE uid=:uid", dict(uid=current["card_uid"]))
+        if all((master[k] or "") == (data[k] or "") for k in ("name","brand","description","image_url")):
+            data.update(card_uid=current["card_uid"], name="", description="", image_url="")
     if current:
         data["quantity_date"] = current["quantity_date"]
         quantity = current["quantity"]
@@ -514,9 +533,10 @@ def upsert_article(article: Article, source: str = "local", raw_payload: object 
     data["raw_payload"] = payload
     execute(
         """
-        INSERT INTO articles (barcode, name, brand, category, provenance, quantity, quantity_date, price, currency, description, image_url, brand_image_url, source, raw_payload)
-        VALUES (:barcode, :name, :brand, :category, :provenance, :quantity, :quantity_date, :price, :currency, :description, :image_url, :brand_image_url, :source, :raw_payload)
-        ON CONFLICT(barcode) DO UPDATE SET
+        INSERT INTO articles (warehouse_id, card_uid, barcode, name, brand, category, provenance, quantity, quantity_date, price, currency, description, image_url, brand_image_url, source, raw_payload)
+        VALUES (:active_wh, :card_uid, :barcode, :name, :brand, :category, :provenance, :quantity, :quantity_date, :price, :currency, :description, :image_url, :brand_image_url, :source, :raw_payload)
+        ON CONFLICT(warehouse_id,barcode) DO UPDATE SET
+            card_uid=EXCLUDED.card_uid,
             name=EXCLUDED.name,
             brand=EXCLUDED.brand,
             category=EXCLUDED.category,
@@ -534,6 +554,8 @@ def upsert_article(article: Article, source: str = "local", raw_payload: object 
         """,
         data,
     )
+    if current and current["card_uid"] != data["card_uid"]:
+        catalog.release_unused(current["card_uid"])
     existing = get_article_category_ids(article.barcode)
     if not existing:
         category_name = article.category.strip()
@@ -541,29 +563,33 @@ def upsert_article(article: Article, source: str = "local", raw_payload: object 
             category_id = ensure_category(category_name) if category_name else ensure_default_category()
         if category_id:
             assign_article_categories(article.barcode, [category_id])
-    if data["quantity"] > 0 and not fetchall("SELECT id FROM article_batches WHERE article_barcode = :barcode", {"barcode": normalize_barcode(article.barcode)}):
+    if data["quantity"] > 0 and not fetchall("SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE article_barcode = :barcode", {"barcode": normalize_barcode(article.barcode)}):
         create_article_batch(article.barcode, data["quantity"], data.get("quantity_date", "") or "", "", "Batch iniziale creato automaticamente")
     else:
         record_stock(article.barcode, "catalogo")
 
 
+@transaction()
 def update_article_details(barcode: str, name: str, description: str = "", image_url: str = "") -> dict | None:
     normalized = normalize_barcode(barcode)
-    if not fetchone("SELECT barcode FROM articles WHERE barcode = :barcode", {"barcode": normalized}):
+    from .warehouse_catalog import release_unused
+    old = _lock_stock(normalized)
+    if not old:
         return None
     execute(
         """
         UPDATE articles
-        SET name = :name, description = :description, image_url = :image_url, updated_at = CURRENT_TIMESTAMP
-        WHERE barcode = :barcode
+        SET card_uid='', name = :name, description = :description, image_url = :image_url, updated_at = CURRENT_TIMESTAMP
+        WHERE warehouse_id=:active_wh AND barcode = :barcode
         """,
         {"barcode": normalized, "name": (name or normalized).strip(), "description": description or "", "image_url": image_url or ""},
     )
+    release_unused(old["card_uid"])
     return get_article(normalized)
 
 
 def _lock_stock(barcode: str) -> dict | None:
-    query = "SELECT quantity, quantity_date FROM articles WHERE barcode = :barcode"
+    query = "SELECT quantity, quantity_date, card_uid FROM (SELECT * FROM articles WHERE warehouse_id=:active_wh) articles WHERE barcode = :barcode"
     if database_backend() == "postgresql":
         query += " FOR UPDATE"
     return fetchone(query, {"barcode": normalize_barcode(barcode)})
@@ -585,10 +611,10 @@ def update_article_quantity(barcode: str, quantity: int, quantity_date: str | No
             raise stock_codes.Conflict(tr("Per aggiungere seriali modifica il lotto esistente."))
         if location_id is not None:
             uid, label = locations.assignment(location_id)
-            execute("UPDATE article_batches SET location_id=:uid,location=:label WHERE id=:id",
+            execute("UPDATE article_batches SET location_id=:uid,location=:label WHERE warehouse_id=:active_wh AND id=:id",
                     dict(uid=uid, label=label, id=batches[0]["id"]))
         execute(
-            "UPDATE article_batches SET quantity=:quantity, batch_date=:date, updated_at=CURRENT_TIMESTAMP WHERE id=:id",
+            "UPDATE article_batches SET quantity=:quantity, batch_date=:date, updated_at=CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND id=:id",
             {"id": batches[0]["id"], "quantity": quantity, "date": date},
         )
         _sync_article_quantity_from_batches(normalized)
@@ -598,24 +624,24 @@ def update_article_quantity(barcode: str, quantity: int, quantity_date: str | No
     elif location_id or serial_numbers or purchase_url:
         raise stock_codes.Conflict(tr("Indica una quantità positiva per creare il primo lotto."))
     else:
-        execute("UPDATE articles SET quantity=0, quantity_date=:date, updated_at=CURRENT_TIMESTAMP WHERE barcode=:barcode",
+        execute("UPDATE articles SET quantity=0, quantity_date=:date, updated_at=CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND barcode=:barcode",
                 {"barcode": normalized, "date": date})
         record_stock(normalized, "rettifica")
     return get_article(normalized)
 
 
 def get_article(barcode: str) -> Optional[dict]:
-    row = fetchone("SELECT * FROM articles WHERE barcode = :barcode", {"barcode": normalize_barcode(barcode)})
+    row = fetchone("SELECT * FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE barcode = :barcode", {"barcode": normalize_barcode(barcode)})
     return _hydrate_article_categories(row) if row else None
 
 
 def resolve_article_code(value):
     """Follow a former identifier only when it has a single unambiguous owner."""
     code = normalize_barcode(value)
-    if not code or fetchone("SELECT barcode FROM articles WHERE barcode=:code", {"code": code}):
+    if not code or fetchone("SELECT barcode FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE barcode=:code", {"code": code}):
         return code
     matches = [row["barcode"] for row in fetchall(
-        "SELECT barcode,inventree_data FROM articles WHERE inventree_search LIKE :term",
+        "SELECT barcode,inventree_data FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE inventree_search LIKE :term",
         {"term": "%" + code + "%"})
         if code in json.loads(row["inventree_data"] or "{}").get("aliases", [])]
     return matches[0] if len(matches) == 1 else code
@@ -636,7 +662,7 @@ def _article_search(query, params, backend):
     path = _fold_path(term)
     params["q"] = "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
     params["places"] = [p["uid"] for p in locations.options() if path in _fold_path(p["label"])]
-    directory = {c["id"]: c for c in fetchall("SELECT id,name,parent_id FROM categories")}
+    directory = {c["id"]: c for c in fetchall("SELECT id,name,parent_id FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) categories")}
     params["categories"] = [c["id"] for c in directory.values()
                             if path in _fold_path(_category_path(c, directory))]
     if backend == "sqlite":
@@ -648,13 +674,13 @@ def _article_search(query, params, backend):
         by_category = "ac.category_id = ANY(:categories)"
         by_place = "b.location_id = ANY(:places)"
     category_test = " ".join((
-        "EXISTS (SELECT 1 FROM article_categories ac JOIN categories c ON c.id=ac.category_id",
-        "WHERE ac.article_barcode=a.barcode AND (", by_category,
+        "EXISTS (SELECT 1 FROM article_categories ac JOIN categories c ON c.id=ac.category_id AND c.warehouse_id=ac.warehouse_id",
+        "WHERE ac.warehouse_id=:active_wh AND ac.article_barcode=a.barcode AND (", by_category,
         "" if category else "OR c.description LIKE :q ESCAPE '!'", "))"))
     if category:
         return category_test
     location_test = " ".join((
-        "a.barcode IN (SELECT b.article_barcode FROM article_batches b WHERE", by_place,
+        "a.barcode IN (SELECT b.article_barcode FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b WHERE", by_place,
         "OR (coalesce(b.location_id,'')='' AND b.location LIKE :q ESCAPE '!')",
         "" if location else "OR b.batch_code LIKE :q ESCAPE '!' OR b.serial_numbers LIKE :q ESCAPE '!'", ")"))
     if location:
@@ -663,7 +689,7 @@ def _article_search(query, params, backend):
         columns = ("barcode", "name", "brand", "provenance", "category", "description",
                    "shared_data", "inventree_search", "item_barcode", "pn_barcode")
         text = " OR ".join(f"a.{column} LIKE :q ESCAPE '!'" for column in columns)
-        assigned = """EXISTS (SELECT 1 FROM work_records w WHERE w.article=a.barcode
+        assigned = """EXISTS (SELECT 1 FROM (SELECT * FROM work_records WHERE warehouse_id=:active_wh) w WHERE w.article=a.barcode
                        AND w.kind='lent' AND w.payload LIKE :q ESCAPE '!')"""
         result = f"({text} OR {category_test} OR {location_test} OR {assigned})"
     return result if backend == "sqlite" else result.replace(" LIKE ", " ILIKE ")
@@ -682,7 +708,7 @@ def list_articles(query: str = "", min_quantity: int | None = None) -> list[dict
     where_sql = " WHERE " + " AND ".join(conditions) if conditions else ""
     order_sql = "a.name COLLATE NOCASE" if backend == "sqlite" else "lower(a.name)"
     # Conditions and ordering above are constants. Search terms use bind variables.
-    sql = "SELECT a.* FROM articles a\n" + where_sql + "\nORDER BY " + order_sql  # nosec B608
+    sql = "SELECT a.* FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a\n" + where_sql + "\nORDER BY " + order_sql  # nosec B608
     rows = fetchall(sql, params)
     return [_hydrate_article_categories(row) for row in rows]
 
@@ -704,7 +730,7 @@ def _category_path(row: dict, directory=None) -> str:
     seen = {row["id"]}
     while parent_id and parent_id not in seen:
         parent = (directory.get(parent_id) if directory is not None else
-                  fetchone("SELECT id, name, parent_id FROM categories WHERE id = :id", {"id": parent_id}))
+                  fetchone("SELECT id, name, parent_id FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) categories WHERE id = :id", {"id": parent_id}))
         if not parent:
             break
         seen.add(parent["id"])
@@ -715,11 +741,12 @@ def _category_path(row: dict, directory=None) -> str:
 
 def _hydrate_article_categories(article: dict) -> dict:
     article = dict(article)
+    article["catalog_shared"] = bool(article.pop("card_uid", ""))
     categories = fetchall(
         """
         SELECT c.id, c.name, c.description, c.color, c.parent_id
-        FROM categories c
-        JOIN article_categories ac ON ac.category_id = c.id
+        FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) c
+        JOIN (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) ac ON ac.category_id = c.id
         WHERE ac.article_barcode = :barcode
         ORDER BY lower(c.name)
         """,
@@ -750,9 +777,9 @@ def list_categories() -> list[dict]:
     rows = fetchall(
         """
         SELECT c.*, COALESCE(article_counts.count, 0) AS direct_article_count, COALESCE(child_counts.count, 0) AS child_count
-        FROM categories c
-        LEFT JOIN (SELECT category_id, COUNT(*) AS count FROM article_categories GROUP BY category_id) article_counts ON article_counts.category_id = c.id
-        LEFT JOIN (SELECT parent_id, COUNT(*) AS count FROM categories WHERE parent_id IS NOT NULL GROUP BY parent_id) child_counts ON child_counts.parent_id = c.id
+        FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) c
+        LEFT JOIN (SELECT category_id, COUNT(*) AS count FROM (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) article_categories GROUP BY category_id) article_counts ON article_counts.category_id = c.id
+        LEFT JOIN (SELECT parent_id, COUNT(*) AS count FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) categories WHERE parent_id IS NOT NULL GROUP BY parent_id) child_counts ON child_counts.parent_id = c.id
         ORDER BY COALESCE(c.parent_id, c.id), c.parent_id IS NOT NULL, lower(c.name)
         """
     )
@@ -782,7 +809,7 @@ def list_categories() -> list[dict]:
 
 
 def get_category(category_id: int) -> Optional[dict]:
-    row = fetchone("SELECT * FROM categories WHERE id = :id", {"id": int(category_id)})
+    row = fetchone("SELECT * FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) categories WHERE id = :id", {"id": int(category_id)})
     if not row:
         return None
     item=dict(row)
@@ -796,7 +823,7 @@ def _lock_categories():
 
 
 def _sibling(name, parent_id, exclude=None):
-    rows = fetchall("""SELECT id,name FROM categories
+    rows = fetchall("""SELECT id,name FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) categories
         WHERE coalesce(parent_id,0)=coalesce(:parent,0) ORDER BY id""", {"parent":parent_id})
     matches = [r for r in rows if r["id"] != exclude and r["name"].strip().casefold() == name.casefold()]
     if matches:
@@ -838,13 +865,13 @@ def upsert_category(name: str, description: str = "", color: str = "", category_
     category_id = category_id or other
     params = dict(id=category_id, name=name, description=description or "", color=color or "", parent_id=parent_id)
     if category_id:
-        execute("""UPDATE articles SET category=:name WHERE category=(SELECT name FROM categories WHERE id=:id)
-                AND barcode IN (SELECT article_barcode FROM article_categories WHERE category_id=:id)""", params)
+        execute("""UPDATE articles SET category=:name WHERE warehouse_id=:active_wh AND category=(SELECT name FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) categories WHERE id=:id)
+                AND barcode IN (SELECT article_barcode FROM (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) article_categories WHERE category_id=:id)""", params)
         execute("""UPDATE categories SET name=:name, description=:description, color=:color,
-                parent_id=:parent_id, updated_at=CURRENT_TIMESTAMP WHERE id=:id""", params)
+                parent_id=:parent_id, updated_at=CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND id=:id""", params)
         return category_id
-    return fetchone("""INSERT INTO categories (name,description,color,parent_id)
-                        VALUES (:name,:description,:color,:parent_id) RETURNING id""", params)["id"]
+    return fetchone("""INSERT INTO categories (warehouse_id, name,description,color,parent_id)
+                        VALUES (:active_wh, :name,:description,:color,:parent_id) RETURNING id""", params)["id"]
 
 
 def ensure_default_category() -> int:
@@ -853,7 +880,7 @@ def ensure_default_category() -> int:
 
 def get_article_category_ids(barcode: str) -> list[int]:
     rows = fetchall(
-        "SELECT category_id FROM article_categories WHERE article_barcode = :barcode ORDER BY category_id",
+        "SELECT category_id FROM (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) article_categories WHERE article_barcode = :barcode ORDER BY category_id",
         {"barcode": normalize_barcode(barcode)},
     )
     return [int(row["category_id"]) for row in rows]
@@ -872,12 +899,12 @@ def assign_article_categories(barcode: str, category_ids: Iterable[int], require
             ids.append(cid)
     if require_at_least_one and not ids:
         raise ValueError(tr("Ogni articolo deve conservare almeno una categoria."))
-    execute("DELETE FROM article_categories WHERE article_barcode = :barcode", {"barcode": normalized})
+    execute("DELETE FROM article_categories WHERE warehouse_id=:active_wh AND article_barcode = :barcode", {"barcode": normalized})
     for cid in ids:
         execute(
             """
-            INSERT INTO article_categories (article_barcode, category_id)
-            VALUES (:barcode, :category_id)
+            INSERT INTO article_categories (warehouse_id, article_barcode, category_id)
+            VALUES (:active_wh, :barcode, :category_id)
             ON CONFLICT(article_barcode, category_id) DO NOTHING
             """,
             {"barcode": normalized, "category_id": cid},
@@ -892,7 +919,7 @@ def _category_descendant_ids(category_id: int) -> list[int]:
         if current in result:
             continue
         result.append(current)
-        children = fetchall("SELECT id FROM categories WHERE parent_id = :id", {"id": current})
+        children = fetchall("SELECT id FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) categories WHERE parent_id = :id", {"id": current})
         pending.extend(int(row["id"]) for row in children)
     return result
 
@@ -902,10 +929,10 @@ def _ensure_articles_have_category(barcodes: list[str]) -> None:
         return
     default_id = ensure_default_category()
     for barcode in sorted(set(barcodes)):
-        existing = fetchone("SELECT COUNT(*) AS count FROM article_categories WHERE article_barcode = :barcode", {"barcode": barcode})
+        existing = fetchone("SELECT COUNT(*) AS count FROM (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) article_categories WHERE article_barcode = :barcode", {"barcode": barcode})
         if int(existing["count"] if existing else 0) == 0 and default_id:
             execute(
-                "INSERT INTO article_categories (article_barcode, category_id) VALUES (:barcode, :category_id)",
+                "INSERT INTO article_categories (warehouse_id, article_barcode, category_id) VALUES (:active_wh, :barcode, :category_id)",
                 {"barcode": barcode, "category_id": int(default_id)},
             )
 
@@ -915,23 +942,23 @@ def delete_category(category_id: int) -> tuple[bool, str]:
     category_id = int(category_id)
     if database_backend() == "postgresql":
         execute("LOCK TABLE categories IN SHARE ROW EXCLUSIVE MODE")
-    if not fetchone("SELECT id FROM categories WHERE id = :id", {"id": category_id}):
+    if not fetchone("SELECT id FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) categories WHERE id = :id", {"id": category_id}):
         return False, tr("Categoria non trovata.")
     ids = _category_descendant_ids(category_id)
     article_rows = []
     for cid in ids:
-        article_rows.extend(fetchall("SELECT DISTINCT article_barcode FROM article_categories WHERE category_id = :id", {"id": cid}))
+        article_rows.extend(fetchall("SELECT DISTINCT article_barcode FROM (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) article_categories WHERE category_id = :id", {"id": cid}))
     affected_barcodes = [row["article_barcode"] for row in article_rows]
     for cid in ids:
-        execute("DELETE FROM article_categories WHERE category_id = :id", {"id": cid})
+        execute("DELETE FROM article_categories WHERE warehouse_id=:active_wh AND category_id = :id", {"id": cid})
     # cancellare prima i figli evita violazioni dei vincoli parent_id
     for cid in reversed(ids):
-        execute("DELETE FROM categories WHERE id = :id", {"id": cid})
+        execute("DELETE FROM categories WHERE warehouse_id=:active_wh AND id = :id", {"id": cid})
     _ensure_articles_have_category(affected_barcodes)
     for barcode in set(affected_barcodes):
-        execute("""UPDATE articles SET category=(SELECT c.name FROM categories c
-            JOIN article_categories ac ON ac.category_id=c.id WHERE ac.article_barcode=:key
-            ORDER BY c.id LIMIT 1) WHERE barcode=:key""", {"key":barcode})
+        execute("""UPDATE articles SET category=(SELECT c.name FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) c
+            JOIN (SELECT * FROM article_categories WHERE warehouse_id=:active_wh) ac ON ac.category_id=c.id WHERE ac.article_barcode=:key
+            ORDER BY c.id LIMIT 1) WHERE warehouse_id=:active_wh AND barcode=:key""", {"key":barcode})
     child_count = max(0, len(ids) - 1)
     return True, tr("Categoria eliminata. Sottocategorie eliminate: {}.", child_count)
 
@@ -943,14 +970,16 @@ def delete_article(barcode: str) -> bool:
     if not locked:
         return False
     if locked["quantity"] or fetchone(
-            "SELECT id FROM article_batches WHERE article_barcode=:code AND quantity<>0 LIMIT 1", {"code": normalized}):
+            "SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE article_barcode=:code AND quantity<>0 LIMIT 1", {"code": normalized}):
         raise ValueError(tr("Eliminazione bloccata. L’articolo ha ancora una giacenza."))
     from .plugins.workshop.store import move_identity
     move_identity(normalized)
     record_stock(normalized, "eliminazione")
-    execute("DELETE FROM article_batches WHERE article_barcode = :barcode", {"barcode": normalized})
-    execute("DELETE FROM article_categories WHERE article_barcode = :barcode", {"barcode": normalized})
-    result = execute("DELETE FROM articles WHERE barcode = :barcode", {"barcode": normalized})
+    execute("DELETE FROM article_batches WHERE warehouse_id=:active_wh AND article_barcode = :barcode", {"barcode": normalized})
+    execute("DELETE FROM article_categories WHERE warehouse_id=:active_wh AND article_barcode = :barcode", {"barcode": normalized})
+    result = execute("DELETE FROM articles WHERE warehouse_id=:active_wh AND barcode = :barcode", {"barcode": normalized})
+    from .warehouse_catalog import release_unused
+    release_unused(locked["card_uid"])
     return bool(getattr(result, "rowcount", 0))
 
 
@@ -959,9 +988,9 @@ def label_stock(barcode, *, lock=False):
     if lock:
         _lock_stock(barcode)
     return fetchone("""
-        SELECT name, quantity, COALESCE((SELECT MAX(id) FROM article_batches
+        SELECT name, quantity, COALESCE((SELECT MAX(id) FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches
           WHERE article_barcode = a.barcode), 0) AS last_batch
-        FROM articles a WHERE barcode = :barcode
+        FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a WHERE barcode = :barcode
     """, {"barcode": barcode})
 
 
@@ -974,8 +1003,8 @@ def create_article_batch(barcode: str, quantity: int, batch_date: str = "", seri
     location_id, location = locations.assignment(location_id, location)
     row = fetchone(
         """
-        INSERT INTO article_batches (article_barcode, batch_date, batch_code, quantity, purchase_unit_price, serial_numbers, notes, location, purchase_currency, location_id, purchase_url)
-        VALUES (:barcode, :batch_date, :batch_code, :quantity, :purchase_unit_price, :serial_numbers, :notes, :location, :currency, :location_id, :purchase_url) RETURNING id
+        INSERT INTO article_batches (warehouse_id, article_barcode, batch_date, batch_code, quantity, purchase_unit_price, serial_numbers, notes, location, purchase_currency, location_id, purchase_url)
+        VALUES (:active_wh, :barcode, :batch_date, :batch_code, :quantity, :purchase_unit_price, :serial_numbers, :notes, :location, :currency, :location_id, :purchase_url) RETURNING id
         """,
         {"barcode": normalized, "batch_date": (batch_date or "")[:10], "batch_code": (batch_code or "").strip(), "quantity": int(quantity or 0), "purchase_unit_price": (purchase_unit_price or "").strip(), "serial_numbers": serial_numbers or "", "notes": notes or "", "location": location, "location_id": location_id, "currency": purchase_currency or "", "purchase_url": profiles.purchase_link(purchase_url)},
     )
@@ -990,7 +1019,7 @@ def delete_article_batch(batch_id: int) -> dict | None:
         return None
     barcode = normalize_barcode(batch["article_barcode"])
     _lock_stock(barcode)
-    execute("DELETE FROM article_batches WHERE id = :id", {"id": int(batch_id)})
+    execute("DELETE FROM article_batches WHERE warehouse_id=:active_wh AND id = :id", {"id": int(batch_id)})
     _sync_article_quantity_from_batches(barcode, "lotto rimosso")
     return {"deleted": True, "article_barcode": barcode, "id": int(batch_id)}
 
@@ -1028,7 +1057,7 @@ def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", ser
         """
         UPDATE article_batches
         SET quantity = :quantity, purchase_url=COALESCE(:purchase_url,purchase_url), purchase_currency=COALESCE(:currency,purchase_currency), location = COALESCE(:location, location), location_id=COALESCE(:location_id, location_id), batch_date = :batch_date, batch_code = :batch_code, purchase_unit_price = :purchase_unit_price, serial_numbers = :serial_numbers, notes = :notes, updated_at = CURRENT_TIMESTAMP
-        WHERE id = :id
+        WHERE warehouse_id=:active_wh AND id = :id
         """,
         {
             "id": int(batch_id),
@@ -1048,7 +1077,7 @@ def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", ser
 
 
 def list_article_batches(barcode: str) -> list[dict]:
-    rows = fetchall("SELECT b.*,l.label AS shelf_label FROM article_batches b LEFT JOIN locations l ON b.location_id=l.uid WHERE b.article_barcode = :barcode ORDER BY COALESCE(batch_date, '') DESC, b.id DESC", {"barcode": normalize_barcode(barcode)})
+    rows = fetchall("SELECT b.*,l.label AS shelf_label FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b LEFT JOIN (SELECT * FROM locations WHERE warehouse_id=:active_wh) l ON b.location_id=l.uid WHERE b.article_barcode = :barcode ORDER BY COALESCE(batch_date, '') DESC, b.id DESC", {"barcode": normalize_barcode(barcode)})
     batches=[]
     for row in rows:
         item=dict(row)
@@ -1059,16 +1088,16 @@ def list_article_batches(barcode: str) -> list[dict]:
 
 
 def _sync_article_quantity_from_batches(barcode: str, reason="lotto") -> None:
-    row = fetchone("SELECT COALESCE(SUM(quantity), 0) AS total, MAX(batch_date) AS last_date FROM article_batches WHERE article_barcode = :barcode", {"barcode": normalize_barcode(barcode)})
+    row = fetchone("SELECT COALESCE(SUM(quantity), 0) AS total, MAX(batch_date) AS last_date FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE article_barcode = :barcode", {"barcode": normalize_barcode(barcode)})
     if row:
         from .plugins.workshop.store import check_stock
         check_stock(normalize_barcode(barcode), row["total"])
-        execute("UPDATE articles SET quantity = :quantity, quantity_date = :quantity_date, updated_at=CURRENT_TIMESTAMP WHERE barcode = :barcode", {"quantity": int(row["total"] or 0), "quantity_date": row["last_date"] or "", "barcode": normalize_barcode(barcode)})
+        execute("UPDATE articles SET quantity = :quantity, quantity_date = :quantity_date, updated_at=CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND barcode = :barcode", {"quantity": int(row["total"] or 0), "quantity_date": row["last_date"] or "", "barcode": normalize_barcode(barcode)})
         record_stock(barcode, reason)
 
 
 def get_article_batch(batch_id: int) -> dict | None:
-    row = fetchone("SELECT b.*,l.label AS shelf_label, a.name AS article_name, a.brand AS article_brand, a.image_url AS article_image_url FROM article_batches b JOIN articles a ON a.barcode = b.article_barcode LEFT JOIN locations l ON b.location_id=l.uid WHERE b.id = :id", {"id": int(batch_id)})
+    row = fetchone("SELECT b.*,l.label AS shelf_label, a.name AS article_name, a.brand AS article_brand, a.image_url AS article_image_url FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b JOIN (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a ON a.barcode = b.article_barcode LEFT JOIN (SELECT * FROM locations WHERE warehouse_id=:active_wh) l ON b.location_id=l.uid WHERE b.id = :id", {"id": int(batch_id)})
     if not row:
         return None
     item=dict(row)
@@ -1087,8 +1116,8 @@ def add_batch_document(batch_id: int, original_filename: str, stored_filename: s
         return None
     row = fetchone(
         """
-        INSERT INTO batch_documents (batch_id, original_filename, stored_filename, content_type, size_bytes, kind, retain_until, article_barcode, article_name, batch_label)
-        VALUES (:batch_id, :original_filename, :stored_filename, :content_type, :size_bytes, :kind, :until, :code, :name, :label) RETURNING id
+        INSERT INTO batch_documents (warehouse_id, batch_id, original_filename, stored_filename, content_type, size_bytes, kind, retain_until, article_barcode, article_name, batch_label)
+        VALUES (:active_wh, :batch_id, :original_filename, :stored_filename, :content_type, :size_bytes, :kind, :until, :code, :name, :label) RETURNING id
         """,
         {"batch_id": int(batch_id), "original_filename": original_filename, "stored_filename": stored_filename, "content_type": content_type or "", "size_bytes": int(size_bytes or 0),
          "kind":kind, "until":retain_until, "code":batch["article_barcode"], "name":batch["article_name"], "label":batch["batch_code"]},
@@ -1097,11 +1126,11 @@ def add_batch_document(batch_id: int, original_filename: str, stored_filename: s
 
 
 def list_batch_documents(batch_id: int) -> list[dict]:
-    return fetchall("SELECT * FROM batch_documents WHERE batch_id = :batch_id ORDER BY created_at DESC, id DESC", {"batch_id": int(batch_id)})
+    return fetchall("SELECT * FROM (SELECT * FROM batch_documents WHERE warehouse_id=:active_wh) batch_documents WHERE batch_id = :batch_id ORDER BY created_at DESC, id DESC", {"batch_id": int(batch_id)})
 
 
 def get_batch_document(document_id: int) -> dict | None:
-    row = fetchone("SELECT * FROM batch_documents WHERE id = :id", {"id": int(document_id)})
+    row = fetchone("SELECT * FROM (SELECT * FROM batch_documents WHERE warehouse_id=:active_wh) batch_documents WHERE id = :id", {"id": int(document_id)})
     return dict(row) if row else None
 
 
@@ -1136,7 +1165,7 @@ def brand_names(article):
 
 def list_articles_by_brand(brand: str) -> list[dict]:
     name = brand.strip()
-    rows = fetchall("SELECT * FROM articles WHERE brand=:name OR inventree_data <> '' ORDER BY lower(name)",
+    rows = fetchall("SELECT * FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE brand=:name OR inventree_data <> '' ORDER BY lower(name)",
                     {"name": name})
     return [_hydrate_article_categories(row) for row in rows if name in brand_names(row)]
 
@@ -1148,9 +1177,9 @@ def upsert_brand(name: str, website_url: str = "", logo_url: str = "", source_ur
     payload = json.dumps(raw_payload or {}, ensure_ascii=False) if not isinstance(raw_payload, str) else raw_payload
     execute(
         """
-        INSERT INTO brands (name, website_url, logo_url, source_url, raw_payload)
-        VALUES (:name, :website_url, :logo_url, :source_url, :raw_payload)
-        ON CONFLICT(name) DO UPDATE SET website_url=EXCLUDED.website_url, logo_url=EXCLUDED.logo_url, source_url=EXCLUDED.source_url, raw_payload=EXCLUDED.raw_payload, updated_at=CURRENT_TIMESTAMP
+        INSERT INTO brands (warehouse_id, name, website_url, logo_url, source_url, raw_payload)
+        VALUES (:active_wh, :name, :website_url, :logo_url, :source_url, :raw_payload)
+        ON CONFLICT(warehouse_id,name) DO UPDATE SET website_url=EXCLUDED.website_url, logo_url=EXCLUDED.logo_url, source_url=EXCLUDED.source_url, raw_payload=EXCLUDED.raw_payload, updated_at=CURRENT_TIMESTAMP
         """,
         {"name": name, "website_url": website_url or "", "logo_url": logo_url or "", "source_url": source_url or "", "raw_payload": payload},
     )
@@ -1158,15 +1187,15 @@ def upsert_brand(name: str, website_url: str = "", logo_url: str = "", source_ur
 
 
 def get_brand(name: str) -> Optional[dict]:
-    row = fetchone("SELECT * FROM brands WHERE name = :name", {"name": (name or "").strip()})
+    row = fetchone("SELECT * FROM (SELECT * FROM brands WHERE warehouse_id=:active_wh) brands WHERE name = :name", {"name": (name or "").strip()})
     return dict(row) if row else None
 
 
 def list_brands() -> list[dict]:
     producers = {row["name"]: dict(row, image_url=row.get("logo_url"), article_count=0, total_quantity=0)
-                 for row in fetchall("SELECT name,website_url,logo_url,source_url,profile_data FROM brands WHERE name<>''")}
+                 for row in fetchall("SELECT name,website_url,logo_url,source_url,profile_data FROM (SELECT * FROM brands WHERE warehouse_id=:active_wh) brands WHERE name<>''")}
     codes = {}
-    for article in fetchall("SELECT brand,brand_image_url,inventree_data,quantity FROM articles"):
+    for article in fetchall("SELECT brand,brand_image_url,inventree_data,quantity FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles"):
         for manufacturer in json.loads(article.get("inventree_data") or "{}").get("manufacturers", []):
             if manufacturer.get("code"):
                 codes.setdefault(manufacturer.get("name"), set()).add(manufacturer["code"])
@@ -1186,7 +1215,7 @@ def delete_brand(name: str) -> tuple[bool, str]:
     normalized = (name or "").strip()
     if list_articles_by_brand(normalized):
         return False, tr("Il produttore è ancora associato ad articoli. Modifica prima gli articoli collegati.")
-    result = execute("DELETE FROM brands WHERE name = :name", {"name": normalized})
+    result = execute("DELETE FROM brands WHERE warehouse_id=:active_wh AND name = :name", {"name": normalized})
     return bool(getattr(result, "rowcount", 0)), tr("Produttore eliminato.")
 
 
@@ -1197,14 +1226,14 @@ def update_brand_metadata(name: str, website_url: str = "", logo_url: str = "", 
     if clear_logo:
         upsert_brand(name, website_url=website_url, logo_url="", source_url=source_url or website_url, raw_payload={"source": "manual_brand_update", "logo_cleared": True})
         execute(
-            "UPDATE articles SET brand_image_url = '', updated_at = CURRENT_TIMESTAMP WHERE brand = :name",
+            "UPDATE articles SET brand_image_url = '', updated_at = CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND brand = :name",
             {"name": name},
         )
     else:
         upsert_brand(name, website_url=website_url, logo_url=logo_url, source_url=source_url or website_url, raw_payload={"source": "manual_brand_update"})
         if logo_url:
             execute(
-                "UPDATE articles SET brand_image_url = :logo_url, updated_at = CURRENT_TIMESTAMP WHERE brand = :name",
+                "UPDATE articles SET brand_image_url = :logo_url, updated_at = CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND brand = :name",
                 {"name": name, "logo_url": logo_url},
             )
     return get_brand_summary(name)
@@ -1245,7 +1274,7 @@ def get_user_by_username(username: str) -> Optional[dict]:
 
 
 @transaction()
-def upsert_user(username: str, display_name: str, email: str, auth_type: str, password: str | None = None, external_id: str = "", role: str = "reader", is_admin: bool | None = None, is_active: bool = True) -> None:
+def upsert_user(username: str, display_name: str, email: str, auth_type: str, password: str | None = None, external_id: str = "", role: str = "reader", is_admin: bool | None = None, is_active: bool = True, *, warehouse_ids=None) -> None:
     role = role if role in {"reader", "writer", "admin"} else "reader"
     admin_flag = (role == "admin") if is_admin is None else bool(is_admin or role == "admin")
     existing = get_user_by_username(username)
@@ -1281,6 +1310,9 @@ def upsert_user(username: str, display_name: str, email: str, auth_type: str, pa
             "is_active": _bool(is_active),
         },
     )
+    if warehouse_ids is not None or (existing and existing["is_admin"] and not admin_flag):
+        from .warehouses import assign
+        assign(get_user_by_username(username)["id"], warehouse_ids or [])
 
 
 def add_audit_log(actor: str, action: str, target: str = "", details: str = "", ip_address: str = "", user_agent: str = "") -> None:
@@ -1304,12 +1336,12 @@ def check_transfer_serials(serials, selected, amount, expected):
 @transaction()
 def transfer_batch(batch_id, destination, amount, expected, origin, selected):
     """Move a lot or split it without booking a stock variation or duplicating documents."""
-    row = fetchone("SELECT article_barcode FROM article_batches WHERE id=:id", {"id": batch_id})
+    row = fetchone("SELECT article_barcode FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE id=:id", {"id": batch_id})
     if not row or not _lock_stock(row["article_barcode"]):
         raise LookupError
     uid, label = locations.assignment(destination)
     if database_backend() == "postgresql":
-        fetchone("SELECT id FROM article_batches WHERE id=:id FOR UPDATE", {"id": batch_id})
+        fetchone("SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE id=:id FOR UPDATE", {"id": batch_id})
     batch = get_article_batch(batch_id)
     if (not batch or batch["article_barcode"] != row["article_barcode"]
             or (batch["location_id"] or "") != origin or batch["quantity"] != expected):
@@ -1319,7 +1351,7 @@ def transfer_batch(batch_id, destination, amount, expected, origin, selected):
     params = dict(batch, uid=uid, label=label, amount=amount)
     if amount == expected:
         execute("""UPDATE article_batches SET location_id=:uid, location=:label,
-                   updated_at=CURRENT_TIMESTAMP WHERE id=:id""", params)
+                   updated_at=CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND id=:id""", params)
         return batch_id
     serials = [s.strip() for s in (batch["serial_numbers"] or "").splitlines() if s.strip()]
     check_transfer_serials(serials, selected, amount, expected)
@@ -1328,10 +1360,10 @@ def transfer_batch(batch_id, destination, amount, expected, origin, selected):
                   moved="\n".join(s for s in serials if s in moved),
                   lineage=f"{batch['transfer_path'] or ''}{batch_id} ")
     execute("""UPDATE article_batches SET quantity=quantity-:amount, serial_numbers=:remaining,
-               updated_at=CURRENT_TIMESTAMP WHERE id=:id""", params)
+               updated_at=CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND id=:id""", params)
     part = fetchone("""INSERT INTO article_batches
-        (article_barcode, batch_date, batch_code, quantity, purchase_unit_price, purchase_currency,
+        (warehouse_id, article_barcode, batch_date, batch_code, quantity, purchase_unit_price, purchase_currency,
          serial_numbers, notes, location, location_id, offer_data, transfer_path, purchase_url)
-        VALUES (:article_barcode, :batch_date, :batch_code, :amount, :purchase_unit_price, :purchase_currency,
+        VALUES (:active_wh, :article_barcode, :batch_date, :batch_code, :amount, :purchase_unit_price, :purchase_currency,
                 :moved, :notes, :label, :uid, :offer_data, :lineage, :purchase_url) RETURNING id""", params)
     return int(part["id"])

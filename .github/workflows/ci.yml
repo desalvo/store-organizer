@@ -36,7 +36,7 @@ jobs:
       - run: python .handoff/validate.py
       - run: python -m compileall -q app tests scripts wsgi.py docker-entrypoint.py
       - run: node --check app/static/js/app.js && node --check app/static/js/product_photo.js && node --check app/static/js/labels.js && node --check app/static/js/archivio.js && node --check app/static/js/vision.js && node --check app/static/js/locations.js && node --check app/static/js/company_web.js && node --check app/static/js/equipment.js && node --check app/static/js/reader.js && node --check app/static/js/dispatch.js && node --check app/static/js/scan.js && node --check app/static/js/print_labels.js && node --check app/static/js/stock_codes.js && node --check app/static/js/language.js && node --check app/static/js/bulk.js && node --check app/static/js/workshop.js
-      - run: for file in app/static/js/{spatial,mapper,ar,scene,xr,survey,qr-worker}.js; do node --check "$file"; done
+      - run: for file in app/static/js/{spatial,mapper,ar,scene,xr,survey,qr-worker,warehouses}.js; do node --check "$file"; done
       - run: python -m pytest -q --cov=app --cov-report=term-missing
       - name: Observe public catalogue responses to the sample PN
         if: >-
@@ -168,7 +168,7 @@ jobs:
       SOURCE: ${{ github.sha }}
       PUBLISH: >-
         ${{ github.repository == 'desalvo/store-organizer' && github.event_name == 'push' &&
-            github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[dockerhub-0.1.21]') }}
+            github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[dockerhub-0.1.22]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -200,11 +200,11 @@ jobs:
             docker build --platform linux/amd64 --provenance=false --sbom=false \
               --label "org.opencontainers.image.source=https://github.com/desalvo/store-organizer" \
               --label "org.opencontainers.image.revision=$SOURCE" \
-              --label "org.opencontainers.image.version=0.1.21" \
+              --label "org.opencontainers.image.version=0.1.22" \
               -t "$STORE_ORGANIZER_IMAGE" "$RUNNER_TEMP/source"
             docker compose up --no-build --wait --wait-timeout 180
             test "$(docker inspect -f '{{.Image}}' store-organizer)" = "$(docker image inspect -f '{{.Id}}' "$STORE_ORGANIZER_IMAGE")"
-            docker compose exec -T store-organizer python -c "from app.metadata import APP_VERSION, APP_BUILD; assert (APP_VERSION, APP_BUILD) == ('0.1.21', '2027010110')"
+            docker compose exec -T store-organizer python -c "from app.metadata import APP_VERSION, APP_BUILD; assert (APP_VERSION, APP_BUILD) == ('0.1.22', '2027010111')"
           else
             docker compose up --build --wait --wait-timeout 180
           fi
@@ -229,6 +229,9 @@ jobs:
           db <<'SQL'
           ALTER TABLE locations RENAME TO ci_original_locations;
           ALTER TABLE article_batches RENAME TO ci_original_batches;
+          ALTER INDEX place_path RENAME TO ci_original_path;
+          ALTER INDEX place_external RENAME TO ci_original_external;
+          ALTER INDEX by_store_stock RENAME TO ci_original_store_stock;
           ALTER INDEX stock_location RENAME TO ci_original_stock;
           ALTER INDEX stock_article RENAME TO ci_original_article;
           SQL
@@ -265,6 +268,8 @@ jobs:
         run: python scripts/browser_workshop.py
       - name: Test live QR frames, photos, multi-level map editing and GLB in the same container
         run: python scripts/browser_spatial.py
+      - name: Verify warehouse selection and explicit catalogue reuse on desktop and phone
+        run: python scripts/browser_warehouses.py
       - name: Install, use and remove the CPU plugin via the admin UI on the tested image
         run: |
           set -euo pipefail
@@ -281,20 +286,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          image=desalvo/store-organizer:0.1.21
+          image=desalvo/store-organizer:0.1.22
           docker tag "$STORE_ORGANIZER_IMAGE" "$image"
           echo "image_id=$(docker image inspect -f '{{.Id}}' "$image")" >> "$GITHUB_OUTPUT"
-          echo "archive=store-organizer-0.1.21-linux-amd64-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "archive=store-organizer-0.1.22-linux-amd64-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           cd "$RUNNER_TEMP"
-          docker save "$image" | gzip -1 > store-organizer-0.1.21.tar.gz
-          sha256sum store-organizer-0.1.21.tar.gz > store-organizer-0.1.21.tar.gz.sha256
+          docker save "$image" | gzip -1 > store-organizer-0.1.22.tar.gz
+          sha256sum store-organizer-0.1.22.tar.gz > store-organizer-0.1.22.tar.gz.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: env.PUBLISH == 'true'
         with:
           name: ${{ steps.export.outputs.archive }}
           path: |
-            ${{ runner.temp }}/store-organizer-0.1.21.tar.gz
-            ${{ runner.temp }}/store-organizer-0.1.21.tar.gz.sha256
+            ${{ runner.temp }}/store-organizer-0.1.22.tar.gz
+            ${{ runner.temp }}/store-organizer-0.1.22.tar.gz.sha256
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -425,8 +430,8 @@ jobs:
           python3 ../text.py
           gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease
           mkdir -p dist
-          cp app/build/outputs/apk/debug/*.apk dist/StoreOrganizer-0.1.21-debug.apk
-          cp app/build/outputs/bundle/release/*.aab dist/StoreOrganizer-0.1.21-unsigned.aab
+          cp app/build/outputs/apk/debug/*.apk dist/StoreOrganizer-0.1.22-debug.apk
+          cp app/build/outputs/bundle/release/*.aab dist/StoreOrganizer-0.1.22-unsigned.aab
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$signer" verify --verbose dist/*.apk
           cd dist
@@ -441,7 +446,7 @@ jobs:
         run: bash smoke.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: StoreOrganizer-0.1.21-Android
+          name: StoreOrganizer-0.1.22-Android
           path: mobile/android/dist
           if-no-files-found: error
           retention-days: 30
@@ -477,7 +482,7 @@ jobs:
         run: bash smoke.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: StoreOrganizer-0.1.21-iOS-iPadOS
+          name: StoreOrganizer-0.1.22-iOS-iPadOS
           path: mobile/ios/dist
           if-no-files-found: error
           retention-days: 30
@@ -487,7 +492,7 @@ jobs:
     if: >-
       github.repository == 'desalvo/store-organizer' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && needs.container.outputs.image_id != '' &&
-      contains(github.event.head_commit.message, '[dockerhub-0.1.21]')
+      contains(github.event.head_commit.message, '[dockerhub-0.1.22]')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -513,7 +518,7 @@ jobs:
         with:
           name: ${{ needs.container.outputs.archive }}
           path: ${{ runner.temp }}/tested
-      - name: Verify the tested image and publish 0.1.21 and latest
+      - name: Verify the tested image and publish 0.1.22 and latest
         run: bash .github/publish-docker.sh
       - name: Remove temporary authentication
         if: always()

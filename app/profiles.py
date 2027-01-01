@@ -50,5 +50,5 @@ def save(name, existing, values, *, fill=False):
     for k in FIELDS:
         if k in values and not (fill and data.get(k)):
             data[k] = values[k].strip()
-    execute("UPDATE brands SET profile_data=:profile WHERE name=:name",
+    execute("UPDATE brands SET profile_data=:profile WHERE warehouse_id=:active_wh AND name=:name",
             dict(profile=json.dumps(data, ensure_ascii=False), name=name))

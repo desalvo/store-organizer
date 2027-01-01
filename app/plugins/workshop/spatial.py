@@ -124,7 +124,7 @@ def resolve():
     for uid, place in by_id.items():
         rows = fetchall(
             """SELECT b.article_barcode AS barcode,a.name,a.image_url,b.batch_code,
-                         b.id,b.quantity FROM article_batches b JOIN articles a
+                         b.id,b.quantity FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b JOIN (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a
                          ON a.barcode=b.article_barcode WHERE b.location_id=:uid AND b.quantity>0
                          ORDER BY lower(a.name),b.article_barcode,b.id""",
             {"uid": uid},
@@ -157,7 +157,7 @@ def find():
         exact = {r["code"] for r in search.search({"q": query}, active())["results"]}
     matches = {}
     for row in fetchall(
-        """SELECT DISTINCT location_id,article_barcode FROM article_batches
+        """SELECT DISTINCT location_id,article_barcode FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches
                               WHERE quantity>0 AND location_id<>'' ORDER BY location_id,article_barcode"""
     ):
         if row["article_barcode"] in exact:

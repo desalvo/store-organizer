@@ -878,14 +878,74 @@
   {
     "id": "SO-071",
     "title": "Verify 0.1.21 mobile packages, all ten CI checks, full label comparison and Docker Hub revision",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh",
       "charts/store-organizer/Chart.yaml",
       "docs/RC.md",
       "docs/user_guide.md",
+      "docs/admin_guide.md",
+      "https://github.com/desalvo/store-organizer/actions/runs/53158171588"
+    ]
+  },
+  {
+    "id": "SO-072",
+    "title": "Migrate the original stock to a renameable Default warehouse and authorize every request",
+    "status": "done",
+    "evidence": [
+      "app/warehouse_schema.py",
+      "app/warehouses.py",
+      "app/database.py",
+      "app/db.py",
+      "tests/test_warehouses.py"
+    ]
+  },
+  {
+    "id": "SO-073",
+    "title": "Manage warehouses and grants, select the active inventory and address buildings, floors and rooms",
+    "status": "done",
+    "evidence": [
+      "app/templates/warehouses.html",
+      "app/templates/base.html",
+      "app/locations.py",
+      "app/static/css/warehouses.css",
+      "scripts/browser_warehouses.py"
+    ]
+  },
+  {
+    "id": "SO-074",
+    "title": "Offer explicit catalogue reuse or independent items without importing foreign lots or files",
+    "status": "done",
+    "evidence": [
+      "app/warehouse_catalog.py",
+      "app/static/js/warehouses.js",
+      "app/routes.py",
+      "app/inventree_inventory.py"
+    ]
+  },
+  {
+    "id": "SO-075",
+    "title": "Back up all warehouses, recover legacy data and document the new workflow",
+    "status": "done",
+    "evidence": [
+      "app/backup.py",
+      "app/restore_files.py",
+      "app/restore_postgres.py",
+      "tests/test_recovery.py",
+      "docs/user_guide.md",
       "docs/admin_guide.md"
+    ]
+  },
+  {
+    "id": "SO-076",
+    "title": "Verify 0.1.22 Android and Apple archives, ten CI checks, full label comparison and Docker Hub revision",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "charts/store-organizer/Chart.yaml",
+      "docs/RC.md"
     ]
   }
 ]

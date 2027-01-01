@@ -115,7 +115,7 @@ def receive(kind, form, actor):
         purchase_url=src["purchase_url"],
     )
     execute(
-        "UPDATE article_batches SET transfer_path=:path, offer_data=:offer WHERE id=:bid",
+        "UPDATE article_batches SET transfer_path=:path, offer_data=:offer WHERE warehouse_id=:active_wh AND id=:bid",
         dict(
             path=(src["transfer_path"] or "") + str(src["id"]) + " ",
             offer=src["offer_data"],
@@ -150,7 +150,7 @@ def snapshot(uid):
             rev=revision(b),
         )
         for b in fetchall(
-            """SELECT b.*, a.name FROM article_batches b JOIN articles a
+            """SELECT b.*, a.name FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b JOIN (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a
             ON a.barcode=b.article_barcode WHERE b.location_id=:uid AND b.quantity>0 ORDER BY b.id""",
             dict(uid=uid),
         )

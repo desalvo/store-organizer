@@ -40,7 +40,7 @@ def test_location_migration_permissions_and_lifecycle(login):
     assert client.post(path+"/delete",headers=h).location=="/locations"
     assert client.get(path).status_code==404
     assert db.get_article("L03")["quantity"]==3
-    db.upsert_user("reader","Reader","","local","sample",role="reader")
+    db.upsert_user("reader","Reader","","local","sample",role="reader", warehouse_ids=[1])
     reader,h = login("reader","sample")
     assert b"data-add-location" not in reader.get("/articles/L03").data
     assert reader.get("/locations/"+new.json["uid"]).status_code==200
@@ -206,7 +206,7 @@ def test_transfer_and_snapshot(login):
     assert db.get_article_batch(lot["id"])["location"]=="B"
     assert db.get_article("TEST1")["quantity"]==6
     assert len(db.list_article_batches("TEST1"))==3
-    db.upsert_user("reader","Reader","","local","sample",role="reader")
+    db.upsert_user("reader","Reader","","local","sample",role="reader", warehouse_ids=[1])
     reader,h = login("reader","sample")
     assert reader.get("/inventory").status_code==200
     assert reader.post(url,headers=h,data=dict(data,available=2,origin=right["uid"],location_id=left["uid"])).location=="/"
@@ -230,7 +230,7 @@ def test_scanner_routes_local_codes_photos_and_roles(login):
     assert scan.json["choices"] == [code]
     assert client.post("/api/reader",data={"code":"LAB27"}).status_code==400
     assert client.post("/api/product-code",data={"code":code},headers=h).json["target"]==f"/batches/{lot['id']}"
-    db.upsert_user("reader","Reader","","local","sample",role="reader")
+    db.upsert_user("reader","Reader","","local","sample",role="reader", warehouse_ids=[1])
     reader,h = login("reader","sample")
     assert reader.get("/reader").status_code==200
     place = "/locations/"+shelf["uid"]

@@ -3,6 +3,7 @@
 {% block content %}
 <section class="hero"><h1>{{ tr('Admin') }}</h1><p class="subtitle">{{ tr('Configurazione interna dell’applicazione.') }}</p></section>
 <section class="card admin-grid">
+  <a class="admin-tile" href="{{ url_for('directory.admin') }}"><strong>{{ tr('Magazzini') }}</strong><span>{{ tr('Assegnazioni') }}</span></a>
   <a class="admin-tile" href="{{ url_for('store_organizer.admin_vision') }}"><strong>{{ tr('Intelligenza artificiale') }}</strong><span>{{ tr('Plugin locale, modelli e servizi esterni per le etichette') }}</span></a>
   <a class="admin-tile" href="{{ url_for('store_organizer.admin_auth_config') }}"><strong>{{ tr('Autenticazione') }}</strong><span>{{ tr('Locale, LDAP e SSO/OIDC') }}</span></a>
   <a class="admin-tile" href="{{ url_for('store_organizer.admin_providers_config') }}"><strong>{{ tr('Provider e plugin') }}</strong><span>{{ tr('Lookup web, Google senza CSE, Barcode Lookup e import InvenTree/CSV') }}</span></a>

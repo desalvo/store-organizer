@@ -30,7 +30,7 @@ def resolve(value):
     if kind == "location" and re.fullmatch("[a-f0-9]{32}", key):
         place = locations.get(key)
         if place:
-            return Label(kind, key, place["name"], place["position"] or "Ubicazione")
+            return Label(kind, key, place["name"], _place_path(place) or "Ubicazione")
     if kind == "batch" and re.fullmatch("[1-9][0-9]{0,17}", key):
         batch = db.get_article_batch(int(key))
         if batch:
@@ -39,6 +39,10 @@ def resolve(value):
                 ref += " · " + batch["batch_code"]
             return Label(kind, key, batch["article_name"], ref, batch["location"])
     raise ValueError(tr("Scheda assente o eliminata. Aggiorna la selezione."))
+
+
+def _place_path(place):
+    return " / ".join(place[k] for k in ("building","floor_name","room","position") if place[k])
 
 
 @printing.get("/print-labels")
@@ -61,18 +65,20 @@ def search():
     term = request.args.get("q", "").strip()[:150]
     params = {"q": "%" + term.lower() + "%", "exact": term.lower()}
     if kind == "article":
-        rows = fetchall("""SELECT barcode AS key, name AS title, barcode AS ref, image_url FROM articles
+        rows = fetchall("""SELECT barcode AS key, name AS title, barcode AS ref, image_url FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles
             WHERE lower(barcode) LIKE :q OR lower(name) LIKE :q OR lower(brand) LIKE :q
             OR lower(inventree_search) LIKE :q OR lower(item_barcode) LIKE :q OR lower(pn_barcode) LIKE :q
-            OR lower(shared_data) LIKE :q OR EXISTS (SELECT 1 FROM article_batches b WHERE
+            OR lower(shared_data) LIKE :q OR EXISTS (SELECT 1 FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b WHERE
                 b.article_barcode=articles.barcode AND lower(b.serial_numbers) LIKE :q)
             ORDER BY CASE WHEN lower(barcode)=:exact THEN 0 ELSE 1 END, lower(name),barcode LIMIT 25""", params)
     elif kind == "location":
-        rows = fetchall("""SELECT uid AS key, name AS title, position AS ref FROM locations
+        rows = fetchall("""SELECT uid AS key, name AS title, building,floor_name,room,position FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations
             WHERE lower(label) LIKE :q ORDER BY lower(label),uid LIMIT 25""", params)
+        for place in rows:
+            place["ref"] = _place_path(place)
     elif kind == "batch":
         rows = fetchall("""SELECT b.id AS key, a.name AS title, b.batch_code AS ref
-            FROM article_batches b JOIN articles a ON a.barcode=b.article_barcode
+            FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b JOIN (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a ON a.barcode=b.article_barcode
             WHERE lower(a.name) LIKE :q OR lower(b.article_barcode) LIKE :q OR lower(b.batch_code) LIKE :q
             OR CAST(b.id AS TEXT)=:exact ORDER BY b.id DESC LIMIT 25""", params)
     else:

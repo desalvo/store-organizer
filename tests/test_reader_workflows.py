@@ -99,7 +99,7 @@ def test_refusals_and_opt_in(login,monkeypatch):
     assert scan(session,"amazon",ASIN).json["market_url"]==DIRECT
     assert not db.list_articles()
     assert client.post("/api/reader",data=dict(mode="amazon",code=EAN)).status_code==400
-    db.upsert_user("observer","Observer","","local",password="observer",role="reader")
+    db.upsert_user("observer","Observer","","local",password="observer",role="reader", warehouse_ids=[1])
     reader,h = login("observer","observer")
     for mode in ("amazon","dispatch","destination"):
         assert scan((reader,h),mode).status_code==403
@@ -208,7 +208,7 @@ def test_catalogue_api_and_old_batch_permissions(login,monkeypatch):
     assert client.post("/api/articles/"+ASIN+"/quantity",headers=h,json=dict(quantity=3,purchase_url=url)).status_code==200
     lot, = db.list_article_batches(ASIN)
     assert lot["purchase_url"]==url
-    db.upsert_user("observer","Observer","","local",password="observer",role="reader")
+    db.upsert_user("observer","Observer","","local",password="observer",role="reader", warehouse_ids=[1])
     reader,_=login("observer","observer")
     for path in ("/api/articles","/api/articles/"+ASIN,"/articles/"+ASIN,"/batches/"+str(lot["id"])):
         assert url not in reader.get(path).text

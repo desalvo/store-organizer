@@ -1,0 +1,13 @@
+#sidebar .depot-picker, .depot form, .depot-row { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; min-width:0 }
+.depot-row { margin-top:.85rem; padding:.85rem 0; border-top:1px solid #d5e0dc; overflow-wrap:anywhere }
+.depot input[name=name] { flex:1 1 11rem; min-width:0; max-width:100% }
+.depot form { max-width:100% }
+.depot summary { cursor:pointer }
+#sidebar .depot-picker { margin:.25rem .4rem; overflow-wrap:anywhere }
+#sidebar .depot-picker select { min-width:0; width:100%; flex:1 1 6rem; color:#173d35; background:white; border-radius:.6rem; padding:.45rem }
+#sidebar .depot-picker button { width:auto; padding:.35rem }
+#sidebar .depot-picker strong,.depot-phone { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100% }
+.depot-phone { min-width:0; max-width:30vw; font-size:.82rem }
+#catalog-choice { width:min(30rem,94vw); overflow-wrap:anywhere; border:0; border-radius:1rem; padding:1.4rem }
+#catalog-choice::backdrop { background:#0b211cb3 }
+#catalog-choice button { display:block; white-space:normal; margin:.6rem 0; width:100%; height:auto }

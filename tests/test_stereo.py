@@ -48,7 +48,7 @@ def test_stereo_reject_unusable_images(login):
         assert c.post(PATH, headers=h, json=bad).status_code == 422
     assert c.post(PATH, headers=h, json=dict(pair(), confirm=False)).status_code == 400
     assert c.post(PATH, json=pair()).status_code == 400
-    db.upsert_user("reader", "Reader", "", "local", "pass")
+    db.upsert_user("reader", "Reader", "", "local", "pass", warehouse_ids=[1])
     other, headers = login("reader", "pass")
     assert other.post(PATH, headers=headers, json=pair()).status_code == 403
 

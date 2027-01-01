@@ -2,6 +2,8 @@
 {% block title %}{{ tr('Utenti · Store Organizer') }}{% endblock %}
 {% block content %}
 <section class="card">
+  <a href="{{ url_for('directory.admin') }}">{{ tr('Magazzini') }} · {{ tr('Assegnazioni') }}</a>
+  <p>{{ tr('Assegna i magazzini dopo aver salvato il nuovo utente.') }}</p>
   <h1>{{ tr('Utenti') }}</h1>
   <p class="muted">{{ tr('Crea utenti locali oppure preconfigura identità LDAP/SSO. Per utenti LDAP/SSO la password può restare vuota.') }}</p>
   <form method="post" class="config-form">

@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="{{ ui_lang }}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}"><title>Store Organizer</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/archivio.css') }}">
+</head><body class="guest"><main class="card"><h1>Store Organizer</h1>
+<p>{{ message }}</p>
+<form action="{{ url_for('store_organizer.logout') }}" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>{{ tr('Esci') }}</button>
+</form></main></body></html>

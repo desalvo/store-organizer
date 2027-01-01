@@ -24,6 +24,7 @@ from itsdangerous import BadSignature, URLSafeSerializer
 from . import bulk, market_api, market_scan, stock_codes, shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
 from .database import fetchall, fetchone, transaction
 from sqlalchemy.exc import SQLAlchemyError
+from . import warehouse_catalog
 from .catalog import Catalog, Article, normalize_barcode
 from .code_utils import extract_gtins, parse_code_payload
 from .db import (
@@ -244,12 +245,27 @@ def _google_find_ean_candidates(name: str) -> list[dict]:
     return candidates
 
 
+def _reuse_lookup(code):
+    if request.method != "POST" or not warehouse_catalog.decide(code):
+        return None
+    code = normalize_barcode(code)
+    with transaction():
+        warehouse_catalog.lock_code(code)
+        if not db_get_article(code):
+            upsert_article(Article(code,code), source="catalog", quantity=0)
+            _audit("catalog_reuse", code)
+        return db_get_article(code)
+
+
 def _lookup_and_persist_barcode(barcode: str) -> tuple[dict | None, list[dict], str]:
     local_article = db_get_article(db.resolve_article_code(barcode))
     if local_article:
         return local_article, [{"found": True, "source": "database locale"}], "database locale"
     if not getattr(current_user, "can_write", False):
         return None, [], ""
+    shared = _reuse_lookup(barcode)
+    if shared:
+        return shared, [], "catalog"
     _parsed, external_results = plugin_manager.lookup(barcode)
     first_match = next((result for result in external_results if result.found and result.article), None)
     if first_match is None:
@@ -307,6 +323,8 @@ def _audit(action: str, target: str = "", details: str = "") -> None:
         details = ""
     if action == "login_failure":
         target = ""
+    if getattr(g, "warehouse_id", 0):
+        details = f"[magazzino {g.warehouse_id}] {details}".rstrip()
     add_audit_log(actor, action, target, details)
     g.audited = True
 
@@ -1065,6 +1083,21 @@ def _producer_logo_public_url(filename: str) -> str:
     return url_for("store_organizer.producer_logo_file", filename=filename)
 
 
+def _has_logo(url):
+    return fetchone("""SELECT 1 FROM brands WHERE warehouse_id=:active_wh AND logo_url=:url
+        UNION ALL SELECT 1 FROM articles WHERE warehouse_id=:active_wh AND brand_image_url=:url LIMIT 1""",
+        dict(url=url))
+
+
+def _has_photo(url):
+    if fetchone("SELECT 1 FROM inventory_articles WHERE warehouse_id=:active_wh AND image_url=:url LIMIT 1",
+                dict(url=url)):
+        return True
+    candidates = fetchall("""SELECT shared_data FROM articles
+        WHERE warehouse_id=:active_wh AND shared_data LIKE :needle""", dict(needle="%"+url+"%"))
+    return any(url in json.loads(row["shared_data"]).get("photos", []) for row in candidates)
+
+
 def _delete_local_producer_logo_url(logo_url: str) -> None:
     prefix = url_for("store_organizer.producer_logo_file", filename="")
     logo_url = (logo_url or "").strip()
@@ -1073,6 +1106,9 @@ def _delete_local_producer_logo_url(logo_url: str) -> None:
     filename = logo_url[len(prefix):].split("?", 1)[0].split("#", 1)[0]
     safe = secure_filename(filename)
     if not safe or safe != filename:
+        return
+    if fetchone("""SELECT 1 FROM brands WHERE logo_url=:url
+                UNION ALL SELECT 1 FROM articles WHERE brand_image_url=:url LIMIT 1""", dict(url=logo_url)):
         return
     path = _producer_logo_upload_dir() / safe
     try:
@@ -1142,6 +1178,8 @@ def _localize_producer_logo(logo_url: str, producer_name: str) -> str:
     if not logo_url:
         return ""
     if logo_url.startswith(url_for("store_organizer.producer_logo_file", filename="")):
+        if not _has_logo(logo_url):
+            raise ValueError(tr("Produttore non trovato."))
         return logo_url
     image, ext, _ = _web_logo(logo_url)
     return _store_producer_logo_bytes(image, producer_name, ext)
@@ -1151,7 +1189,7 @@ def _localize_producer_logo(logo_url: str, producer_name: str) -> str:
 @login_required
 def producer_logo_file(filename: str):
     safe = secure_filename(filename)
-    if safe != filename:
+    if safe != filename or not _has_logo(_producer_logo_public_url(safe)):
         abort(404)
     response = send_from_directory(_producer_logo_upload_dir(), safe, as_attachment=False)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -1200,6 +1238,8 @@ def _localize_article_image(image_url: str, article_name: str) -> str:
     if not image_url:
         return ""
     if image_url.startswith(url_for("store_organizer.article_image_file", filename="")):
+        if not _has_photo(image_url):
+            raise ValueError(tr("Articolo non trovato."))
         return image_url
     parsed = urlparse(image_url)
     if parsed.scheme not in {"http", "https"}:
@@ -1223,6 +1263,8 @@ def _localize_article_image_for_article(article: Article) -> Article:
                 path = _localize_article_image(article.image_url, article.name or article.barcode)
             return replace(article, image_url=path)
         except Exception as exc:
+            if article.image_url.startswith("/uploads/"):
+                return replace(article, image_url="")
             current_app.logger.warning("Article image could not be copied locally for %s: %s", article.barcode, exc)
     return article
 
@@ -1231,7 +1273,7 @@ def _localize_article_image_for_article(article: Article) -> Article:
 @login_required
 def article_image_file(filename: str):
     safe = secure_filename(filename)
-    if safe != filename:
+    if safe != filename or not _has_photo(_article_image_public_url(safe)):
         abort(404)
     response = send_from_directory(_article_image_upload_dir(), safe, as_attachment=False)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -1266,13 +1308,13 @@ def locations_page():
 def location_detail(uid):
     place = locations.get(uid)
     if not place and re.fullmatch(r"[0-9]{1,10}", uid):
-        matches = fetchall("SELECT uid FROM locations WHERE legacy_id=:key LIMIT 2", {"key":uid})
+        matches = fetchall("SELECT uid FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE legacy_id=:key LIMIT 2", {"key":uid})
         if len(matches) == 1:
             return redirect(url_for(".location_detail", uid=matches[0]["uid"]))
     if not place:
         abort(404)
     lots = fetchall("""SELECT b.id,b.batch_code,b.quantity,b.article_barcode,a.name
-        FROM article_batches b JOIN articles a ON a.barcode=b.article_barcode
+        FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b JOIN (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a ON a.barcode=b.article_barcode
         WHERE b.location_id=:uid ORDER BY lower(a.name),b.id""", {"uid":uid})
     return render_template("location_detail.html", place=place, lots=lots)
 
@@ -1285,7 +1327,7 @@ def location_detail(uid):
 def save_location(uid=None):
     inline = request.path.startswith("/api/")
     try:
-        values = locations.fields(*(request.form.get(key, "") for key in ("name","position","notes")))
+        values = locations.fields(*(request.form.get(key, "") for key in ("name","position","notes","building","floor_name","room")))
         with transaction():
             place = locations.save(values, uid)
             _audit("location_edit" if uid else "location_create", place["uid"])
@@ -1410,14 +1452,14 @@ def update_brand_route(brand: str):
     except Exception as exc:
         flash(tr('Logo produttore non copiato localmente: {}', exc), "error")
         return redirect(url_for("store_organizer.brand_detail", brand=name))
-    if old_logo and (clear_logo or (logo_url and logo_url != old_logo)):
-        _delete_local_producer_logo_url(old_logo)
     with transaction():
         updated = update_brand_metadata(name, website_url=website_url, logo_url=logo_url, source_url=source_url, clear_logo=clear_logo)
         profiles.save(name, old, request.form)
     if not updated:
         flash(tr("Produttore non trovato o nome non valido."), "error")
         return redirect(url_for("store_organizer.index"))
+    if old_logo and (clear_logo or (logo_url and logo_url != old_logo)):
+        _delete_local_producer_logo_url(old_logo)
     _audit("brand_update", name, website_url)
     flash(tr("URL e logo del produttore aggiornati."), "ok")
     return redirect(url_for("store_organizer.brand_detail", brand=name))
@@ -1429,12 +1471,12 @@ def update_brand_route(brand: str):
 def delete_brand_logo_route(brand: str):
     name = brand.strip()
     old_logo = (get_brand_summary(name) or {}).get("image_url", "")
-    _delete_local_producer_logo_url(old_logo)
     old = get_brand(name) or {}
     updated = update_brand_metadata(name, website_url=old.get("website_url"), source_url=old.get("source_url"), clear_logo=True)
     if not updated:
         flash(tr("Produttore non trovato o nome non valido."), "error")
         return redirect(url_for("store_organizer.index"))
+    _delete_local_producer_logo_url(old_logo)
     _audit("brand_logo_delete", name)
     flash(tr("Logo del produttore eliminato."), "ok")
     return redirect(url_for("store_organizer.brand_detail", brand=name))
@@ -1491,9 +1533,9 @@ def company_preview():
 def _complete_producer(name, website, data, logo):
     """Re-read under a write lock, even if a different operator created the row during the lookup."""
     with transaction():
-        db.execute("INSERT INTO brands(name) VALUES (:name) ON CONFLICT(name) DO NOTHING", {"name":name})
+        db.execute("INSERT INTO brands(warehouse_id, name) VALUES (:active_wh, :name) ON CONFLICT(warehouse_id,name) DO NOTHING", {"name":name})
         if db.database_backend() == "postgresql":
-            fetchone("SELECT name FROM brands WHERE name=:name FOR UPDATE", {"name":name})
+            fetchone("SELECT name FROM (SELECT * FROM brands WHERE warehouse_id=:active_wh) brands WHERE name=:name FOR UPDATE", {"name":name})
         row = get_brand(name)
         if row.get("website_url") and row["website_url"] != website:
             raise ValueError(tr("Il sito è cambiato durante la ricerca. Riprova."))
@@ -1507,13 +1549,13 @@ def _complete_producer(name, website, data, logo):
         values = {k:data.get(k) or website for k in ("website_url","source_url") if not row.get(k)}
         if values or new_logo:
             db.execute("""UPDATE brands SET website_url=:website, source_url=:source, logo_url=:logo,
-                          updated_at=CURRENT_TIMESTAMP WHERE name=:name""",
+                          updated_at=CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND name=:name""",
                        dict(name=name, website=row["website_url"] or website,
                             source=row["source_url"] or data.get("source_url") or website,
                             logo=row["logo_url"] or new_logo))
             if new_logo:
                 db.execute("""UPDATE articles SET brand_image_url=:logo
-                              WHERE brand=:name AND coalesce(brand_image_url,'')=''""",dict(name=name,logo=new_logo))
+                              WHERE warehouse_id=:active_wh AND brand=:name AND coalesce(brand_image_url,'')=''""",dict(name=name,logo=new_logo))
         count = len(changes) + len(values) + bool(new_logo)
         _audit("brand_refresh", name)
         return count
@@ -1570,6 +1612,8 @@ def update_article_details_route(barcode: str):
         try:
             image_url = _localize_article_image(image_url, request.form.get("name", "").strip() or barcode)
         except Exception as exc:
+            if image_url.startswith("/uploads/"):
+                abort(404)
             current_app.logger.warning("Article image could not be copied locally while updating %s: %s", barcode, exc)
     with transaction():
         article = update_article_details(barcode, request.form.get("name", "").strip(),
@@ -1773,7 +1817,7 @@ def batch_offer(batch_id):
         abort(400)
     with transaction():
         if db.database_backend()=="postgresql":
-            fetchone("SELECT id FROM article_batches WHERE id=:id FOR UPDATE",dict(id=batch_id))
+            fetchone("SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE id=:id FOR UPDATE",dict(id=batch_id))
         batch = get_article_batch(batch_id)
         if not batch:
             abort(404)
@@ -1787,7 +1831,7 @@ def batch_offer(batch_id):
                 abort(409)
             state["history"].insert(0,item)
             link = item["shared_url"]
-        db.execute("UPDATE article_batches SET offer_data=:value WHERE id=:id",
+        db.execute("UPDATE article_batches SET offer_data=:value WHERE warehouse_id=:active_wh AND id=:id",
                    dict(id=batch_id,value=json.dumps({"link":"" if action=="reset" else link,
                                                      "history":state["history"]},ensure_ascii=False)))
         _audit("batch_offer_"+action,str(batch_id))
@@ -2072,6 +2116,9 @@ def get_article(code: str):
     if not getattr(current_user, "can_write", False):
         return jsonify({"found": False, "code": code, "error": tr("Ruolo Writer o Admin richiesto per recuperare e registrare nuovi articoli dal web"), "parsed": parsed, "manual_required": False}), 403
 
+    shared = _reuse_lookup(parsed["value"])
+    if shared:
+        return jsonify(found=True, persisted=True, source="catalog", article=shared, lookups=[], parsed=parsed)
     parsed, external_results = plugin_manager.lookup(code)
     first_match = next((result for result in external_results if result.found and result.article), None)
     if first_match is not None:
@@ -2142,7 +2189,7 @@ def edit_stock(barcode):
                     if amount != batch["quantity"] or removed:
                         kept = stock_codes.remaining(batch, amount, removed)
                         db.execute("""UPDATE article_batches SET quantity=:q,serial_numbers=:kept,
-                                      updated_at=CURRENT_TIMESTAMP WHERE id=:id""",
+                                      updated_at=CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND id=:id""",
                                    {"q":amount, "kept":kept, "id":bid})
                         if removed:
                             _audit("batch_dispatch", str(bid), str(len(removed)))
@@ -2200,15 +2247,15 @@ def _replace_categories(barcode, raw_ids, expected=None):
     with transaction():
         db._lock_categories()
         key = normalize_barcode(barcode)
-        if not db.fetchone("SELECT barcode FROM articles WHERE barcode=:key", {"key":key}):
+        if not db.fetchone("SELECT barcode FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE barcode=:key", {"key":key}):
             abort(404)
         if expected is not None and expected != ",".join(map(str, db.get_article_category_ids(key))):
             raise stock_codes.Conflict(tr("Le categorie sono cambiate. Controlla la scheda e riprova."))
         if any(not db.get_category(cid) for cid in ids):
             raise stock_codes.Conflict(tr("La categoria è cambiata. Selezionala di nuovo."))
         assign_article_categories(key, ids)
-        db.execute("""UPDATE articles SET category=(SELECT name FROM categories WHERE id=:id),
-                      updated_at=CURRENT_TIMESTAMP WHERE barcode=:key""", {"key":key, "id":ids[0]})
+        db.execute("""UPDATE articles SET category=(SELECT name FROM (SELECT * FROM categories WHERE warehouse_id=:active_wh) categories WHERE id=:id),
+                      updated_at=CURRENT_TIMESTAMP WHERE warehouse_id=:active_wh AND barcode=:key""", {"key":key, "id":ids[0]})
         _audit("article_categories_update", key, ",".join(map(str,ids)))
 
 
@@ -2410,7 +2457,7 @@ def add_label_batch():
             return jsonify(error=tr("La quantità totale supera il limite consentito.")), 400
         if serials:
             submitted = [part.strip().casefold() for part in serials.splitlines() if part.strip()]
-            rows = fetchall("SELECT serial_numbers FROM article_batches WHERE article_barcode=:barcode",
+            rows = fetchall("SELECT serial_numbers FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE article_barcode=:barcode",
                             {"barcode": barcode})
             used = {part.strip().casefold() for row in rows
                     for part in (row["serial_numbers"] or "").splitlines() if part.strip()}
@@ -2453,14 +2500,16 @@ def save_label_article():
         owner = rows[0]["barcode"] if rows else barcode
         if owner != barcode:
             return jsonify(error=tr("Codice già associato a una scheda."), barcode=owner), 409
-        inserted = fetchone("INSERT INTO articles (barcode, name) VALUES (:code, :name) "
-                            "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",
+        warehouse_catalog.lock_code(barcode)
+        reuse = warehouse_catalog.decide(barcode)
+        inserted = fetchone("INSERT INTO articles (warehouse_id, barcode, name) VALUES (:active_wh, :code, :name) "
+                            "ON CONFLICT(warehouse_id,barcode) DO NOTHING RETURNING barcode",
                             {"code": barcode, "name": name})
         if not inserted:
             return jsonify(error=tr("Codice già presente. Apri la scheda per aggiungere un lotto."), barcode=barcode), 409
         image_url = ""
         file = request.files.get("image_file")
-        if file and file.filename:
+        if not reuse and file and file.filename:
             try:
                 jpeg = labels.product_image(file)
             except ValueError as exc:
@@ -2471,7 +2520,7 @@ def save_label_article():
                           category=category["name"],
                           description="\n".join(filter(None, lines)), image_url=image_url,
                           provenance="Etichetta verificata")
-        upsert_article(article, source="Etichetta verificata", category_id=category["id"])
+        upsert_article(article, source="Etichetta verificata", reserved=True, category_id=category["id"])
         stock_codes.save(barcode, data)
         if quantity:
             create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials, batch_code=lot, location_id=location_id, purchase_url=data.get("purchase_url",""))
@@ -2492,6 +2541,7 @@ def api_create_manual_article():
     quantity = _quantity(payload.get("quantity", 0))
     if not quantity and (location_id or payload.get("purchase_url") or (payload.get("serial_numbers") or "").strip()):
         return jsonify(error=tr("Indica la quantità per salvare ubicazione e seriali.")), 400
+    reuse = warehouse_catalog.decide(barcode)
     shared_url = profiles.web_link(payload.get("shared_url"))
     shared = {}
     if shared_url:
@@ -2510,6 +2560,8 @@ def api_create_manual_article():
         shared["observed"] = str(payload.get("observed",""))[:32]
     image_url = (payload.get("image_url") or "").strip()
     image_file = request.files.get("image_file")
+    if reuse:
+        image_url, image_file, name = "", None, reuse["name"]
     try:
         if image_file and image_file.filename:
             image_url = _save_article_image_file(image_file, name)
@@ -2523,7 +2575,7 @@ def api_create_manual_article():
         return jsonify({"status": "error", "error": tr('Immagine articolo non copiata localmente: {}', exc)}), 400
     if shared:
         from concurrent.futures import ThreadPoolExecutor
-        urls = list(dict.fromkeys(request.form.getlist("shared_image")))[:5]
+        urls = [] if reuse else list(dict.fromkeys(request.form.getlist("shared_image")))[:5]
         with ThreadPoolExecutor(max_workers=5) as pool:
             for image in pool.map(shared_products.photo,urls):
                 if image:
@@ -2545,7 +2597,9 @@ def api_create_manual_article():
         image_url=image_url,
         brand_image_url=(payload.get("brand_image_url") or "").strip(),
     )
-    brand_url = profiles.web_link(payload.get("brand_url") or payload.get("website_url"))
+    if reuse:
+        article = replace(article, brand=reuse["brand"], brand_image_url="")
+    brand_url = "" if reuse else profiles.web_link(payload.get("brand_url") or payload.get("website_url"))
     try:
         brand_logo = _localize_producer_logo(article.brand_image_url, article.brand) if article.brand else ""
     except company_web.ERRORS:
@@ -2559,17 +2613,18 @@ def api_create_manual_article():
         if rows:
             return jsonify(error=tr("Codice già associato a una scheda. Scegli un altro codice principale."),
                            barcode=rows[0]["barcode"]), 409
-        inserted = fetchone("INSERT INTO articles (barcode,name) VALUES (:code,:name) "
-                            "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",dict(code=barcode,name=name))
+        warehouse_catalog.lock_code(barcode)
+        inserted = fetchone("INSERT INTO articles (warehouse_id, barcode,name) VALUES (:active_wh, :code,:name) "
+                            "ON CONFLICT(warehouse_id,barcode) DO NOTHING RETURNING barcode",dict(code=barcode,name=name))
         if not inserted:
             return jsonify(error=tr("Codice già presente. La scheda è stata conservata.")),409
         existing = (get_brand(article.brand) or {}) if article.brand else {}
         category = _initial_category(payload)
         article = replace(article,category=category["name"],brand_image_url=existing.get("logo_url") or brand_logo)
-        upsert_article(article, source="Link condiviso" if shared else "Inserimento manuale", raw_payload={"manual": True}, quantity=0, category_id=category["id"])
+        upsert_article(article, reserved=True, source="Link condiviso" if shared else "Inserimento manuale", raw_payload={"manual": True}, quantity=0, category_id=category["id"])
         stock_codes.save(barcode, payload)
         if shared:
-            db.execute("UPDATE articles SET shared_data=:data WHERE barcode=:barcode",
+            db.execute("UPDATE articles SET shared_data=:data WHERE warehouse_id=:active_wh AND barcode=:barcode",
                        {"data":json.dumps(shared,ensure_ascii=False),"barcode":barcode})
         if article.brand and (brand_url or brand_logo):
             upsert_brand(article.brand,website_url=existing.get("website_url") or brand_url,
@@ -2646,6 +2701,12 @@ def import_csv():
         articles = plugin_manager.import_items("csv", csv_text=csv_text)
     except ValueError as exc:
         return jsonify({"status": "error", "error": str(exc)}), 400
+    articles = list(articles)
+    warehouse_catalog.review_import(a.barcode for a in articles)
+    for article in articles:
+        if ((article.image_url.startswith("/uploads/") and not _has_photo(article.image_url))
+                or (article.brand_image_url.startswith("/uploads/") and not _has_logo(article.brand_image_url))):
+            abort(400)
     count = import_articles(articles, source="CSV/InvenTree")
     _audit("csv_import",str(count))
     return jsonify({"status": "ok", "imported": count})
@@ -2909,7 +2970,7 @@ def _local_scan(code, mode):
         # or fetch their original URLs. Numeric IDs alone need explicit place mode.
         old = re.fullmatch(r"(?:https?://[^/?#]+)?(?:/[^/?#]+)*/locations/([0-9]{1,10})/?", code, re.I)
         number = old[1] if old else (code if mode == "place" and code.isdecimal() else None)
-        matches = fetchall("""SELECT uid FROM locations WHERE legacy_qr=:code
+        matches = fetchall("""SELECT uid FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE legacy_qr=:code
                            OR legacy_id=:number LIMIT 2""", {"code":code, "number":number})
         if len(matches) > 1:
             return jsonify(error=tr("QR storico ambiguo. Leggi il nuovo QR dell’ubicazione.")), 409
@@ -2920,13 +2981,13 @@ def _local_scan(code, mode):
         if old:
             return jsonify(error=tr("Ubicazione inesistente o eliminata.")), 404
     if mode == "batch":
-        matches = fetchall("SELECT id FROM article_batches WHERE batch_code=:code LIMIT 2", {"code":code})
+        matches = fetchall("SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE batch_code=:code LIMIT 2", {"code":code})
         if len(matches) == 1:
             return jsonify(target=url_for(".batch_detail", batch_id=matches[0]["id"]))
         return jsonify(error=tr("Tag assente o ambiguo. Leggi il QR del lotto.")), 404
     if mode == "place":
         key = code
-        matches = fetchall("""SELECT uid FROM locations WHERE uid=:key OR lower(label)=lower(:key)
+        matches = fetchall("""SELECT uid FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE uid=:key OR lower(label)=lower(:key)
                            OR lower(name)=lower(:key) LIMIT 2""", {"key":key})
         if len(matches) == 1:
             return jsonify(target=url_for(".location_detail", uid=matches[0]["uid"]))
@@ -2980,13 +3041,16 @@ def read_code():
     if rows:
         return jsonify(target=url_for(".article_detail", barcode=rows[0]["barcode"]))
     if market:
+        shared = _reuse_lookup(code if exact_pn else parsed["value"])
+        if shared:
+            return jsonify(target=url_for(".article_detail", barcode=shared["barcode"]), created=True)
         return _market_import(code, mode, providers)
     if parsed["type"] == "qr_url" or (parsed["type"] == "qr_text" and
             (len(code)>180 or "://" in code or not normalize_barcode(code))):
         return jsonify(error=tr("QR non riconosciuto. Per una pagina prodotto usa Nuovo articolo.")), 400
     value = parsed["value"]
     key = db.resolve_article_code(value)
-    if fetchone("SELECT barcode FROM articles WHERE barcode=:key", {"key":key}):
+    if fetchone("SELECT barcode FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE barcode=:key", {"key":key}):
         return jsonify(target=url_for(".article_detail", barcode=key))
     if mode == "intake":
         return get_article(code)
@@ -3020,7 +3084,7 @@ def _dispatch_choices(code):
         key = batch["article_barcode"]
         numbers = stock_codes.lines(batch["serial_numbers"])
         if key not in names:
-            names[key] = fetchone("SELECT name FROM articles WHERE barcode=:key", dict(key=key))["name"]
+            names[key] = fetchone("SELECT name FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE barcode=:key", dict(key=key))["name"]
         choices.append(dict(id=batch["id"], barcode=key, name=names[key],
                             tag=batch["batch_code"], location=batch["location"], quantity=batch["quantity"],
                             serials=numbers, revision=_batch_revision(batch),
@@ -3111,9 +3175,10 @@ def _market_import(code, mode, providers):
                        products=[dict(url=k,name=v) for k,v in (choices or {}).items()])
     key = item["barcode"]
     gtin = parsed["value"] if parsed["type"]=="barcode" else item["ids"].get("GTIN","")
+    reuse = warehouse_catalog.decide(key)
     canonical = item["final_url"]
     try:
-        picture = market_scan.image(mode,item)
+        picture = None if reuse else market_scan.image(mode,item)
     except company_web.ERRORS:
         picture = None
     with transaction():
@@ -3129,8 +3194,9 @@ def _market_import(code, mode, providers):
             return _choices(rows)
         if rows:
             return jsonify(target=url_for(".article_detail", barcode=rows[0]["barcode"]))
-        inserted = fetchone("INSERT INTO articles (barcode,name) VALUES (:code,:name) "
-                            "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",
+        warehouse_catalog.lock_code(key)
+        inserted = fetchone("INSERT INTO articles (warehouse_id, barcode,name) VALUES (:active_wh, :code,:name) "
+                            "ON CONFLICT(warehouse_id,barcode) DO NOTHING RETURNING barcode",
                             dict(code=key,name=item["name"]))
         if not inserted:
             return jsonify(target=url_for(".article_detail", barcode=key))
@@ -3143,7 +3209,7 @@ def _market_import(code, mode, providers):
         article = Article(key,item["name"],brand=item["brand"],description=item["description"],
                           provenance=item["source"],price=item.get("price",""),
                           currency=item.get("currency") or "EUR",image_url=image)
-        upsert_article(article,source=item["source"],quantity=0,category_id=db.ensure_default_category(),
+        upsert_article(article,reserved=True,source=item["source"],quantity=0,category_id=db.ensure_default_category(),
                        raw_payload={"search_url":canonical})
         ids = item["ids"]
         if gtin or pn:
@@ -3152,7 +3218,7 @@ def _market_import(code, mode, providers):
             ids["GTIN"] = gtin
         shared = dict(url=canonical,final=canonical,code=key,ids=ids,offer=item["offer"],
                       observed=item["observed"],photos=[])
-        db.execute("UPDATE articles SET shared_data=:data WHERE barcode=:barcode",
+        db.execute("UPDATE articles SET shared_data=:data WHERE warehouse_id=:active_wh AND barcode=:barcode",
                    {"data":json.dumps(shared,ensure_ascii=False),"barcode":key})
         _audit("reader_import",key,item["source"])
     return jsonify(target=url_for(".article_detail", barcode=key), created=True)
@@ -3166,7 +3232,7 @@ def purchase_urls():
     if not term or len(term)>2048:
         return jsonify(urls=[])
     term = term.replace("!","!!").replace("%","!%").replace("_","!_")
-    rows = fetchall("""SELECT purchase_url FROM article_batches
+    rows = fetchall("""SELECT purchase_url FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches
         WHERE purchase_url<>'' AND lower(purchase_url) LIKE :term ESCAPE '!' AND id<>:exclude
         GROUP BY purchase_url ORDER BY count(*) DESC,max(id) DESC LIMIT 8""",
         dict(term="%"+term+"%",exclude=_quantity(request.form.get("exclude") or 0)))

@@ -10,7 +10,7 @@
   <div class="place-grid">
     {% for p in places %}<article class="place-card" data-place="{{ p.label }} {{ p.notes }}">
       <a class="place-body" href="{{ url_for('.location_detail',uid=p.uid) }}">
-      <small>{{ p.position or tr('Magazzino') }}</small><strong>{{ p.name }}</strong>
+      <small>{{ [p.building,p.floor_name,p.room,p.position]|select|join(' / ') or g.warehouse.name }}</small><strong>{{ p.name }}</strong>
       <span>{{ p.lots }} {{ tr('lotti ·') }} {{ p.units }} {{ tr('unità') }}</span><span>{{ tr('Apri scheda e QR ↗') }}</span>
       </a>
       {% if current_user.can_write %}

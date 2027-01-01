@@ -56,7 +56,7 @@ def test_access_and_lifecycle(login):
     assert "microphone=(self)" in c.get(path).headers["Permissions-Policy"]
     assert "microphone=()" in c.get("/articles").headers["Permissions-Policy"]
     assert c.post(path, data=dict(action="search")).status_code == 400
-    db.upsert_user("observer", "Observer", "", "local", password="observer", role="reader")
+    db.upsert_user("observer", "Observer", "", "local", password="observer", role="reader", warehouse_ids=[1])
     reader, rh = login("observer", "observer")
     assert reader.post(path, headers=rh, data=dict(action="aliases")).status_code == 403
     assert change("disable").status_code == 302
@@ -361,7 +361,7 @@ def test_voice_install_integrity_and_audio_limit(shop, monkeypatch):
 
 def test_count_permissions_and_cross_module_guard(shop, login):
     c, h, post, a, b, x, y, z = shop
-    db.upsert_user("other", "Other", "", "local", password="other", role="writer")
+    db.upsert_user("other", "Other", "", "local", password="other", role="writer", warehouse_ids=[1])
     other, oh = login("other", "other")
     post("count", "start", location=a)
     ((ref, s),) = store.records("count").items()

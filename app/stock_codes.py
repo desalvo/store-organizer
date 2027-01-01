@@ -22,7 +22,7 @@ def save(barcode, data):
             value = value.strip()
         values[key] = value
     execute("""UPDATE articles SET item_barcode=coalesce(:item_barcode,item_barcode),
-               pn_barcode=coalesce(:pn_barcode,pn_barcode) WHERE barcode=:barcode""", values)
+               pn_barcode=coalesce(:pn_barcode,pn_barcode) WHERE warehouse_id=:active_wh AND barcode=:barcode""", values)
 
 
 def _identifiers(row):
@@ -62,7 +62,7 @@ def matches(value, parsed="", *, lots=True):
     for key in keys:
         params = dict(key=key, primary=primary, term="%"+key+"%", unicode=int(not key.isascii()))
         rows = fetchall("""SELECT barcode,name,item_barcode,pn_barcode,shared_data,inventree_data
-            FROM articles WHERE lower(barcode)=:primary OR lower(barcode)=:key
+            FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE lower(barcode)=:primary OR lower(barcode)=:key
             OR lower(item_barcode)=:key OR lower(pn_barcode)=:key
             OR lower(shared_data) LIKE :term OR lower(inventree_data) LIKE :term OR :unicode=1""", params)
         for row in rows:
@@ -71,15 +71,15 @@ def matches(value, parsed="", *, lots=True):
                              (field == "Codice principale" and code.casefold() == primary)):
                     add(row, field)
         if lots:
-            for row in fetchall("""SELECT a.barcode,a.name,b.batch_code,b.serial_numbers FROM article_batches b
-                    JOIN articles a ON a.barcode=b.article_barcode
+            for row in fetchall("""SELECT a.barcode,a.name,b.batch_code,b.serial_numbers FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b
+                    JOIN (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a ON a.barcode=b.article_barcode
                     WHERE lower(b.batch_code)=:key OR lower(b.serial_numbers) LIKE :term OR :unicode=1""", params):
                 if (row["batch_code"] or "").strip().casefold() in keys:
                     add(row, "Lotto")
                 if any(s.casefold() in keys for s in lines(row["serial_numbers"])):
                     add(row, "Seriale")
-            for row in fetchall("""SELECT a.barcode,a.name,w.payload,w.kind FROM articles a
-                    JOIN work_records w ON w.article=a.barcode WHERE w.kind IN ('use_active','loans_active')"""):
+            for row in fetchall("""SELECT a.barcode,a.name,w.payload,w.kind FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) a
+                    JOIN (SELECT * FROM work_records WHERE warehouse_id=:active_wh) w ON w.article=a.barcode WHERE w.kind IN ('use_active','loans_active')"""):
                 if any(s.casefold() in keys for s in json.loads(row["payload"])["serials"]):
                     add(row, "In uso" if row["kind"] == "use_active" else "In prestito")
     return sorted(found.values(), key=lambda r: (r["name"].casefold(), r["barcode"]))
@@ -103,7 +103,7 @@ def validate(barcode, raw, quantity, batch_id=None):
     folded = {s.casefold() for s in numbers}
     if len(folded) != len(numbers):
         raise Conflict(tr("Seriale ripetuto nel lotto. Inserisci un solo componente per riga."))
-    for row in fetchall("SELECT id,serial_numbers FROM article_batches WHERE article_barcode=:key", {"key":barcode}):
+    for row in fetchall("SELECT id,serial_numbers FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE article_barcode=:key", {"key":barcode}):
         if row["id"] != batch_id and any(s.casefold() in folded for s in lines(row["serial_numbers"])):
             raise Conflict(tr("Seriale già presente in un altro lotto dell’articolo."))
     return "\n".join(numbers)

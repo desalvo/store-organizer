@@ -10,12 +10,14 @@ def normalize(value):
     return " / ".join(" ".join(part.split()).casefold() for part in value.split("/"))
 
 
-def fields(name, position="", notes=""):
+def fields(name, position="", notes="", building="", floor_name="", room=""):
     name, position, notes = (str(value or "").strip() for value in (name, position, notes))
     if not name:
         raise ValueError(tr("Il nome dell’ubicazione è obbligatorio."))
-    label = " / ".join(filter(None, (position, name)))
-    return dict(name=name, position=position, notes=notes, label=label, norm=normalize(label))
+    building, floor_name, room = (str(v or "").strip() for v in (building, floor_name, room))
+    label = " / ".join(filter(None, (building, floor_name, room, position, name)))
+    return dict(name=name, position=position, notes=notes, label=label, norm=normalize(label),
+                building=building, floor_name=floor_name, room=room)
 
 
 def from_label(label, notes=""):
@@ -45,7 +47,7 @@ def destination(code, origin):
         number = code
     elif re.match(r"(?:SO[ALB]|STORE-ORGANIZER-(?:BATCH|LOCATION)):", code, re.I):
         raise ValueError(tr("Identificativo ubicazione non valido."))
-    rows = fetchall("""SELECT uid,label FROM locations WHERE uid=:uid OR legacy_qr=:code
+    rows = fetchall("""SELECT uid,label FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE uid=:uid OR legacy_qr=:code
                      OR (legacy_id<>'' AND legacy_id=:number) LIMIT 2""",
                     dict(uid=uid, code=code, number=number))
     if len(rows) != 1 or (uid and rows[0]["uid"] != uid):
@@ -56,19 +58,19 @@ def destination(code, origin):
 
 
 def options():
-    return fetchall("SELECT uid,label FROM locations ORDER BY lower(label),uid")
+    return fetchall("SELECT uid,label FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations ORDER BY lower(label),uid")
 
 
 def listing():
     return fetchall("""SELECT l.*, coalesce(b.lots,0) AS lots, coalesce(b.units,0) AS units
-        FROM locations l LEFT JOIN (SELECT location_id,count(*) AS lots,sum(quantity) AS units
-        FROM article_batches GROUP BY location_id) b ON b.location_id=l.uid ORDER BY lower(l.label),l.uid""")
+        FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) l LEFT JOIN (SELECT location_id,count(*) AS lots,sum(quantity) AS units
+        FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches GROUP BY location_id) b ON b.location_id=l.uid ORDER BY lower(l.label),l.uid""")
 
 
 def get(uid, lock=False):
     if lock and database_backend() == "postgresql":
-        return fetchone("SELECT * FROM locations WHERE uid=:uid FOR UPDATE", {"uid":uid})
-    return fetchone("SELECT * FROM locations WHERE uid=:uid", {"uid":uid})
+        return fetchone("SELECT * FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE uid=:uid FOR UPDATE", {"uid":uid})
+    return fetchone("SELECT * FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE uid=:uid", {"uid":uid})
 
 
 @transaction()
@@ -76,16 +78,17 @@ def save(values, uid=None):
     if uid:
         if not get(uid, lock=True):
             raise ValueError(tr("Ubicazione non trovata."))
-        if fetchone("SELECT uid FROM locations WHERE norm=:norm AND uid<>:uid", dict(values, uid=uid)):
+        if fetchone("SELECT uid FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE norm=:norm AND uid<>:uid", dict(values, uid=uid)):
             raise ValueError(tr("Esiste già un’ubicazione con lo stesso nome e posizione."))
         params = dict(values, uid=uid)
         execute("""UPDATE locations SET name=:name, position=:position, notes=:notes, label=:label,
-                   norm=:norm WHERE uid=:uid""", params)
-        execute("UPDATE article_batches SET location=:label WHERE location_id=:uid", params)
+                   building=:building, floor_name=:floor_name, room=:room,
+                   norm=:norm WHERE warehouse_id=:active_wh AND uid=:uid""", params)
+        execute("UPDATE article_batches SET location=:label WHERE warehouse_id=:active_wh AND location_id=:uid", params)
     else:
         uid = uuid4().hex
-        inserted = fetchone("""INSERT INTO locations(uid,name,position,notes,label,norm)
-            VALUES(:uid,:name,:position,:notes,:label,:norm) ON CONFLICT(norm) DO NOTHING RETURNING uid""",
+        inserted = fetchone("""INSERT INTO locations(warehouse_id, uid,name,position,notes,label,norm,building,floor_name,room)
+            VALUES(:active_wh, :uid,:name,:position,:notes,:label,:norm,:building,:floor_name,:room) ON CONFLICT(warehouse_id,norm) DO NOTHING RETURNING uid""",
             dict(values, uid=uid))
         if not inserted:
             raise ValueError(tr("Esiste già un’ubicazione con lo stesso nome e posizione."))
@@ -96,26 +99,26 @@ def save(values, uid=None):
 def remove(uid):
     if not get(uid, lock=True):
         raise ValueError(tr("Ubicazione non trovata."))
-    if fetchone("SELECT id FROM article_batches WHERE location_id=:uid LIMIT 1", {"uid":uid}):
+    if fetchone("SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE location_id=:uid LIMIT 1", {"uid":uid}):
         raise ValueError(tr("Sposta prima i lotti collegati a questa ubicazione."))
-    execute("DELETE FROM locations WHERE uid=:uid", {"uid":uid})
+    execute("DELETE FROM locations WHERE warehouse_id=:active_wh AND uid=:uid", {"uid":uid})
 
 
 def ensure(values, external_id=None, enrich=True):
     """Match the original InvenTree identity even after a local rename."""
     found = None
     if external_id:
-        found = fetchone("SELECT * FROM locations WHERE external_id=:key", {"key":external_id})
+        found = fetchone("SELECT * FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE external_id=:key", {"key":external_id})
     if not found:
-        found = fetchone("SELECT * FROM locations WHERE norm=:norm", values)
+        found = fetchone("SELECT * FROM (SELECT * FROM locations WHERE warehouse_id=:active_wh) locations WHERE norm=:norm", values)
         if found and external_id and found["external_id"] and found["external_id"] != external_id:
             raise ValueError(tr("Due ubicazioni InvenTree hanno lo stesso percorso. Distinguile prima dell’importazione."))
     if not found:
         found = save(values)
     if external_id and not found["external_id"]:
-        execute("UPDATE locations SET external_id=:key WHERE uid=:uid", dict(key=external_id, uid=found["uid"]))
+        execute("UPDATE locations SET external_id=:key WHERE warehouse_id=:active_wh AND uid=:uid", dict(key=external_id, uid=found["uid"]))
     if enrich and values["notes"] and not found["notes"]:
-        execute("UPDATE locations SET notes=:notes WHERE uid=:uid", dict(notes=values["notes"], uid=found["uid"]))
+        execute("UPDATE locations SET notes=:notes WHERE warehouse_id=:active_wh AND uid=:uid", dict(notes=values["notes"], uid=found["uid"]))
     return found
 
 
@@ -159,9 +162,9 @@ def preserve_numeric_key():
 
 
 def migrate():
-    for row in fetchall("""SELECT DISTINCT location FROM article_batches
+    for row in fetchall("""SELECT DISTINCT location FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches
                            WHERE location<>'' AND coalesce(location_id,'')='' ORDER BY location"""):
         uid, label = assignment("", row["location"])
         execute("""UPDATE article_batches SET location_id=:uid, location=:label
-                   WHERE location=:old AND coalesce(location_id,'')=''""",
+                   WHERE warehouse_id=:active_wh AND location=:old AND coalesce(location_id,'')=''""",
                 dict(uid=uid, label=label, old=row["location"]))

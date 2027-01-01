@@ -43,7 +43,7 @@ def save_rule(f):
 
 def orders():
     history = fetchall(
-        """SELECT barcode,quantity,reason FROM inventory_history
+        """SELECT barcode,quantity,reason FROM (SELECT * FROM inventory_history WHERE warehouse_id=:active_wh) inventory_history
         WHERE created_at>=:since ORDER BY id""",
         dict(since=str(maintenance.now().date() - timedelta(days=30))),
     )
@@ -125,7 +125,7 @@ def offer(data):
 
 def refresh():
     result = remote(
-        "PRICE", json=dict(codes=[r["barcode"] for r in fetchall("SELECT barcode FROM articles")])
+        "PRICE", json=dict(codes=[r["barcode"] for r in fetchall("SELECT barcode FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles")])
     )
     rows = result.get("offers")
     if not isinstance(rows, list) or len(rows) > 5000:

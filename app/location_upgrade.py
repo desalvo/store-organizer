@@ -13,6 +13,8 @@ def preserve_directory():
     if not columns:
         return False
     required = {"uid", "name", "position", "notes", "label", "norm", "external_id"}
+    if required <= columns and "warehouse_id" in columns:
+        return False
     if required <= columns:
         unique = {r["name"] for r in fetchall("""
             SELECT a.attname AS name FROM pg_catalog.pg_index i
@@ -23,6 +25,10 @@ def preserve_directory():
             return False
     # A name collision is a reason to roll back, never to replace an older copy.
     execute("ALTER TABLE locations RENAME TO legacy_locations")
+    for idx in ("place_path","place_external"):
+        if fetchone("""SELECT 1 FROM pg_index WHERE indrelid='legacy_locations'::regclass
+                    AND indexrelid=to_regclass(:name)""", dict(name=idx)):
+            execute(f"ALTER INDEX {idx} RENAME TO legacy_{idx}")
     return True
 
 

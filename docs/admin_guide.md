@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.21 · Build 2027010110 · 1 gennaio 2027
+Versione 0.1.22 · Build 2027010111 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -83,7 +83,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.21
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.22
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -100,7 +100,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.21 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.22 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -118,7 +118,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.21 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.22 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -531,7 +531,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.21` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.22` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -728,7 +728,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.21 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.22 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -937,3 +937,25 @@ Segui mobile/README.md nel repository. Android richiede un keystore esistente. S
 ### Controlla i rilievi
 
 Con il worker attivo inserisci una larghezza nota per calibrare la scala stereo. Verifica il campo visivo, lo spostamento e la distanza sul posto. Punti instabili, pareti poco riconoscibili e altezze incoerenti possono richiedere un nuovo rilievo o misure manuali.
+
+## Appendice · Magazzini e assegnazioni
+
+### Aggiorna con una copia verificata
+
+Prima di aggiornare arresta le scritture e verifica il ripristino di database e upload. Evita l’esecuzione contemporanea di versioni diverse. Al primo avvio i dati e gli utenti esistenti confluiscono in Default. Confronta gli elenchi, le quantità e gli allegati con il backup.
+
+### Organizza gli spazi
+
+Apri Admin, Pannello Admin, Magazzini. Per cambiare Default modifica il nome e premi Rinomina. Per aggiungere una sede inserisci un nome univoco e premi Crea. Aprila dal menu e configura le ubicazioni. Mantieni almeno un magazzino attivo.
+
+### Assegna l’accesso
+
+Gli admin hanno accesso completo. Per ogni writer o reader seleziona i magazzini in Assegnazioni e premi Salva sulla riga. I nuovi account locali, LDAP e SSO iniziano senza accesso. I reader consultano, i writer operano sui dati secondo il proprio ruolo. Per revocare tutto, deseleziona ogni casella e salva.
+
+### Controlla le condivisioni
+
+Un codice principale uguale, senza separatori e senza distinzione di maiuscole, propone la scheda comune. I writer possono conoscere nome e produttore e riusare i dati descrittivi anche senza accesso al magazzino di origine. Non inserire dati riservati in nome, produttore, descrizione o foto principale.
+
+### Archivia e ripristina
+
+Archivia conserva il contenuto e rimuove le assegnazioni. Dopo Ripristina assegna di nuovo i permessi. I backup completi comprendono anche i magazzini archiviati, i collegamenti al catalogo e i documenti. Per tornare alla versione precedente ripristina il backup eseguito prima della migrazione.

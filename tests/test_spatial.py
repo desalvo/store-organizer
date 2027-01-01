@@ -68,7 +68,7 @@ def test_stock_by_qr_and_permissions(site, login):
     assert c.post(API + "resolve", headers=h, json=dict(codes=[])).status_code == 400
     assert c.post(API + "resolve", json=dict(codes=[b])).status_code == 400
     for role in ["reader", "writer"]:
-        db.upsert_user(role, role, "", "local", password=role, role=role)
+        db.upsert_user(role, role, "", "local", password=role, role=role, warehouse_ids=[1])
         r, rh = login(role, role)
         assert r.get(API + "map").status_code == 200
         assert (

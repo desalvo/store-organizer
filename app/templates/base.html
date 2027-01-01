@@ -23,6 +23,11 @@
   {% endif %}
   <script type="application/json" id="ui-language">{{ language_catalog|tojson }}</script>
   <script src="{{ url_for('static', filename='js/language.js') }}"></script>
+  {% if g.warehouse %}
+  <meta name="warehouse" content="{{ g.warehouse_id }}" data-user="{{ current_user.id }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/warehouses.css') }}">
+  <script src="{{ url_for('static', filename='js/warehouses.js') }}"></script>
+  {% endif %}
   <script defer src="{{ url_for('static', filename='js/archivio.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/position.js') }}"></script>
 </head>
@@ -33,6 +38,7 @@
     {% set avatar = (initials[0][:1] ~ initials[-1][:1] if initials|length > 1 else current_user.display_name[:2])|upper %}
     <header class="phone-bar">
       {{ wordmark() }}
+      {% if g.warehouse %}<strong class="depot-phone">{{ g.warehouse.name }}</strong>{% endif %}
       <button type="button" class="avatar" data-open="profile" aria-label="{{ tr('Profilo') }}">{{ avatar }}</button>
     </header>
     {% set links = [
@@ -49,6 +55,17 @@
       {{ wordmark() }}
       <nav aria-label="{{ tr('Menu principale') }}">
         <strong class="rail-section">{{ tr('Magazzino') }}</strong>
+        {% if g.warehouse %}
+        <form class="depot-picker" method="post" action="{{ url_for('directory.choose') }}">
+          {% if g.warehouse_choices|length > 1 %}
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="warehouse_id" aria-label="{{ tr('Magazzino') }}">
+            {% for w in g.warehouse_choices %}<option value="{{ w.id }}" {% if w.id == g.warehouse_id %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+          </select>
+          <button type="submit">{{ tr('Apri') }}</button>
+          {% else %}<strong title="{{ g.warehouse.name }}">{{ g.warehouse.name }}</strong>{% endif %}
+        </form>
+        {% endif %}
         {{ nav_item('store_organizer.overview','dashboard',tr('Panoramica')) }}
         {% for link in links %}{{ nav_item(*link) }}{% endfor %}
         <strong class="rail-section">{{ tr('Organizzazione') }}</strong>
@@ -61,6 +78,7 @@
         {% if current_user.can_write %}{{ nav_item('ops.documents','folder',tr('Documenti')) }}{% endif %}
         {{ nav_item('store_organizer.docs_index','book',tr('Manuali')) }}
         {% if current_user.is_admin %}
+        {{ nav_item('directory.admin','building',tr('Magazzini')) }}
         <button type="button" data-open="administration">{{ icon('setup',20) }} {{ tr('Admin') }}</button>
         {% endif %}
       </nav>

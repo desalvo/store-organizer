@@ -107,6 +107,9 @@ def test_upgrade_from_june_and_recover_all_files(tmp_path, new_schema, pg_engine
                    env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"})
     create_app()
     initial = db.list_articles()
+    assert db.fetchone("SELECT name FROM warehouses WHERE id=1")["name"] == "Default"
+    assert db.fetchone("""SELECT 1 FROM warehouse_access a JOIN users u ON a.user_id=u.id
+                       WHERE u.username='writer' AND a.warehouse_id=1""")
     assert len(initial) == 25 and sum(a["quantity"] for a in initial) == 250
     assert sum(len(a["batches"]) for a in initial) == 50
     target = tmp_path / "recovery"

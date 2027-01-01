@@ -183,7 +183,7 @@ def test_nested_categories_and_stock_control(login):
 
 
 def test_reader_can_browse_but_not_edit(login):
-    db.upsert_user("reader", "Reader", "", "local", "sample", role="reader")
+    db.upsert_user("reader", "Reader", "", "local", "sample", role="reader", warehouse_ids=[1])
     client, headers = login("reader", "sample")
     db.upsert_article(Article("C14", "Faro", brand="Alfa"))
     assert client.get("/operators/producers").status_code == 200

@@ -136,7 +136,8 @@ def test_postgres_restore_all_tables_and_identity(app, new_schema, monkeypatch):
             restore_postgres(archive)
         monkeypatch.setenv("SO_DATABASE_URL", new_schema())
         counts = restore_postgres(archive)
-        assert set(counts) == set(TABLES) and min(counts.values()) > 0
+        assert set(counts) == set(TABLES) and counts["catalog_cards"] == 0
+        assert min(count for name,count in counts.items() if name != "catalog_cards") > 0
         assert db.get_user_by_username("admin")["password_hash"] == password_hash
         assert db.get_config("test.backup") == "ripristino"
         assert db.get_article("0012")["description"] == "Prima\nSeconda"

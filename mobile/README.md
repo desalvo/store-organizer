@@ -1,4 +1,4 @@
-# Store Organizer mobile · 0.1.21
+# Store Organizer mobile · 0.1.22
 
 These clients require a running Store Organizer site at an HTTPS origin. Sign in on the server. No independent inventory, local replica or offline editing. The same responsive application supplies permissions, forms, plugins and data. A trusted main-frame link can start a local barcode reader or room measurement. Navigation invalidates pending captures. Enter the server root including a non-default port if needed. Local and LDAP credentials are entered on the server page. For persistent login enable secure session cookies on the server, choose a period on the login form and name the device. Revoke under Profile or log out before switching servers. External identity-provider navigation may require the system browser. Web and app sessions are separate. Untrusted certificates are not accepted.
 

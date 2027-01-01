@@ -2,6 +2,7 @@
 import re
 
 from . import db, locations, stock_codes
+from .database import warehouse_id
 from .database import database_backend, fetchone, fetchall
 from .i18n import tr
 from .inventree_inventory import fingerprint
@@ -20,7 +21,7 @@ def _key(value):
 
 
 def _article(key, categories):
-    row = fetchone("SELECT name FROM articles WHERE barcode=:key", {"key": key})
+    row = fetchone("SELECT name FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles WHERE barcode=:key", {"key": key})
     if not row:
         raise Conflict(tr("Scheda assente o eliminata. Aggiorna la selezione."))
     ids = db.get_article_category_ids(key)
@@ -28,7 +29,7 @@ def _article(key, categories):
         raise Conflict(tr("La categoria è cambiata. Selezionala di nuovo."))
     paths = [categories[c]["path"] for c in ids]
     return dict(barcode=key, name=row["name"], previous=ids, before=paths,
-                revision=fingerprint([key, row["name"], ids, paths]))
+                revision=fingerprint([warehouse_id(), key, row["name"], ids, paths]))
 
 
 def _lot(bid):
@@ -55,7 +56,7 @@ def prepare(action, kind, selected):
     ids, empty = [], []
     if kind == "article":
         for key in selected:
-            rows = fetchall("""SELECT id FROM article_batches WHERE article_barcode=:key
+            rows = fetchall("""SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE article_barcode=:key
                               AND quantity>0 ORDER BY id LIMIT 201""", {"key": _key(key)})
             if not rows:
                 empty.append(key)
@@ -116,7 +117,7 @@ def _transfers(body, items, lock):
         raise Conflict(tr("La destinazione è cambiata. Ripeti la scansione."))
     if lock and database_backend() == "postgresql":
         # A concurrent shelf rename can also change the displayed origin.
-        fetchall("SELECT id FROM article_batches WHERE id=ANY(:ids) ORDER BY id FOR UPDATE",
+        fetchall("SELECT id FROM (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) article_batches WHERE id=ANY(:ids) ORDER BY id FOR UPDATE",
                  {"ids": [item["id"] for item in items]})
     rows = []
     for item in items:

@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.21
-- Build: 2027010110
+- Versione corrente: 0.1.22
+- Build: 2027010111
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -438,3 +438,10 @@ I backup comprendono sorgenti applicativi, plugin e pacchetti dichiarativi conse
 - Abilitazione API distinta dal plugin. Credenziali in Provider lookup per eBay, AliExpress, Mouser, Farnell e Amazon SP-API. Solo per PN nel catalogo scelto. Non registrare segreti o URL API con chiavi. Ogni anteprima richiede conferma entro dieci minuti.
 - Il Lettore prova i profili EAN dopo il fallimento dei simboli e richiede conferma. La stima stereo accetta known_width e indica dispersione in pixel. ARCore usa più fotogrammi e RoomPlan considera l’orientamento di tutte le pareti.
 - Per la firma locale consultare mobile/README.md. Le chiavi reali restano esterne. Mantenere separati prove CI, verifiche fisiche, pubblicazione Docker Hub e invii agli store.
+
+## 0.1.22 · 2027010111
+
+- Migrazione transazionale del magazzino esistente in Default, rinominabile, con assegnazioni iniziali per i soli utenti preesistenti. Nuovi reader e writer senza accesso fino all’assegnazione esplicita. Revoca verificata su ogni richiesta anche da dispositivo.
+- Selettore per sessione e controllo delle schede aperte. Ubicazioni con edificio, piano, stanza e posizione. Archiviazione reversibile con rimozione delle assegnazioni.
+- Identificazione esatta tramite codice principale normalizzato. Riutilizzo esplicito di nome, produttore, descrizione e foto principale, copia locale alla modifica. Nessuna copia di lotti, prezzi, documenti o ubicazioni esterni. Controllare i campi condivisibili prima della migrazione.
+- Backup e ripristino comprendono tutti i magazzini. Non eseguire contemporaneamente worker precedenti e nuovi. Prima di tornare alla 0.1.21 ripristinare insieme database e upload dalla copia precedente.

@@ -10,6 +10,7 @@ from flask_login import current_user
 from itsdangerous import URLSafeTimedSerializer, BadData
 import requests
 
+from .database import warehouse_id
 from . import db, market_scan
 from .catalog import normalize_barcode
 from .plugins.equipment import MARKET, SETTINGS
@@ -172,7 +173,7 @@ def preview(key, pn, auth):
             title = item["name"]
             if item["price"]:
                 title += " · " + item["price"] + " " + item["currency"]
-            proof = _signer().dumps([current_user.get_id(), key, pn, item])
+            proof = _signer().dumps([current_user.get_id(), warehouse_id(), key, pn, item])
             products.setdefault(url, dict(name=title, url=url, proof=proof))
     except (*_ERRORS, requests.RequestException):
         return []
@@ -183,8 +184,8 @@ def confirm(key, pn, link, proof):
     if len(proof) > 12000:
         return None
     try:
-        user, provider, code, item = _signer().loads(proof, max_age=600)
-        if ((user, provider, code) == (current_user.get_id(), key, pn)
+        user, warehouse, provider, code, item = _signer().loads(proof, max_age=600)
+        if (warehouse == warehouse_id() and (user, provider, code) == (current_user.get_id(), key, pn)
                 and link == item["final_url"] == market_scan.product_link(key, link)):
             return item
     except (BadData, *_ERRORS):

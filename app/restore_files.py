@@ -10,7 +10,7 @@ import zipfile
 from contextlib import closing
 from pathlib import Path, PurePosixPath
 
-from .backup import PG_FORMAT, TABLES
+from .backup import PG_FORMAT, compatible_tables
 from .metadata import APP_NAME
 
 SQLITE_FILE = "database/store_organizer.sqlite3"
@@ -20,8 +20,12 @@ def _verify_sqlite(path, articles):
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as conn:
         if conn.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise ValueError("Database SQLite danneggiato.")
-        actual = dict(conn.execute("SELECT barcode, quantity FROM articles"))
-        if len(articles) != len(actual) or actual != {item["barcode"]: item["quantity"] for item in articles}:
+        fields = {r[1] for r in conn.execute("PRAGMA table_info(articles)")}
+        query = ("SELECT warehouse_id, barcode, quantity FROM articles" if "warehouse_id" in fields
+                 else "SELECT 1, barcode, quantity FROM articles")
+        actual = {(w, code): qty for w, code, qty in conn.execute(query)}
+        expected = {(a.get("warehouse_id", 1), a["barcode"]): a["quantity"] for a in articles}
+        if len(articles) != len(actual) or actual != expected:
             raise ValueError("Le giacenze SQLite non corrispondono all’esportazione.")
 
 
@@ -62,7 +66,7 @@ def stage_backup(archive, destination):
         backend = manifest.get("database_backend")
         if backend == "postgresql" and manifest.get("database_format") == PG_FORMAT:
             tables = set(manifest.get("row_counts", {}))
-            if tables not in (set(TABLES), set(TABLES) - {"work_records"}, set(TABLES) - {"work_records","locations"}, set(TABLES) - {"work_records","locations","inventory_history"}):
+            if not compatible_tables(tables):
                 raise ValueError("Inventario tabelle non valido.")
             required = {f"database/postgresql/{table}.csv" for table in tables}
         elif backend == "sqlite" and manifest.get("database_format") == "sqlite3":

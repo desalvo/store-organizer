@@ -102,7 +102,7 @@ def test_scoped_categories_and_editing_existing_article(login):
     assert client.delete(f"/api/categories/{a}",headers=h).status_code == 200
     assert db.get_article("AMB11")["quantity"] == 5
     assert db.get_article("AMB11")["categories"][0]["path"] == "Nuovi / Relè"
-    db.upsert_user("observer","Observer","","local",password="observer",role="reader")
+    db.upsert_user("observer","Observer","","local",password="observer",role="reader", warehouse_ids=[1])
     reader, rh = login("observer","observer")
     assert b'id="edit-categories"' not in reader.get(edited).data
     reader.post(path,headers=rh,data=dict(previous=y,category_ids=[b]))
@@ -123,7 +123,7 @@ def test_old_unique_index_migration_and_inventree_paths(app):
             db.execute("""CREATE TABLE previous_categories (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, description TEXT, color TEXT,
                 parent_id INTEGER, created_at TIMESTAMP, updated_at TIMESTAMP)""")
-            db.execute("INSERT INTO previous_categories SELECT * FROM categories")
+            db.execute("INSERT INTO previous_categories SELECT id,name,description,color,parent_id,created_at,updated_at FROM categories")
             db.execute("DROP TABLE categories")
             db.execute("ALTER TABLE previous_categories RENAME TO categories")
             db.execute("UPDATE sqlite_sequence SET seq=4321 WHERE name='categories'")

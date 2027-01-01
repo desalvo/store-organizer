@@ -85,7 +85,7 @@ def check_oidc(app):
             callback = "/auth/sso/callback?" + urlencode(dict(code=code, state=params["state"][0]))
             response = client.get(callback)
             assert response.location == ("/" if valid else "/login")
-            assert client.get("/api/articles").status_code == (200 if valid else 302)
+            assert client.get("/api/articles").status_code == (403 if valid else 302)  # SSO identity awaits a warehouse grant
             assert client.get(callback).location == "/login"
         user = db.get_user_by_username("sso-reader")
         assert user["role"] == "reader" and user["external_id"] == issuer + "|s-42"

@@ -4,7 +4,7 @@
 {% from "_bulk_select.html" import toolbar, choice with context %}
 <section class="hero place-header"><div>
   <a href="{{ url_for('.locations_page') }}">{{ tr('← Tutte le ubicazioni') }}</a>
-  <p class="eyebrow">{{ place.position }}</p><h1>{{ place.name }}</h1>
+  <p class="eyebrow">{{ [place.building,place.floor_name,place.room,place.position]|select|join(' / ') }}</p><h1>{{ place.name }}</h1>
   {% if 'lights' in modules %}{% from 'workshop/tools.html' import lamp with context %}{{ lamp(place.uid) }}{% endif %}
   {% for plugin in ['ar','mapper'] if plugin in modules %}
   <a class="button-link secondary-link" href="{{ url_for('work.page',name=plugin,ref=place.uid) }}">{{ tr(modules[plugin]) }} ↗</a>
@@ -14,7 +14,7 @@
 </div></section>
 <section class="card" id="place-label">
   <div><img src="{{ url_for('.location_qr', uid=place.uid) }}" alt="{{ tr('QR ubicazione') }} {{ place.name }}">
-    <div><small>{{ place.position }}</small><h2>{{ place.name }}</h2></div>
+    <div><small>{{ [place.building,place.floor_name,place.room,place.position]|select|join(' / ') }}</small><h2>{{ place.name }}</h2></div>
   </div>
   <div class="actions-row">
     <a class="button-link" href="{{ url_for('.location_qr', uid=place.uid, download=1) }}" download>{{ tr('Scarica QR in SVG') }}</a>

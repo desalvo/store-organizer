@@ -69,7 +69,7 @@ def test_revoke_active_and_resumed_sessions(app):
 
 def test_device_scope_logout_and_expiry(app):
     c, uid, secret = enroll(app)
-    db.upsert_user("reader", "Reader", "", "local", "reader")
+    db.upsert_user("reader", "Reader", "", "local", "reader", warehouse_ids=[1])
     r, _, _ = enroll(app, username="reader")
     assert uid not in r.get(PROFILE).text
     assert (
@@ -84,7 +84,7 @@ def test_device_scope_logout_and_expiry(app):
     assert r.get(PROFILE).status_code == 302
     enroll(app, days="30000")
     second, _, _ = enroll(app, username="reader")
-    db.upsert_user("reader", "Reader", "", "local", "new-value")
+    db.upsert_user("reader", "Reader", "", "local", "new-value", warehouse_ids=[1])
     assert second.get(PROFILE).status_code == 302
 
 

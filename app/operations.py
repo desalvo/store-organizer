@@ -124,8 +124,8 @@ def audit_retention():
 def documents():
     args = dict(query="%"+request.args.get("q","").lower().strip()+"%",kind=request.args.get("kind",""),
                 batch=request.args.get("batch",0,type=int), offset=50*(page()-1))
-    rows = fetchall("""SELECT d.*, b.id AS active FROM batch_documents d
-        LEFT JOIN article_batches b ON d.batch_id=b.id
+    rows = fetchall("""SELECT d.*, b.id AS active FROM (SELECT * FROM batch_documents WHERE warehouse_id=:active_wh) d
+        LEFT JOIN (SELECT * FROM article_batches WHERE warehouse_id=:active_wh) b ON d.batch_id=b.id
         WHERE (:kind='' OR kind=:kind) AND (:batch=0 OR batch_id=:batch)
           AND lower(COALESCE(d.article_barcode,'')||' '||COALESCE(article_name,'')||' '||
               COALESCE(batch_label,'')||' '||original_filename||' '||kind) LIKE :query
@@ -152,7 +152,7 @@ def document_action(doc_id):
             abort(400, tr("Scegli una data futura oppure lascia il campo vuoto."))
         with transaction():
             jobs.lock()
-            if not execute("UPDATE batch_documents SET retain_until=:until WHERE id=:id",
+            if not execute("UPDATE batch_documents SET retain_until=:until WHERE warehouse_id=:active_wh AND id=:id",
                            {"id":doc_id,"until":until}).rowcount:
                 abort(404)
             _audit("document_retention",str(doc_id),until or "senza scadenza")

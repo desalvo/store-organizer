@@ -88,7 +88,7 @@ def test_retention_and_permissions(login):
     lot = sample()
     doc = upload(client,h,lot)
     url = f"/documents/{doc['id']}"
-    db.upsert_user("read","Reader","","local","read",role="reader")
+    db.upsert_user("read","Reader","","local","read",role="reader", warehouse_ids=[1])
     reader,rh = login("read","read")
     for path in ("/documents","/admin/plugins","/admin/audit","/admin/backups",f"/batches/{lot['id']}/documents/{doc['id']}"):
         assert reader.get(path).status_code!=200

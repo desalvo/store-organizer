@@ -22,9 +22,36 @@ from .i18n import tr
 
 TABLES = (
     "articles", "categories", "brands", "article_categories", "locations", "article_batches",
-    "batch_documents", "users", "app_config", "app_schema_migrations", "audit_log", "inventory_history", "work_records",
+    "batch_documents", "users", "warehouses", "warehouse_access", "catalog_cards", "app_config", "app_schema_migrations", "audit_log", "inventory_history", "work_records",
 )
 PG_FORMAT = "store-organizer-pg-csv-v1"
+
+
+def compatible_tables(tables):
+    from .warehouse_schema import GLOBAL
+    old = set(TABLES) - set(GLOBAL)
+    return tables in (set(TABLES), old, old - {"work_records"}, old - {"work_records","locations"},
+                      old - {"work_records","locations","inventory_history"})
+
+
+def _warehouse_index():
+    from .database import maintenance_scope
+    from .plugins.workshop.store import read, records
+    rows = fetchall("SELECT * FROM warehouses ORDER BY id")
+    for row in rows:
+        with maintenance_scope(row["id"]):
+            row["spatial"] = read("spatial","main")
+            row["modules"] = records("module")
+    return rows
+
+
+def _all_inventories(export):
+    from .database import maintenance_scope
+    rows = []
+    for warehouse in fetchall("SELECT id FROM warehouses ORDER BY id"):
+        with maintenance_scope(warehouse["id"]):
+            rows.extend(dict(item, warehouse_id=warehouse["id"]) for item in export())
+    return rows
 
 
 def _json(data):
@@ -138,10 +165,15 @@ def build_full_backup(*, strict=False):
         with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             zf.writestr("database/backend.txt", backend)
             with transaction(snapshot=True) as conn:
-                recovery_bundle.write_index(zf, manifest)
+                from .database import maintenance_scope
+                # Preserve the original single-inventory index for older readers.
+                with maintenance_scope(1):
+                    recovery_bundle.write_index(zf, manifest)
                 documents = fetchall("SELECT * FROM batch_documents ORDER BY id")
                 zf.writestr("exports/documents.json", _json(documents))
-                for name, export in (("articles", list_articles), ("categories", list_categories),
+                zf.writestr("exports/warehouses.json", _json(_warehouse_index()))
+                for name, export in (("articles", lambda: _all_inventories(list_articles)),
+                                     ("categories", lambda: _all_inventories(list_categories)),
                                      ("configuration", list_config), ("users", list_users),
                                      ("schema_migrations", list_migrations)):
                     zf.writestr(f"exports/{name}.json", _json(export()))

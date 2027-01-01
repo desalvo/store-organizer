@@ -215,7 +215,7 @@ def test_flat_directory_and_conflicting_paths_preserve_recorded_stock():
 def test_missing_unique_index_and_recovery_with_existing_uids():
     create_app()
     place = locations.save(locations.fields("Sud"))
-    db.execute("ALTER TABLE locations DROP CONSTRAINT locations_norm_key")
+    db.execute("DROP INDEX place_path")
     db.init_db()
     assert locations.get(place["uid"]) == place
     assert locations.ensure(locations.fields("Nord"))["uid"] != place["uid"]

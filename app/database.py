@@ -87,9 +87,38 @@ def transaction(*, snapshot=False):
             _current.reset(token)
 
 
+_maintenance = ContextVar("maintenance_warehouse", default=None)
+
+
+@contextmanager
+def maintenance_scope(wid):
+    """Trusted initialization, retention and full backup jobs only."""
+    token = _maintenance.set(wid)
+    try:
+        yield
+    finally:
+        _maintenance.reset(token)
+
+
+def warehouse_id():
+    if _maintenance.get() is not None:
+        return _maintenance.get()
+    from flask import g, has_request_context
+    if has_request_context():
+        return getattr(g, "warehouse_id", 0)
+    return 1
+
+
+def _bindings(sql, params):
+    # The caller cannot select a warehouse through submitted form/JSON data.
+    if ":active_wh" in sql:
+        return {**(params or {}), "active_wh": warehouse_id()}
+    return params or {}
+
+
 def execute(sql: str, params: dict | None = None):
     with transaction() as conn:
-        return conn.execute(text(sql), params or {})
+        return conn.execute(text(sql), _bindings(sql, params))
 
 
 @contextmanager
@@ -104,10 +133,10 @@ def _reader():
 
 def fetchone(sql: str, params: dict | None = None) -> dict | None:
     with _reader() as conn:
-        row = conn.execute(text(sql), params or {}).mappings().first()
+        row = conn.execute(text(sql), _bindings(sql, params)).mappings().first()
         return dict(row) if row else None
 
 
 def fetchall(sql: str, params: dict | None = None) -> list[dict]:
     with _reader() as conn:
-        return [dict(row) for row in conn.execute(text(sql), params or {}).mappings().all()]
+        return [dict(row) for row in conn.execute(text(sql), _bindings(sql, params)).mappings().all()]

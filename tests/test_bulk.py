@@ -133,7 +133,7 @@ def test_stale_review_and_failed_second_move_rollback(login, monkeypatch):
 
 
 def test_reader_cannot_change_selection(login):
-    db.upsert_user("observer", "Observer", "", "local", "demo", role="reader")
+    db.upsert_user("observer", "Observer", "", "local", "demo", role="reader", warehouse_ids=[1])
     client, h = login("observer", "demo")
     batches()
     assert b'id="bulk-selection"' not in client.get("/articles").data
@@ -174,7 +174,7 @@ def test_search_category_ancestors_secondary_paths_and_locations(login):
 
 
 def test_two_operators_review_same_rows_in_reverse_order(login):
-    db.upsert_user("writer14", "Operator", "", "local", "demo", role="writer")
+    db.upsert_user("writer14", "Operator", "", "local", "demo", role="writer", warehouse_ids=[1])
     one = login()
     two = login("writer14", "demo")
     _, dst, ids = batches()

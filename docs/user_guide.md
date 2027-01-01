@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.21 · Build 2027010110 · 1 gennaio 2027
+Versione 0.1.22 · Build 2027010111 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -568,3 +568,25 @@ Nel 3D Mapper seleziona i due angoli della stessa parete. Se hai misurato la lar
 ### Misura con il telefono
 
 Su Android tieni fermo il mirino dopo ogni tocco. Su iPhone e iPad con RoomPlan inquadra almeno tre pareti, includendo un angolo retto. Confronta la stima con un metro e correggi la bozza prima di salvare la mappa.
+
+## Appendice · Più magazzini
+
+### Controlla il magazzino attivo
+
+Il primo magazzino si chiama Default finché un amministratore lo rinomina. Sul telefono controlla il nome in alto e apri Menu. Se hai più assegnazioni, scegli il magazzino e premi Apri. Salva prima le modifiche in corso. Riapri eventuali moduli rimasti in altre schede del browser.
+
+### Registra un’ubicazione
+
+In Ubicazioni scegli il nome dello scaffale o del contenitore. Puoi indicare edificio, piano, stanza e posizione. Ad esempio, inserisci A, 1, Laboratorio, Fila 3 e Scaffale B. Anche un altro magazzino può usare lo stesso percorso. Il QR resta associato alla sua ubicazione.
+
+### Scegli quale articolo usare
+
+Quando inserisci un codice principale presente in un altro magazzino, verifica il nome e il produttore. Con Usa articolo esistente condividi anche la descrizione e la foto principale. Scegli Crea articolo indipendente per una variante diversa. Puoi annullare prima di salvare.
+
+### Registra soltanto le tue giacenze
+
+La scheda condivisa parte senza lotti esterni. Registra quantità, seriali, prezzo e ubicazione del nuovo lotto. Allega i tuoi documenti. Le modifiche ai dati della scheda restano nel magazzino aperto. Le variazioni di giacenza mantengono il collegamento al catalogo.
+
+### Cerca e controlla i risultati
+
+Ricerca, Lettore, inventario, statistiche e report riguardano il magazzino attivo. Se il QR di un lotto o di uno scaffale non viene trovato, controlla il magazzino selezionato. Se non hai alcuna assegnazione, chiedi all’amministratore di abilitarti.
