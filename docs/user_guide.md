@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.22 · Build 2027010111 · 1 gennaio 2027
+Versione 0.1.23 · Build 2027010112 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -590,3 +590,25 @@ La scheda condivisa parte senza lotti esterni. Registra quantità, seriali, prez
 ### Cerca e controlla i risultati
 
 Ricerca, Lettore, inventario, statistiche e report riguardano il magazzino attivo. Se il QR di un lotto o di uno scaffale non viene trovato, controlla il magazzino selezionato. Se non hai alcuna assegnazione, chiedi all’amministratore di abilitarti.
+
+## Appendice · La beta su iPhone e iPad
+
+### Installa la beta interna
+
+Installa TestFlight dall’App Store. Apri l’invito con l’account abilitato al gruppo interno. Scegli Store Organizer e tocca Installa. Verifica la versione e il numero della build nella scheda prima di segnalare un problema.
+
+### Apri la demo
+
+Alla richiesta del server scegli Prova la demo. Se hai già configurato il server, apri Server HTTPS nella barra in basso. Puoi provare l’inventario senza indicare un indirizzo e senza credenziali.
+
+### Cambia magazzino
+
+In Default ci sono 16 unità. Scegli Laboratorio per vedere le altre 23. Il cavo USB-C compare in entrambi i magazzini con lotti, posizioni e quantità differenti.
+
+### Cerca e modifica le quantità
+
+Cerca USB-C-2M oppure L-201. Usa i tasti meno e più per variare la quantità del lotto. Il totale considera solo le righe visibili. Ripristina esempi riporta i due magazzini allo stato iniziale.
+
+### Torna al tuo server
+
+Tocca Fine. I dati della demo vengono eliminati e la connessione già configurata rimane invariata. Per usare i dati reali scegli Server HTTPS e indica il server fornito dall’amministratore. Verifica il magazzino attivo prima di registrare movimenti.

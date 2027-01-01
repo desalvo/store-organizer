@@ -7,7 +7,7 @@ import plistlib
 import subprocess
 import tempfile
 
-BUNDLE = "eu.desalvo.storeorganizer"
+from verify_app import BUNDLE, verify
 
 
 def options(profile, team, method):
@@ -53,6 +53,7 @@ def export(profile_path, team, method, output):
         run("ditto", "-x", "-k", ipa, unpack)
         app, = (unpack / "Payload").glob("*.app")
         run("codesign", "--verify", "--deep", "--strict", app)
+        verify(app)
         embedded = plistlib.loads(subprocess.check_output(
             ["security", "cms", "-D", "-i", str(app / "embedded.mobileprovision")]))
         if embedded["UUID"] != profile["UUID"] or plistlib.loads((app / "Info.plist").read_bytes())["CFBundleIdentifier"] != BUNDLE:

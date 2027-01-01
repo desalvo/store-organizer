@@ -26,3 +26,10 @@ data/.backups/
 
 data/.voice/
 ggml-*.bin
+
+# Developer account keys and distribution identities must never enter source control.
+*.p8
+*.p12
+*.mobileprovision
+*.xcarchive/
+*.ipa

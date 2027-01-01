@@ -1,4 +1,14 @@
-# Store Organizer 0.1.22 · build 2027010111
+# Store Organizer 0.1.23 · build 2027010112
+
+## Current cycle · 0.1.23 · build 2027010112
+
+[0.1.22 on main](https://github.com/desalvo/store-organizer/actions/runs/53168022688) passed the ten checks and publication on 450aa8d. Both mobile archives were inspected. Published Docker Hub digest for 0.1.22 and latest at verification was `sha256:7f6db5e996dec8aa1f4ec4360be1bd5ea5ff8f02bd569d01960b31c2ebf93527`. Keep that image until separately authorized publication.
+
+The [iOS changes](mobile/ios/TESTFLIGHT.md) add an isolated, temporary two-warehouse demo and a privacy manifest for the local server preference. CI builds the unsigned candidate with a progressive number. An independent job checks the reviewed SHA and archive, uses Xcode automatic provisioning, and requests internal TestFlight distribution only after approval. No upload on this preparation push. See [verification](docs/RC.md), [user guide](docs/user_guide.pdf#page=32) and [admin guide](docs/admin_guide.pdf#page=49).
+
+Local export policy and 13 synthetic tests passed. Verify the complete run for this checkpoint. The owner must save a main-only branch rule, sole owner review and team credentials in the environment. Confirm an automatic internal group in Apple before requesting the first upload. Verify processing and installation after approval. No tag, Docker Hub publication, cluster deployment or public store submission in this cycle.
+
+## Previous · 0.1.22
 
 GitHub main is authoritative. The previous [0.1.21 run](https://github.com/desalvo/store-organizer/actions/runs/53158171588) passed all ten checks and published the tested image with digest `sha256:fed81a90565b3f80343a0a5d7428a27bcc5a799ee822e0db0293dd66229c086d` on commit `9005eb86d4bae006bb79b7422c311c30eceff584`. Verify Actions and Docker Hub for the new commit separately. No tag, deployment or store submission.
 

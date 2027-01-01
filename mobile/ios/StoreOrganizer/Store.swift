@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import SwiftUI
 
 func tr(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 
@@ -109,6 +110,13 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         connect.isEnabled = base != nil
         connectButton = connect
         alert.addAction(connect)
+        alert.addAction(UIAlertAction(title: tr("demo"), style: .default) { [weak self] _ in
+            guard let self else { return }
+            let demo = UIHostingController(rootView: InventoryDemo { [weak self] in
+                self?.dismiss(animated: true)
+            })
+            self.present(demo, animated: true)
+        })
         present(alert,animated:true)
     }
     private func change(_ url: String) {

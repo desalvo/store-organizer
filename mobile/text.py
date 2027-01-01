@@ -26,6 +26,21 @@ COPY = {
     'camera_notice': ['Per leggere codici, fotografare articoli e misurare stanze.', 'Read codes, photograph items and measure rooms.', 'Lire les codes, photographier les articles et mesurer les pièces.', 'Codes lesen, Artikel fotografieren und Räume vermessen.'],
     'mic_notice': ['Per la ricerca vocale.', 'For voice search.', 'Pour la recherche vocale.', 'Für die Sprachsuche.'],
 }
+IOS_DEMO = {
+    'demo': ['Prova la demo', 'Try demo', 'Essayer la démo', 'Demo testen'],
+    'demo_site': ['Magazzino', 'Warehouse', 'Entrepôt', 'Lager'],
+    'demo_lab': ['Laboratorio', 'Workshop', 'Atelier', 'Werkstatt'],
+    'demo_note': ['Dati di esempio. Le modifiche si perdono alla chiusura.', 'Sample data. Changes disappear when you close the demo.', 'Données fictives. Les modifications sont perdues à la fermeture.', 'Beispieldaten. Änderungen gehen beim Schließen verloren.'],
+    'demo_stock': ['Unità visibili', 'Visible units', 'Unités visibles', 'Sichtbare Einheiten'],
+    'demo_qty': ['Quantità', 'Quantity', 'Quantité', 'Menge'],
+    'demo_find': ['Articolo, lotto o ubicazione', 'Item, lot or location', 'Article, lot ou emplacement', 'Artikel, Los oder Lagerort'],
+    'demo_empty': ['Nessun risultato', 'No results', 'Aucun résultat', 'Keine Treffer'],
+    'demo_cable': ['Cavo USB-C', 'USB-C cable', 'Câble USB-C', 'USB-C-Kabel'],
+    'demo_switch': ['Switch a 8 porte', '8-port switch', 'Switch 8 ports', '8-Port-Switch'],
+    'demo_label': ['Etichette 50 × 30 mm', 'Labels 50 × 30 mm', 'Étiquettes 50 × 30 mm', 'Etiketten 50 × 30 mm'],
+    'demo_reset': ['Ripristina esempi', 'Reset samples', 'Réinitialiser les exemples', 'Beispiele zurücksetzen'],
+}
+
 for i, lang in enumerate(['it', 'en', 'fr', 'de']):
     folder = Path(__file__).parent
     android = folder / 'android/app/src/main/res' / ('values' if lang == 'en' else 'values-'+lang)
@@ -34,7 +49,7 @@ for i, lang in enumerate(['it', 'en', 'fr', 'de']):
         path.mkdir(parents=True, exist_ok=True)
     (android/'strings.xml').write_text('<resources>\n'+''.join(
         f'  <string name="{k}">{escape(v[i])}</string>\n' for k,v in COPY.items())+'</resources>\n')
-    strings = {key: json.dumps(v[i],ensure_ascii=False) for key,v in COPY.items()}
+    strings = {key: json.dumps(v[i],ensure_ascii=False) for key,v in {**COPY, **IOS_DEMO}.items()}
     (apple/'Localizable.strings').write_text(''.join(f'"{k}" = {v};\n' for k,v in strings.items()))
     (apple/'InfoPlist.strings').write_text(f'"NSCameraUsageDescription" = {strings["camera_notice"]};\n'
                                            f'"NSMicrophoneUsageDescription" = {strings["mic_notice"]};\n')

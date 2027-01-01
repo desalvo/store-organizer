@@ -940,14 +940,15 @@
   {
     "id": "SO-076",
     "title": "Verify 0.1.22 Android and Apple archives, ten CI checks, full label comparison and Docker Hub revision",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh",
       "charts/store-organizer/Chart.yaml",
       "docs/RC.md",
       "https://github.com/desalvo/store-organizer/actions/runs/53163187577",
-      "https://github.com/desalvo/store-organizer/actions/runs/53163885598"
+      "https://github.com/desalvo/store-organizer/actions/runs/53163885598",
+      "https://github.com/desalvo/store-organizer/actions/runs/53168022688"
     ]
   },
   {
@@ -971,6 +972,61 @@
       "mobile/ios/smoke.sh",
       "docs/RC.md",
       "https://github.com/desalvo/store-organizer/actions/runs/53163885598"
+    ]
+  },
+  {
+    "id": "SO-079",
+    "title": "Implement isolated iOS sample inventory and add a device privacy manifest check",
+    "status": "done",
+    "evidence": [
+      "mobile/ios/verify_app.py",
+      "mobile/ios/check_testflight.py",
+      "mobile/ios/StoreOrganizer/PrivacyInfo.xcprivacy",
+      "mobile/ios/StoreOrganizer/Demo.swift",
+      "mobile/ios/StoreOrganizerUITests/ServerTests.swift"
+    ]
+  },
+  {
+    "id": "SO-080",
+    "title": "Implement protected internal TestFlight export, automatic provisioning and artifact verification",
+    "status": "done",
+    "evidence": [
+      "mobile/ios/TESTFLIGHT.md",
+      "mobile/ios/testflight.py",
+      "mobile/ios/apple_gate.py",
+      "mobile/ios/verify_app.py",
+      "mobile/ios/check_testflight.py",
+      "mobile/ios/StoreOrganizer/PrivacyInfo.xcprivacy",
+      "mobile/ios/StoreOrganizer/Demo.swift",
+      "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
+      ".github/workflows/ci.yml",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-081",
+    "title": "Verify 0.1.23 full CI, device archive, simulator and Android artifacts",
+    "status": "in_progress",
+    "evidence": [
+      "mobile/ios/TESTFLIGHT.md",
+      "mobile/ios/testflight.py",
+      "mobile/ios/apple_gate.py",
+      "mobile/ios/verify_app.py",
+      "mobile/ios/check_testflight.py",
+      "mobile/ios/StoreOrganizer/PrivacyInfo.xcprivacy",
+      "mobile/ios/StoreOrganizer/Demo.swift",
+      "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
+      ".github/workflows/ci.yml",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-082",
+    "title": "Confirm GitHub environment protections, Apple key, internal group and first approved TestFlight install",
+    "status": "pending",
+    "evidence": [
+      "mobile/ios/TESTFLIGHT.md",
+      "mobile/ios/apple_gate.py"
     ]
   }
 ]

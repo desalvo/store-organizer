@@ -22,6 +22,18 @@ final class ServerTests: XCTestCase {
         wait(for:[enabled], timeout:10)
         XCTAssertTrue(connect.isEnabled)
         XCTAssertTrue(app.alerts.buttons["Cancel"].exists)
-        // Do not connect to any network service in this smoke test.
+        // The demo must ignore even a valid pending address, and must leave defaults untouched.
+        app.alerts.buttons["Try demo"].tap()
+        let total = app.staticTexts["demo-total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 15))
+        XCTAssertEqual(total.label, "16")
+        app.buttons["Workshop"].tap()
+        XCTAssertTrue(app.staticTexts["Labels 50 × 30 mm"].waitForExistence(timeout: 10))
+        XCTAssertEqual(total.label, "23")
+        app.buttons["demo-close"].tap()
+        XCTAssertTrue(app.buttons["HTTPS server"].waitForExistence(timeout: 10))
+        app.buttons["HTTPS server"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertFalse(connect.isEnabled)
     }
 }

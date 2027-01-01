@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      testflight:
+        description: "Request an internal TestFlight upload after CI and owner review"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -168,7 +173,7 @@ jobs:
       SOURCE: ${{ github.sha }}
       PUBLISH: >-
         ${{ github.repository == 'desalvo/store-organizer' && github.event_name == 'push' &&
-            github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[dockerhub-0.1.22]') }}
+            github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[dockerhub-0.1.23]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -200,11 +205,11 @@ jobs:
             docker build --platform linux/amd64 --provenance=false --sbom=false \
               --label "org.opencontainers.image.source=https://github.com/desalvo/store-organizer" \
               --label "org.opencontainers.image.revision=$SOURCE" \
-              --label "org.opencontainers.image.version=0.1.22" \
+              --label "org.opencontainers.image.version=0.1.23" \
               -t "$STORE_ORGANIZER_IMAGE" "$RUNNER_TEMP/source"
             docker compose up --no-build --wait --wait-timeout 180
             test "$(docker inspect -f '{{.Image}}' store-organizer)" = "$(docker image inspect -f '{{.Id}}' "$STORE_ORGANIZER_IMAGE")"
-            docker compose exec -T store-organizer python -c "from app.metadata import APP_VERSION, APP_BUILD; assert (APP_VERSION, APP_BUILD) == ('0.1.22', '2027010111')"
+            docker compose exec -T store-organizer python -c "from app.metadata import APP_VERSION, APP_BUILD; assert (APP_VERSION, APP_BUILD) == ('0.1.23', '2027010112')"
           else
             docker compose up --build --wait --wait-timeout 180
           fi
@@ -286,20 +291,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          image=desalvo/store-organizer:0.1.22
+          image=desalvo/store-organizer:0.1.23
           docker tag "$STORE_ORGANIZER_IMAGE" "$image"
           echo "image_id=$(docker image inspect -f '{{.Id}}' "$image")" >> "$GITHUB_OUTPUT"
-          echo "archive=store-organizer-0.1.22-linux-amd64-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "archive=store-organizer-0.1.23-linux-amd64-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           cd "$RUNNER_TEMP"
-          docker save "$image" | gzip -1 > store-organizer-0.1.22.tar.gz
-          sha256sum store-organizer-0.1.22.tar.gz > store-organizer-0.1.22.tar.gz.sha256
+          docker save "$image" | gzip -1 > store-organizer-0.1.23.tar.gz
+          sha256sum store-organizer-0.1.23.tar.gz > store-organizer-0.1.23.tar.gz.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: env.PUBLISH == 'true'
         with:
           name: ${{ steps.export.outputs.archive }}
           path: |
-            ${{ runner.temp }}/store-organizer-0.1.22.tar.gz
-            ${{ runner.temp }}/store-organizer-0.1.22.tar.gz.sha256
+            ${{ runner.temp }}/store-organizer-0.1.23.tar.gz
+            ${{ runner.temp }}/store-organizer-0.1.23.tar.gz.sha256
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -430,8 +435,8 @@ jobs:
           python3 ../text.py
           gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease
           mkdir -p dist
-          cp app/build/outputs/apk/debug/*.apk dist/StoreOrganizer-0.1.22-debug.apk
-          cp app/build/outputs/bundle/release/*.aab dist/StoreOrganizer-0.1.22-unsigned.aab
+          cp app/build/outputs/apk/debug/*.apk dist/StoreOrganizer-0.1.23-debug.apk
+          cp app/build/outputs/bundle/release/*.aab dist/StoreOrganizer-0.1.23-unsigned.aab
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$signer" verify --verbose dist/*.apk
           cd dist
@@ -446,12 +451,16 @@ jobs:
         run: bash smoke.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: StoreOrganizer-0.1.22-Android
+          name: StoreOrganizer-0.1.23-Android
           path: mobile/android/dist
           if-no-files-found: error
           retention-days: 30
 
   ios:
+    outputs:
+      build: ${{ steps.archive.outputs.build }}
+      digest: ${{ steps.archive.outputs.digest }}
+      artifact: ${{ steps.candidate.outputs.artifact-id }}
     # Use the standard Intel pool on a second attempt if the Arm runner was unavailable.
     runs-on: ${{ github.run_attempt == '2' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 20
@@ -464,6 +473,9 @@ jobs:
         run: |
           xcodebuild -version
           python3 check_release.py
+          python3 -m unittest -v check_testflight
+          xcodebuild -help > "$RUNNER_TEMP/xcode-help" 2>&1
+          grep -F testFlightInternalTestingOnly "$RUNNER_TEMP/xcode-help"
           swiftc StoreOrganizer/Survey.swift Checks.swift -o "$RUNNER_TEMP/checks"
           "$RUNNER_TEMP/checks"
           python3 ../text.py
@@ -477,23 +489,127 @@ jobs:
         run: |
           xcodebuild -project StoreOrganizer.xcodeproj -scheme StoreOrganizer -configuration Release \
             -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/out" CODE_SIGNING_ALLOWED=NO build
+          python3 verify_app.py "$RUNNER_TEMP/out/Build/Products/Release-iphoneos/StoreOrganizer.app" 0.1.23 23
           ditto -c -k --keepParent "$RUNNER_TEMP/out/Build/Products/Release-iphoneos/StoreOrganizer.app" dist/StoreOrganizer-iphoneos.zip
+      - name: Archive the exact product for internal distribution without credentials
+        id: archive
+        working-directory: mobile/ios
+        run: |
+          export IOS_BUILD="$(python3 testflight.py number)"
+          archive="$RUNNER_TEMP/StoreOrganizer.xcarchive"
+          xcodebuild -project StoreOrganizer.xcodeproj -scheme StoreOrganizer -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/out" -archivePath "$archive" \
+            CODE_SIGN_STYLE=Automatic CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CURRENT_PROJECT_VERSION="$IOS_BUILD" archive
+          python3 testflight.py verify "$archive" 0.1.23
+          cd "$RUNNER_TEMP"
+          /usr/bin/zip -qr candidate.zip StoreOrganizer.xcarchive
+          echo "build=$IOS_BUILD" >> "$GITHUB_OUTPUT"
+          echo "digest=$(shasum -a 256 candidate.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "Internal candidate 0.1.23 ($IOS_BUILD) · $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Install in iOS Simulator and test HTTPS address entry with XCUITest
         working-directory: mobile/ios
         run: bash smoke.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: StoreOrganizer-0.1.22-iOS-iPadOS
+          name: StoreOrganizer-0.1.23-iOS-iPadOS
           path: mobile/ios/dist
           if-no-files-found: error
           retention-days: 30
+
+      - name: Retain the unsigned candidate from this attempt
+        id: candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-archive-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only reserves the environment name. No checkout, secret, token permission or Apple request.
+  prepare-apple:
+    if: >-
+      github.repository == 'desalvo/store-organizer' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[prepare-testflight]')
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment:
+      name: apple-testflight
+      deployment: false
+    steps:
+      - run: echo 'Configure the sole reviewer and main-only branch rule before adding secrets.' >> "$GITHUB_STEP_SUMMARY"
+
+  apple-policy:
+    needs: [helm, sqlite, postgres, labels, autofocus, vision, inventree, container, android, ios]
+    if: >-
+      github.repository == 'desalvo/store-organizer' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && !contains(github.event.head_commit.message, '[prepare-testflight]')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.testflight))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      enabled: ${{ steps.policy.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 mobile/ios/apple_gate.py plan
+
+  testflight:
+    needs: [ios, apple-policy]
+    if: >-
+      github.repository == 'desalvo/store-organizer' && github.ref == 'refs/heads/main' &&
+      needs.apple-policy.outputs.enabled == 'true'
+    runs-on: macos-26
+    timeout-minutes: 28
+    environment: apple-testflight
+    permissions:
+      contents: read
+      actions: read
+    env:
+      IOS_BUILD: ${{ needs.ios.outputs.build }}
+      IOS_DIGEST: ${{ needs.ios.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          sparse-checkout: mobile/ios
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.ios.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/tested
+      - name: Recheck main, the reviewer and the environment before reading any Apple key
+        id: reviewed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 mobile/ios/apple_gate.py approved
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - name: Sign with automatic provisioning and upload to TestFlight Internal Only
+        if: steps.reviewed.outputs.enabled == 'true'
+        env:
+          REVIEWED_SHA: ${{ steps.reviewed.outputs.sha }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
+        run: python3 -EsB mobile/ios/testflight.py upload "$RUNNER_TEMP/tested/candidate.zip" 0.1.23
 
   dockerhub:
     needs: [helm, sqlite, postgres, labels, autofocus, vision, inventree, container, android, ios]
     if: >-
       github.repository == 'desalvo/store-organizer' && github.event_name == 'push' &&
       github.ref == 'refs/heads/main' && needs.container.outputs.image_id != '' &&
-      contains(github.event.head_commit.message, '[dockerhub-0.1.22]')
+      contains(github.event.head_commit.message, '[dockerhub-0.1.23]')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -519,7 +635,7 @@ jobs:
         with:
           name: ${{ needs.container.outputs.archive }}
           path: ${{ runner.temp }}/tested
-      - name: Verify the tested image and publish 0.1.22 and latest
+      - name: Verify the tested image and publish 0.1.23 and latest
         run: bash .github/publish-docker.sh
       - name: Remove temporary authentication
         if: always()

@@ -1,5 +1,12 @@
 # Store Organizer · Verifiche prima della pubblicazione
 
+## 0.1.23 · build 2027010112
+
+- In mobile/ios run `python3 check_release.py` and `python3 -m unittest -v check_testflight`. Synthetic tests cover the signed export policy, changed source, approvals, branch restrictions, malicious archive paths, versioning, manifest validation, missing credentials and simulated success and failure with key cleanup.
+- On macOS generate the project and run the iOS job, including the device archive checks and XCUITest for HTTPS and sample warehouse isolation. Compare the candidate SHA-256 to the upstream job before any internal upload. No Apple account is needed to exercise these checks.
+- Follow the [TestFlight runbook](../mobile/ios/TESTFLIGHT.md) for a separate, owner-approved internal test. Record the upload, Apple processing and installation separately. The preparation push reserves an empty environment and never uploads to Apple.
+- The [0.1.22 baseline](https://github.com/desalvo/store-organizer/actions/runs/53168022688) passed all ten checks and Docker Hub. Compare 278 SQLite and 293 PostgreSQL tests, seven public catalogue probes and the five reader sets (199/0/15, 142/0/71, 138/0/27, 127/0/40, 46/0/9). Keep every labelled case. There is no scanner or database change in this cycle.
+
 ## 0.1.22 · build 2027010111
 
 The [Android correction](https://github.com/desalvo/store-organizer/actions/runs/53163885598) passed the emulator and all server checks. Two queued macOS 15 jobs ended as cancelled with no executed steps. Docker Hub was skipped. The iOS job now selects a [standard macOS 26 runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) with the Intel pool on attempt two. The parsed workflow differs only in the runner selector. The deployment target, build flags, simulator test and all publication prerequisites remain unchanged.

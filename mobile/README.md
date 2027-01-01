@@ -1,13 +1,13 @@
-# Store Organizer mobile · 0.1.22
+# Store Organizer mobile · 0.1.23
 
-These clients require a running Store Organizer site at an HTTPS origin. Sign in on the server. No independent inventory, local replica or offline editing. The same responsive application supplies permissions, forms, plugins and data. A trusted main-frame link can start a local barcode reader or room measurement. Navigation invalidates pending captures. Enter the server root including a non-default port if needed. Local and LDAP credentials are entered on the server page. For persistent login enable secure session cookies on the server, choose a period on the login form and name the device. Revoke under Profile or log out before switching servers. External identity-provider navigation may require the system browser. Web and app sessions are separate. Untrusted certificates are not accepted.
+The iOS client also offers an isolated sample inventory from **Try demo**. Changes are discarded on exit. For real data both clients require a running Store Organizer site at an HTTPS origin. Sign in on the server. No independent inventory, local replica or offline editing. The same responsive application supplies permissions, forms, plugins and data. A trusted main-frame link can start a local barcode reader or room measurement. Navigation invalidates pending captures. Enter the server root including a non-default port if needed. Local and LDAP credentials are entered on the server page. For persistent login enable secure session cookies on the server, choose a period on the login form and name the device. Revoke under Profile or log out before switching servers. External identity-provider navigation may require the system browser. Web and app sessions are separate. Untrusted certificates are not accepted.
 
 ## Development builds
 
 - Run `python3 mobile/text.py` from the repository root before building. The native controls follow the system language. The web application keeps its language settings.
 - Android phones and tablets, API 26+. In `mobile/android` with JDK 17, Android SDK 35 and Gradle 8.9, run `gradle :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease`. Only the debug APK is signed for testing. A new CI key may require uninstalling a previous test build. The release bundle is unsigned.
 - iPhone and iPad, iOS 16+. With Xcode and XcodeGen, in `mobile/ios` run `swift Icon.swift` and `xcodegen generate`. Open StoreOrganizer.xcodeproj. For a physical device select your team and a unique bundle ID, then build and run. The Actions project ZIP already contains generated resources. Run the StoreOrganizer scheme’s UI tests on an iPhone simulator to verify the server prompt and HTTPS validation. The simulator product uses local ad hoc signing only. For a booted simulator unzip the simulator product and run `xcrun simctl install booted StoreOrganizer.app`.
-- No publishing, production signing, automatic deployment or app-store submission. Hardware validation requires real devices. See the [CI workflow](../.github/workflows/ci.yml).
+- The [internal TestFlight workflow](ios/TESTFLIGHT.md) requires explicit owner review on protected main. No public submission. Hardware validation requires real devices. See the [CI workflow](../.github/workflows/ci.yml).
 
 ## Verifica su dispositivo
 
@@ -15,16 +15,16 @@ Configurare un server di prova HTTPS. Controllare login, permessi, navigazione, 
 
 ## Local signing and offline export
 
-Use a trusted workstation and a fresh checkout. The default CI artifacts are the debug APK, unsigned AAB, Xcode project and simulator and unsigned device builds. The extra Android check discards its temporary key and outputs. No store upload or production credentials are used by CI.
+Use a trusted workstation and a fresh checkout. The default CI artifacts are the debug APK, unsigned AAB, Xcode project and simulator and unsigned device builds. The extra Android check discards its temporary key and outputs. The build and simulator jobs run without Apple credentials. The separate protected job handles cloud signing and internal upload.
 
 ### Android
 
 Install Android Build Tools 35.0.0, JDK 17, Gradle 8.9, OpenSSL and shasum. Set ANDROID_HOME and supply SO_ANDROID_KEYSTORE (absolute path to an existing keystore), SO_ANDROID_KEY_ALIAS, SO_ANDROID_STORE_PASSWORD and SO_ANDROID_KEY_PASSWORD from a local secret manager. Keep secrets out of shell history, logs and the checkout. Use the existing upload key for updates. Check any Play App Signing requirements separately.
 
-Run `bash mobile/android/release.sh "$HOME/store-android-21"` from the repository root. Choose a new output directory. The script aligns and signs the APK, signs the AAB and checks both signatures against the selected certificate before writing the files and SHA256SUMS. Clear the credentials from the environment afterwards.
+Run `bash mobile/android/release.sh "$HOME/store-android-23"` from the repository root. Choose a new output directory. The script aligns and signs the APK, signs the AAB and checks both signatures against the selected certificate before writing the files and SHA256SUMS. Clear the credentials from the environment afterwards.
 
 ### Apple
 
-Install Xcode, XcodeGen, the Apple Distribution identity and private key in the login keychain and a matching distribution profile for eu.desalvo.storeorganizer. Use the team identifier and absolute path of that same installed profile. From the repository root run `python3 mobile/ios/release.py "$PROFILE" "$TEAM" release-testing "$HOME/store-ios-21"` to export for registered devices. For an App Store Connect package use the corresponding profile and replace release-testing with app-store-connect. Both modes export locally. The script checks profile expiry, team, app, export method, the signature on the exported app and its embedded profile. It writes the IPA and SHA256SUMS to a new directory. No certificates are created.
+Install Xcode, XcodeGen, the Apple Distribution identity and private key in the login keychain and a matching distribution profile for eu.desalvo.storeorganizer. Use the team identifier and absolute path of that same installed profile. From the repository root run `python3 mobile/ios/release.py "$PROFILE" "$TEAM" release-testing "$HOME/store-ios-23"` to export for registered devices. For an App Store Connect package use the corresponding profile and replace release-testing with app-store-connect. Both modes export locally. The script checks profile expiry, team, app, export method, the signature on the exported app and its embedded profile. It writes the IPA and SHA256SUMS to a new directory. No certificates are created.
 
 On a test device check HTTPS login, session revocation, scanner permission, selection and cancellation. On ARCore, hold the crosshair still after each of four taps. Repeated unstable samples clear the current reading. For RoomPlan, include at least two perpendicular directions. Compare against tape measurements. Manual entry remains available.

@@ -7,12 +7,17 @@ targets:
   StoreOrganizer:
     type: application
     platform: iOS
-    sources: [StoreOrganizer]
+    sources:
+      - path: StoreOrganizer
+        excludes:
+          - PrivacyInfo.xcprivacy
+      - path: StoreOrganizer/PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: eu.desalvo.storeorganizer
-        MARKETING_VERSION: 0.1.22
-        CURRENT_PROJECT_VERSION: 22
+        MARKETING_VERSION: 0.1.23
+        CURRENT_PROJECT_VERSION: 23
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES

@@ -1,6 +1,12 @@
 # Store Organizer
 
-Store Organizer **0.1.22** (build **2027010111**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.23** (build **2027010112**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+
+## Internal iPhone and iPad beta in 0.1.23
+
+Choose **Try demo** from the HTTPS server prompt to search two sample warehouses and adjust lot quantities in memory. Exit to discard the sample. Live data still requires a trusted server. The [TestFlight guide](mobile/ios/TESTFLIGHT.md) covers the protected environment, credential handling and explicit approval for each internal build. No App Store review request is made.
+
+This is a source and CI update. For a live deployment keep the verified **0.1.22** image until a new image has been published and checked. The updated chart and Kustomize sources target 0.1.23 and should not be applied to a live registry before publication.
 
 ## Multiple warehouses in 0.1.22
 

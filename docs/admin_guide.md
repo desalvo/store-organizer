@@ -1,6 +1,8 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.22 · Build 2027010111 · 1 gennaio 2027
+Versione 0.1.23 · Build 2027010112 · 1 gennaio 2027
+
+La 0.1.23 identifica i sorgenti. Per il server usa l’immagine pubblicata 0.1.22 fino alla verifica di una nuova pubblicazione. La beta iOS funziona con il server 0.1.22.
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -118,7 +120,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.22 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.23 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -959,3 +961,25 @@ Un codice principale uguale, senza separatori e senza distinzione di maiuscole, 
 ### Archivia e ripristina
 
 Archivia conserva il contenuto e rimuove le assegnazioni. Dopo Ripristina assegna di nuovo i permessi. I backup completi comprendono anche i magazzini archiviati, i collegamenti al catalogo e i documenti. Per tornare alla versione precedente ripristina il backup eseguito prima della migrazione.
+
+## Appendice · TestFlight interno
+
+### Separa la beta dal server
+
+La versione 0.1.23 identifica i sorgenti. Per il server usa l’immagine pubblicata 0.1.22 fino alla verifica di una nuova pubblicazione. La beta iOS funziona con il server 0.1.22. La demo usa esclusivamente dati di esempio in memoria.
+
+### Prepara Apple
+
+Registra eu.desalvo.storeorganizer e crea una scheda iOS per iPhone e iPad. In TestFlight crea un gruppo interno con distribuzione automatica. Aggiungi solo le persone abilitate. Controlla eventuali richieste sulla conformità delle esportazioni.
+
+### Proteggi l’ambiente GitHub
+
+In Settings apri Environments e scegli apple-testflight. Imposta desalvo come unico revisore e main come unico ramo consentito. Disabilita il bypass amministrativo. Salva e verifica le regole prima di aggiungere la chiave.
+
+### Configura l’accesso
+
+Imposta APPLE_TEAM_ID, ASC_KEY_ID e ASC_ISSUER_ID come variabili dell’ambiente. Salva il file .p8 codificato in Base64 nel secret ASC_PRIVATE_KEY_BASE64. Una chiave Admin del team ha accesso a tutte le app. Revocala subito in caso di esposizione.
+
+### Controlla la build
+
+In Actions avvia Store Organizer CI su main con TestFlight selezionato. Dopo i dieci controlli verifica commit e build prima di approvare. Controlla elaborazione e gruppo in App Store Connect. La pubblicazione pubblica richiede una nuova build separata.

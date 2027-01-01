@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.22
-- Build: 2027010111
+- Versione corrente: 0.1.23
+- Build: 2027010112
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -445,3 +445,9 @@ I backup comprendono sorgenti applicativi, plugin e pacchetti dichiarativi conse
 - Selettore per sessione e controllo delle schede aperte. Ubicazioni con edificio, piano, stanza e posizione. Archiviazione reversibile con rimozione delle assegnazioni.
 - Identificazione esatta tramite codice principale normalizzato. Riutilizzo esplicito di nome, produttore, descrizione e foto principale, copia locale alla modifica. Nessuna copia di lotti, prezzi, documenti o ubicazioni esterni. Controllare i campi condivisibili prima della migrazione.
 - Backup e ripristino comprendono tutti i magazzini. Non eseguire contemporaneamente worker precedenti e nuovi. Prima di tornare alla 0.1.21 ripristinare insieme database e upload dalla copia precedente.
+
+## 0.1.23 · 2027010112
+
+- Demo iOS isolata in memoria. Il server reale richiede sempre HTTPS e credenziali valide.
+- Job iOS senza credenziali. Il job protetto TestFlight accetta solo main approvato dal proprietario, con archivio verificato e profilo automatico. Seguire mobile/ios/TESTFLIGHT.md. Confermare a parte l’elaborazione Apple e l’accesso del gruppo.
+- Nessun invio pubblico o aggiornamento del cluster. Il riferimento server pubblicato rimane 0.1.22 fino a verifica di un nuovo rilascio Docker Hub.
