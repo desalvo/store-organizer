@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.15 · Build 2027010104 · 1 gennaio 2027
+Versione 0.1.16 · Build 2027010105 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -81,7 +81,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.15
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.16
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -98,7 +98,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.15 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.16 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -116,7 +116,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.15 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.16 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -529,7 +529,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.15` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.16` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -726,7 +726,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.15 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.16 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -768,7 +768,7 @@ Con Disabilita sospendi la lingua. Disinstalla la rimuove dal registro attivo. P
 
 ### Verifica le assegnazioni
 
-Crea due categorie Relè sotto radici diverse e prova a duplicarne una nello stesso ramo. Verifica il rifiuto. Apri un articolo esistente, seleziona Modifica categorie e salva entrambi i percorsi. Un lettore può consultarli. La modifica richiede il ruolo Writer o Admin.
+Da una scheda articolo scegli Modifica categorie e poi + Nuova categoria. Controlla che Categoria superiore mostri tutti i percorsi anche con il filtro attivo. Crea due categorie Relè sotto radici diverse e salva entrambe. Verifica che il sistema rifiuti un duplicato nello stesso ramo. La modifica richiede il ruolo Writer o Admin.
 
 ### Confronta i totali
 

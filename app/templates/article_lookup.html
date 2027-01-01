@@ -32,9 +32,7 @@
 {% include "_equipment.html" %}
 {% include "label_reader.html" %}
 
-<datalist id="category-options">
-  {% for category in categories %}<option value="{{ category.path }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
-</datalist>
+{% include '_category_options.html' %}
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 <script src="{{ url_for('static', filename='js/labels.js') }}"></script>

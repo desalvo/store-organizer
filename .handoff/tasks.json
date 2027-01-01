@@ -609,10 +609,11 @@
   {
     "id": "SO-052",
     "title": "Verify the authorized 0.1.15 push, full CI, Docker Hub tags and OCI revision",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
-      ".github/publish-docker.sh"
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53081321043"
     ]
   },
   {
@@ -624,6 +625,28 @@
       "app/static/js/workshop.js",
       "app/plugins/workshop/recognize.py",
       "scripts/browser_workshop.py"
+    ]
+  },
+  {
+    "id": "SO-054",
+    "title": "Fix parent path labels in article and bulk category creation in Store Organizer 0.1.16.",
+    "status": "done",
+    "evidence": [
+      "app/templates/_category_options.html",
+      "app/templates/_category_checks.html",
+      "app/static/js/stock_codes.js",
+      "tests/test_overview_languages.py",
+      "scripts/browser_bulk.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-055",
+    "title": "Verify the authorized 0.1.16 push, full CI, Docker Hub tags and OCI revision",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh"
     ]
   }
 ]

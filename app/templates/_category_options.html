@@ -1,0 +1,6 @@
+<datalist id="category-options">
+  {% for cat in categories|sort(attribute='path') %}
+    {% set path = cat.path or cat.name %}
+    <option value="{{ path }}" data-category-id="{{ cat.id }}" label="{{ path }}"></option>
+  {% endfor %}
+</datalist>

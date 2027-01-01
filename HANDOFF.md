@@ -1,6 +1,12 @@
-# Store Organizer 0.1.15 · build 2027010104
+# Store Organizer 0.1.16 · build 2027010105
 
-GitHub main is authoritative. All nine jobs for [0.1.14 at 20cea3e](https://github.com/desalvo/store-organizer/actions/runs/53076613573) passed. Docker Hub 0.1.14 and latest were verified at sha256:7e1491f33a9f215ee7502838dfc0c869612828c6b0446a68fd5bfac535e2035c. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.15 checkpoint. Authorization covers main, fixes, full CI and Docker Hub 0.1.15 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+GitHub main is authoritative. All nine jobs for [0.1.15 at 1532d63](https://github.com/desalvo/store-organizer/actions/runs/53081321043) passed. Docker Hub 0.1.15 and latest were verified at sha256:d049fd6fad5531401dae236cd9bd774566ecb5ce44bdf702a9d9cfe5d5f971eb. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.16 commit. Authorization covers main, fixes, full CI and Docker Hub 0.1.16 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+
+## Categoria superiore dalla scheda articolo 0.1.16
+
+- Le opzioni vuote nella scheda e nella modifica multipla ora riportano il percorso completo. Il selettore condivide i dati dell’inserimento e rimane indipendente dal filtro delle caselle. Lasciare Nessuna per creare una categoria principale. Non ci sono variazioni dello schema dalla 0.1.15.
+- Riprodotto il difetto sulla 0.1.15. In Chromium a 390 e 1440 px verificati i nomi uguali su rami diversi, il salvataggio, la riapertura e la creazione di una radice e di una figlia dalla stessa scheda. Superati 239 test SQLite e 254 PostgreSQL 16, 21 letture sintetiche, Bandit, sintassi JavaScript, Helm 3 e 4 e navigazione PDF. [Verifiche](docs/RC.md), [utente](docs/user_guide.pdf#page=23), [amministratore](docs/admin_guide.pdf#page=40).
+- Dopo il push verificare i nove job, i manifest di 0.1.16 e latest, il digest precedente e la revisione OCI. Restano le prove sul sito con dispositivi reali.
 
 ## Strumenti di magazzino 0.1.15
 

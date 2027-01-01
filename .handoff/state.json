@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "9d91fcd5e15487f7c5dedda88c74b8dd2af8ffc2",
+  "baseline_source_commit": "1532d63a13af35ce1134bba79822f8d9c7002299",
   "status": "active",
-  "updated_at": "2027-01-01T04:18:56+01:00",
+  "updated_at": "2027-01-01T10:58:56+01:00",
   "last_agent": "Codex",
-  "summary": "Fix camera and gallery inputs in guided counting and assignments, check the camera picker, and trim quiet edges of short voice searches in 0.1.15.",
+  "summary": "Fix parent path labels in article and bulk category creation in Store Organizer 0.1.16.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "9d91fcd was in CI when superseded. Chromium microphone simulation with Italian speech and Whisper Base returned 10 relays. Denial and keyboard fallback tested. Verify all eight gates and publication on the latest commit. Site devices and private services remain untested.",
+  "ci_status": "0.1.15 at 1532d63 passed 9 jobs including publication. For 0.1.16 local SQLite, PostgreSQL 16, Chromium at 390/1440 px, Bandit, JS, labels, Helm 3/4 and PDF checks passed. Verify the pushed commit, all eight checks, Docker Hub tags and OCI revision. No site or physical phone test.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -134,7 +134,10 @@
     "app/static/css/workshop.css",
     "tests/test_workshop.py",
     "scripts/browser_workshop.py",
-    "https://github.com/desalvo/store-organizer/actions/runs/53081035110"
+    "https://github.com/desalvo/store-organizer/actions/runs/53081035110",
+    "https://github.com/desalvo/store-organizer/actions/runs/53081321043",
+    "app/templates/_category_options.html",
+    "app/templates/_category_checks.html"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -252,7 +255,9 @@
     "app/static/js/workshop.js",
     "app/static/css/workshop.css",
     "tests/test_workshop.py",
-    "scripts/browser_workshop.py"
+    "scripts/browser_workshop.py",
+    "app/templates/_category_options.html",
+    "app/templates/_category_checks.html"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

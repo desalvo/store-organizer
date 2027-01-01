@@ -195,9 +195,7 @@
       {% if page < pages %}<a href="{{ inventory_url(page=page+1) }}#inventory-list">{{ tr('Successiva') }}</a>{% endif %}
     </nav>
   {% endif %}
-  <datalist id="category-options">
-    {% for category in categories %}<option value="{{ category.path }}" data-category-id="{{ category.id }}" label="{{ category.path or category.name }}"></option>{% endfor %}
-  </datalist>
+  {% include '_category_options.html' %}
   <details class="management" id="management" {% if request.args.get('manage') %}open{% endif %}>
     <summary>{{ tr('Gestione per categoria e lotto') }}</summary>
     <div class="pagination-bar">

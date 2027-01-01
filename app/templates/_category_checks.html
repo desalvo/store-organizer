@@ -10,6 +10,4 @@
         {% endfor %}
       </div>
     </fieldset>
-  <datalist id="category-options">
-    {% for cat in categories %}<option value="{{ cat.path }}" data-category-id="{{ cat.id }}"></option>{% endfor %}
-  </datalist>
+  {% include '_category_options.html' %}

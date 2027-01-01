@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.15 · Build 2027010104 · 1 gennaio 2027
+Versione 0.1.16 · Build 2027010105 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -403,7 +403,7 @@ Ricambi / Relè e Nuovi / Relè sono categorie distinte. Scegli il percorso comp
 
 ### Cambia categoria dopo la creazione
 
-Apri la scheda da Articoli. In Categorie premi Modifica categorie. Cerca il percorso, spunta una o più voci e deseleziona quelle da sostituire. Puoi creare una categoria qui. Premi Salva categorie e verifica i percorsi aggiornati. Quantità, seriali e ubicazioni restano invariati.
+Apri la scheda da Articoli e premi Modifica categorie. Spunta i percorsi da assegnare. Per crearne uno scegli + Nuova categoria e indica il nome. In Categoria superiore scegli il percorso completo oppure lascia Nessuna per creare una categoria principale. Premi Crea e seleziona e poi Salva categorie. Quantità, seriali e ubicazioni restano invariati.
 
 ## 12 · Scansioni e movimenti
 

@@ -86,6 +86,8 @@ def test_scoped_categories_and_editing_existing_article(login):
     html = client.get(edited,headers={"Accept-Language":"de"}).get_data(as_text=True)
     assert "Kategorien bearbeiten" in html and "Ricambi / Relè" in html and "Nuovi / Relè" in html
     assert "Articoli" in html
+    for cat_id, label in ((a, "Ricambi"), (b, "Nuovi"), (x, "Ricambi / Relè"), (y, "Nuovi / Relè")):
+        assert f'data-category-id="{cat_id}" label="{label}"' in html
     path = edited+"/categories"
     assert client.post(path,data=dict(previous=x,category_ids=[y])).status_code == 400
     assert client.post(path, headers=h, data=dict(previous=x,category_ids=[x,y])).status_code == 303

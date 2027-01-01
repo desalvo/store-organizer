@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.15
-- Build: 2027010104
+- Versione corrente: 0.1.16
+- Build: 2027010105
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -404,3 +404,8 @@ Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiu
 - Per la dettatura abilitare Ricerca vocale e installare Base da Apri → Whisper · CPU. Controllare HTTPS e permesso del microfono. L’eventuale SO_VOICE_URL ha precedenza. Per leggere le disponibilità usare Risposta parlata e una voce locale. Controllare la trascrizione e confermare manualmente ogni operazione.
 - La quantità posseduta è la somma di magazzino, uso e prestito. I pezzi prenotati per i kit sono già in magazzino. Registrare rientri, scarichi e assegnazioni per lotto e seriale. Controllare le rettifiche della conta prima della conferma.
 - Verificare anche la ricerca parametrica e semantica, i promemoria, la mappa, le luci e la proposta da documento con dati di prova. Contratti dei servizi nel README. Casi riproducibili in tests/test_workshop.py e scripts/browser_workshop.py.
+
+## 0.1.16 · 2027010105
+
+- Da una scheda articolo aprire Modifica categorie e poi + Nuova categoria. In Categoria superiore scegliere il percorso completo oppure lasciare Nessuna per creare una categoria principale. Premere Crea e seleziona e poi Salva categorie.
+- Il filtro delle caselle non limita il menu delle categorie superiori. Riutilizzare _category_options.html nella scheda, nella modifica multipla e nell’inserimento. Verificare anche i nomi uguali sotto radici diverse con tests/test_overview_languages.py e scripts/browser_bulk.py. Nessuna nuova migrazione.

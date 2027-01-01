@@ -46,7 +46,8 @@
     const parent = form.elements.namedItem('parent_id');
     parent.length = 1;
     for (const item of choices?.options || []) {
-      if (item.dataset.categoryId) parent.add(new Option(item.label, item.dataset.categoryId));
+      const path = item.label || item.value;
+      if (item.dataset.categoryId && path) parent.add(new Option(path, item.dataset.categoryId));
     }
     alert.textContent = '';
     dialog.showModal();

@@ -5,6 +5,14 @@ import uuid
 from playwright.sync_api import expect, sync_playwright
 
 
+def parent_paths(page):
+    parent = page.locator("#new-category [name=parent_id]")
+    labels = parent.locator("option").all_text_contents()
+    assert labels[0] == "Nessuna · categoria principale"
+    assert all(label.strip() for label in labels), labels
+    return labels[1:]
+
+
 def exercise(browser, width):
     context = browser.new_context(locale="it-IT", base_url="http://127.0.0.1:8000",
                                   viewport={"width": width, "height": 844})
@@ -47,6 +55,7 @@ def exercise(browser, width):
     expect(page.locator("#bulk-edit .bulk-row")).to_have_count(2)
     page.fill("#edit-categories input[type=search]", "Strumenti "+group)
     page.click("#edit-categories [data-add-category]")
+    assert group in parent_paths(page)
     page.click("#new-category [type=submit]")
     expect(page.locator(".category-checks :checked")).to_have_count(1)
     page.click("#bulk-edit [type=submit]")
@@ -84,6 +93,32 @@ def exercise(browser, width):
     page.goto("/articles/"+group+"0")
     expect(page.locator(".batch-card .bulk-choice")).to_have_count(2)
     expect(page.locator(".category-pill")).to_have_count(2)
+    # The detail editor shares its parent menu with bulk changes. Searching the
+    # checklist must never restrict the parents available to a new category.
+    page.click(".category-editor summary")
+    editor = page.locator("#edit-categories")
+    modal = page.locator("#new-category")
+    for root in (group, "Strumenti " + group):
+        editor.locator("input[type=search]").fill("Relè")
+        editor.locator("[data-add-category]").click()
+        paths = parent_paths(page)
+        assert group in paths and "Strumenti " + group in paths
+        modal.locator("[name=parent_id]").select_option(label=root)
+        modal.locator("[type=submit]").click()
+        expect(modal).not_to_be_visible()
+        expect(editor.get_by_label(root+" / Relè", exact=True)).to_be_checked()
+    editor.locator("[data-add-category]").click()
+    paths = parent_paths(page)
+    assert group+" / Relè" in paths and "Strumenti "+group+" / Relè" in paths
+    modal.locator("[data-dismiss]").click()
+    editor.locator("[type=submit]").click()
+    expect(page.locator(".category-pill")).to_have_count(4)
+    page.reload()
+    page.click(".category-editor summary")
+    editor.locator("[data-add-category]").click()
+    paths = parent_paths(page)
+    assert group+" / Relè" in paths and "Strumenti "+group+" / Relè" in paths
+    modal.locator("[data-dismiss]").click()
     assert not errors, errors
     context.close()
     print(f"Bulk changes and camera button at {width}px OK")
