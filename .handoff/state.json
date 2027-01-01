@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "20cea3e974518f452d36e669d4364564f0d07582",
+  "baseline_source_commit": "9d91fcd5e15487f7c5dedda88c74b8dd2af8ffc2",
   "status": "active",
-  "updated_at": "2027-01-01T04:15:36+01:00",
+  "updated_at": "2027-01-01T04:18:56+01:00",
   "last_agent": "Codex",
-  "summary": "Add 14 optional workshop modules including local voice and technical search, guided counts, in-use stock, loans, kits, procurement, maps and lights in Store Organizer 0.1.15.",
+  "summary": "Fix camera and gallery inputs in guided counting and assignments, check the camera picker, and trim quiet edges of short voice searches in 0.1.15.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "All nine jobs for 20cea3e passed. Local 0.1.15 checks passed on SQLite and PostgreSQL, Chromium at 390 and 1440 px, synthetic Italian speech, 21 synthetic labels, Bandit, JS, Helm 3/4 and PDF links. Verify all eight gates, Docker Hub tags and OCI revision for the pushed commit. Site devices and private services remain untested.",
+  "ci_status": "9d91fcd was in CI when superseded. Chromium microphone simulation with Italian speech and Whisper Base returned 10 relays. Denial and keyboard fallback tested. Verify all eight gates and publication on the latest commit. Site devices and private services remain untested.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -133,7 +133,8 @@
     "app/static/js/workshop.js",
     "app/static/css/workshop.css",
     "tests/test_workshop.py",
-    "scripts/browser_workshop.py"
+    "scripts/browser_workshop.py",
+    "https://github.com/desalvo/store-organizer/actions/runs/53081035110"
   ],
   "detail_paths": [
     "HANDOFF.md",

@@ -614,5 +614,16 @@
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh"
     ]
+  },
+  {
+    "id": "SO-053",
+    "title": "Fix camera and gallery inputs in guided counting and assignments, check the camera picker, and trim quiet edges of short voice searches in 0.1.15.",
+    "status": "done",
+    "evidence": [
+      "app/static/css/workshop.css",
+      "app/static/js/workshop.js",
+      "app/plugins/workshop/recognize.py",
+      "scripts/browser_workshop.py"
+    ]
   }
 ]

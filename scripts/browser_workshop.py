@@ -101,6 +101,10 @@ def check(browser, width):
     p.goto("/articles/" + code)
     expect(p.locator(".detail-hero")).to_contain_text("Banco")
     p.goto("/work/count")
+    expect(p.locator("[data-scanner] .photo-input").first).to_have_css("opacity", "0")
+    with p.expect_file_chooser() as chooser:
+        p.locator("[data-scanner] .button-link").first.click()
+    assert chooser.value.element.get_attribute("capture") == "environment"
     p.fill("[name=scan]", "STORE-ORGANIZER-LOCATION:" + place)
     p.press("[name=scan]", "Enter")
     expect(p.locator(".workshop select[name=location]")).to_have_value(place)

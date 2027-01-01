@@ -29,4 +29,12 @@ if __name__ == "__main__":
         translate=False,
     )
     audio = np.frombuffer(sys.stdin.buffer.read(1024000), dtype=np.float32).copy()
+    # Discard leading and trailing quiet recorded while the user taps the mic.
+    # Preserve 100 ms on both sides and keep every pause inside the utterance.
+    signal = np.abs(audio)
+    active = np.flatnonzero(signal > max(float(signal.max()) * 0.02, 1e-5))
+    if not len(active):
+        sys.exit(1)
+    if active[-1] - active[0] >= 3200:
+        audio = audio[max(0, active[0] - 1600) : active[-1] + 1600].copy()
     print(" ".join(segment.text.strip() for segment in model.transcribe(audio)))

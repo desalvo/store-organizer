@@ -4,6 +4,8 @@ GitHub main is authoritative. All nine jobs for [0.1.14 at 20cea3e](https://gith
 
 ## Strumenti di magazzino 0.1.15
 
+- La [prima esecuzione per 9d91fcd](https://github.com/desalvo/store-organizer/actions/runs/53081035110) era in corso al momento della correzione. Verificare la CI del commit successivo per la pubblicazione. Nel test Chromium con microfono simulato, dopo aver ridotto il silenzio agli estremi della registrazione, Whisper Base ha riconosciuto la domanda italiana sui relè e la ricerca ha restituito dieci pezzi. Con microfono negato ha funzionato la tastiera. Corretta la sovrapposizione del selettore file sui pulsanti foto della conta. Il test di interfaccia controlla anche l’apertura del selettore per la fotocamera.
+
 - La migrazione 0.1.15-001 crea work_records. Verificare un backup completo e il ripristino isolato prima dell’aggiornamento. I 14 moduli sono disattivati inizialmente. In Admin → Plugin abilitarli singolarmente. La rimozione conserva i dati. Chiudere prima assegnazioni e prenotazioni.
 - Ricerca vocale usa Whisper su CPU dopo l’installazione del modello o un endpoint privato configurato esplicitamente. La risposta parlata è separata. Provare «Dove sono i relè da 12 volt?», scegliere un articolo e restringere al laboratorio. La voce può preparare una bozza. Confermare manualmente lotti, seriali e movimento. Ricerca parametrica e semantica integrano filtri, unità e campi per categoria.
 - Inventario guidato distingue zero e lotti da contare, conserva i seriali letti e verifica i cambiamenti alla chiusura. In uso e Prestiti e rientri mantengono le quantità possedute separate da quelle presenti in magazzino. Kit e progetti gestisce distinte, costi, prenotazioni e consumi.

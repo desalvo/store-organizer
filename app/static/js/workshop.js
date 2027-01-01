@@ -200,7 +200,7 @@
     cancelled=false;
     mic.disabled=true;
     try {
-      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,autoGainControl:false,noiseSuppression:false}});
       if(cancelled) { stop();return; }
       const chunks=[];
       recorder=new MediaRecorder(stream);
