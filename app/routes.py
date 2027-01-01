@@ -20,7 +20,8 @@ import requests
 
 from .auth import admin_required, authenticate_ldap, authenticate_local, handle_sso_callback, sso_enabled, sso_login_redirect
 from .backup import build_full_backup
-from . import market_scan, stock_codes, shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
+from itsdangerous import BadSignature, URLSafeSerializer
+from . import bulk, market_scan, stock_codes, shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
 from .database import fetchall, fetchone, transaction
 from sqlalchemy.exc import SQLAlchemyError
 from .catalog import Catalog, Article, normalize_barcode
@@ -2171,6 +2172,69 @@ def _replace_categories(barcode, raw_ids, expected=None):
         db.execute("""UPDATE articles SET category=(SELECT name FROM categories WHERE id=:id),
                       updated_at=CURRENT_TIMESTAMP WHERE barcode=:key""", {"key":key, "id":ids[0]})
         _audit("article_categories_update", key, ",".join(map(str,ids)))
+
+
+@bp.post("/bulk")
+@login_required
+@require_writer
+def bulk_editor():
+    action = request.form.get("action")
+    back = request.form.get("back", "")
+    if not re.fullmatch(r"/(?:articles(?:/[\w-]+)?|inventory|locations/[a-f0-9]{32})(?:\?[^\r\n]*)?", back):
+        back = url_for(".index")
+    try:
+        with transaction(snapshot=True):
+            editor = bulk.prepare(action, request.form.get("kind"), request.form.getlist("selected"))
+            return render_template("bulk.html", action=action, back=back, **editor)
+    except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(back, 303)
+
+
+@bp.post("/api/bulk/<stage>")
+@login_required
+@require_writer
+def bulk_change(stage):
+    if stage not in ("review", "apply"):
+        abort(404)
+    applying = stage == "apply"
+    body = request.get_json()
+    if not isinstance(body, dict) or (applying and (body.get("confirm") is not True
+            or not isinstance(body.get("receipt"), str))):
+        return jsonify(error=tr("Vedi il riepilogo e conferma le modifiche.")), 400
+    signer = URLSafeSerializer(current_app.secret_key, salt="inventory-bulk-review")
+    try:
+        with transaction(snapshot=not applying):
+            plan = bulk.plan(body, lock=applying)
+            reviewed = [current_user.get_id(), inventree_inventory.fingerprint(plan)]
+            if not applying:
+                return jsonify(receipt=signer.dumps(reviewed),
+                               summary=render_template("_bulk_review.html", plan=plan))
+            if signer.loads(body["receipt"]) != reviewed:
+                raise stock_codes.Conflict(tr("Il riepilogo è cambiato. Controlla di nuovo prima di confermare."))
+            changed = 0
+            for row in plan["rows"]:
+                if plan["action"] == "categories":
+                    if row["ids"] == row["previous"]:
+                        continue
+                    _replace_categories(row["barcode"], row["ids"], ",".join(map(str, row["previous"])))
+                else:
+                    target = db.transfer_batch(row["id"], plan["destination"], row["amount"],
+                                               row["available"], row["origin"], row["moved"])
+                    _audit("batch_transfer", str(row["id"]),
+                           f"{row['origin'] or '-'} -> {plan['destination']}, qty={row['amount']}, lot={target}")
+                changed += 1
+    except (BadSignature, LookupError):
+        return jsonify(error=tr("Il riepilogo è cambiato. Controlla di nuovo prima di confermare.")), 409
+    except stock_codes.Conflict:
+        raise
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    if plan["action"] == "categories":
+        flash(tr("Articoli aggiornati: {}", changed), "ok")
+    else:
+        flash(tr("Lotti trasferiti: {}. Unità spostate: {}.", changed, plan["total"]), "ok")
+    return jsonify(changed=changed, total=plan.get("total"))
 
 
 @bp.post("/articles/<path:barcode>/categories")

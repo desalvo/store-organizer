@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.13
-- Build: 2027010102
+- Versione corrente: 0.1.14
+- Build: 2027010103
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -391,3 +391,9 @@ Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiu
 
 - Le etichette distribuiscono nome, riferimento e dettagli su più righe. Se lo spazio è insufficiente anche con la dimensione minima, suggeriscono di aumentare il formato o ridurre i margini.
 - PNG e anteprima usano almeno 600 dpi con antialiasing sui caratteri. Sulla B3S da 203 dpi un rotolo da 50 × 30 mm produce 1200 × 720 px a 609 dpi. PDF e ZPL mantengono la griglia della stampante. Verificare sempre una prova fisica sul rotolo effettivo.
+
+## 0.1.14 · 2027010103
+
+- Da Articoli si selezionano più schede per aggiungere, sostituire o rimuovere categorie. Ricerca estesa ai percorsi, con prefissi categoria: e ubicazione: e varianti nelle quattro lingue.
+- Sposta giacenze accetta più lotti anche con quantità parziali e seriali. Le selezioni sono limitate alla pagina e a 200 voci per operazione. Verificare sempre destinazione e residui. La conferma è vincolata al riepilogo dello stesso operatore.
+- Il Lettore evidenzia Scatta foto. Le risorse CSS e JavaScript includono la build. Verificare con tests/test_bulk.py e scripts/browser_bulk.py su un ambiente isolato.

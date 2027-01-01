@@ -40,7 +40,7 @@ def init_security(app: Flask):
             if not (exp and got and secrets.compare_digest(str(exp), str(got))): abort(400, description=tr('CSRF token assente o non valido'))
     @app.after_request
     def headers(resp):
-        if request.path.startswith(("/admin", "/login", "/auth/")):
+        if request.path.startswith(("/admin", "/login", "/auth/", "/bulk", "/api/bulk/")):
             resp.headers["Cache-Control"] = "no-store"
         resp.headers.setdefault('X-Content-Type-Options','nosniff'); resp.headers.setdefault('X-Frame-Options','DENY'); resp.headers.setdefault('Referrer-Policy','strict-origin-when-cross-origin'); resp.headers.setdefault('Permissions-Policy','camera=(), microphone=(), geolocation=()'); resp.headers.setdefault('Content-Security-Policy', os.getenv('SO_CONTENT_SECURITY_POLICY',CSP))
         if production_mode() and request.is_secure: resp.headers.setdefault('Strict-Transport-Security','max-age=31536000; includeSubDomains')

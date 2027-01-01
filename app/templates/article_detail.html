@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ article.name }} · Store Organizer{% endblock %}
 {% block content %}
+{% from "_bulk_select.html" import toolbar, choice with context %}
 <section class="hero detail-hero">
   {% if article.image_url %}<button class="image-button" type="button" data-image-src="{{ article.image_url }}" data-image-alt="{{ article.name }}"><img class="detail-image" src="{{ article.image_url }}" alt="{{ article.name }}"></button>{% endif %}
   <div>
@@ -140,9 +141,11 @@
     <div><p class="eyebrow">{{ tr('Giacenze') }}</p><h2>{{ tr('Batch quantità') }}</h2></div>
     <span class="badge ok">{{ tr('Totale:') }} {{ article.quantity or article.batch_total or 0 }}</span>
   </div>
+  {% if article.batches|selectattr('quantity')|list %}{{ toolbar('lot', url_for('store_organizer.article_detail', barcode=article.barcode)) }}{% endif %}
   <div class="batch-cards">
     {% for batch in article.batches %}
     <article class="batch-card">
+      {% if batch.quantity > 0 %}{{ choice(batch.id, tr('Lotto #') ~ batch.id) }}{% endif %}
       <h3><a href="{{ url_for('.batch_detail',batch_id=batch.id) }}">{{ tr('Lotto #') }}{{ batch.id }}{% if batch.batch_code %} · {{ batch.batch_code }}{% endif %}</a></h3>
       <p class="lot-place"><strong>{{ tr('Ubicazione') }}</strong>
         {% if batch.location and batch.location_id %}<a href="{{ url_for('.location_detail', uid=batch.location_id) }}">{{ batch.location }}</a>

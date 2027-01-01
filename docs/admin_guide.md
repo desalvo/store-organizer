@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.13 · Build 2027010102 · 1 gennaio 2027
+Versione 0.1.14 · Build 2027010103 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -20,6 +20,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 12 · Verifica di codici e giacenze
 - 13 · Lingue e percorsi di categoria
 - 14 · Cataloghi e scarichi
+- 15 · Operazioni multiple
 
 ## 01 · Amministrazione e accessi
 
@@ -78,7 +79,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.13
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.14
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -95,7 +96,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.13 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.14 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -113,7 +114,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.13 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.14 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -526,7 +527,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.13` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.14` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -723,7 +724,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.13 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.14 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -796,3 +797,29 @@ Prova il Code 128 e il QR dell’ubicazione. Il lettore risolve il codice sul se
 ### Aggiorna e verifica gli URL
 
 Prima dell’aggiornamento salva database e volumi e prova il ripristino. La migrazione 0.1.12-001 aggiunge purchase_url ai lotti. Solo chi può scrivere vede i collegamenti e può cercare tra gli otto suggerimenti più usati. Il server non apre questi URL. Usa percorsi senza credenziali o token. Verifica i collegamenti dopo un ripristino e dopo la divisione di un lotto.
+
+## 15 · Operazioni multiple
+
+### Autorizzazioni e selezione
+
+Le operazioni multiple sono disponibili ai ruoli Writer e Admin. Reader conserva la consultazione. In Articoli usa “categoria:Ricambi/Relè” o “ubicazione:Deposito/A3” per distinguere i percorsi. Seleziona pagina riguarda solo le righe visibili. Elabora al massimo 200 voci per operazione, considerando anche i lotti dei prodotti selezionati.
+
+### Assegnazioni multiple
+
+Con Modifica categorie, Aggiungi conserva le altre associazioni, Sostituisci imposta uno o più percorsi comuni e Rimuovi toglie solo le voci indicate. L’ultima rimozione lascia Senza categoria. Controlla Prima e Dopo per ogni articolo prima di salvare. I percorsi creati con + Nuova categoria sono registrati subito.
+
+### Trasferimenti e seriali
+
+Apri Sposta giacenze da Articoli, Inventario, una scheda articolo o un’ubicazione. La selezione di un prodotto propone tutti i suoi lotti disponibili. Scegli la destinazione manualmente o leggine il codice. Deseleziona i lotti da escludere e riduci le quantità per i trasferimenti parziali. Indica i seriali da spostare per ogni lotto diviso.
+
+### Verifica una divisione
+
+In un ambiente di prova sposta una delle tre unità serializzate del primo lotto e tutte le tre unità del secondo. Nel riepilogo attendi quattro unità in movimento e due residue. Dopo la conferma verifica il percorso, la ripartizione dei seriali, gli importi, l’URL di acquisto e i collegamenti ai documenti d’origine.
+
+### Concorrenza e audit
+
+La conferma verifica il riepilogo dell’operatore e rilegge i dati nella transazione. Una modifica concorrente interrompe l’intera operazione. Riparti dai dati aggiornati. In Audit controlla article_categories_update per gli articoli modificati e batch_transfer per ogni lotto trasferito. I movimenti interni mantengono il totale del magazzino.
+
+### Controllo dell’interfaccia
+
+Verifica da desktop e telefono che Scatta foto sia leggibile su fondo verde e che la galleria si apra dal comando accanto. La versione delle risorse web cambia con la build. La 0.1.14 non richiede una nuova migrazione del database.

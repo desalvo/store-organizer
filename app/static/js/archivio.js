@@ -277,7 +277,7 @@ document.addEventListener('submit', event => {
   if (panel) select(list.querySelector('.choose-item'));
   list.addEventListener('click', event => {
     const row = event.target.closest('.stock-item');
-    if (!row || event.target.closest('.image-button,.stock-open')) return;
+    if (!row || event.target.closest('.image-button,.stock-open,.bulk-choice')) return;
     const button = row.querySelector('.choose-item');
     if (panel && wide.matches && !row.classList.contains('selected')) select(button);
     else document.getElementById(button.dataset.stock).showModal();

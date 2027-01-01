@@ -2,6 +2,7 @@
 {% from "_archivio.html" import stock_photo %}
 {% block title %}{{ tr('Articoli · Store Organizer') }}{% endblock %}
 {% block content %}
+{% from "_bulk_select.html" import toolbar, choice with context %}
 <div class="catalog">
   <header class="drawer catalog-title">
     <h1>{{ tr('Magazzino') }}</h1>
@@ -36,7 +37,7 @@
       {% if producer %}<input type="hidden" name="producer" value="{{ producer }}">{% endif %}
       <input type="hidden" name="category" value="{{ selected }}">
       <button aria-label="{{ tr('Cerca') }}" type="submit">{{ icon('search',21) }}</button>
-      <input type="search" id="query" name="q" value="{{ query }}" placeholder="{{ tr('Nome, marca, barcode, PN o seriale') }}" aria-label="{{ tr('Cerca articoli') }}">
+      <input type="search" id="query" name="q" value="{{ query }}" placeholder="{{ tr('Nome, codice, categoria o ubicazione') }}" aria-label="{{ tr('Cerca articoli') }}">
       <kbd>/</kbd>
     </form>
     <button type="button" data-open="category-picker">
@@ -62,6 +63,7 @@
     <label>{{ tr('Quantità maggiore di') }}
       <input form="search" class="qty-filter" name="min_qty" type="number" min="0" value="{{ min_qty }}">
     </label>
+    <p class="hint">{{ tr('Puoi cercare un percorso o limitare la ricerca con “categoria:” o “ubicazione:”.') }}</p>
     <p id="filter-preview" role="status" class="hint"></p>
     <label>{{ tr('Categorie per pagina') }}
       <input form="search" name="category_page_size" type="number" min="1" max="100" list="page-size-presets" value="{{ pagination.category_page_size }}">
@@ -83,6 +85,7 @@
       <a href="{{ url_for('store_organizer.index', view=view) }}">{{ tr('Azzera filtri') }}</a>
     </p>
   {% endif %}
+  {% if articles %}{{ toolbar('article') }}{% endif %}
   <div class="catalog-layout">
   <section id="inventory-list" class="stock-{{ view }}" aria-label="{{ tr('Inventario') }}">
     {% if view == 'list' and articles %}
@@ -95,6 +98,7 @@
       {% set places = item.stock_places %}
       {% set code = item.product_code or item.barcode %}
       <div class="stock-item stock-line" data-qty="{{ qty }}">
+        {{ choice(item.barcode, item.name ~ ' · ' ~ item.barcode) }}
         {{ stock_photo(item, view == 'grid') }}
         <button type="button" class="choose-item" data-stock="stock-{{ loop.index }}">
           <span class="item-info">

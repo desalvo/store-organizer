@@ -547,6 +547,36 @@
   {
     "id": "SO-048",
     "title": "Verify the authorized 0.1.13 push, full CI, Docker Hub tags and OCI revision",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53073632709"
+    ]
+  },
+  {
+    "id": "SO-049",
+    "title": "Review bulk category changes and whole or partial transfers across lots, search category and location paths, and improve camera button contrast in Store Organizer 0.1.14.",
+    "status": "done",
+    "evidence": [
+      "app/bulk.py",
+      "app/db.py",
+      "app/routes.py",
+      "app/templates/bulk.html",
+      "app/templates/_bulk_review.html",
+      "app/templates/_bulk_select.html",
+      "app/static/js/bulk.js",
+      "app/static/css/bulk.css",
+      "app/static/css/lists.css",
+      "app/templates/reader.html",
+      "tests/test_bulk.py",
+      "scripts/browser_bulk.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-050",
+    "title": "Verify the authorized 0.1.14 push, full CI, Docker Hub tags and OCI revision",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",

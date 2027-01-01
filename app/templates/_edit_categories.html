@@ -4,21 +4,7 @@
         action="{{ url_for('store_organizer.edit_categories', barcode=article.barcode) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="previous" value="{{ article.category_ids|sort|join(',') }}">
-    <label>{{ tr('Cerca categoria') }}<input type="search" autocomplete="off"></label>
-    <button type="button" class="secondary" data-add-category>{{ tr('+ Nuova categoria') }}</button>
-    <fieldset>
-      <legend>{{ tr('Seleziona una o più categorie') }}</legend>
-      <div class="category-checks">
-        {% for cat in categories|sort(attribute='path') %}
-        <label><input type="checkbox" name="category_ids" value="{{ cat.id }}"
-          {% if cat.id in article.category_ids %}checked{% endif %}
-          {% if not cat.parent_id and cat.name == 'Senza categoria' %}data-unassigned{% endif %}>{{ cat.path }}</label>
-        {% endfor %}
-      </div>
-    </fieldset>
+    {% include "_category_checks.html" %}
     <button type="submit">{{ tr('Salva categorie') }}</button>
   </form>
-  <datalist id="category-options">
-    {% for cat in categories %}<option value="{{ cat.path }}" data-category-id="{{ cat.id }}"></option>{% endfor %}
-  </datalist>
 </details>

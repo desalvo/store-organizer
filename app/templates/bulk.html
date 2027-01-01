@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% set transfer = action == 'transfer' %}
+{% set title = tr('Sposta giacenze') if transfer else tr('Modifica categorie') %}
+{% block title %}{{ title }} · Store Organizer{% endblock %}
+{% block content %}
+<div class="bulk-page">
+  <a id="bulk-back" href="{{ back }}">{{ tr('← Torna alla lista') }}</a>
+  <h1>{{ title }}</h1>
+  <form id="bulk-edit" data-action="{{ action }}" method="post" action="{{ url_for('.bulk_change', stage='review') }}"
+        data-apply="{{ url_for('.bulk_change', stage='apply') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if transfer %}
+      <input type="hidden" name="origin" value="">
+      <section class="card bulk-destination">
+        <h2>{{ tr('Ubicazione') }}</h2>
+        {% include "_destination.html" %}
+      </section>
+      <section class="card">
+        <div class="section-title"><h2>{{ tr('Lotti di partenza') }}</h2>
+          <label class="bulk-check"><input type="checkbox" data-select-page checked> {{ tr('Seleziona tutti') }}</label>
+        </div>
+        <p>{{ tr('Riduci la quantità per spostare solo una parte del lotto. Le unità rimanenti restano alla loro origine.') }}</p>
+        {% if empty %}<p class="hint">{{ tr('Senza giacenze disponibili') }} · {{ empty|join(', ') }}</p>{% endif %}
+        {% for row in entries %}
+          <article class="bulk-row" data-id="{{ row.id }}" data-barcode="{{ row.barcode }}" data-revision="{{ row.revision }}">
+            <label class="bulk-check">
+              <input type="checkbox" data-include checked>
+              <strong>{{ row.name }}</strong>
+            </label>
+            <div class="bulk-meta"><code>{{ row.barcode }}</code> · {{ tr('Lotto #') }}{{ row.id }}
+              {% if row.code %} · {{ row.code }}{% endif %}{% if row.date %} · {{ row.date }}{% endif %}</div>
+            <p>{{ icon('pin',16) }} {{ row.location or tr('Senza ubicazione') }} · <b>{{ row.available }} {{ tr('pz') }}</b></p>
+            <div class="bulk-amount">
+              <label>{{ tr('Quantità da trasferire') }}
+                <input name="quantity" type="number" min="1" max="{{ row.available }}" value="{{ row.available }}" inputmode="numeric" required>
+              </label>
+              <span>{{ tr('Residuo') }} <output>0</output></span>
+            </div>
+            {% if row.serials %}
+              <p class="bulk-whole hint">{{ tr('Con il lotto intero si spostano tutti i seriali.') }}</p>
+              <fieldset hidden>
+                <legend>{{ tr('Seriali da trasferire') }}</legend>
+                <div class="bulk-serials">
+                  {% for number in row.serials %}
+                    <label class="bulk-check"><input type="checkbox" name="serial" value="{{ number }}">{{ number }}</label>
+                  {% endfor %}
+                </div>
+                <p class="hint">{{ tr('Seriali selezionati') }} <output></output> · {{ tr('Unità senza seriale disponibili') }} {{ row.available - row.serials|length }}</p>
+              </fieldset>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </section>
+    {% else %}
+      <section class="card">
+        <h2>{{ tr('Categorie') }}</h2>
+        <div class="bulk-mode">
+          {% for mode, name in [('add', tr('Aggiungi')), ('replace', tr('Sostituisci')), ('remove', tr('Rimuovi'))] %}
+            <label class="bulk-check"><input type="radio" name="mode" value="{{ mode }}" {% if loop.first %}checked{% endif %}>{{ name }}</label>
+          {% endfor %}
+        </div>
+        <p class="hint">{{ tr('Aggiungi conserva le categorie attuali. Sostituisci le cambia tutte. Rimuovi toglie solo quelle scelte.') }}</p>
+        <div id="edit-categories" class="category-picker">{% include '_category_checks.html' %}</div>
+      </section>
+      <section class="card">
+        <h2>{{ tr('Articoli selezionati') }} · {{ entries|length }}</h2>
+        {% for row in entries %}
+          <article class="bulk-row" data-barcode="{{ row.barcode }}" data-revision="{{ row.revision }}">
+            <label class="bulk-check"><input type="checkbox" checked data-include><strong>{{ row.name }}</strong> <code>{{ row.barcode }}</code></label>
+            <p>{{ row.before|join(' · ') or tr('Senza categoria') }}</p>
+          </article>
+        {% endfor %}
+      </section>
+    {% endif %}
+    <div class="bulk-footer">
+      <p role="alert" hidden></p>
+      <div class="bulk-bar">
+        <output aria-live="polite">{{ tr('Selezionati') }} <b>{{ entries|length }}</b></output>
+        <button type="submit">{{ tr('Vedi riepilogo') }} {{ icon('arrow',17) }}</button>
+      </div>
+    </div>
+  </form>
+  <dialog id="bulk-review" class="sheet" aria-labelledby="review-title">
+    <h2 id="review-title">{{ tr('Conferma modifiche') }}</h2>
+    <div data-summary></div>
+    <p role="alert" hidden></p>
+    <div class="bulk-buttons">
+      <button type="button" class="secondary" data-dismiss>{{ tr('Indietro') }}</button>
+      <button type="button" data-apply>{{ tr('Conferma trasferimento') if transfer else tr('Salva categorie') }}</button>
+    </div>
+  </dialog>
+</div>
+{% endblock %}

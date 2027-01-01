@@ -1,6 +1,13 @@
-# Store Organizer 0.1.13 · build 2027010102
+# Store Organizer 0.1.14 · build 2027010103
 
-GitHub main is authoritative. All nine jobs for [0.1.12 at 4e4190b](https://github.com/desalvo/store-organizer/actions/runs/53066958202) passed. Docker Hub 0.1.12 and latest were verified at sha256:e2528cc507bcd46ba31fb070432a5fbee577373ce0f0ca35768de2844bc93071. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.13 checkpoint. Authorization covers main, fixes, full CI and Docker Hub 0.1.13 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+GitHub main is authoritative. All nine jobs for [0.1.13 at e217fe8](https://github.com/desalvo/store-organizer/actions/runs/53073632709) passed. Docker Hub 0.1.13 and latest were verified at sha256:3abcad1cb03f3cf4a28f44fec3db0ff7f1ff2bff7357c57a537553dd1dbb269b. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.14 checkpoint. Authorization covers main, fixes, full CI and Docker Hub 0.1.14 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+
+## Operazioni multiple, ricerca e lettore 0.1.14
+
+- In Articoli selezionare le righe o le schede della pagina per aggiungere, sostituire o rimuovere categorie. La ricerca considera anche le categorie secondarie e i percorsi delle ubicazioni. Esempi di ricerca mirata sono `categoria:Ricambi/Relè` e `ubicazione:Deposito/A3`.
+- Per spostare giacenze verificare i lotti degli articoli selezionati, anche nelle altre ubicazioni. In alternativa selezionare direttamente i lotti in Inventario o nelle schede. Scegliere una destinazione comune, quantità e seriali per i parziali. Controllare il riepilogo prima di confermare. Se un dato cambia ripartire dalla lista aggiornata. Nessun aggiornamento dello schema.
+- Superati 225 test SQLite e 240 PostgreSQL, controlli Chromium a 1440 e 390 px inclusi i trasferimenti misti e il contrasto di Scatta foto, 21 letture sintetiche, Bandit, sintassi JavaScript, Helm 3 e 4, indici e collegamenti PDF. [Riproduzione](docs/RC.md), [utente](docs/user_guide.pdf#page=25), [amministratore](docs/admin_guide.pdf#page=42).
+- Dopo il push verificare i nove job, i manifest di 0.1.14 e latest, il digest precedente e la revisione OCI. Sul posto restano da verificare la fotocamera e il lettore fisico, oltre alle prove di stampa.
 
 ## Etichette leggibili 0.1.13
 

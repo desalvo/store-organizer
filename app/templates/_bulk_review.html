@@ -1,0 +1,20 @@
+{% if plan.action == 'transfer' %}
+  <p>{{ tr('Destinazione') }} · <strong>{{ plan.label }}</strong></p>
+  <p>{{ tr('Lotti') }} <b>{{ plan.rows|length }}</b> · {{ tr('Unità') }} <b>{{ plan.total }}</b></p>
+{% else %}
+  <p>{{ tr('Articoli selezionati') }} <b>{{ plan.rows|length }}</b></p>
+{% endif %}
+{% for row in plan.rows %}
+  <article class="bulk-row">
+    <strong>{{ row.name }}</strong> · <code>{{ row.barcode }}</code>
+    {% if plan.action == 'transfer' %}
+      <p>{{ tr('Lotto #') }}{{ row.id }} {% if row.code %} · {{ row.code }} {% endif %} · {{ row.location or tr('Senza ubicazione') }}</p>
+      <p><b>{{ row.amount }} / {{ row.available }} {{ tr('pz') }}</b> · {{ tr('Residuo') }} {{ row.remaining }}</p>
+      {% if row.moved %}<p>{{ tr('Seriali da trasferire') }} · {{ row.moved|join(', ') }}</p>{% endif %}
+      {% if row.amount > row.moved|length %}<p>{{ tr('Unità senza seriale') }} · {{ row.amount - row.moved|length }}</p>{% endif %}
+    {% else %}
+      <p>{{ tr('Prima') }} · {{ row.before|join(' · ') or tr('Senza categoria') }}</p>
+      <p><strong>{{ tr('Dopo') }} · {{ row.after|join(' · ') }}</strong></p>
+    {% endif %}
+  </article>
+{% endfor %}

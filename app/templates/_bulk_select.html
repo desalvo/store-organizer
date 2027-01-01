@@ -1,0 +1,25 @@
+{% macro toolbar(kind, back=None) -%}
+  {% if current_user.can_write %}
+  <form id="bulk-selection" class="bulk-bar no-print" method="post" action="{{ url_for('store_organizer.bulk_editor') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <input type="hidden" name="back" value="{{ back or (request.full_path if request.query_string else request.path) }}">
+    <label class="bulk-check"><input type="checkbox" data-select-page> {{ tr('Seleziona pagina') }}</label>
+    <output aria-live="polite">{{ tr('Selezionati') }} <b>0</b></output>
+    <div class="bulk-buttons">
+      {% if kind == 'article' %}
+        <button type="submit" class="secondary" name="action" value="categories" disabled>{{ icon('layers',17) }} {{ tr('Modifica categorie') }}</button>
+      {% endif %}
+      <button type="submit" name="action" value="transfer" disabled>{{ icon('move',17) }} {{ tr('Sposta giacenze') }}</button>
+    </div>
+  </form>
+  {% endif %}
+{%- endmacro %}
+
+{% macro choice(key, title) -%}
+  {% if current_user.can_write %}
+  <label class="bulk-check bulk-choice no-print" title="{{ tr('Seleziona') }} {{ title }}">
+    <input form="bulk-selection" type="checkbox" name="selected" value="{{ key }}" aria-label="{{ tr('Seleziona') }} {{ title }}">
+  </label>
+  {% endif %}
+{%- endmacro %}

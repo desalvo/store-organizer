@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ tr('Inventario · Store Organizer') }}{% endblock %}
 {% block content %}
+{% from "_bulk_select.html" import toolbar, choice with context %}
 <div class="analysis-page warehouse">
 <header class="stats-header">
   <p class="eyebrow">{{ tr('Situazione al') }} {{ observed }}</p>
@@ -67,6 +68,7 @@
 </div>
 <section class="card">
   <div class="section-title"><h2>{{ tr('Articoli e giacenze') }}</h2><span>{{ tr('Pagina') }} {{ page }} {{ tr('di') }} {{ pages }}</span></div>
+  {% if entries %}{{ toolbar('lot') }}{% endif %}
   <div class="table-wrap">
   <table><thead><tr><th>{{ tr('Articolo') }}</th><th>{{ tr('Produttore') }}</th><th>{{ tr('Giacenza') }}</th><th>{{ tr('Stato') }}</th><th>{{ tr('Lotti e ubicazioni') }}</th></tr></thead>
   <tbody>
@@ -78,6 +80,7 @@
     <td><span class="stock-state {{ row.state }}">{{ tr(states[row.state]) }}</span></td>
     <td>{% for lot in row.lots %}
       <div class="lot-line">
+        {% if lot.id and lot.quantity > 0 %}{{ choice(lot.id, tr('Lotto #') ~ lot.id ~ ' · ' ~ row.name) }}{% endif %}
         {% if lot.id %}<a href="{{ url_for('store_organizer.batch_detail',batch_id=lot.id) }}">#{{ lot.id }} {{ lot.batch_code or '' }}</a> · {% endif %}
         {{ lot.location or tr('Senza ubicazione') }} · <b>{{ lot.quantity }} {{ tr('pz') }}</b>
       </div>

@@ -24,7 +24,7 @@ window.scanPhoto = async function(file) {
     generation++;
     confirm.disabled = false;
     status.textContent = '';
-    form.dataset.confirm = prompt;
+    if (prompt) form.dataset.confirm = prompt;
   }
   select.addEventListener('change', () => {
     reset();
@@ -73,7 +73,7 @@ window.scanPhoto = async function(file) {
       else option.textContent = result.label;
       select.value = result.uid;
       status.textContent = tr('Destinazione') + ' · ' + result.label;
-      form.dataset.confirm = prompt + '\n' + status.textContent;
+      if (prompt) form.dataset.confirm = prompt + '\n' + status.textContent;
       if (!file && document.activeElement === code) code.select();
     } catch {
       if (generation === ticket) status.textContent = tr('Lettura non riuscita. Controlla immagine, sessione e connessione.');

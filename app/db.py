@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import unicodedata
 from dataclasses import asdict
 from pathlib import Path
 from typing import Iterable, Optional
@@ -605,37 +606,58 @@ def resolve_article_code(value):
     return matches[0] if len(matches) == 1 else code
 
 
+def _fold_path(text):
+    text = unicodedata.normalize("NFD", locations.normalize(text))
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+def _article_search(query, params, backend):
+    """Match current paths, including ancestors and secondary assignments, before pagination."""
+    prefix, colon, rest = query.partition(":")
+    field = _fold_path(prefix) if colon and rest.strip() else ""
+    category = field in ("categoria", "category", "categorie", "kategorie")
+    location = field in ("ubicazione", "location", "emplacement", "lagerort")
+    term = rest.strip() if category or location else query
+    path = _fold_path(term)
+    params["q"] = "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+    params["places"] = [p["uid"] for p in locations.options() if path in _fold_path(p["label"])]
+    directory = {c["id"]: c for c in fetchall("SELECT id,name,parent_id FROM categories")}
+    params["categories"] = [c["id"] for c in directory.values()
+                            if path in _fold_path(_category_path(c, directory))]
+    if backend == "sqlite":
+        for key in ("places", "categories"):
+            params[key] = json.dumps(params[key])
+        by_category = "ac.category_id IN (SELECT value FROM json_each(:categories))"
+        by_place = "b.location_id IN (SELECT value FROM json_each(:places))"
+    else:
+        by_category = "ac.category_id = ANY(:categories)"
+        by_place = "b.location_id = ANY(:places)"
+    category_test = " ".join((
+        "EXISTS (SELECT 1 FROM article_categories ac JOIN categories c ON c.id=ac.category_id",
+        "WHERE ac.article_barcode=a.barcode AND (", by_category,
+        "" if category else "OR c.description LIKE :q ESCAPE '!'", "))"))
+    if category:
+        return category_test
+    location_test = " ".join((
+        "a.barcode IN (SELECT b.article_barcode FROM article_batches b WHERE", by_place,
+        "OR (coalesce(b.location_id,'')='' AND b.location LIKE :q ESCAPE '!')",
+        "" if location else "OR b.batch_code LIKE :q ESCAPE '!' OR b.serial_numbers LIKE :q ESCAPE '!'", ")"))
+    if location:
+        result = location_test
+    else:
+        columns = ("barcode", "name", "brand", "provenance", "category", "description",
+                   "shared_data", "inventree_search", "item_barcode", "pn_barcode")
+        text = " OR ".join(f"a.{column} LIKE :q ESCAPE '!'" for column in columns)
+        result = f"({text} OR {category_test} OR {location_test})"
+    return result if backend == "sqlite" else result.replace(" LIKE ", " ILIKE ")
+
+
 def list_articles(query: str = "", min_quantity: int | None = None) -> list[dict]:
     params: dict[str, object] = {}
     conditions: list[str] = []
     backend = database_backend()
     if query:
-        params["q"] = f"%{query}%"
-        if backend == "sqlite":
-            text_match = "(a.barcode LIKE :q OR a.name LIKE :q OR a.brand LIKE :q OR a.provenance LIKE :q OR a.category LIKE :q)"
-            category_match = (
-                "EXISTS ("
-                "SELECT 1 FROM article_categories ac "
-                "JOIN categories c ON c.id = ac.category_id "
-                "LEFT JOIN categories pc ON pc.id = c.parent_id WHERE ac.article_barcode = a.barcode AND (c.name LIKE :q OR c.description LIKE :q OR pc.name LIKE :q)"
-                ")"
-            )
-        else:
-            text_match = "(a.barcode ILIKE :q OR a.name ILIKE :q OR a.brand ILIKE :q OR a.provenance ILIKE :q OR a.category ILIKE :q)"
-            category_match = (
-                "EXISTS ("
-                "SELECT 1 FROM article_categories ac "
-                "JOIN categories c ON c.id = ac.category_id "
-                "LEFT JOIN categories pc ON pc.id = c.parent_id WHERE ac.article_barcode = a.barcode AND (c.name ILIKE :q OR c.description ILIKE :q OR pc.name ILIKE :q)"
-                ")"
-            )
-        details = ("a.description LIKE :q OR a.shared_data LIKE :q OR a.inventree_search LIKE :q OR "
-                   "a.item_barcode LIKE :q OR a.pn_barcode LIKE :q OR EXISTS ("
-                   "SELECT 1 FROM article_batches b WHERE b.article_barcode=a.barcode AND "
-                   "(b.location LIKE :q OR b.batch_code LIKE :q OR b.serial_numbers LIKE :q))")
-        if backend != "sqlite":
-            details = details.replace(" LIKE ", " ILIKE ")
-        conditions.append(f"({text_match} OR {category_match} OR {details})")
+        conditions.append(_article_search(query, params, backend))
     if min_quantity is not None:
         params["min_quantity"] = int(min_quantity)
         conditions.append("COALESCE(a.quantity, 0) > :min_quantity")
@@ -657,14 +679,15 @@ def import_articles(articles: Iterable[Article], source: str) -> int:
     return count
 
 
-def _category_path(row: dict) -> str:
+def _category_path(row: dict, directory=None) -> str:
     if not row:
         return ""
     names = [row["name"]]
     parent_id = row.get("parent_id")
     seen = {row["id"]}
     while parent_id and parent_id not in seen:
-        parent = fetchone("SELECT id, name, parent_id FROM categories WHERE id = :id", {"id": parent_id})
+        parent = (directory.get(parent_id) if directory is not None else
+                  fetchone("SELECT id, name, parent_id FROM categories WHERE id = :id", {"id": parent_id}))
         if not parent:
             break
         seen.add(parent["id"])
@@ -1244,6 +1267,14 @@ def list_migrations() -> list[dict]:
     return fetchall("SELECT * FROM app_schema_migrations ORDER BY version")
 
 
+def check_transfer_serials(serials, selected, amount, expected):
+    if (len(selected) != len(set(selected)) or not set(selected).issubset(serials)
+            or (serials and (len(serials) != len({s.casefold() for s in serials})
+                             or len(serials) > expected or len(selected) > amount
+                             or len(serials) - len(selected) > expected - amount))):
+        raise ValueError(tr("Verifica i seriali selezionati e le quantità nelle due ubicazioni."))
+
+
 @transaction()
 def transfer_batch(batch_id, destination, amount, expected, origin, selected):
     """Move a lot or split it without booking a stock variation or duplicating documents."""
@@ -1265,11 +1296,7 @@ def transfer_batch(batch_id, destination, amount, expected, origin, selected):
                    updated_at=CURRENT_TIMESTAMP WHERE id=:id""", params)
         return batch_id
     serials = [s.strip() for s in (batch["serial_numbers"] or "").splitlines() if s.strip()]
-    if (len(selected) != len(set(selected)) or not set(selected).issubset(serials)
-            or (serials and (len(serials) != len({s.casefold() for s in serials})
-                             or len(serials) > expected or len(selected) > amount
-                             or len(serials) - len(selected) > expected - amount))):
-        raise ValueError(tr("Verifica i seriali selezionati e le quantità nelle due ubicazioni."))
+    check_transfer_serials(serials, selected, amount, expected)
     moved = set(selected)
     params.update(remaining="\n".join(s for s in serials if s not in moved),
                   moved="\n".join(s for s in serials if s in moved),

@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.13 · Build 2027010102 · 1 gennaio 2027
+Versione 0.1.14 · Build 2027010103 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -18,6 +18,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 10 · Codici, seriali e ubicazioni
 - 11 · Panoramica, lingue e categorie
 - 12 · Scansioni e movimenti
+- 13 · Operazioni multiple
 
 ## 01 · Primi passi
 
@@ -427,3 +428,29 @@ Apri il lotto e scegli Sposta giacenza. Mantieni la scelta manuale oppure scansi
 ### Collega i documenti del lotto
 
 In Aggiungi lotto o Modifica dati batch compila URL documentazione di acquisto. Scrivi parte del dominio o del percorso per vedere prima gli indirizzi più usati. Puoi incollare un nuovo URL HTTP o HTTPS, modificarlo o svuotarlo. Se dividi il lotto, il collegamento resta su entrambe le parti.
+
+## 13 · Operazioni multiple
+
+### Cerca e seleziona
+
+In Articoli cerca un nome, un codice o un percorso. Scrivi “categoria:Ricambi/Relè” per limitare la ricerca a quel ramo, oppure “ubicazione:Deposito/A3” per cercare le giacenze di uno scaffale. La ricerca considera anche le categorie secondarie. Spunta le righe o le schede in griglia. Seleziona pagina include solo i risultati visibili.
+
+### Cambia più categorie
+
+Premi Modifica categorie. Aggiungi conserva le categorie già assegnate. Sostituisci imposta lo stesso insieme su tutti gli articoli selezionati. Rimuovi toglie solo le associazioni indicate. Se rimuovi l’ultima, resta Senza categoria. Puoi creare una categoria con + Nuova categoria e selezionare più percorsi.
+
+### Verifica e salva
+
+Premi Vedi riepilogo. Confronta Prima e Dopo per ogni articolo. Premi Indietro per correggere la scelta oppure Salva categorie per applicarla. Una categoria appena creata rimane in archivio anche se annulli le assegnazioni.
+
+### Scegli i lotti e la destinazione
+
+In Articoli seleziona i prodotti e premi Sposta giacenze. Controlla tutti i lotti disponibili, anche quelli in altre ubicazioni. Puoi selezionare i singoli lotti direttamente da Inventario, dalla scheda articolo o dalla scheda di un’ubicazione. Scegli la destinazione dall’elenco, creala oppure leggi il barcode o il QR con il lettore, Scatta foto o la galleria.
+
+### Sposta una parte o tutto
+
+Deseleziona i lotti da lasciare fermi. Indica per ciascuno la quantità da spostare. Per un lotto intero i seriali seguono tutte le unità. Per uno parziale spunta i seriali in partenza. Ad esempio, per spostare due pezzi di cui uno con seriale, indica 2 e spunta quel seriale. Deve essere disponibile almeno un pezzo senza seriale.
+
+### Conferma il movimento
+
+Premi Vedi riepilogo e verifica destinazione, quantità, residui e seriali. Conferma trasferimento applica tutte le righe insieme. Il lotto diviso conserva i riferimenti di acquisto e rimanda ai documenti d’origine. La quantità totale di ogni articolo resta invariata. Se i dati sono cambiati, riparti dalla lista aggiornata.

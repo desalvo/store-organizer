@@ -106,11 +106,16 @@
 #dispatch .serial-choices label { display:flex; align-items:center; }
 #dispatch .serial-choices input, #reader-tab { width:21px; height:21px; flex:none; margin:0; }
 #reader .actions-row label { display:flex; align-items:center; gap:9px; }
-#reader .photo-tools label:not(.secondary-link) { color:white; }
+#reader .photo-tools .button-link, #destination-reader .photo-tools .button-link {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:46px;
+  font-size:16px; font-weight:700; -webkit-text-fill-color:currentColor;
+}
+#reader .photo-tools label[for="reader-camera"] { color:#fff; background:#0b5744; }
+#reader .photo-tools .secondary-link, #destination-reader .photo-tools .secondary-link { color:#153932; background:#fff; }
+#reader .photo-tools label:has(+ input:focus-visible) { outline:3px solid #aa642d; outline-offset:3px; }
 #reader .hint, #dispatch p { margin-block:0; }
 #reader-result:empty { display:none; }
 #dispatch .serial-choices code { white-space:pre-wrap; overflow-wrap:anywhere; }
 #reader-result { overflow-wrap:anywhere; }
 #reader-result label { margin-bottom:8px; }
-#destination-reader .photo-tools label { display:inline-flex; color:inherit; }
 #destination-reader [role=status] { font-weight:700; }

@@ -1,0 +1,25 @@
+    <div class="place-picker">
+      <label>{{ tr('Destinazione') }}
+        <select name="location_id" required>
+          <option value="">{{ tr('Scegli ubicazione') }}</option>
+          {% for option in location_options() if batch is not defined or option.uid != batch.location_id %}<option value="{{ option.uid }}">{{ option.label }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="button" class="secondary" data-add-location>{{ tr('+ Nuova ubicazione') }}</button>
+    </div>
+    <fieldset id="destination-reader" data-url="{{ url_for('store_organizer.read_code') }}">
+      <legend>{{ tr('Scansiona destinazione') }}</legend>
+      <label>{{ tr('Barcode o QR dell’ubicazione') }}
+        <input name="destination_code" maxlength="4096" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="{{ tr('Scansiona o digita il codice') }}">
+      </label>
+      <div class="photo-tools">
+        <button type="button" class="secondary" data-read>{{ icon('barcode') }} {{ tr('Leggi codice') }}</button>
+        <label class="button-link secondary-link" for="destination-camera">{{ tr('Scatta foto') }}</label>
+        <input id="destination-camera" class="photo-input" type="file" capture="environment" accept="image/*">
+        <label class="button-link secondary-link" for="destination-file">{{ tr('Scegli dalla galleria') }}</label>
+        <input id="destination-file" class="photo-input" type="file" accept="image/*">
+      </div>
+      <p class="hint">{{ tr('Invio o Tab seleziona la destinazione. Verifica il percorso prima di confermare.') }}</p>
+      <div role="status" aria-live="polite"></div>
+    </fieldset>

@@ -221,3 +221,9 @@ Riproduzione su PostgreSQL con due worker e dati sintetici, a 390 e 1440 pixel. 
 - Capture the actual Cairo text operations for names over 160 characters, unbroken codes and location paths. Check the reconstructed fields, margins, line separation and overfull error. Check a short name as well as a long one on the same stock.
 - Run `scripts/browser_smoke.py` on a disposable instance for desktop and phone. Confirm that the default 50 × 30 mm B3S preview reports a 1200 × 720 PNG at 609 dpi and the printer setting stays at 203 dpi.
 - Site validation is separate. Import the original PNG at the selected size without cropping, print one proof and read the complete code on the intended device. Check actual text legibility and margins before printing a series.
+
+## 0.1.14 · Build 2027010103
+
+- Run `python -m pytest -q tests/test_bulk.py` on SQLite and PostgreSQL. Verify multiple category paths, adding, removing, replacing and last-category handling. Use equivalent paths in different branches, accented names, secondary assignments, current shelf names and restricted searches.
+- Exercise full and partial transfers in one transaction. Check the original stock total, batch lineage, purchase URL, per-lot serials and audit rows. Reject duplicate IDs, invalid serial subsets, non-integer amounts, wrong scans, changed paths, stale or altered reviews, replay, missing CSRF and insufficient permissions. Simulate a failure on the second transfer. Submit two reverse-order transfers concurrently and verify one succeeds.
+- Run `python scripts/browser_bulk.py` on the disposable stack after both legacy database restarts. The script creates synthetic items and moves real quantities on that test instance. Check list and grid controls, category creation, destination scan, cancel and confirm, residual quantities, category and location links, and the camera button on desktop and phone layouts.

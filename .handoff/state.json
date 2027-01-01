@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "4e4190bf0a5fcc3a415ef336b70c15c116b87a74",
+  "baseline_source_commit": "e217fe88da8d58bcc362a554be6ea27223623b23",
   "status": "active",
-  "updated_at": "2027-01-01T03:07:02+01:00",
+  "updated_at": "2027-01-01T03:33:39+01:00",
   "last_agent": "Codex",
-  "summary": "Wrap complete label captions over multiple lines, render high-resolution grayscale PNGs with solid barcode modules and update the preview, manuals and release checks for 0.1.13.",
+  "summary": "Review bulk category changes and whole or partial transfers across lots, search category and location paths, and improve camera button contrast in Store Organizer 0.1.14.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "All nine jobs for 4e4190b passed. Local 0.1.13 checks passed on SQLite and PostgreSQL, Chromium desktop and phone, 21 synthetic labels, Bandit, JavaScript, Helm 3/4 and PDF links. Verify all eight gates, Docker Hub tags and OCI revision for the pushed commit. Actual printers remain untested.",
+  "ci_status": "All nine jobs for e217fe8 passed. Local 0.1.14 checks passed on SQLite and PostgreSQL, Chromium desktop and phone layouts, 21 synthetic labels, Bandit, JavaScript, Helm 3/4 and PDF links. Verify all eight gates, Docker Hub tags and OCI revision for the pushed commit. Actual readers and printers remain untested.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -108,7 +108,17 @@
     "app/templates/reader.html",
     "app/templates/_transfer.html",
     "tests/test_reader_workflows.py",
-    "https://github.com/desalvo/store-organizer/actions/runs/53066958202"
+    "https://github.com/desalvo/store-organizer/actions/runs/53066958202",
+    "https://github.com/desalvo/store-organizer/actions/runs/53073632709",
+    "app/bulk.py",
+    "app/templates/bulk.html",
+    "app/templates/_bulk_review.html",
+    "app/templates/_bulk_select.html",
+    "app/static/js/bulk.js",
+    "app/static/css/bulk.css",
+    "app/static/css/lists.css",
+    "tests/test_bulk.py",
+    "scripts/browser_bulk.py"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -204,7 +214,15 @@
     "app/static/js/dispatch.js",
     "app/templates/reader.html",
     "app/templates/_transfer.html",
-    "tests/test_reader_workflows.py"
+    "tests/test_reader_workflows.py",
+    "app/bulk.py",
+    "app/templates/bulk.html",
+    "app/templates/_bulk_review.html",
+    "app/templates/_bulk_select.html",
+    "app/static/js/bulk.js",
+    "app/static/css/bulk.css",
+    "tests/test_bulk.py",
+    "scripts/browser_bulk.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }
