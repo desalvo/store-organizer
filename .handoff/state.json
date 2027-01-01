@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "17a0e5d40340aa98a0ab8178b45f98cf791a0ee8",
+  "baseline_source_commit": "5ab311bb1f6ee3d8b9f79cdbd3aa9f48bcd40fbe",
   "status": "active",
-  "updated_at": "2027-01-01T13:21:53+01:00",
+  "updated_at": "2027-01-01T13:48:32+01:00",
   "last_agent": "Codex",
-  "summary": "Align the Android emulator profile and validate app launch for 0.1.19.",
+  "summary": "Test iOS foreground startup and HTTPS origin validation directly with XCUITest.",
   "progress_percent": null,
   "progress_basis": "Ten verification jobs before Docker Hub publication. Live hardware and site checks are separate.",
-  "ci_status": "All eight server jobs passed. Android compiled but the emulator failed to locate its AVD before launch. The macOS job was queued. Publication remained gated. Validate all ten checks and the OCI revision for the corrected SHA.",
+  "ci_status": "Nine jobs passed on 5ab311b, including emulator startup. The simulator process check failed twice after successful builds. No Docker publication. Verify all ten checks and registry revision on the updated SHA.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -181,7 +181,10 @@
     "tests/test_stereo.py",
     "app/static/js/xr.js",
     "app/static/js/survey.js",
-    "https://github.com/desalvo/store-organizer/actions/runs/53136955516"
+    "https://github.com/desalvo/store-organizer/actions/runs/53136955516",
+    "https://github.com/desalvo/store-organizer/actions/runs/53137793082",
+    "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
+    "mobile/ios/StoreOrganizer/Store.swift"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -339,7 +342,9 @@
     "app/plugins/workshop/survey.py",
     "tests/test_stereo.py",
     "app/static/js/xr.js",
-    "app/static/js/survey.js"
+    "app/static/js/survey.js",
+    "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
+    "mobile/ios/StoreOrganizer/Store.swift"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

@@ -6,7 +6,7 @@ These clients require a running Store Organizer site at an HTTPS origin. Sign in
 
 - Run `python3 mobile/text.py` from the repository root before building. The native controls follow the system language. The web application keeps its language settings.
 - Android phones and tablets, API 26+. In `mobile/android` with JDK 17, Android SDK 35 and Gradle 8.9, run `gradle :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease`. Only the debug APK is signed for testing. A new CI key may require uninstalling a previous test build. The release bundle is unsigned.
-- iPhone and iPad, iOS 16+. With Xcode and XcodeGen, in `mobile/ios` run `swift Icon.swift` and `xcodegen generate`. Open StoreOrganizer.xcodeproj. For a physical device select your team and a unique bundle ID, then build and run. The Actions project ZIP already contains generated resources. For a booted simulator unzip the simulator product and run `xcrun simctl install booted StoreOrganizer.app`.
+- iPhone and iPad, iOS 16+. With Xcode and XcodeGen, in `mobile/ios` run `swift Icon.swift` and `xcodegen generate`. Open StoreOrganizer.xcodeproj. For a physical device select your team and a unique bundle ID, then build and run. The Actions project ZIP already contains generated resources. Run the StoreOrganizer scheme’s UI tests on an iPhone simulator to verify the server prompt and HTTPS validation. The simulator product uses local ad hoc signing only. For a booted simulator unzip the simulator product and run `xcrun simctl install booted StoreOrganizer.app`.
 - No publishing, production signing, automatic deployment or app-store submission. Hardware validation requires real devices. See the [CI workflow](../.github/workflows/ci.yml).
 
 ## Verifica su dispositivo

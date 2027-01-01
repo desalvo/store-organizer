@@ -1,9 +1,11 @@
 # Store Organizer 0.1.19 · build 2027010108
 
-GitHub main is authoritative. [CI for 17a0e5d4](https://github.com/desalvo/store-organizer/actions/runs/53136955516). All eight server jobs passed. Android compiled but the emulator failed to locate its AVD before launch. The macOS job was queued. Publication remained gated. Validate all ten checks and the OCI revision for the corrected SHA. Authorization covers main, fixes, full CI including macOS and Linux, test artifacts and Docker Hub 0.1.19 and latest only after all checks pass. No Git tag, GitHub Release, deployment, app store or cluster access.
+GitHub main is authoritative. [CI for 5ab311bb](https://github.com/desalvo/store-organizer/actions/runs/53137793082). Nine jobs passed on 5ab311b, including emulator startup. The simulator process check failed twice after successful builds. No Docker publication. Verify all ten checks and registry revision on the updated SHA. Authorization covers main, fixes, full CI including macOS and Linux, test artifacts and Docker Hub 0.1.19 and latest only after all checks pass. No Git tag, GitHub Release, deployment, app store or cluster access.
 
 ## Client mobili, sessioni e rilievi 0.1.19
 
+- Il runner Android ha installato il pacchetto e trovato il campo HTTPS. Le due compilazioni Apple sono riuscite su 5ab311b, ma il controllo con ps non ha attestato l’avvio su due tentativi. Il simulatore ora usa una firma locale ad hoc e XCUITest verifica l’app in primo piano e il campo HTTPS. Il dispositivo fisico resta senza firma di distribuzione. Nessuna pubblicazione sul tentativo precedente.
+- [Tentativo precedente con profilo Android assente](https://github.com/desalvo/store-organizer/actions/runs/53136955516).
 - La compilazione Android e la verifica APK sono riuscite su 17a0e5d. Il runner ha cercato il profilo phone.ini nella directory sbagliata. La correzione imposta e verifica la directory AVD condivisa e rileva l’uscita prematura dell’emulatore. Nessun rilascio Docker sul commit precedente. La [prima compilazione su macOS e Linux](https://github.com/desalvo/store-organizer/actions/runs/53135345907) è riuscita su a92c09e.
 - App online per telefono e tablet. Il sito configurato conserva i dati ed esegue le operazioni. Lettore nativo e misure RoomPlan o ARCore con conferma nella bozza. [Istruzioni per gli artefatti](mobile/README.md).
 - Credenziali revocabili per dispositivo tramite login locale o LDAP su HTTPS con cookie Secure. Durata assoluta 7, 30 o 90 giorni su richiesta. Nessuna autorizzazione persistente negli archivi. Gestione in Profilo.

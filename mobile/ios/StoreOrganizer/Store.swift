@@ -7,6 +7,7 @@ func tr(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let config = UISceneConfiguration(name: nil, sessionRole: session.role)
+        config.sceneClass = UIWindowScene.self
         config.delegateClass = Scene.self
         return config
     }
@@ -80,23 +81,34 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         alert.addAction(UIAlertAction(title:"OK",style:.default) { _ in callback(true) })
         present(alert,animated:true)
     }
+    private weak var connectButton: UIAlertAction?
+    @objc private func addressChanged(_ field: UITextField) {
+        let address = field.text?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
+        connectButton?.isEnabled = Survey.server(address) != nil
+    }
     @objc func settings() {
         let alert = UIAlertController(title:"Store Organizer",message:tr("address"),preferredStyle:.alert)
         alert.addTextField { field in
-            field.text = self.base ?? "https://"
+            field.placeholder = "https://"
+            field.text = self.base ?? ""
+            field.accessibilityIdentifier = "server-address"
+            field.addTarget(self, action:#selector(self.addressChanged(_:)), for:.editingChanged)
             field.keyboardType = .URL
             field.autocorrectionType = .no
             field.autocapitalizationType = .none
         }
         alert.addAction(UIAlertAction(title:tr("cancel"),style:.cancel))
-        alert.addAction(UIAlertAction(title:tr("connect"),style:.default) { [weak alert] _ in
+        let connect = UIAlertAction(title:tr("connect"),style:.default) { [weak alert] _ in
             let text = alert?.textFields?.first?.text?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
             guard let url = Survey.server(text) else { self.message(tr("invalid")); return }
             if url == self.base { self.home(); return }
             if self.base != nil {
                 self.message(tr("switch_server"),confirm:true) { ok in if ok { self.change(url) } }
             } else { self.change(url) }
-        })
+        }
+        connect.isEnabled = base != nil
+        connectButton = connect
+        alert.addAction(connect)
         present(alert,animated:true)
     }
     private func change(_ url: String) {

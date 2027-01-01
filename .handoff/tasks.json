@@ -765,10 +765,23 @@
   {
     "id": "SO-063",
     "title": "Verify the repaired Android launch, both artifacts, full CI and registry tags",
-    "status": "in_progress",
+    "status": "blocked",
     "evidence": [
       "mobile/android/smoke.sh",
       "mobile/ios/smoke.sh",
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53137793082"
+    ]
+  },
+  {
+    "id": "SO-064",
+    "title": "Validate iOS address entry, both mobile artifacts, full CI and registry tags",
+    "status": "in_progress",
+    "evidence": [
+      "mobile/ios/smoke.sh",
+      "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
+      "mobile/ios/StoreOrganizer/Store.swift",
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh"
     ]
