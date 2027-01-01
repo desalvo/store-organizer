@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.19
-- Build: 2027010108
+- Versione corrente: 0.1.20
+- Build: 2027010109
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -426,3 +426,9 @@ I backup comprendono sorgenti applicativi, plugin e pacchetti dichiarativi conse
 - App con interfaccia server su HTTPS per Android, iPhone e iPad. I client aggiungono lettore nativo e misure con RoomPlan o ARCore. Servono connessione e test fisici per qualificare gli apparati. Le prove CI producono APK, AAB e build iOS con progetto Xcode. Nessuna firma di distribuzione.
 - Login locale e LDAP con consenso facoltativo per 7, 30 o 90 giorni su cookie Secure. Verifica del token per richiesta e revoca in Profilo. Evitare di esportare autorizzazioni e sessioni nei backup. Mantenere i test su entrambi i database, lingue e browser.
 - Modello XR su browser compatibili, volumi, quantità mappate e stima stereo assistita. Fotogrammi ridotti solo con consenso, niente salvataggio automatico. Worker condiviso nello stesso pod. Vedi docs/spatial-api.md e docs/RC.md.
+
+## 0.1.20 · 2027010109
+
+- Il Lettore accetta PN compatti da 3 a 80 caratteri con almeno una cifra su eBay, AliExpress, ePRICE, RS Online, Mouser, Farnell e Amazon.it. Per Amazon è necessario amazon_it. Le API GTIN non ricevono il PN.
+- Una ricerca interroga solo il negozio scelto. Cambiando negozio si conserva il codice. Mostrare l’esito vicino al comando di lettura e offrire la ricerca nel browser con verifica della scheda.
+- Confermare ogni importazione PN. Rifiutare MPN discordanti e conservare l’originale insieme all’eventuale GTIN. Evitare duplicati e modifiche a giacenze preesistenti. Le prove con risposte simulate non certificano la disponibilità dei cataloghi.

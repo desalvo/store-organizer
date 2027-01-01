@@ -2,13 +2,15 @@
 from dataclasses import asdict
 from datetime import datetime, timezone
 from html.parser import HTMLParser
+import json
 import re
 from urllib.parse import urljoin, urlsplit
 
 from . import amazon_share, company_web, shared_products
+from .catalog import normalize_barcode
 from .code_utils import is_valid_gtin
 from .plugins.equipment import amazon_url, same_code
-from .plugins.marketplaces import SHOPS
+from .plugins.marketplaces import SHOPS, is_part_number
 from .plugins.registry import removed
 
 ITALY = {"www.amazon.it","amazon.it","m.amazon.it","smile.amazon.it"}
@@ -32,6 +34,8 @@ def identifier(code, key):
             _, asin = amazon_share.shared_link(code)
             if asin:
                 return dict(type="asin",value=asin)
+    if is_part_number(code):
+        return dict(type="pn", value=code)
     raise ValueError
 
 
@@ -47,15 +51,68 @@ def product_link(key, url):
 
 
 class Results(HTMLParser):
-    def __init__(self, key, base):
+    def __init__(self, key, base, part=""):
         super().__init__()
         self.key, self.base, self.links = key, base, {}
         self.card = self.anchor = self.title = ""
         self.depth = 0
         self.labelled = False
+        self.part = part.casefold()
+        self.listing = False
+
+    def add(self, url, title):
+        title = " ".join(title.split())[:220]
+        if not title or not url:
+            return
+        if self.part and self.part in title.casefold():
+            # A matching title can occur below promoted results, or after an image link.
+            if url not in self.links and len(self.links) == 8:
+                for other in reversed(self.links):
+                    if self.part not in self.links[other].casefold():
+                        del self.links[other]
+                        break
+            if len(self.links) < 8 or url in self.links:
+                self.links[url] = title
+        elif len(self.links) < 8:
+            self.links.setdefault(url, title)
+
+    def structured_results(self, data):
+        """Some catalogues expose only a schema.org ItemList before JavaScript runs."""
+        if len(data) > 1024 * 1024:
+            return
+        try:
+            payload = json.loads(data)
+        except (ValueError, RecursionError):
+            return
+        nodes = payload if isinstance(payload, list) else [payload]
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            graph = node.get("@graph", [])
+            for listing in [node] + (graph if isinstance(graph, list) else []):
+                if not isinstance(listing, dict) or listing.get("@type") not in ("ItemList", "https://schema.org/ItemList"):
+                    continue
+                entries = listing.get("itemListElement")
+                if not isinstance(entries, list):
+                    continue
+                for entry in entries[:100]:
+                    if not isinstance(entry, dict):
+                        continue
+                    item = entry.get("item", entry)
+                    if not isinstance(item, dict):
+                        continue
+                    url = item.get("url") or entry.get("url")
+                    title = item.get("name") or entry.get("name")
+                    if isinstance(url, str) and isinstance(title, str):
+                        try:
+                            self.add(product_link(self.key, urljoin(self.base, url)), title)
+                        except ValueError:
+                            continue
 
     def handle_starttag(self, tag, attrs):
         a = {k:v or "" for k,v in attrs}
+        if tag == "script":
+            self.listing = self.part and a.get("type","").lower() == "application/ld+json"
         if self.key=="amazon":
             if tag=="div":
                 if self.depth:
@@ -77,22 +134,24 @@ class Results(HTMLParser):
             self.title = a.get("alt","")
 
     def handle_data(self, data):
-        if self.anchor and not self.labelled and len(self.title)<300:
+        if self.listing:
+            self.structured_results(data)
+        elif self.anchor and not self.labelled and len(self.title)<300:
             self.title += data
 
     def handle_endtag(self, tag):
+        if tag == "script":
+            self.listing = False
         if self.depth and tag=="div":
             self.depth -= 1
             if not self.depth:
                 self.card = ""
         if self.anchor and tag==("h2" if self.key=="amazon" else "a"):
-            title = " ".join(self.title.split())[:220]
-            if title and len(self.links)<8:
-                self.links.setdefault(self.anchor,title)
+            self.add(self.anchor, self.title)
             self.anchor = self.title = ""
 
 
-def search(key, url):
+def search(key, url, part=""):
     def allowed(link):
         u = urlsplit(link)
         if key=="amazon":
@@ -108,7 +167,7 @@ def search(key, url):
     direct = product_link(key,final)
     if direct:
         return {direct:""}
-    parser = Results(key,final)
+    parser = Results(key,final,part)
     parser.feed(html)
     parser.close()
     return parser.links
@@ -118,8 +177,9 @@ def lookup(providers, key, parsed, link, confirmed):
     """Return a product or a set of links to review. Never fetch the whole result list."""
     code = parsed["value"]
     by_asin = parsed["type"]=="asin"
+    by_pn = parsed["type"] == "pn"
     if key=="amazon":
-        if not link:
+        if not link and not by_pn:
             for name in ("amazon_sp","keepa"):
                 if name in providers:
                     result = providers[name].lookup(parsed)
@@ -137,7 +197,10 @@ def lookup(providers, key, parsed, link, confirmed):
     elif by_asin:
         url = AMAZON+code
     else:
-        results = search(key,search_url(key,parsed))
+        results = search(key,search_url(key,parsed),code if by_pn else "")
+        if by_pn and any(results.values()):
+            # Always present even a single candidate before loading and importing it.
+            return None, dict(sorted(results.items(), key=lambda pair: code.casefold() not in pair[1].casefold()))
         if len(results)!=1:
             return None,results
         url = next(iter(results))
@@ -149,14 +212,27 @@ def lookup(providers, key, parsed, link, confirmed):
     if not canonical or (by_asin and data["barcode"]!=code):
         raise ValueError
     evidence = data.pop("product_codes")
-    if not by_asin and evidence and not all(same_code(code,v) for v in evidence):
-        return None,None
-    if not by_asin and not evidence and not (confirmed and link==canonical):
-        return None,{canonical:data["name"]}
+    declared = data.pop("part_numbers")
+    if by_pn:
+        if any(value.casefold() != code.casefold() for value in declared):
+            return None, None
+        if not (confirmed and link == canonical):
+            return None, {canonical:data["name"]}
+        # GTIN identifies the package, MPN the part. Keep both when available.
+        if len(evidence) == 1 and is_valid_gtin(evidence[0]) and len(set(evidence[0])) > 1:
+            data["ids"]["GTIN"] = evidence[0]
+        elif evidence:
+            data["ids"].pop("GTIN", None)
+        data["ids"]["MPN"] = code
+    elif not by_asin:
+        if evidence and not all(same_code(code,v) for v in evidence):
+            return None,None
+        if not evidence and not (confirmed and link==canonical):
+            return None,{canonical:data["name"]}
     data["final_url"] = canonical
     data["source"] = "Amazon.it" if key=="amazon" else SHOPS[key].name
     if key != "amazon":
-        data["barcode"] = code
+        data["barcode"] = (data["ids"].get("GTIN") or normalize_barcode(code)) if by_pn else code
     return data,{}
 
 

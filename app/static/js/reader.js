@@ -10,16 +10,20 @@
   tab.checked = localStorage.getItem('reader-tab') === '1';
   function ready() { code.focus(); code.select(); }
   tab.onchange = () => { localStorage.setItem('reader-tab', tab.checked ? '1' : '0'); ready(); };
+  const isShop = () => mode.selectedOptions[0].hasAttribute('data-market');
+  let wasShop = isShop();
   mode.onchange = () => {
     if (mode.value !== 'dispatch' && window.leaveDispatch && !window.leaveDispatch()) {
       mode.value = 'dispatch';
       return;
     }
-    code.value = status.textContent = '';
+    if (!wasShop || !isShop()) code.value = '';
+    wasShop = isShop();
+    status.textContent = '';
     help.textContent = mode.value === 'dispatch'
       ? tr('Scansiona i prodotti e scegli i lotti. Nessuno scarico fino alla conferma.')
-      : mode.selectedOptions[0].hasAttribute('data-market')
-      ? tr('Il codice viene inviato al catalogo scelto. La foto resta locale. Una corrispondenza verificata crea un articolo a giacenza zero.')
+      : isShop()
+      ? tr('Inserisci un PN o un codice a barre. Solo il catalogo scelto riceve il codice. Per un PN verifica il prodotto e conferma l’importazione.')
       : mode.value === 'intake'
       ? tr('Se il codice è nuovo, vengono interrogati i provider attivi. Una scheda trovata viene salvata automaticamente.')
       : tr('Consultazione locale. I QR di lotti e ubicazioni sono riconosciuti automaticamente.');
@@ -43,7 +47,11 @@
     };
   }
   function review(result) {
-    status.textContent = result.error;
+    const title = document.createElement('strong');
+    title.textContent = mode.selectedOptions[0].textContent.trim() + ' · ' + code.value.trim();
+    const message = document.createElement('p');
+    message.textContent = result.error;
+    status.replaceChildren(title, message);
     function link(url, label) {
       const a = document.createElement('a');
       a.href = url;
@@ -145,7 +153,17 @@
     } finally {
       if (dispatchPanel) dispatchPanel.inert = false;
       submit.disabled = mode.disabled = code.readOnly = false;
-      if (!file || code.value) ready();
+      if (isShop() && status.textContent) {
+        // Keep the first result visible on small screens without reopening the keyboard.
+        if (document.activeElement === code) code.blur();
+        requestAnimationFrame(() => {
+          const box = status.getBoundingClientRect();
+          const height = window.visualViewport?.height || innerHeight;
+          if (box.top < 0 || box.top + Math.min(box.height, 180) > height) {
+            status.scrollIntoView({block:'start'});
+          }
+        });
+      } else if (!file || code.value) ready();
     }
   }
   form.onsubmit = e => { e.preventDefault(); read(null); };
@@ -156,5 +174,5 @@
     mode.onchange();
     if (form.dataset.item) { code.value=form.dataset.item;read(null); }
   }
-  window.addEventListener('pageshow', ready);
+  window.addEventListener('pageshow', () => { if (!status.textContent) ready(); });
 })();

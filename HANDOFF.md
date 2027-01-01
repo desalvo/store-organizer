@@ -1,6 +1,12 @@
-# Store Organizer 0.1.19 · build 2027010108
+# Store Organizer 0.1.20 · build 2027010109
 
-GitHub main is authoritative. [CI for 5ab311bb](https://github.com/desalvo/store-organizer/actions/runs/53137793082). Nine jobs passed on 5ab311b, including emulator startup. The simulator process check failed twice after successful builds. No Docker publication. Verify all ten checks and registry revision on the updated SHA. Authorization covers main, fixes, full CI including macOS and Linux, test artifacts and Docker Hub 0.1.19 and latest only after all checks pass. No Git tag, GitHub Release, deployment, app store or cluster access.
+GitHub main is authoritative. The previous [0.1.19 run](https://github.com/desalvo/store-organizer/actions/runs/53140737628) passed all ten checks and published the tested image. The verified 0.1.19 digest is sha256:9ece0d2f3732429c14800b7e83d53778631029daa623095f4a11fb87a8e35dee. This closes SO-062 through SO-064. Check the new SHA, Android and Apple artifacts, public catalogue diagnostics and manifests for 0.1.20 and latest. The owner authorized main, fixes, full CI and those two Docker Hub references after all checks pass. No Git tag, GitHub Release, deployment, store submission or cluster changes.
+
+## Numeri di parte nel Lettore 0.1.20
+
+- Scegli **Importa da** eBay, AliExpress, RS Online, ePRICE, Mouser, Farnell o Amazon.it e inserisci il PN. Gli zeri e i separatori rimangono nel campo quando cambi negozio. Verifica la proposta e premi **Conferma e importa**, anche se è l’unica. Un MPN discordante impedisce la creazione. Il PN e il GTIN occupano campi separati. La giacenza iniziale è zero.
+- La chiamata riguarda solo il catalogo scelto. Per Amazon è necessario amazon_it. Se la pagina non si legge, apri la ricerca nel browser e incolla il link della scheda. Nessuna modifica dello schema. [Utente](docs/user_guide.pdf#page=24) e [amministratore](docs/admin_guide.pdf#page=41).
+- [Prove del Lettore](docs/RC.md) con 24 test mirati, Chromium e WebKit a 390 e 1440 px. La risoluzione dei nomi esterni nel laboratorio non era disponibile. Il controllo della CI su richiesta distingue accettazione locale e risposta del sito. Per la verifica fisica restano SO-005, SO-010, SO-033 e SO-038, fuori dal ciclo software.
 
 ## Client mobili, sessioni e rilievi 0.1.19
 

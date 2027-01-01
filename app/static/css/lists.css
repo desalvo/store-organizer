@@ -116,6 +116,11 @@
 #reader .hint, #dispatch p { margin-block:0; }
 #reader-result:empty { display:none; }
 #dispatch .serial-choices code { white-space:pre-wrap; overflow-wrap:anywhere; }
-#reader-result { overflow-wrap:anywhere; }
+#reader-result { overflow-wrap:anywhere; min-width:0; scroll-margin-top:90px; }
+#reader-result:not(:empty) { padding:14px; border:1px solid #bacdc1; border-radius:12px; background:#f0f5ec; color:#153932; }
+#reader-result p { margin:8px 0; }
+#reader-result .actions-row { flex-wrap:wrap; gap:8px; padding-block:8px; border-top:1px solid #bacdc1; }
+#reader-result .actions-row a { min-width:0; flex:1 1 240px; }
+#reader-result button { max-width:100%; white-space:normal; }
 #reader-result label { margin-bottom:8px; }
 #destination-reader [role=status] { font-weight:700; }

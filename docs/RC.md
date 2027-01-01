@@ -1,5 +1,13 @@
 # Store Organizer · Verifiche prima della pubblicazione
 
+## Lettore 0.1.20 · build 2027010109
+
+Esegui `python -m pytest -q tests/test_reader_workflows.py` con le dipendenze di sviluppo. I 24 casi comprendono un PN con zeri e trattini sui sette cataloghi, scansione Code 128, plugin disabilitati, risultati ordinati, pagine strutturate, GTIN incorporato, annullamento, MPN discordanti e rilettura di un articolo già presente. Le risposte sono simulate. Solo la conferma di un PN crea un articolo e la giacenza iniziale è zero.
+
+Su un server di prova vuoto in ascolto su 127.0.0.1, porta 8000, con ADMIN_INITIAL_PASSWORD impostata, esegui `python scripts/browser_reader.py`. Imposta READER_BROWSER=webkit per la seconda prova. Lo script abilita due plugin. Controlla l’errore di formato del server, poi simula le risposte per eBay e AliExpress, con Invio e Tab a 390 e 1440 pixel. Non usare dati di produzione.
+
+Per provare una ricerca pubblica di 32013-003500-100-RS sui sette siti esegui `python -m scripts.check_marketplaces`. La CI esegue la prova solo su push esplicito con il marcatore `[check-catalogues]` su main. Non legge l’inventario e non salva articoli. Un codice modificato o respinto dall’applicazione fa fallire la prova. Il rapporto distingue titoli trovati, pagine prive di risultati utilizzabili e siti non raggiungibili. Un risultato non certifica la corrispondenza del prodotto. Se il sito richiede JavaScript o blocca l’accesso, verifica il collegamento nel browser.
+
 ## Build 2026122904 del 29 dicembre 2026
 
 Il riferimento precedente è la [RC1](https://github.com/desalvo/store-organizer/commit/6c1cee9f8bc72ea2b5da200bbecade61f715c124), con [cinque job superati](https://github.com/desalvo/store-organizer/actions/runs/52604984717). Il workflow ora esegue sette job. Le serie UPC affiancano quelle EAN. Due job dedicati controllano le fotografie con e senza autofocus e il servizio visivo reale. Verificare [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) sulla specifica revisione. Il push non pubblica immagini né esegue deploy.

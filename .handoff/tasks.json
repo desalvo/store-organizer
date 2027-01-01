@@ -744,7 +744,7 @@
   {
     "id": "SO-062",
     "title": "Validate 0.1.19 mobile artifacts, server CI and Docker Hub image revision",
-    "status": "blocked",
+    "status": "done",
     "evidence": [
       "mobile/android/smoke.sh",
       "mobile/ios/smoke.sh",
@@ -759,31 +759,66 @@
       "app/static/js/survey.js",
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh",
-      "https://github.com/desalvo/store-organizer/actions/runs/53136955516"
+      "https://github.com/desalvo/store-organizer/actions/runs/53136955516",
+      "https://github.com/desalvo/store-organizer/actions/runs/53140737628"
     ]
   },
   {
     "id": "SO-063",
     "title": "Verify the repaired Android launch, both artifacts, full CI and registry tags",
-    "status": "blocked",
+    "status": "done",
     "evidence": [
       "mobile/android/smoke.sh",
       "mobile/ios/smoke.sh",
       ".github/workflows/ci.yml",
       ".github/publish-docker.sh",
-      "https://github.com/desalvo/store-organizer/actions/runs/53137793082"
+      "https://github.com/desalvo/store-organizer/actions/runs/53137793082",
+      "https://github.com/desalvo/store-organizer/actions/runs/53140737628"
     ]
   },
   {
     "id": "SO-064",
     "title": "Validate iOS address entry, both mobile artifacts, full CI and registry tags",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "mobile/ios/smoke.sh",
       "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
       "mobile/ios/StoreOrganizer/Store.swift",
       ".github/workflows/ci.yml",
-      ".github/publish-docker.sh"
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53140737628"
+    ]
+  },
+  {
+    "id": "SO-065",
+    "title": "Review and confirm manufacturer part numbers across the seven Reader catalogues",
+    "status": "done",
+    "evidence": [
+      "app/market_scan.py",
+      "app/plugins/marketplaces.py",
+      "app/plugins/manager.py",
+      "app/plugins/equipment.py",
+      "app/shared_products.py",
+      "app/routes.py",
+      "app/static/js/reader.js",
+      "app/templates/reader.html",
+      "tests/test_reader_workflows.py",
+      "scripts/browser_reader.py",
+      "scripts/check_marketplaces.py",
+      "docs/user_guide.md",
+      "docs/admin_guide.md",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-066",
+    "title": "Check 0.1.20 server and mobile CI, catalogue diagnostics, artifacts and Docker Hub revision",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "charts/store-organizer/Chart.yaml",
+      "mobile/README.md"
     ]
   }
 ]

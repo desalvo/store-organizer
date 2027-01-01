@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "5ab311bb1f6ee3d8b9f79cdbd3aa9f48bcd40fbe",
+  "baseline_source_commit": "b24f12b19a51c19c5fde6d717192644856b67f37",
   "status": "active",
-  "updated_at": "2027-01-01T13:48:32+01:00",
+  "updated_at": "2027-01-01T15:16:50+01:00",
   "last_agent": "Codex",
-  "summary": "Test iOS foreground startup and HTTPS origin validation directly with XCUITest.",
+  "summary": "Preserve and review part numbers in seven Reader catalogues, reject conflicting manufacturer IDs and keep the manual search option.",
   "progress_percent": null,
-  "progress_basis": "Ten verification jobs before Docker Hub publication. Live hardware and site checks are separate.",
-  "ci_status": "Nine jobs passed on 5ab311b, including emulator startup. The simulator process check failed twice after successful builds. No Docker publication. Verify all ten checks and registry revision on the updated SHA.",
+  "progress_basis": "Ten verification jobs before Docker Hub publication. Public catalogue reachability varies by site. Field trials require the operator.",
+  "ci_status": "All ten checks and Docker Hub passed on b24f12b for 0.1.19. Verify the 0.1.20 push, mobile builds and matching registry revision before use.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -184,7 +184,13 @@
     "https://github.com/desalvo/store-organizer/actions/runs/53136955516",
     "https://github.com/desalvo/store-organizer/actions/runs/53137793082",
     "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
-    "mobile/ios/StoreOrganizer/Store.swift"
+    "mobile/ios/StoreOrganizer/Store.swift",
+    "https://github.com/desalvo/store-organizer/actions/runs/53140737628",
+    "app/plugins/manager.py",
+    "app/plugins/equipment.py",
+    "app/shared_products.py",
+    "scripts/browser_reader.py",
+    "scripts/check_marketplaces.py"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -344,7 +350,10 @@
     "app/static/js/xr.js",
     "app/static/js/survey.js",
     "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
-    "mobile/ios/StoreOrganizer/Store.swift"
+    "mobile/ios/StoreOrganizer/Store.swift",
+    "app/plugins/manager.py",
+    "scripts/browser_reader.py",
+    "scripts/check_marketplaces.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

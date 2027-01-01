@@ -7,7 +7,7 @@ from app.db import get_config
 from app.external_services import ExternalLookupService, LookupResult
 
 from .registry import removed
-from .marketplaces import MarketplacePlugin, SHOPS
+from .marketplaces import MarketplacePlugin, SHOPS, is_part_number
 from .equipment import EquipmentPlugin, EQUIPMENT, amazon_url
 from .product_codes import ProductCodePlugin, CATALOGUES, LINKS
 from .import_plugins import CsvImportPlugin, InvenTreeImportPlugin
@@ -105,9 +105,13 @@ class PluginManager:
             info = plugin.info
             if info.name in EQUIPMENT and info.name!="amazon_it":
                 continue
-            if info.name in (CATALOGUES | EQUIPMENT | SHOPS) and not plugin.supports(parsed):
+            query = parsed
+            if (info.name in SHOPS or info.name == "amazon_it") and is_part_number(value.strip()):
+                if info.name != "amazon_it" or parsed["type"] != "asin":
+                    query = dict(type="pn", value=value.strip())
+            if info.name in (CATALOGUES | EQUIPMENT | SHOPS) and not plugin.supports(query):
                 continue
-            url = _manual_search_url(info.name, parsed)
+            url = _manual_search_url(info.name, query)
             if not url or url in seen:
                 continue
             seen.add(url)

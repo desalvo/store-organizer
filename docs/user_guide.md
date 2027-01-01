@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.19 · Build 2027010108 · 1 gennaio 2027
+Versione 0.1.20 · Build 2027010109 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -411,11 +411,11 @@ Apri la scheda da Articoli e premi Modifica categorie. Spunta i percorsi da asse
 
 ### Importa dal lettore
 
-Apri Lettore e scegli Importa da Amazon.it o un altro catalogo attivo. Scansiona un EAN, UPC o GTIN con il lettore e premi Invio, oppure usa Scatta foto o la galleria. Per uno scanner con suffisso Tab attiva la casella dedicata. Se la foto contiene più simboli, scegline uno. La foto viene letta dal tuo server.
+Nel Lettore scegli Importa da eBay, AliExpress o un altro catalogo. Digita un PN come 32013-003500-100-RS o scansiona un codice con Invio o Tab. Puoi usare Scatta foto o la galleria. Scegli il simbolo se ne vedi più di uno. Premi Leggi codice. Se cambi negozio il codice resta nel campo.
 
 ### Controlla la scheda
 
-Se il codice è già in archivio, si apre la scheda esistente. Una corrispondenza verificata crea un articolo a giacenza zero. Per Amazon si conservano ASIN, link diretto e barcode letto. Se ci sono più proposte, verifica modello e confezione prima di scegliere Conferma e importa. Se la ricerca è bloccata, aprila nel browser e incolla il link del prodotto. Se la pagina resta inaccessibile usa Nuovo articolo.
+Se il codice è in archivio, si apre la scheda. Per un PN verifica modello e confezione e premi Conferma e importa. Il PN si conserva con i trattini. Un GTIN verificato può creare direttamente la scheda a giacenza zero. Se il sito blocca la ricerca, aprila nel browser, incolla il link del prodotto e premi Verifica scheda. Se resta illeggibile usa Nuovo articolo.
 
 ### Prepara uno scarico
 

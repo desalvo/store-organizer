@@ -60,7 +60,7 @@ class EquipmentPlugin:
         if parsed["type"]=="asin":
             return self.key!="icecat" and bool(re.fullmatch("[A-Z0-9]{10}",parsed["value"]))
         if self.key=="amazon_it":
-            return parsed["type"] in ("barcode","qr_text") and len(parsed["value"])<=160
+            return parsed["type"] in ("barcode","qr_text","pn") and len(parsed["value"])<=160
         return parsed["type"]=="barcode" and parsed["value"].isdigit() and is_valid_gtin(parsed["value"])
 
     def request(self, url, params, headers=None):
@@ -131,7 +131,7 @@ class EquipmentPlugin:
             raise ValueError
         headers = {"x-amz-access-token":response.json()["access_token"],
                    "x-amz-date":datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
-                   "User-Agent":"StoreOrganizer/0.1.19 (Language=Python)"}
+                   "User-Agent":"StoreOrganizer/0.1.20 (Language=Python)"}
         kind = "ASIN" if asin else {8:"EAN",12:"UPC",13:"EAN",14:"GTIN"}[len(code)]
         data = self.request("https://sellingpartnerapi-eu.amazon.com/catalog/2022-04-01/items",
                             dict(marketplaceIds=MARKET,identifiers=code,identifiersType=kind,

@@ -40,6 +40,7 @@ def get_page(link, *, allow=None):
     if allow:
         if url and page.schema.get("asin") and page.schema["asin"] != article.barcode:
             raise ValueError
+        data["part_numbers"] = part_numbers(page)
         data["product_codes"] = product_codes(page)
     offer_summary(page,data)
     data.update(shared_url=url or link,final_url=amazon_share.shared_link(final)[0] or final,observed=datetime.now(timezone.utc).isoformat(timespec="minutes"))
@@ -135,6 +136,20 @@ def preview(data):
         data["photos"] = [dict(url=url, preview="data:image/jpeg;base64,"+base64.b64encode(img).decode("ascii"))
                           for url,img in zip(pictures,images) if img]
     return data
+
+
+def part_numbers(page):
+    """Treat conflicting labelled fields as a mismatch, even across different formats."""
+    values = set()
+    for fields in (page.schema, page.props, page.rows, page.values):
+        for key, raw in fields.items():
+            if not key or key.casefold() not in ("mpn", "product:mpn", "manufacturer part number",
+                                                 "codice produttore", "codice del produttore"):
+                continue
+            for value in raw if isinstance(raw, list) else [raw]:
+                if text := scalar(value).strip():
+                    values.add(text)
+    return values
 
 
 def product_codes(page):

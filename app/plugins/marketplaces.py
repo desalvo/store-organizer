@@ -50,9 +50,16 @@ SHOPS = {
     "mouser": Shop("Mouser", "https://www.mouser.it/c/?q={code}", r"/(?:en/)?ProductDetail/[^/]+/[^/]+/?",
                    ("www.mouser.com",), ("eu.mouser.com",)),
     "ebay": Shop("eBay", "https://www.ebay.it/sch/i.html?_nkw={code}", r"/itm/(?:[^/]+/)?\d+/?",
-                 ("ebay.it",), ("i.ebayimg.com",)),
+                 ("ebay.it","www.ebay.com","ebay.com"), ("i.ebayimg.com",)),
 }
 DESCRIPTION = "Ricerca nel browser e importazione dal Lettore con verifica del codice."
+
+
+def is_part_number(code):
+    """Only compact product codes. Never reinterpret a failed GTIN check as a PN."""
+    return bool(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._+/-]{1,78}[a-zA-Z0-9+]", code)
+                and any(ch.isdigit() for ch in code) and ".." not in code and "//" not in code
+                and not (code.isdigit() and len(code) in (8, 12, 13, 14)))
 
 
 class MarketplacePlugin:
@@ -65,6 +72,8 @@ class MarketplacePlugin:
         return db.get_config(f"provider.{self.key}.enabled","0") == "1"
 
     def supports(self, parsed):
+        if parsed["type"] in ("pn", "qr_text"):
+            return is_part_number(parsed["value"])
         return parsed["type"]=="barcode" and is_valid_gtin(parsed["value"])
 
     def lookup(self, parsed):

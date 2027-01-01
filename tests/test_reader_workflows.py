@@ -226,3 +226,131 @@ def test_confirmed_zero_issue_keeps_documentation(login):
     assert client.post("/api/reader/dispatch",headers=h,json=dict(items=items,confirm=True)).json["total"]==2
     assert db.get_article_batch(lot["id"])["purchase_url"]==url
     assert db.get_article("LAB")["quantity"]==0 and scan(session,"dispatch","LAB").status_code==404
+
+
+PN = "32013-003500-100-RS"
+PART_PATHS = {
+    "rs_online": "/web/p/adattatori/1234567", "eprice": "/Tester/d-1234567",
+    "aliexpress": "/item/100000000001.html", "farnell": "/brand/tester/dp/1234567",
+    "ebay": "/itm/123456789012", "mouser": "/ProductDetail/Brand/Tester",
+    "amazon": "/dp/"+ASIN,
+}
+
+
+def part_page(mpn=PN, gtin=EAN):
+    schema = {"@type":"Product", "name":"Connettore "+PN, "mpn":mpn, "gtin13":gtin}
+    return '<script type="application/ld+json">'+json.dumps(schema)+'</script>'
+
+
+@pytest.mark.parametrize("key", [*SHOPS, "amazon"])
+def test_part_number_requires_confirmation_everywhere(login, monkeypatch, key):
+    session = login()
+    assert scan(session, key, PN).status_code == 403
+    plugin = "amazon_it" if key == "amazon" else key
+    db.set_config(f"provider.{plugin}.enabled", "1")
+    search = "https://www.amazon.it/s?k="+PN if key=="amazon" else SHOPS[key].search_url(PN)
+    assert PN in search and any(l["search_url"]==search for l in routes.plugin_manager.search_links(PN))
+    url = urljoin(search, PART_PATHS[key])
+    listing = result(title=PN) if key=="amazon" else f'<a href="{url}?ref=ads">{PN}</a>'
+    pages = {search:listing, url:part_page()}
+    calls = stub(monkeypatch, pages)
+    if key == "amazon":
+        for name in ("keepa", "amazon_sp"):
+            db.set_config(f"provider.{name}.enabled","1")
+            provider = next(p for p in routes.plugin_manager.lookup_plugins if p.info.name==name)
+            monkeypatch.setattr(provider, "lookup", lambda *a: pytest.fail("PN sent to GTIN API"))
+    review = scan(session, key, PN).json
+    assert review["market_url"] == search and review["products"] == [dict(name=PN,url=url)]
+    assert calls == [search] and not db.list_articles()
+    assert scan(session,key,PN,product_link=url,confirm_product="other").json["products"]
+    assert not db.list_articles()
+    pages[url] = part_page(mpn="ANOTHER-42")
+    assert not scan(session,key,PN,product_link=url,confirm_product=PN).json["products"]
+    assert not db.list_articles()
+    pages[url] = part_page(mpn=PN.lower())
+    primary = ASIN if key=="amazon" else EAN
+    target = "/articles/"+primary
+    assert scan(session,key,PN,product_link=url,confirm_product=PN).json == dict(created=True,target=target)
+    article = db.get_article(primary)
+    assert article["quantity"]==0 and article["pn_barcode"]==PN and article["item_barcode"]==EAN
+    assert article["shared"]["url"]==url and article["shared"]["ids"]["MPN"]==PN
+    assert scan(session,key,PN.lower()).json == scan(session,key,EAN).json == dict(target=target)
+    assert calls == [search,url,url,url]
+
+
+def test_part_number_photo_fallback_and_local_conflicts(login,monkeypatch):
+    session = login()
+    db.set_config("provider.aliexpress.enabled","1")
+    search = SHOPS["aliexpress"].search_url(PN)
+    url = urljoin(search,PART_PATHS["aliexpress"])
+    calls = stub(monkeypatch,{search:"<title>Robot Check</title>",url:part_page("", "")})
+    assert scan(session,"aliexpress",photo=fixture(PN,zx.BarcodeFormat.Code128)).json["choices"] == [PN]
+    for code in ("a note 14", "https://outside.invalid/A12", "4006381333932", "00000000",
+                 "someone2@example.com","../path-01", "part-42\nanother", "123"*27):
+        assert scan(session,"aliexpress",code).status_code==400
+    assert not calls
+    review = scan(session,"aliexpress",PN).json
+    assert review["market_url"]==search and review["public"] and not review["products"]
+    assert not scan(session,"aliexpress",PN,product_link="https://else.invalid/item/123.html").json["products"]
+    assert calls==[search]
+    assert scan(session,"aliexpress",PN,product_link=url+"?ref=test").json["products"][0]["url"]==url
+    assert not db.list_articles()
+    saved = scan(session,"aliexpress",PN,product_link=url,confirm_product=PN).json
+    primary = PN.replace("-","")
+    assert saved["created"] and db.get_article(primary)["pn_barcode"] == PN
+    db.upsert_article(Article("TEST2","Duplicato"))
+    db.execute("UPDATE articles SET pn_barcode=:pn WHERE barcode='TEST2'",dict(pn=PN))
+    response = scan(session,"aliexpress",PN)
+    assert response.status_code == 409 and len(response.json["matches"])==2
+    assert calls == [search,url,url]
+
+
+def test_pn_cannot_be_confused_with_embedded_gtin(login,monkeypatch):
+    session = login()
+    db.set_config("provider.amazon_sp.enabled","1")
+    assert scan(session,"amazon",PN).status_code == 400
+    db.set_config("provider.ebay.enabled","1")
+    db.upsert_article(Article(EAN,"Altro"))
+    pn = "ABC-"+EAN+"-01"
+    search = SHOPS["ebay"].search_url(pn)
+    assert any(r["search_url"]==search for r in routes.plugin_manager.search_links(pn))
+    url = urljoin(search,PART_PATHS["ebay"])
+    calls = stub(monkeypatch,{search:f'<a href="{url}">Proposta</a>',url:part_page(pn)})
+    assert scan(session,"ebay",pn).json["market_url"]==search
+    assert scan(session,"ebay",pn,product_link=url,confirm_product=pn).json==dict(target="/articles/"+EAN)
+    assert not db.get_article(EAN)["pn_barcode"] and calls == [search,url]
+
+
+def test_pn_keeps_only_trusted_candidates_and_prioritizes_late_hits(login, monkeypatch):
+    session = login()
+    db.set_config("provider.ebay.enabled", "1")
+    search = SHOPS["ebay"].search_url(PN)
+    links = "".join(f'<a href="/itm/{i}">Altra variante {i}</a>' for i in range(10))
+    target = "https://www.ebay.it/itm/10000"
+    calls = stub(monkeypatch, {search:links + f'<a href="{target}">{PN}</a>'})
+    review = scan(session,"ebay",PN).json
+    assert len(review["products"]) == 8
+    assert review["products"][0] == dict(name=PN,url=target)
+    assert calls == [search] and not db.list_articles()
+
+
+def test_pn_structured_results_and_conflicting_metadata(login, monkeypatch):
+    session = login()
+    db.set_config("provider.aliexpress.enabled", "1")
+    pn = "007+A/42.3"
+    search = SHOPS["aliexpress"].search_url(pn)
+    assert "007%2BA%2F42.3" in search
+    url = urljoin(search, PART_PATHS["aliexpress"])
+    items = [{"item":{"url":link,"name":pn}} for link in
+             ("https://invalid.invalid/item/123.html", "javascript:void(0)", url+"?ref=test", url)]
+    listing = {"@graph":[{"@type":"ItemList", "itemListElement":items}]}
+    pages = {search:'<script type="application/ld+json">'+json.dumps(listing)+'</script>',
+             url:part_page(pn)+'<meta property="product:mpn" content="OTHER-001">'}
+    calls = stub(monkeypatch,pages)
+    assert scan(session,"aliexpress",pn).json["products"] == [dict(name=pn,url=url)]
+    for mpn in (pn, [pn,"other-2"]):
+        if isinstance(mpn,list):
+            pages[url] = part_page(mpn)
+        response = scan(session,"aliexpress",pn,product_link=url,confirm_product=pn)
+        assert "non coincide" in response.json["error"] and not db.list_articles()
+    assert calls == [search, url, url]

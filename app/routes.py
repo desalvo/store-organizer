@@ -2960,7 +2960,9 @@ def read_code():
     if target is not None:
         return target
     parsed = parse_code_payload(code)
-    rows = stock_codes.matches(code, parsed["value"])
+    # A manufacturer PN may contain a complete GTIN as just one segment.
+    exact_pn = market and market_scan.is_part_number(code)
+    rows = stock_codes.matches(code, "" if exact_pn else parsed["value"])
     if len(rows) > 1:
         return _choices(rows)
     if rows:
@@ -3061,9 +3063,12 @@ def _market_import(code, mode, providers):
     try:
         parsed = market_scan.identifier(code, mode)
     except ValueError:
-        return jsonify(error=tr("Usa un EAN, UPC o GTIN valido. Amazon accetta anche ASIN.")), 400
+        return jsonify(error=tr("Usa un PN di 3–80 caratteri con almeno una cifra e senza spazi, oppure un EAN, UPC o GTIN valido. Amazon accetta anche ASIN.")), 400
     url = market_scan.search_url(mode,parsed)
     public = mode!="amazon" or "amazon_it" in providers
+    pn = parsed["value"] if parsed["type"] == "pn" else ""
+    if pn and not public:
+        return jsonify(error=tr("Per cercare un PN su Amazon.it abilita il plugin amazon_it.")), 400
     link = request.form.get("product_link","").strip()
     confirmed = bool(link and request.form.get("confirm_product")==code)
     try:
@@ -3080,7 +3085,7 @@ def _market_import(code, mode, providers):
         return jsonify(market_url=url, public=public, error=error,
                        products=[dict(url=k,name=v) for k,v in (choices or {}).items()])
     key = item["barcode"]
-    gtin = parsed["value"] if parsed["type"]=="barcode" else ""
+    gtin = parsed["value"] if parsed["type"]=="barcode" else item["ids"].get("GTIN","")
     canonical = item["final_url"]
     try:
         picture = market_scan.image(mode,item)
@@ -3089,6 +3094,12 @@ def _market_import(code, mode, providers):
     with transaction():
         maintenance.lock()
         rows = stock_codes.matches(key,gtin)
+        if pn:
+            # Recheck the PN under the write lock. Another scan may have finished first.
+            owners = {r["barcode"]:r for r in rows}
+            for row in stock_codes.matches(pn):
+                owners.setdefault(row["barcode"], row)
+            rows = list(owners.values())
         if len(rows)>1:
             return _choices(rows)
         if rows:
@@ -3110,8 +3121,9 @@ def _market_import(code, mode, providers):
         upsert_article(article,source=item["source"],quantity=0,category_id=db.ensure_default_category(),
                        raw_payload={"search_url":canonical})
         ids = item["ids"]
+        if gtin or pn:
+            stock_codes.save(key, {"item_barcode":gtin, "pn_barcode":pn})
         if gtin:
-            stock_codes.save(key,{"item_barcode":gtin})
             ids["GTIN"] = gtin
         shared = dict(url=canonical,final=canonical,code=key,ids=ids,offer=item["offer"],
                       observed=item["observed"],photos=[])

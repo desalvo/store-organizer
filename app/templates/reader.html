@@ -30,6 +30,7 @@
     <div class="actions-row"><button type="submit">{{ icon('barcode') }} {{ tr('Leggi codice') }}</button>
       <label><input id="reader-tab" type="checkbox"> {{ tr('Il lettore termina con Tab') }}</label>
     </div>
+    <div id="reader-result" role="status" aria-live="polite"></div>
     <p class="hint">{{ tr('Usa un lettore USB, Bluetooth o Wi-Fi in modalità tastiera con suffisso Invio o Tab. Il cursore deve essere nel campo Codice.') }}</p>
     <div class="photo-tools">
       <a class="button-link" id="device-scan" hidden href="storeorganizer://scan">{{ icon('barcode') }} {{ tr('Scanner del dispositivo') }}</a>
@@ -39,7 +40,6 @@
       <input id="reader-file" class="photo-input" type="file" accept="image/*">
     </div>
     <p class="hint">{{ tr('Puoi cercare anche per barcode articolo, PN, lotto o seriale. Fotografa un codice o un QR. Se la foto ne contiene più di uno, scegli quale usare.') }}</p>
-    <div id="reader-result" role="status" aria-live="polite"></div>
   </form>
   {% if current_user.can_write %}<p><a href="{{ url_for('.article_lookup_page') }}#label-title">{{ tr('Leggi anche il testo dell’etichetta da una o più foto ↗') }}</a></p>{% endif %}
 </section>
