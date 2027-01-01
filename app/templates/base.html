@@ -145,8 +145,13 @@
         <div class="actions-row"><button type="submit">{{ tr('Crea e seleziona') }}</button><button type="button" class="secondary" data-cancel-place>{{ tr('Annulla') }}</button></div>
       </form>
     </dialog>
+    <datalist id="purchase-suggestions" data-url="{{ url_for('store_organizer.purchase_urls') }}"></datalist>
+    <template id="manual-purchase-url">{% include '_purchase_url.html' without context %}</template>
     {% include "_product_photo.html" %}
     <script src="{{ url_for('static', filename='js/product_photo.js') }}"></script>
+  {% endif %}
+  {% if request.endpoint in ('store_organizer.code_reader','store_organizer.batch_detail') %}
+  <script src="{{ url_for('static', filename='js/scan.js') }}"></script>
   {% endif %}
   <script src="{{ url_for('static', filename='js/locations.js') }}"></script>
   <script src="{{ url_for('static', filename='js/stock_codes.js') }}"></script>

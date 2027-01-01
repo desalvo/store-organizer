@@ -7,11 +7,22 @@
     <label>{{ tr('Operazione') }}
       <select name="mode">
         <option value="local">{{ tr('Cerca in magazzino') }}</option>
-        {% if current_user.can_write %}<option value="intake">{{ tr('Cerca e inserisci articolo') }}</option>{% endif %}
+        {% if current_user.can_write %}<option value="dispatch" {% if request.args.get('mode')=='dispatch' %}selected{% endif %}>{{ tr('Scarica giacenze') }}</option>
+        <option value="intake">{{ tr('Cerca e inserisci articolo') }}</option>{% endif %}
+        {% if amazon or shops %}
+        <optgroup label="{{ tr('Scansiona e crea articolo') }}">
+          {% if amazon %}<option value="amazon" data-market>{{ tr('Importa da') }} Amazon.it</option>{% endif %}
+          {% for key,shop in shops.items() %}<option value="{{ key }}" data-market>{{ tr('Importa da') }} {{ shop }}</option>{% endfor %}
+        </optgroup>
+        {% endif %}
         <option value="place">{{ tr('Apri ubicazione per nome o codice') }}</option>
         <option value="batch">{{ tr('Apri lotto per ID o tag') }}</option>
       </select>
     </label>
+    {% if current_user.can_write and not amazon %}
+    <p class="hint">{{ tr('Per importare da Amazon.it attiva il plugin amazon_it in Admin → Plugin.') }}
+    {% if current_user.is_admin %}<a href="{{ url_for('.admin_plugins') }}">{{ tr('Plugin') }}</a>{% endif %}</p>
+    {% endif %}
     <p class="hint" id="reader-hint">{{ tr('I QR di lotti e ubicazioni sono riconosciuti automaticamente.') }}</p>
     <label>{{ tr('Codice') }}<input name="code" maxlength="4096" spellcheck="false" autocapitalize="off" autofocus placeholder="{{ tr('Scansiona o digita il codice') }}"></label>
     <div class="actions-row"><button type="submit">{{ icon('barcode') }} {{ tr('Leggi codice') }}</button>
@@ -29,5 +40,13 @@
   </form>
   {% if current_user.can_write %}<p><a href="{{ url_for('.article_lookup_page') }}#label-title">{{ tr('Leggi anche il testo dell’etichetta da una o più foto ↗') }}</a></p>{% endif %}
 </section>
+{% if current_user.can_write %}
+<section id="dispatch" class="card manual-article-form" hidden data-url="{{ url_for('.dispatch') }}">
+  <h2>{{ tr('Scarica giacenze') }}</h2>
+  <div data-lines></div>
+  <div class="actions-row"><output></output><button type="button" data-dispatch disabled>{{ tr('Conferma scarico') }}</button></div>
+  <p role="status" aria-live="polite"></p>
+</section>
+{% endif %}
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/reader.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dispatch.js') }}"></script><script src="{{ url_for('static', filename='js/reader.js') }}"></script>{% endblock %}

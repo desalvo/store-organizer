@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.11 · Build 2026123110 · 31 dicembre 2026
+Versione 0.1.12 · Build 2027010101 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -19,6 +19,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 11 · Appendice · Rotoli e problemi di stampa
 - 12 · Verifica di codici e giacenze
 - 13 · Lingue e percorsi di categoria
+- 14 · Cataloghi e scarichi
 
 ## 01 · Amministrazione e accessi
 
@@ -77,7 +78,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.11
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.12
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -94,7 +95,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.11 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.12 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -112,7 +113,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.11 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.12 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -410,14 +411,14 @@ Il catalogo pubblico è `plugins/catalog.json` su main nel repository desalvo/st
 
 ## Configurazione dei cataloghi e degli scanner
 
-I nove connettori facoltativi sono inclusi nella versione del server. In **Admin → Plugin** controlla installazione e abilitazione. In **Provider e plugin** attiva solo i servizi necessari e salva le credenziali richieste. Se disinstalli un connettore, reinstallalo prima di usarlo. Per la lettura locale di barcode, QR e seriali non occorrono credenziali di terzi.
+I connettori facoltativi sono inclusi nella versione del server. In **Admin → Plugin** controlla installazione e abilitazione. In **Provider e plugin** attiva solo i servizi necessari e salva le credenziali richieste. Se disinstalli un connettore, reinstallalo prima di usarlo. Per la lettura locale di barcode, QR e seriali non occorrono credenziali di terzi.
 
 - Per l’elettronica inizia da Icecat. Inserisci il nome utente Open Icecat oppure il token API Full Icecat. Prova con un GTIN valido o marca e codice produttore. La copertura dipende dal catalogo disponibile per l’account.
 - Open Products Facts, Open Beauty Facts e Open Pet Food Facts sono servizi sperimentali. Open Library cerca ISBN-13. Go-UPC API usa una chiave e può consumare credito.
-- **Amazon.it** prepara una ricerca nel browser. Per importare da una pagina pubblica usa il link di condivisione senza chiavi. Il server non esegue script, non usa una sessione Amazon e non supera verifiche o blocchi. Il riconoscimento del solo ASIN non garantisce prezzo, venditore o foto.
+- **Amazon.it** consente la ricerca nel browser e l’importazione dal Lettore. Puoi anche incollare il link di condivisione senza chiavi. Il server non esegue script, non usa una sessione Amazon e non supera verifiche o blocchi. Il riconoscimento del solo ASIN non garantisce prezzo, venditore o foto.
 - Per interrogazioni di catalogo su Amazon Italia, SP-API richiede l’accesso autorizzato del partner, ruolo Product Listing, Client ID e secret LWA e refresh token. Keepa usa la chiave del piano API e consuma token. Una ricerca senza corrispondenza univoca richiede una verifica.
 - Il completamento produttori è controllato dal plugin Google Web Search. Puoi usare anche Wikidata o il sito ufficiale direttamente. Limita la ricerca ai dati che puoi trattare. Per foto e loghi verifica autorizzazioni e spazio disponibile negli upload. La lettura delle pagine richiede DNS e accesso in uscita verso gli host pubblici, compresi quelli delle immagini.
-- Gli scanner Wi-Fi devono emulare una tastiera tramite ricevitore o applicazione locale. Un dispositivo che invia solo pacchetti TCP, UDP o un protocollo proprietario richiede un adattatore lato postazione. Un client integrato con sessione autenticata può usare POST /api/reader con token CSRF, campo code e modalità local, place, batch o intake. Solo intake può creare un articolo ed è riservata a chi può scrivere. Evita credenziali o token stabili nei QR.
+- Gli scanner Wi-Fi devono emulare una tastiera tramite ricevitore o applicazione locale. Un dispositivo che invia solo pacchetti TCP, UDP o un protocollo proprietario richiede un adattatore lato postazione. Un client integrato con sessione autenticata può usare POST /api/reader con token CSRF, campo code e modalità local, place, batch o intake. Le modalità intake e importazione da catalogo possono creare articoli e richiedono permessi di scrittura. Evita credenziali o token stabili nei QR.
 - Dopo il cambio immagine mantieni il dominio, i volumi, le variabili e i Secret. La migrazione 0.1.5-001 collega i percorsi esistenti alle ubicazioni. Per i QR controlla che HAProxy inoltri il nome host pubblico e X-Forwarded-Proto https, sostituendo intestazioni in ingresso non attendibili. Puoi mantenere la terminazione TLS con certificato predefinito. Il ripristino di un archivio va provato su una nuova istanza isolata.
 
 Riferimenti tecnici per gli amministratori
@@ -525,7 +526,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.11` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.12` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -722,7 +723,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.11 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.12 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -769,3 +770,29 @@ Crea due categorie Relè sotto radici diverse e prova a duplicarne una nello ste
 ### Confronta i totali
 
 Confronta la Panoramica con Inventario senza filtri. Un articolo in più categorie conta una volta. Provane lo scarico e verifica l’uscita nel giorno UTC corretto. Le aperture storiche sono escluse e gli importi in valute diverse restano separati.
+
+## 14 · Cataloghi e scarichi
+
+### Abilita solo i cataloghi necessari
+
+In Admin, Plugin, abilita amazon_it per Amazon.it, eprice per ePRICE, aliexpress per AliExpress, rs_online per RS Online, farnell per Farnell, mouser per Mouser o ebay per eBay. I nuovi plugin sono disattivati inizialmente. Dopo la disinstallazione seleziona Installa e poi Abilita. Controlla il menu Operazione del Lettore con un profilo di scrittura.
+
+### Verifica il traffico in uscita
+
+Il Lettore legge la foto localmente. La modalità di importazione invia il codice al catalogo selezionato. Per Amazon vengono provati prima SP-API e Keepa se abilitati. Keepa può consumare token. Il sito pubblico è usato solo con amazon_it attivo. Le ricerche ordinarie propongono collegamenti ai nuovi negozi senza interrogare in serie le pagine pubbliche.
+
+### Prova la corrispondenza
+
+Prova un GTIN noto e uno assente. Solo una corrispondenza verificata crea la scheda automaticamente. Un codice discordante blocca l’importazione. Risultati multipli o privi di GTIN richiedono una scelta. I siti possono cambiare formato, richiedere JavaScript o limitare le richieste. Se necessario usa la ricerca nel browser e verifica il collegamento o compila la scheda manualmente.
+
+### Controlla lo scarico
+
+Con un account di scrittura prepara due lotti e seleziona i seriali in uscita. Annulla e verifica i saldi. Conferma la seconda prova e controlla la voce reader_dispatch nel registro. Se uno dei lotti è cambiato, l’intera operazione viene annullata. Un account di sola lettura non deve poter eseguire lo scarico.
+
+### Controlla lo spostamento
+
+Prova il Code 128 e il QR dell’ubicazione. Il lettore risolve il codice sul server locale. Un codice assente, ambiguo o uguale all’origine non seleziona la destinazione. Conferma un trasferimento parziale e verifica il totale invariato.
+
+### Aggiorna e verifica gli URL
+
+Prima dell’aggiornamento salva database e volumi e prova il ripristino. La migrazione 0.1.12-001 aggiunge purchase_url ai lotti. Solo chi può scrivere vede i collegamenti e può cercare tra gli otto suggerimenti più usati. Il server non apre questi URL. Usa percorsi senza credenziali o token. Verifica i collegamenti dopo un ripristino e dopo la divisione di un lotto.

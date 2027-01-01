@@ -45,6 +45,8 @@ def init_db() -> None:
                    WHERE EXISTS (SELECT 1 FROM locations WHERE uid=article_batches.location_id
                    AND label<>coalesce(article_batches.location,''))""")
         _mark_migration("0.1.10-001", "Optional item and part number barcodes")
+    if not _migration_applied("0.1.12-001"):
+        _mark_migration("0.1.12-001", "Optional purchase documentation URL per batch")
     if not _migration_applied("0.1.11-001"):
         _mark_migration("0.1.11-001", "Scope category names to their parent")
     _backfill_categories_from_legacy_field()
@@ -261,7 +263,7 @@ def _ensure_schema_columns() -> None:
                          ("articles", ("shared_data", "item_barcode", "pn_barcode")),
                          ("brands", ("profile_data",)),
                          ("locations", ("legacy_id", "legacy_qr")),
-                         ("article_batches", ("purchase_currency","location_id","offer_data","transfer_path"))):
+                         ("article_batches", ("purchase_currency","location_id","offer_data","transfer_path","purchase_url"))):
         sqlite = database_backend() == "sqlite"
         present = {row["name"] for row in fetchall(f"PRAGMA table_info({table})")} if sqlite else set()
         for name in names:
@@ -423,6 +425,9 @@ def _seed_default_configs() -> None:
         "security.session_minutes": (os.getenv("SO_SESSION_MINUTES", "120"), "security", 0),
         "database.backend": (database_backend(), "database", 0),
     }
+    from .plugins.marketplaces import SHOPS
+    for provider in SHOPS:
+        defaults[f"provider.{provider}.enabled"] = ("0", "providers", 0)
     execute("DELETE FROM app_config WHERE key LIKE 'provider.amazon.%'")
     execute("DELETE FROM app_config WHERE key LIKE 'provider.google.%'")
     execute("DELETE FROM app_config WHERE key LIKE 'provider.google_free.%'")
@@ -549,7 +554,7 @@ def _lock_stock(barcode: str) -> dict | None:
 
 
 @transaction()
-def update_article_quantity(barcode: str, quantity: int, quantity_date: str | None = None, *, location_id=None, serial_numbers="") -> dict | None:
+def update_article_quantity(barcode: str, quantity: int, quantity_date: str | None = None, *, location_id=None, serial_numbers="", purchase_url="") -> dict | None:
     normalized = normalize_barcode(barcode)
     current = _lock_stock(normalized)
     if not current:
@@ -573,8 +578,8 @@ def update_article_quantity(barcode: str, quantity: int, quantity_date: str | No
         _sync_article_quantity_from_batches(normalized)
     elif quantity:
         create_article_batch(normalized, quantity, date, serial_numbers=serial_numbers,
-                             location_id=location_id or "", notes="Batch creato da aggiornamento quantità")
-    elif location_id or serial_numbers:
+                             location_id=location_id or "", purchase_url=purchase_url, notes="Batch creato da aggiornamento quantità")
+    elif location_id or serial_numbers or purchase_url:
         raise stock_codes.Conflict(tr("Indica una quantità positiva per creare il primo lotto."))
     else:
         execute("UPDATE articles SET quantity=0, quantity_date=:date, updated_at=CURRENT_TIMESTAMP WHERE barcode=:barcode",
@@ -919,7 +924,7 @@ def label_stock(barcode, *, lock=False):
 
 
 @transaction()
-def create_article_batch(barcode: str, quantity: int, batch_date: str = "", serial_numbers: str = "", notes: str = "", batch_code: str = "", purchase_unit_price: str = "", location: str = "", purchase_currency: str = "", location_id: str = "") -> dict | None:
+def create_article_batch(barcode: str, quantity: int, batch_date: str = "", serial_numbers: str = "", notes: str = "", batch_code: str = "", purchase_unit_price: str = "", location: str = "", purchase_currency: str = "", location_id: str = "", *, purchase_url: str = "") -> dict | None:
     normalized = normalize_barcode(barcode)
     if not _lock_stock(normalized):
         return None
@@ -927,10 +932,10 @@ def create_article_batch(barcode: str, quantity: int, batch_date: str = "", seri
     location_id, location = locations.assignment(location_id, location)
     row = fetchone(
         """
-        INSERT INTO article_batches (article_barcode, batch_date, batch_code, quantity, purchase_unit_price, serial_numbers, notes, location, purchase_currency, location_id)
-        VALUES (:barcode, :batch_date, :batch_code, :quantity, :purchase_unit_price, :serial_numbers, :notes, :location, :currency, :location_id) RETURNING id
+        INSERT INTO article_batches (article_barcode, batch_date, batch_code, quantity, purchase_unit_price, serial_numbers, notes, location, purchase_currency, location_id, purchase_url)
+        VALUES (:barcode, :batch_date, :batch_code, :quantity, :purchase_unit_price, :serial_numbers, :notes, :location, :currency, :location_id, :purchase_url) RETURNING id
         """,
-        {"barcode": normalized, "batch_date": (batch_date or "")[:10], "batch_code": (batch_code or "").strip(), "quantity": int(quantity or 0), "purchase_unit_price": (purchase_unit_price or "").strip(), "serial_numbers": serial_numbers or "", "notes": notes or "", "location": location, "location_id": location_id, "currency": purchase_currency or ""},
+        {"barcode": normalized, "batch_date": (batch_date or "")[:10], "batch_code": (batch_code or "").strip(), "quantity": int(quantity or 0), "purchase_unit_price": (purchase_unit_price or "").strip(), "serial_numbers": serial_numbers or "", "notes": notes or "", "location": location, "location_id": location_id, "currency": purchase_currency or "", "purchase_url": profiles.purchase_link(purchase_url)},
     )
     _sync_article_quantity_from_batches(normalized)
     return get_article_batch(int(row["id"])) if row else None
@@ -951,11 +956,11 @@ def delete_article_batch(batch_id: int) -> dict | None:
 def batch_state(batch):
     """Include the destination and editable fields when comparing a reviewed lot under lock."""
     return [batch[k] for k in ("id", "quantity", "serial_numbers", "location_id", "batch_code", "notes",
-                                "batch_date", "purchase_unit_price", "purchase_currency")]
+                                "batch_date", "purchase_unit_price", "purchase_currency", "purchase_url")]
 
 
 @transaction()
-def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", serial_numbers: str | None = None, notes: str = "", delete_if_zero: bool = False, batch_code: str | None = None, purchase_unit_price: str | None = None, location: str | None = None, purchase_currency: str | None = None, location_id: str | None = None, *, removed_serials=None, expected=None) -> dict | None:
+def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", serial_numbers: str | None = None, notes: str = "", delete_if_zero: bool = False, batch_code: str | None = None, purchase_unit_price: str | None = None, location: str | None = None, purchase_currency: str | None = None, location_id: str | None = None, *, removed_serials=None, expected=None, purchase_url=None) -> dict | None:
     existing = get_article_batch(int(batch_id))
     if not existing:
         return None
@@ -980,13 +985,14 @@ def update_article_batch(batch_id: int, quantity: int, batch_date: str = "", ser
     execute(
         """
         UPDATE article_batches
-        SET quantity = :quantity, purchase_currency=COALESCE(:currency,purchase_currency), location = COALESCE(:location, location), location_id=COALESCE(:location_id, location_id), batch_date = :batch_date, batch_code = :batch_code, purchase_unit_price = :purchase_unit_price, serial_numbers = :serial_numbers, notes = :notes, updated_at = CURRENT_TIMESTAMP
+        SET quantity = :quantity, purchase_url=COALESCE(:purchase_url,purchase_url), purchase_currency=COALESCE(:currency,purchase_currency), location = COALESCE(:location, location), location_id=COALESCE(:location_id, location_id), batch_date = :batch_date, batch_code = :batch_code, purchase_unit_price = :purchase_unit_price, serial_numbers = :serial_numbers, notes = :notes, updated_at = CURRENT_TIMESTAMP
         WHERE id = :id
         """,
         {
             "id": int(batch_id),
             "quantity": quantity_int,
             "currency": purchase_currency,
+            "purchase_url": profiles.purchase_link(purchase_url) if purchase_url is not None else None,
             "location": location, "location_id": location_id,
             "batch_date": (batch_date or "")[:10],
             "batch_code": ((existing.get("batch_code") or "") if batch_code is None else (batch_code or "")).strip(),
@@ -1272,7 +1278,7 @@ def transfer_batch(batch_id, destination, amount, expected, origin, selected):
                updated_at=CURRENT_TIMESTAMP WHERE id=:id""", params)
     part = fetchone("""INSERT INTO article_batches
         (article_barcode, batch_date, batch_code, quantity, purchase_unit_price, purchase_currency,
-         serial_numbers, notes, location, location_id, offer_data, transfer_path)
+         serial_numbers, notes, location, location_id, offer_data, transfer_path, purchase_url)
         VALUES (:article_barcode, :batch_date, :batch_code, :amount, :purchase_unit_price, :purchase_currency,
-                :moved, :notes, :label, :uid, :offer_data, :lineage) RETURNING id""", params)
+                :moved, :notes, :label, :uid, :offer_data, :lineage, :purchase_url) RETURNING id""", params)
     return int(part["id"])

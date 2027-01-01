@@ -87,3 +87,30 @@
     } finally { submit.disabled = false; }
   });
 })();
+
+(() => {
+  const list = document.getElementById('purchase-suggestions');
+  if (!list) return;
+  let timer, revision = 0;
+  function refresh(event) {
+    const field = event.target;
+    if (field.name !== 'purchase_url') return;
+    const id = ++revision;
+    clearTimeout(timer);
+    list.replaceChildren();
+    const q = field.value.trim();
+    if (!q) return;
+    timer = setTimeout(async () => {
+      try {
+        const response = await fetch(list.dataset.url, {method:'POST',
+          headers:{'X-CSRFToken':document.querySelector('meta[name=csrf-token]').content},
+          body:new URLSearchParams({q,exclude:field.dataset.exclude || ''})});
+        if (!response.ok) return;
+        const {urls} = await response.json();
+        if (revision === id) list.replaceChildren(...urls.map(url => new Option(url,url)));
+      } catch { /* The URL can always be entered manually. */ }
+    },180);
+  }
+  document.addEventListener('input',refresh);
+  document.addEventListener('focusin',refresh);
+})();

@@ -3,6 +3,7 @@ from __future__ import annotations
 from functools import wraps
 from dataclasses import replace
 from .plugins.product_codes import CATALOGUES
+from .plugins.marketplaces import SHOPS, DESCRIPTION
 from .plugins.equipment import EQUIPMENT, SETTINGS, EquipmentPlugin
 import json
 import os
@@ -19,7 +20,7 @@ import requests
 
 from .auth import admin_required, authenticate_ldap, authenticate_local, handle_sso_callback, sso_enabled, sso_login_redirect
 from .backup import build_full_backup
-from . import stock_codes, shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
+from . import market_scan, stock_codes, shared_products, amazon_share, company_web, profiles, locations, maintenance, labels, vision, inventree_inventory, db
 from .database import fetchall, fetchone, transaction
 from sqlalchemy.exc import SQLAlchemyError
 from .catalog import Catalog, Article, normalize_barcode
@@ -752,6 +753,10 @@ def _provider_config_groups() -> list[dict]:
         free = key in ("amazon_it","icecat")
         additional.append(dict(title=title,kind="Tecnologia e marketplace",description=description,
                                badge="opzione gratuita" if free else "richiede credenziali",free=free,fields=fields))
+    for key, shop in SHOPS.items():
+        fields = [field(f"provider.{key}.enabled","Stato","Attiva il plugin per le nuove ricerche.",boolean=True)]
+        additional.append(dict(title=shop.name,kind="Tecnologia e marketplace",description=DESCRIPTION,
+                               badge="opzione gratuita",free=True,fields=fields))
     for key, (title, description) in CATALOGUES.items():
         fields = [field(f"provider.{key}.enabled","Stato","Invia solo il GTIN verificato.",boolean=True)]
         if key=="goupc_api":
@@ -1004,6 +1009,7 @@ def api_list_articles():
         for article in items:
             for batch in article["batches"]:
                 batch["documents"] = []
+                batch.pop("purchase_url",None)
     return jsonify({"items": items})
 
 
@@ -1576,6 +1582,7 @@ def create_batch(barcode: str):
         request.form.get("purchase_unit_price", "").strip(),
         location_id=_selected_location(request.form),
         purchase_currency=_purchase_currency(request.form),
+        purchase_url=request.form.get("purchase_url",""),
     )
     if not batch:
         flash(tr("Impossibile creare il batch: articolo non trovato."), "error")
@@ -1602,6 +1609,7 @@ def update_batch(batch_id: int):
         location_id=_selected_location(request.form),
         purchase_currency=_purchase_currency(request.form) if "purchase_currency" in request.form else None,
         batch_code=request.form.get("batch_code", existing.get("batch_code") or ""),
+        purchase_url=request.form.get("purchase_url"),
         purchase_unit_price=request.form.get("purchase_unit_price", existing.get("purchase_unit_price") or ""),
         expected=_expected(existing, request.form),
     )
@@ -1665,6 +1673,7 @@ def api_update_batch(batch_id: int):
         delete_if_zero=get_config("articles.delete_zero_quantity_batches", "0") == "1",
         location_id=_selected_location(payload),
         batch_code=payload.get("batch_code") if "batch_code" in payload else None,
+        purchase_url=payload.get("purchase_url"),
         purchase_unit_price=payload.get("purchase_unit_price") if "purchase_unit_price" in payload else None,
         expected=_expected(existing, payload),
         removed_serials=(request.form.getlist("remove_serials") if "remove_serials" in request.form
@@ -2012,6 +2021,7 @@ def get_article(code: str):
         if not current_user.can_write:
             for batch in local_article["batches"]:
                 batch["documents"] = []
+                batch.pop("purchase_url",None)
         return jsonify({
             "found": True,
             "source": local_article.get("source") or tr("database locale"),
@@ -2101,7 +2111,7 @@ def edit_stock(barcode):
             else:
                 update_article_quantity(barcode, _quantity(request.form.get("quantity")),
                                         location_id=_selected_location(request.form),
-                                        serial_numbers=request.form.get("serial_numbers", ""))
+                                        serial_numbers=request.form.get("serial_numbers", ""), purchase_url=request.form.get("purchase_url",""))
             _audit("article_stock", barcode, f"{article['quantity']} -> {db_get_article(barcode)['quantity']}")
             flash(tr("Giacenza aggiornata."), "ok")
     return redirect(url_for("store_organizer.article_detail", barcode=barcode))
@@ -2118,7 +2128,7 @@ def set_quantity(barcode: str):
     try:
         saved = update_article_quantity(barcode, quantity, quantity_date,
                                         location_id=_selected_location(payload),
-                                        serial_numbers=payload.get("serial_numbers", ""))
+                                        serial_numbers=payload.get("serial_numbers", ""), purchase_url=payload.get("purchase_url",""))
     except ValueError as exc:
         return jsonify(error=str(exc)), 409
     if not saved:
@@ -2305,7 +2315,7 @@ def add_label_batch():
             if len(set(submitted)) != len(submitted) or used.intersection(submitted):
                 return jsonify(error=tr("Seriale già presente. Verifica i lotti dell’articolo."), barcode=barcode), 409
         batch = create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials,
-                                     batch_code=data.get("batch_code", "").strip(), location_id=location_id)
+                                     batch_code=data.get("batch_code", "").strip(), location_id=location_id, purchase_url=data.get("purchase_url",""))
         _audit("batch_label_create", str(batch["id"]), barcode)
     return jsonify(barcode=barcode, url=url_for("store_organizer.article_detail", barcode=barcode)), 201
 
@@ -2324,7 +2334,7 @@ def save_label_article():
     quantity = _quantity(data.get("quantity", 0))
     serials = data.get("serial_numbers", "").strip()
     lot = data.get("batch_code", "").strip()
-    if not quantity and (lot or serials or location_id):
+    if not quantity and (lot or serials or location_id or data.get("purchase_url")):
         return jsonify(error=tr("Indica la quantità per salvare il lotto con ubicazione e seriali.")), 400
     description = data.get("description", "").strip()
     model = data.get("model", "").strip()
@@ -2362,7 +2372,7 @@ def save_label_article():
         upsert_article(article, source="Etichetta verificata", category_id=category["id"])
         stock_codes.save(barcode, data)
         if quantity:
-            create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials, batch_code=lot, location_id=location_id)
+            create_article_batch(barcode, quantity, data.get("quantity_date", ""), serials, batch_code=lot, location_id=location_id, purchase_url=data.get("purchase_url",""))
         _audit("article_label_create", barcode)
     return jsonify(barcode=barcode, url=url_for("store_organizer.article_detail", barcode=barcode)), 201
 
@@ -2378,7 +2388,7 @@ def api_create_manual_article():
         return jsonify({"status": "error", "error": tr("Codice/SKU e nome articolo sono obbligatori.")}), 400
     location_id = _selected_location(payload)
     quantity = _quantity(payload.get("quantity", 0))
-    if not quantity and (location_id or (payload.get("serial_numbers") or "").strip()):
+    if not quantity and (location_id or payload.get("purchase_url") or (payload.get("serial_numbers") or "").strip()):
         return jsonify(error=tr("Indica la quantità per salvare ubicazione e seriali.")), 400
     shared_url = profiles.web_link(payload.get("shared_url"))
     shared = {}
@@ -2467,7 +2477,7 @@ def api_create_manual_article():
             create_article_batch(article.barcode, quantity, (payload.get("quantity_date") or "").strip(),
                                  (payload.get("serial_numbers") or "").strip(), "Batch iniziale da inserimento manuale",
                                  (payload.get("batch_code") or "").strip(), (payload.get("purchase_unit_price") or "").strip(),
-                                 location_id=location_id,purchase_currency=article.currency)
+                                 location_id=location_id,purchase_currency=article.currency,purchase_url=payload.get("purchase_url",""))
         saved = db_get_article(article.barcode)
         _audit("article_manual_create", article.barcode, article.name)
     return jsonify({"status": "ok", "article": saved})
@@ -2733,6 +2743,9 @@ def batch_transfer(batch_id):
     source = request.form.get("origin", "")
     try:
         with transaction():
+            scan = request.form.get("destination_code", "").strip()
+            if scan and locations.destination(scan, source)["uid"] != destination:
+                raise ValueError(tr("La destinazione è cambiata. Ripeti la scansione."))
             target = db.transfer_batch(batch_id, destination, amount, expected, source,
                                        request.form.getlist("serial"))
             _audit("batch_transfer", str(batch_id),
@@ -2749,7 +2762,9 @@ def batch_transfer(batch_id):
 @bp.get("/reader")
 @login_required
 def code_reader():
-    return render_template("reader.html")
+    providers = market_scan.active(plugin_manager) if current_user.can_write else {}
+    shops = {key:shop.name for key,shop in SHOPS.items() if key in providers}
+    return render_template("reader.html", shops=shops, amazon=bool(providers.keys()-shops.keys()))
 
 
 def _local_scan(code, mode):
@@ -2813,10 +2828,15 @@ def _local_scan(code, mode):
 @login_required
 def read_code():
     mode = request.form.get("mode", "local")
-    if mode not in ("local","intake","place","batch"):
+    market = mode=="amazon" or mode in SHOPS
+    if not market and mode not in ("local","intake","place","batch","destination","dispatch"):
         abort(400)
-    if mode == "intake" and not current_user.can_write:
+    if (market or mode in ("intake","destination","dispatch")) and not current_user.can_write:
         abort(403)
+    if market:
+        providers = market_scan.active(plugin_manager)
+        if not (providers.keys() - SHOPS.keys() if mode=="amazon" else mode in providers):
+            abort(403)
     if "photo" in request.files:
         try:
             choices = labels.reader_codes(request.files["photo"])
@@ -2824,11 +2844,20 @@ def read_code():
             return jsonify(error=str(exc)), 400
         if not choices:
             return jsonify(error=tr("Nessun simbolo leggibile. Avvicina il codice o scegli un’altra foto.")), 404
-        # The user checks the decoded value before any possible provider call.
+        # Decoding alone does not call a provider. The chosen reader mode handles the value.
         return jsonify(choices=choices)
     code = request.form.get("code","").strip()
     if not code or len(code) > 4096 or "\0" in code:
         abort(400)
+    if mode == "dispatch":
+        with transaction(snapshot=True):
+            return _dispatch_choices(code)
+    if mode == "destination":
+        try:
+            place = locations.destination(code, request.form.get("origin", ""))
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 409
+        return jsonify(uid=place["uid"], label=place["label"])
     target = _local_scan(code, mode)
     if target is not None:
         return target
@@ -2838,6 +2867,8 @@ def read_code():
         return _choices(rows)
     if rows:
         return jsonify(target=url_for(".article_detail", barcode=rows[0]["barcode"]))
+    if market:
+        return _market_import(code, mode, providers)
     if parsed["type"] == "qr_url" or (parsed["type"] == "qr_text" and
             (len(code)>180 or "://" in code or not normalize_barcode(code))):
         return jsonify(error=tr("QR non riconosciuto. Per una pagina prodotto usa Nuovo articolo.")), 400
@@ -2848,3 +2879,160 @@ def read_code():
     if mode == "intake":
         return get_article(code)
     return jsonify(error=tr("Codice assente in archivio."), search=url_for(".index", q=value)), 404
+
+
+def _dispatch_choices(code):
+    """Scan only. Never call a provider or change stock while picking items."""
+    lot = re.fullmatch(r"(?:SOB|STORE-ORGANIZER-BATCH):([0-9]{1,18})", code, re.I)
+    article = re.fullmatch(r"SOA:([^:]{1,256})", code, re.I)
+    if lot:
+        batch = get_article_batch(int(lot[1]))
+        lots = [batch] if batch else []
+    elif article:
+        lots = db.list_article_batches(db.resolve_article_code(article[1]))
+    else:
+        owners = stock_codes.matches(code, parse_code_payload(code)["value"])
+        lots = []
+        for owner in owners:
+            for batch in db.list_article_batches(owner["barcode"]):
+                numbers = stock_codes.lines(batch["serial_numbers"])
+                if (set(owner["fields"]) <= {"Lotto", "Seriale"} and
+                        code.casefold() not in {v.casefold() for v in [batch["batch_code"] or "", *numbers]}):
+                    continue
+                lots.append(batch)
+    choices = []
+    names = {}
+    for batch in lots:
+        if batch["quantity"] <= 0:
+            continue
+        key = batch["article_barcode"]
+        numbers = stock_codes.lines(batch["serial_numbers"])
+        if key not in names:
+            names[key] = fetchone("SELECT name FROM articles WHERE barcode=:key", dict(key=key))["name"]
+        choices.append(dict(id=batch["id"], barcode=key, name=names[key],
+                            tag=batch["batch_code"], location=batch["location"], quantity=batch["quantity"],
+                            serials=numbers, revision=_batch_revision(batch),
+                            scanned=next((v for v in numbers if v.casefold()==code.casefold()), "")))
+    if not choices:
+        return jsonify(error=tr("Nessuna giacenza disponibile per questo codice.")), 404
+    return jsonify(dispatch=choices)
+
+
+@bp.post("/api/reader/dispatch")
+@login_required
+@require_writer
+def dispatch():
+    body = request.get_json()
+    if not isinstance(body, dict) or body.get("confirm") is not True:
+        return jsonify(error=tr("Conferma lo scarico delle unità selezionate.")), 400
+    items = body.get("items")
+    if not isinstance(items, list) or not 1 <= len(items) <= 200:
+        abort(400)
+    seen = set()
+    for entry in items:
+        if (not isinstance(entry, dict) or type(entry.get("id")) is not int or
+                not 0 < entry["id"] <= 2**31-1 or entry["id"] in seen or
+                not isinstance(entry.get("barcode"), str) or not entry["barcode"] or
+                not isinstance(entry.get("revision"), str) or
+                type(entry.get("loose")) is not int or entry["loose"] < 0 or
+                not isinstance(entry.get("serials"), list)):
+            abort(400)
+        seen.add(entry["id"])
+    total = 0
+    with transaction():
+        # Lock articles in a consistent order, revalidating each reviewed lot.
+        for entry in sorted(items, key=lambda x: (x["barcode"], x["id"])):
+            bid, key = entry["id"], entry["barcode"]
+            db._lock_stock(key)
+            batch = get_article_batch(bid)
+            if not batch or batch["article_barcode"] != key:
+                raise stock_codes.Conflict(tr("Il lotto è cambiato. Ricontrolla quantità e seriali."))
+            state = _expected(batch, entry)
+            numbers = stock_codes.lines(batch["serial_numbers"])
+            amount = entry["loose"] + len(entry["serials"])
+            if not 0 < amount <= batch["quantity"] or entry["loose"] > batch["quantity"] - len(numbers):
+                raise stock_codes.Conflict(tr("Controlla la quantità e seleziona i seriali da scaricare."))
+            update_article_batch(bid, batch["quantity"]-amount, batch["batch_date"], notes=batch["notes"],
+                                 removed_serials=entry["serials"], expected=state)
+            _audit("reader_dispatch", str(bid), f"qty={amount}, serials={len(entry['serials'])}")
+            total += amount
+    return jsonify(total=total, message=tr("Scarico registrato. Unità in uscita: {}", total))
+
+
+def _market_import(code, mode, providers):
+    try:
+        parsed = market_scan.identifier(code, mode)
+    except ValueError:
+        return jsonify(error=tr("Usa un EAN, UPC o GTIN valido. Amazon accetta anche ASIN.")), 400
+    url = market_scan.search_url(mode,parsed)
+    public = mode!="amazon" or "amazon_it" in providers
+    link = request.form.get("product_link","").strip()
+    confirmed = bool(link and request.form.get("confirm_product")==code)
+    try:
+        item, choices = market_scan.lookup(providers,mode,parsed,link,confirmed)
+    except (*company_web.ERRORS, TypeError, AttributeError):
+        item, choices = None, {}
+    if not item:
+        if choices is None:
+            error = tr("Il codice della scheda non coincide. Nessun articolo creato.")
+        elif choices:
+            error = tr("Controlla la corrispondenza e conferma il prodotto.")
+        else:
+            error = tr("Scheda non verificabile. Apri la ricerca e controlla il prodotto.")
+        return jsonify(market_url=url, public=public, error=error,
+                       products=[dict(url=k,name=v) for k,v in (choices or {}).items()])
+    key = item["barcode"]
+    gtin = parsed["value"] if parsed["type"]=="barcode" else ""
+    canonical = item["final_url"]
+    try:
+        picture = market_scan.image(mode,item)
+    except company_web.ERRORS:
+        picture = None
+    with transaction():
+        maintenance.lock()
+        rows = stock_codes.matches(key,gtin)
+        if len(rows)>1:
+            return _choices(rows)
+        if rows:
+            return jsonify(target=url_for(".article_detail", barcode=rows[0]["barcode"]))
+        inserted = fetchone("INSERT INTO articles (barcode,name) VALUES (:code,:name) "
+                            "ON CONFLICT(barcode) DO NOTHING RETURNING barcode",
+                            dict(code=key,name=item["name"]))
+        if not inserted:
+            return jsonify(target=url_for(".article_detail", barcode=key))
+        image = ""
+        if picture:
+            try:
+                image = _store_article_image_bytes(picture,key,".jpg")
+            except (OSError,ValueError):
+                image = ""
+        article = Article(key,item["name"],brand=item["brand"],description=item["description"],
+                          provenance=item["source"],price=item.get("price",""),
+                          currency=item.get("currency") or "EUR",image_url=image)
+        upsert_article(article,source=item["source"],quantity=0,category_id=db.ensure_default_category(),
+                       raw_payload={"search_url":canonical})
+        ids = item["ids"]
+        if gtin:
+            stock_codes.save(key,{"item_barcode":gtin})
+            ids["GTIN"] = gtin
+        shared = dict(url=canonical,final=canonical,code=key,ids=ids,offer=item["offer"],
+                      observed=item["observed"],photos=[])
+        db.execute("UPDATE articles SET shared_data=:data WHERE barcode=:barcode",
+                   {"data":json.dumps(shared,ensure_ascii=False),"barcode":key})
+        _audit("reader_import",key,item["source"])
+    return jsonify(target=url_for(".article_detail", barcode=key), created=True)
+
+
+@bp.post("/api/batches/purchase-urls")
+@login_required
+@require_writer
+def purchase_urls():
+    term = request.form.get("q","").strip().lower()
+    if not term or len(term)>2048:
+        return jsonify(urls=[])
+    term = term.replace("!","!!").replace("%","!%").replace("_","!_")
+    rows = fetchall("""SELECT purchase_url FROM article_batches
+        WHERE purchase_url<>'' AND lower(purchase_url) LIKE :term ESCAPE '!' AND id<>:exclude
+        GROUP BY purchase_url ORDER BY count(*) DESC,max(id) DESC LIMIT 8""",
+        dict(term="%"+term+"%",exclude=_quantity(request.form.get("exclude") or 0)))
+    return jsonify(urls=[r["purchase_url"] for r in rows if profiles.web_link(r["purchase_url"])])

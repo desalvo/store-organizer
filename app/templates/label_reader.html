@@ -46,6 +46,7 @@
         <label>{{ tr('Quantità da aggiungere') }}<input name="quantity" type="number" min="0" value="1" required></label>
         {% include '_location_picker.html' %}
         <label>{{ tr('Data del lotto') }}<input name="quantity_date" type="date"></label>
+        {% include '_purchase_url.html' %}
         <label>{{ tr('Lotto') }}<input name="batch_code"></label>
       </div>
       <label>{{ tr('Seriali (uno per riga)') }}<textarea name="serial_numbers" rows="2"></textarea></label>

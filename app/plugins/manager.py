@@ -7,6 +7,7 @@ from app.db import get_config
 from app.external_services import ExternalLookupService, LookupResult
 
 from .registry import removed
+from .marketplaces import MarketplacePlugin, SHOPS
 from .equipment import EquipmentPlugin, EQUIPMENT, amazon_url
 from .product_codes import ProductCodePlugin, CATALOGUES, LINKS
 from .import_plugins import CsvImportPlugin, InvenTreeImportPlugin
@@ -39,6 +40,7 @@ class PluginManager:
             BarcodeLookupPlugin(self.lookup_service),
             DuckDuckGoInstantAnswerPlugin(self.lookup_service),
             GoogleWebSearchLinkPlugin(self.lookup_service),
+            *(MarketplacePlugin(key) for key in SHOPS),
         ]
         self.import_plugins = [InvenTreeImportPlugin(), CsvImportPlugin()]
 
@@ -103,7 +105,7 @@ class PluginManager:
             info = plugin.info
             if info.name in EQUIPMENT and info.name!="amazon_it":
                 continue
-            if info.name in (CATALOGUES | EQUIPMENT) and not plugin.supports(parsed):
+            if info.name in (CATALOGUES | EQUIPMENT | SHOPS) and not plugin.supports(parsed):
                 continue
             url = _manual_search_url(info.name, parsed)
             if not url or url in seen:
@@ -120,6 +122,7 @@ class PluginManager:
 
 
 _PLUGIN_DISPLAY_NAMES = {
+    **{key:shop.name for key,shop in SHOPS.items()},
     **{k:v[0] for k,v in (CATALOGUES | EQUIPMENT).items()},
     "wikidata_gtin": "Wikidata GTIN",
     "opengtindb": "Open EAN/GTIN DB",
@@ -158,6 +161,8 @@ def _manual_search_url(plugin_name: str, parsed: dict[str, str]) -> str:
     raw = parsed.get("raw") or parsed.get("value") or ""
     value = parsed.get("value") or raw
     quoted_value = quote_plus(value)
+    if plugin_name in SHOPS:
+        return SHOPS[plugin_name].search_url(value)
     if plugin_name=="amazon_it":
         return amazon_url(parsed)
     templates = {

@@ -135,7 +135,7 @@ def test_restore_codes_and_place(login, new_schema, monkeypatch):
     client, headers = login()
     place = client.post("/api/locations", headers=headers, data=dict(name="Posto A")).json
     data = dict(name="Salvato", barcode="KEEP", item_barcode="00042", pn_barcode="PN:8",
-                quantity=1, serial_numbers="S-91", location_id=place["uid"])
+                quantity=1, serial_numbers="S-91", location_id=place["uid"], purchase_url="https://docs.invalid/order/91")
     assert client.post("/api/articles/manual", headers=headers, json=data).status_code == 200
     with build_full_backup() as archive:
         monkeypatch.setenv("SO_DATABASE_URL", new_schema())
@@ -144,3 +144,4 @@ def test_restore_codes_and_place(login, new_schema, monkeypatch):
     for code in ("00042", "PN:8", "S-91"):
         assert stock_codes.matches(code)[0]["barcode"] == "KEEP"
     assert db.list_article_batches("KEEP")[0]["location"] == "Posto A"
+    assert db.list_article_batches("KEEP")[0]["purchase_url"] == data["purchase_url"]

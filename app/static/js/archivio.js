@@ -186,7 +186,14 @@ document.addEventListener('click', event => {
   if (event.target.closest('[data-print]')) window.print();
 });
 document.addEventListener('submit', event => {
-  const message = event.submitter?.dataset.ask;
+  if (event.defaultPrevented) return;
+  let message = event.submitter?.dataset.ask;
+  if (!message && event.target.matches('[data-stock-form], .inline-batch-quantity-form, #edit-batch form, .dispatch-form')) {
+    const decreases = Array.from(event.target.querySelectorAll('input[type=number]'))
+      .filter(field => Number(field.value) < Number(field.defaultValue));
+    if (decreases.length) message = tr('Confermi lo scarico delle unità indicate?') + '\n' +
+      decreases.map(field => field.defaultValue + ' → ' + field.value).join('\n');
+  }
   if (message && !window.confirm(message)) event.preventDefault();
 });
 

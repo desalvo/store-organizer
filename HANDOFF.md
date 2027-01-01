@@ -1,6 +1,12 @@
-# Store Organizer 0.1.11 · build 2026123110
+# Store Organizer 0.1.12 · build 2027010101
 
-GitHub main is authoritative. All nine jobs for [0.1.10 at 766fb18](https://github.com/desalvo/store-organizer/actions/runs/53005511621) passed. At publication, 0.1.10 and latest matched the tested linux/amd64 image sha256:8d7a8f5ba6a6acd5eff475e2e7930a6f9c57a38d816100e011217571db213bdb. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.11 revision. The current authorization covers main, fixes, full CI and Docker Hub 0.1.11 and latest after the eight checks pass. No Git tag, GitHub Release, deployment or site access.
+GitHub main is authoritative. All nine jobs for [0.1.11 at c2d469c](https://github.com/desalvo/store-organizer/actions/runs/53050543847) passed. Before this push, Docker Hub 0.1.11 and latest both resolved to sha256:f9b1be67f9d375648381eeda595616092e39515a4f05c9524282325d4e8561b0. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.12 checkpoint. The authorization covers main, fixes, full CI and Docker Hub 0.1.12 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+
+## Lettore e lotti 0.1.12
+
+- In Admin → Plugin attivare i singoli cataloghi. Nel Lettore scegliere Amazon.it, ePRICE, AliExpress, RS Online, Farnell, Mouser o eBay. Prima viene consultato l’archivio locale. Verificare prodotti ambigui e pagine senza identificativo. Le prove usano risposte simulate, senza credenziali reali. Con SP-API o Keepa attivi, il Lettore li consulta prima del sito Amazon.it. Keepa può consumare token.
+- Scarica giacenze consente la selezione di articoli, lotti e seriali. L’operazione è atomica e richiede conferma. Per i trasferimenti verificare la destinazione letta con scanner o foto prima di confermare. La migrazione 0.1.12-001 introduce un URL documentale per lotto, con suggerimenti per frequenza e mantenimento nei trasferimenti parziali.
+- [Riproduzione](docs/RC.md), [utente](docs/user_guide.pdf#page=24) e [amministratore](docs/admin_guide.pdf#page=41). Dopo la CI controllare entrambi i manifest e la revisione OCI. Prima di un futuro aggiornamento dell’impianto provare il ripristino isolato di database e volumi, verificare gli URL e confrontare giacenze e seriali.
 
 ## Panoramica, lingue e categorie 0.1.11
 

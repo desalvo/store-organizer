@@ -36,13 +36,15 @@ def restore_postgres(archive):
                         continue
                     columns = pg_columns(conn, table)
                     # Accept only explicitly supported header variants.
-                    optional = {"articles": {"inventree_data", "inventree_search","shared_data","item_barcode","pn_barcode"}, "article_batches": {"location","purchase_currency","location_id","offer_data","transfer_path"},
+                    optional = {"articles": {"inventree_data", "inventree_search","shared_data","item_barcode","pn_barcode"}, "article_batches": {"location","purchase_currency","location_id","offer_data","transfer_path","purchase_url"},
                                 "brands":{"profile_data"},
                                 "locations":{"legacy_id", "legacy_qr"},
                                 "batch_documents":{"kind","retain_until","article_name","article_barcode","batch_label"}}.get(table)
                     if optional:
                         with zf.open(f"database/postgresql/{table}.csv") as header:
                             names = next(csv.reader([header.readline(4096).decode("utf-8")]), [])
+                        if table == "article_batches" and "purchase_url" not in names:
+                            columns = [c for c in columns if c != "purchase_url"]
                         if table == "article_batches" and names == sorted(columns + ["legacy_location_id"]):
                             # Numeric provenance is optional, not part of a fresh installation.
                             cur.execute("ALTER TABLE article_batches ADD COLUMN legacy_location_id BIGINT")
@@ -50,7 +52,7 @@ def restore_postgres(archive):
                         elif (names == [name for name in columns if name not in optional]
                                 or (table == "articles" and names == [n for n in columns if n not in ("item_barcode","pn_barcode")])
                                 or (table == "articles" and names == [n for n in columns if n not in ("shared_data","item_barcode","pn_barcode")])
-                                or (table == "article_batches" and names == [n for n in columns if n not in ("location_id","offer_data","transfer_path")])):
+                                or (table == "article_batches" and names == [n for n in columns if n not in ("location_id","offer_data","transfer_path","purchase_url")])):
                             columns = names
                     statement = sql.SQL("COPY {} ({}) FROM STDIN WITH (FORMAT CSV, HEADER MATCH, ENCODING 'UTF8')").format(
                         sql.Identifier(table), sql.SQL(", ").join(map(sql.Identifier, columns))

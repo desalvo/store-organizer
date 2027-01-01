@@ -490,6 +490,38 @@
   {
     "id": "SO-044",
     "title": "Verify the authorized 0.1.11 push, full CI, Docker Hub tags and OCI revision",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53050543847"
+    ]
+  },
+  {
+    "id": "SO-045",
+    "title": "Import scanned items through Amazon.it and six optional stores, scan transfer destinations, confirm multi-lot issues with serial selection and suggest purchase documentation URLs.",
+    "status": "done",
+    "evidence": [
+      "app/market_scan.py",
+      "app/plugins/marketplaces.py",
+      "app/routes.py",
+      "app/locations.py",
+      "app/db.py",
+      "app/templates/_purchase_url.html",
+      "app/static/js/scan.js",
+      "app/static/js/dispatch.js",
+      "app/static/js/reader.js",
+      "app/templates/reader.html",
+      "app/templates/_transfer.html",
+      "tests/test_reader_workflows.py",
+      "tests/test_stock_codes.py",
+      "scripts/browser_smoke.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-046",
+    "title": "Verify the authorized 0.1.12 push, full CI, Docker Hub tags and OCI revision",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",

@@ -143,6 +143,7 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
             <input name="quantity" type="number" min="0" value="0">
           </label>
           <div data-place-slot></div>
+          <div data-purchase-slot></div>
           <label>${escapeHtml(tr("Tag del lotto"))}<input name="batch_code"></label>
           <label>${escapeHtml(tr("Seriali del lotto, uno per riga"))}<textarea name="serial_numbers" rows="2"></textarea></label>
           <label>${escapeHtml(tr("Data quantità"))}
@@ -185,6 +186,8 @@ function renderManualArticleForm(context, targetElement = googleNameResult) {
     </form>`;
 
   const manualForm = targetElement.querySelector('#manual-article-form');
+  const purchase = document.getElementById('manual-purchase-url');
+  if (purchase) manualForm.querySelector('[data-purchase-slot]')?.replaceWith(purchase.content.cloneNode(true));
   const picker = document.getElementById('manual-place');
   if (picker) manualForm.querySelector('[data-place-slot]').append(picker.content.cloneNode(true));
   manualForm.querySelector('[data-codes-slot]').replaceWith(document.getElementById('manual-codes').content.cloneNode(true));

@@ -7,6 +7,7 @@
     <h1>{{ tr('Magazzino') }}</h1>
     {% if current_user.can_write %}
       <div class="intake">
+        <a class="button-link secondary-link" aria-label="{{ tr('Scarica giacenze') }}" href="{{ url_for('.code_reader',mode='dispatch') }}">{{ icon('barcode',20) }} <span>{{ tr('Scarica giacenze') }}</span></a>
         <button type="button" class="secondary" data-open="scan" aria-label="{{ tr('Leggi etichetta') }}">{{ icon('scan',20) }} <span>{{ tr('Leggi etichetta') }}</span></button>
         <a class="button-link" aria-label="{{ tr('Nuovo articolo') }}" href="{{ url_for('store_organizer.article_lookup_page') }}">{{ icon('plus',20) }} <span>{{ tr('Nuovo articolo') }}</span></a>
       </div>

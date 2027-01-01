@@ -1,0 +1,5 @@
+<label>{{ tr('URL documentazione di acquisto') }}
+  <input type="url" name="purchase_url" maxlength="2048" placeholder="https://…" autocomplete="off"
+         value="{{ batch.purchase_url or '' if batch is defined else '' }}"
+         data-exclude="{{ batch.id if batch is defined else '' }}" list="purchase-suggestions">
+</label>

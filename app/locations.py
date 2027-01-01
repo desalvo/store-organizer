@@ -1,4 +1,5 @@
 """Stable identities for shelf labels, independent of their displayed names."""
+import re
 from uuid import uuid4
 
 from .database import database_backend, execute, fetchall, fetchone, transaction
@@ -22,6 +23,36 @@ def from_label(label, notes=""):
     if not name.strip():
         return fields(label, notes=notes)
     return fields(name, position, notes)
+
+
+def destination(code, origin):
+    """Resolve a printed shelf identity locally. Never visit the scanned address."""
+    if not code or len(code) > 4096 or "\0" in code:
+        raise ValueError(tr("Identificativo ubicazione non valido."))
+    tagged = re.fullmatch(r"STORE-ORGANIZER-LOCATION:([a-f0-9]{32})", code, re.I)
+    address = re.fullmatch(r"(?:https?://[^/?#]+)?(?:/[^/?#]+)*/locations/([a-f0-9]{32}|[0-9]{1,10})/?", code, re.I)
+    compact = re.fullmatch(r"SOL:([0-9]{1,39})", code, re.I)
+    uid = number = ""
+    if compact and int(compact[1]) < 2**128:
+        uid = f"{int(compact[1]):032x}"
+    elif tagged or (address and len(address[1]) == 32):
+        uid = (tagged or address)[1].lower()
+    elif address:
+        number = address[1]
+    elif re.fullmatch(r"[a-f0-9]{32}", code, re.I):
+        uid = code.lower()
+    elif re.fullmatch(r"[0-9]{1,10}", code):
+        number = code
+    elif re.match(r"(?:SO[ALB]|STORE-ORGANIZER-(?:BATCH|LOCATION)):", code, re.I):
+        raise ValueError(tr("Identificativo ubicazione non valido."))
+    rows = fetchall("""SELECT uid,label FROM locations WHERE uid=:uid OR legacy_qr=:code
+                     OR (legacy_id<>'' AND legacy_id=:number) LIMIT 2""",
+                    dict(uid=uid, code=code, number=number))
+    if len(rows) != 1 or (uid and rows[0]["uid"] != uid):
+        raise ValueError(tr("Codice ubicazione assente o ambiguo. Scansiona l’etichetta della destinazione."))
+    if rows[0]["uid"] == origin:
+        raise ValueError(tr("La destinazione coincide con l’origine."))
+    return rows[0]
 
 
 def options():

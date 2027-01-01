@@ -39,6 +39,7 @@
         {% with lot=article.batches[0], amount_name='quantity', field_name='out_' ~ article.batches[0].id %}{% include '_serial_out.html' %}{% endwith %}
       {% else %}
         {% include '_location_picker.html' %}
+        {% include '_purchase_url.html' %}
         <label>{{ tr('Seriali del primo lotto, uno per riga') }}<textarea rows="2" name="serial_numbers"></textarea></label>
       {% endif %}
     {% endif %}
@@ -149,6 +150,7 @@
       </p>
       <p><strong>{{ tr('Quantità') }}</strong> {{ batch.quantity }}{% if batch.batch_date %} · {{ batch.batch_date }}{% endif %}{% if batch.purchase_unit_price %} {{ tr('· Prezzo unitario') }} {{ batch.purchase_unit_price }}{% endif %}</p>
       {% if current_user.can_write %}
+      {% if batch.purchase_url %}<p><a href="{{ batch.purchase_url }}" target="_blank" rel="noopener noreferrer">{{ tr('URL documentazione di acquisto') }} ↗</a></p>{% endif %}
       <a href="{{ url_for('.batch_detail',batch_id=batch.id) }}#edit-batch">{{ tr('Modifica ubicazione e seriali') if batch.location else tr('Assegna ubicazione') }}</a>
       {% endif %}
       {% if batch.serial_numbers %}<p class="muted small">{{ tr('Seriali/identificativi presenti:') }} {{ batch.serial_numbers.splitlines()|length }}</p>{% endif %}
@@ -178,6 +180,7 @@
       <label>{{ tr('Prezzo unitario di acquisto (opzionale)') }}
         <input name="purchase_unit_price" inputmode="decimal" placeholder="{{ tr('es. 19.90') }}">
       </label>
+      {% include '_purchase_url.html' %}
       <label>{{ tr('Valuta di acquisto') }}<input name="purchase_currency" maxlength="3" pattern="[a-zA-Z]{3}" placeholder="EUR" value="{{ article.currency or "EUR" }}"></label>
     </div>
     <label>{{ tr('Numeri identificativi o seriali, uno per riga') }}

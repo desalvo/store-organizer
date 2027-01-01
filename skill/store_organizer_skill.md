@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.11
-- Build: 2026123110
+- Versione corrente: 0.1.12
+- Build: 2027010101
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -380,3 +380,9 @@ Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiu
 - Le categorie sono univoche sotto la stessa categoria superiore. Usare gli ID e mostrare i percorsi interi. Nella scheda aprire Modifica categorie per sostituire o aggiungere percorsi, anche creandoli sul momento. Verificare le assegnazioni prima di salvare.
 - I plugin linguistici inclusi sono cataloghi JSON locali. Tradurre le voci web con `tr` e mantenere intatti identificativi, valori dei moduli e dati del magazzino. La scelta individuale prevale sulla lingua del sito. Impostare Auto da Admin → Plugin per seguire le preferenze del browser.
 - Verificare gli aggiornamenti su un ripristino isolato e controllare che le associazioni precedenti sopravvivano alla migrazione 0.1.11-001.
+
+## 0.1.12 · 2027010101
+
+- Importazione esplicita da Lettore con Amazon.it e sei plugin facoltativi. Il server riconosce le foto localmente. Ricerca e importazione usano solo il catalogo scelto, con identificativi verificati o scelta dell’operatore. Prove ripetibili con pagine sintetiche. Le pagine reali possono cambiare o richiedere l’intervento dell’utente.
+- Scarico di più articoli e lotti in un’unica transazione dopo conferma. Selettore dei seriali e conteggio separato dei pezzi privi di seriale. Le rettifiche manuali in diminuzione richiedono conferma. Trasferimento con destinazione da QR, Code 128 o elenco.
+- La migrazione 0.1.12-001 aggiunge purchase_url alle giacenze. I suggerimenti considerano la frequenza e sono riservati a chi può scrivere. I lotti divisi conservano il riferimento. Verificare sempre il ripristino su un ambiente separato.

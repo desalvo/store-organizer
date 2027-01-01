@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "766fb18f6abba592093371d25a831fea2b955e1e",
+  "baseline_source_commit": "c2d469c34be7a6800302b847d77c72c07521ac4d",
   "status": "active",
-  "updated_at": "2026-12-31T23:43:53+01:00",
+  "updated_at": "2027-01-01T02:07:27+01:00",
   "last_agent": "Codex",
-  "summary": "Scope category names by parent, edit existing item memberships by path, provide four language plugins and open on a stock overview with seven days of movements.",
+  "summary": "Import scanned items through Amazon.it and six optional stores, scan transfer destinations, confirm multi-lot issues with serial selection and suggest purchase documentation URLs.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "All nine jobs for 766fb18 passed. Local 0.1.11 checks include 192 SQLite and 207 PostgreSQL tests, Chromium desktop and phone, Bandit, Helm 3/4, PDF links and handoff validation. Verify CI, both tags and the OCI revision for this exact commit after push.",
+  "ci_status": "All nine jobs for c2d469c passed. Local 0.1.12 checks include the SQLite and PostgreSQL suites, synthetic retailer responses, Chromium desktop and phone, 21 labels, Bandit, Helm 3/4 and PDF links. Verify the exact pushed commit, eight gates, publication and OCI revision after push. Live sites and physical devices were not qualified.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -97,7 +97,17 @@
     "app/static/js/language.js",
     "app/static/css/overview.css",
     "tests/test_overview_languages.py",
-    "https://github.com/desalvo/store-organizer/actions/runs/53005511621"
+    "https://github.com/desalvo/store-organizer/actions/runs/53005511621",
+    "https://github.com/desalvo/store-organizer/actions/runs/53050543847",
+    "app/market_scan.py",
+    "app/plugins/marketplaces.py",
+    "app/templates/_purchase_url.html",
+    "app/static/js/scan.js",
+    "app/static/js/dispatch.js",
+    "app/static/js/reader.js",
+    "app/templates/reader.html",
+    "app/templates/_transfer.html",
+    "tests/test_reader_workflows.py"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -185,7 +195,15 @@
     "app/templates/overview.html",
     "app/static/js/language.js",
     "app/static/css/overview.css",
-    "tests/test_overview_languages.py"
+    "tests/test_overview_languages.py",
+    "app/market_scan.py",
+    "app/plugins/marketplaces.py",
+    "app/templates/_purchase_url.html",
+    "app/static/js/scan.js",
+    "app/static/js/dispatch.js",
+    "app/templates/reader.html",
+    "app/templates/_transfer.html",
+    "tests/test_reader_workflows.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

@@ -24,6 +24,23 @@ def web_link(value):
     return ""
 
 
+def purchase_link(value):
+    """Accept an intranet or public web URL as an opaque link. Never fetch it."""
+    from .stock_codes import Conflict
+    from .i18n import tr
+    if isinstance(value,str):
+        value = value.strip()
+        if not value:
+            return ""
+        if len(value)<=2048 and value.isprintable() and " " not in value and web_link(value):
+            try:
+                urlsplit(value).port
+                return value
+            except ValueError:
+                pass
+    raise Conflict(tr("Inserisci un URL HTTP o HTTPS valido senza credenziali."))
+
+
 def read(row):
     return json.loads(row.get("profile_data") or "{}")
 

@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.11 · Build 2026123110 · 31 dicembre 2026
+Versione 0.1.12 · Build 2027010101 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -17,6 +17,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 09 · Appendice · Rotoli e problemi di stampa
 - 10 · Codici, seriali e ubicazioni
 - 11 · Panoramica, lingue e categorie
+- 12 · Scansioni e movimenti
 
 ## 01 · Primi passi
 
@@ -400,3 +401,29 @@ Ricambi / Relè e Nuovi / Relè sono categorie distinte. Scegli il percorso comp
 ### Cambia categoria dopo la creazione
 
 Apri la scheda da Articoli. In Categorie premi Modifica categorie. Cerca il percorso, spunta una o più voci e deseleziona quelle da sostituire. Puoi creare una categoria qui. Premi Salva categorie e verifica i percorsi aggiornati. Quantità, seriali e ubicazioni restano invariati.
+
+## 12 · Scansioni e movimenti
+
+### Importa dal lettore
+
+Apri Lettore e scegli Importa da Amazon.it o un altro catalogo attivo. Scansiona un EAN, UPC o GTIN con il lettore e premi Invio, oppure usa Scatta foto o la galleria. Per uno scanner con suffisso Tab attiva la casella dedicata. Se la foto contiene più simboli, scegline uno. La foto viene letta dal tuo server.
+
+### Controlla la scheda
+
+Se il codice è già in archivio, si apre la scheda esistente. Una corrispondenza verificata crea un articolo a giacenza zero. Per Amazon si conservano ASIN, link diretto e barcode letto. Se ci sono più proposte, verifica modello e confezione prima di scegliere Conferma e importa. Se la ricerca è bloccata, aprila nel browser e incolla il link del prodotto. Se la pagina resta inaccessibile usa Nuovo articolo.
+
+### Prepara uno scarico
+
+Scegli Scarica giacenze dal magazzino o dal Lettore. Scansiona uno o più articoli, anche tramite foto. Scegli articolo e lotto se il codice è condiviso o ci sono più lotti. Per pezzi senza seriale puoi ripetere la scansione dello stesso lotto non serializzato o impostare la quantità. Controlla il totale in uscita.
+
+### Scegli i seriali e conferma
+
+Spunta i seriali da scaricare. Per un lotto misto aggiungi il numero di pezzi senza seriale. Per esempio, con A, B e un pezzo senza seriale, scegli B e indica un pezzo senza seriale per lasciare A. Premi Conferma scarico e controlla il riepilogo. Annulla lascia invariate le scorte. Se un lotto è cambiato, rimuovilo dalla lista e ripeti la scansione.
+
+### Sposta giacenza
+
+Apri il lotto e scegli Sposta giacenza. Mantieni la scelta manuale oppure scansiona il barcode o QR della destinazione nel campo dedicato. Invio o Tab seleziona il percorso. Puoi usare anche la fotocamera o una foto. Verifica percorso, quantità e seriali prima di confermare.
+
+### Collega i documenti del lotto
+
+In Aggiungi lotto o Modifica dati batch compila URL documentazione di acquisto. Scrivi parte del dominio o del percorso per vedere prima gli indirizzi più usati. Puoi incollare un nuovo URL HTTP o HTTPS, modificarlo o svuotarlo. Se dividi il lotto, il collegamento resta su entrambe le parti.

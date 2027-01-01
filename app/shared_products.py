@@ -18,23 +18,29 @@ def first_link(value):
     return web_link(match.group().rstrip(".,;:!?)】]")) if match else ""
 
 
-def get_page(link):
+def get_page(link, *, allow=None):
     url, expected = amazon_share.shared_link(link)
     if not url and urlsplit(link).hostname in amazon_share.PAGES | amazon_share.SHORT:
         raise ValueError(tr("Condividi una scheda, non una ricerca."))
-    final, kind, body = company_web.fetch(url or link,6*1024*1024,allow=amazon_share.allowed if url else None)
+    final, kind, body = company_web.fetch(url or link,6*1024*1024,allow=allow or (amazon_share.allowed if url else None))
     if kind not in ("text/html","application/xhtml+xml",""):
         raise ValueError
     html = body.decode("utf-8","replace")
     page = amazon_share.ProductPage()
     page.feed(html)
     page.close()
+    if allow and (not allow(final) or len(page.products)>1):
+        raise ValueError
     if url or urlsplit(final).hostname in amazon_share.PAGES:
         article = amazon_share.product(final,expected,html,page)
         data = asdict(article)
         data["ids"] = {"ASIN":article.barcode}
     else:
         data = extract(page,final)
+    if allow:
+        if url and page.schema.get("asin") and page.schema["asin"] != article.barcode:
+            raise ValueError
+        data["product_codes"] = product_codes(page)
     offer_summary(page,data)
     data.update(shared_url=url or link,final_url=amazon_share.shared_link(final)[0] or final,observed=datetime.now(timezone.utc).isoformat(timespec="minutes"))
     paths = [data.pop("image_url","")]
@@ -108,10 +114,10 @@ def offer_summary(page,data):
                 offer={k:v[:256] for k,v in extras.items() if v})
 
 
-def photo(url, thumbnail=False):
+def photo(url, thumbnail=False, *, allow=None):
     import cv2
     try:
-        _, kind, data = company_web.fetch(url,labels.MAX_BYTES)
+        _, kind, data = company_web.fetch(url,labels.MAX_BYTES,**({"allow":allow} if allow else {}))
         if not kind.startswith("image/"):
             return None
         image = labels._resize(labels._decode(data), 240 if thumbnail else 2200)
@@ -129,3 +135,18 @@ def preview(data):
         data["photos"] = [dict(url=url, preview="data:image/jpeg;base64,"+base64.b64encode(img).decode("ascii"))
                           for url,img in zip(pictures,images) if img]
     return data
+
+
+def product_codes(page):
+    """Read only labelled product fields. Text in search results or reviews is not evidence."""
+    values = set()
+    for fields in (page.schema, page.props, page.rows):
+        for key, raw in fields.items():
+            if not re.fullmatch(r"(?:gtin|ean|upc|isbn|codice a barre)(?:[- ]?(?:8|12|13|14))?",key,re.I):
+                continue
+            for value in raw if isinstance(raw,list) else [raw]:
+                for part in re.split("[,;/]",scalar(value)):
+                    token = re.sub(r"[\s\u200e\u200f-]", "",part)
+                    if re.fullmatch(r"[0-9]{8}|[0-9]{12,14}",token):
+                        values.add(token)
+    return sorted(values)

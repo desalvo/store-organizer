@@ -19,7 +19,7 @@ EQUIPMENT = {
     "icecat": ("Icecat", "Informatica, elettronica e apparecchiature. GTIN oppure marca e codice produttore."),
     "amazon_sp": ("Amazon.it SP-API", "Catalog Items API per venditori e fornitori autorizzati. Richiede il ruolo Product Listing."),
     "keepa": ("Keepa · Amazon.it", "Import automatico per ASIN o GTIN. Richiede un piano API Keepa a consumo di token."),
-    "amazon_it": ("Amazon.it", "Solo link di ricerca nel browser. Nessuna chiamata automatica al marketplace."),
+    "amazon_it": ("Amazon.it", "Ricerca nel browser e importazione dal Lettore con verifica del codice."),
 }
 SETTINGS = {
     "icecat": [("username","Utente Open Icecat",False), ("token","API token Full Icecat (alternativo)",True)],
@@ -131,7 +131,7 @@ class EquipmentPlugin:
             raise ValueError
         headers = {"x-amz-access-token":response.json()["access_token"],
                    "x-amz-date":datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
-                   "User-Agent":"StoreOrganizer/0.1.11 (Language=Python)"}
+                   "User-Agent":"StoreOrganizer/0.1.12 (Language=Python)"}
         kind = "ASIN" if asin else {8:"EAN",12:"UPC",13:"EAN",14:"GTIN"}[len(code)]
         data = self.request("https://sellingpartnerapi-eu.amazon.com/catalog/2022-04-01/items",
                             dict(marketplaceIds=MARKET,identifiers=code,identifiersType=kind,

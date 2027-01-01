@@ -11,7 +11,16 @@
   function ready() { code.focus(); code.select(); }
   tab.onchange = () => { localStorage.setItem('reader-tab', tab.checked ? '1' : '0'); ready(); };
   mode.onchange = () => {
-    help.textContent = mode.value === 'intake'
+    if (mode.value !== 'dispatch' && window.leaveDispatch && !window.leaveDispatch()) {
+      mode.value = 'dispatch';
+      return;
+    }
+    code.value = status.textContent = '';
+    help.textContent = mode.value === 'dispatch'
+      ? tr('Scansiona i prodotti e scegli i lotti. Nessuno scarico fino alla conferma.')
+      : mode.selectedOptions[0].hasAttribute('data-market')
+      ? tr('Il codice viene inviato al catalogo scelto. La foto resta locale. Una corrispondenza verificata crea un articolo a giacenza zero.')
+      : mode.value === 'intake'
       ? tr('Se il codice è nuovo, vengono interrogati i provider attivi. Una scheda trovata viene salvata automaticamente.')
       : tr('Consultazione locale. I QR di lotti e ubicazioni sono riconosciuti automaticamente.');
     ready();
@@ -22,26 +31,63 @@
       form.requestSubmit();
     }
   });
-  async function photo(file) {
-    const source = await createImageBitmap(file);
-    try {
-      const canvas = document.createElement('canvas');
-      const scale = Math.min(1,2400/Math.max(source.width,source.height));
-      canvas.width = source.width*scale;
-      canvas.height = source.height*scale;
-      canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
-      return await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',.92));
-    } finally { source.close(); }
+  code.addEventListener('input', () => { status.textContent = ''; });
+  function review(result) {
+    status.textContent = result.error;
+    function link(url, label) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.textContent = label;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      return a;
+    }
+    function action(text, run) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = text;
+      button.onclick = run;
+      return button;
+    }
+    for (const product of result.products) {
+      const row = document.createElement('p');
+      row.className = 'actions-row';
+      row.append(link(product.url,product.name+' ↗'),
+        action(tr('Conferma e importa'), () => read(null,product.url,true)));
+      status.append(row);
+    }
+    const search = document.createElement('p');
+    search.append(link(result.market_url,tr('Apri ricerca nel catalogo')+' ↗'));
+    status.append(search);
+    if (result.public) {
+      const label = document.createElement('label');
+      label.textContent = tr('Incolla il link di condivisione del prodotto');
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = 4096;
+      label.append(input);
+      const load = () => input.value.trim() ? read(null,input.value.trim()) : input.focus();
+      input.onkeydown = event => {
+        if (event.key === 'Enter') { event.preventDefault(); load(); }
+      };
+      status.append(label,action(tr('Verifica scheda'),load));
+    }
+    status.append(' ',link(form.dataset.new,tr('Nuovo articolo')));
   }
-  async function read(file) {
+  async function read(file, productLink='', confirmed=false) {
     if (submit.disabled) return;
     if (!file && !code.value.trim()) return ready();
     const data = new FormData(form);
+    if (productLink) data.set('product_link',productLink);
+    if (confirmed) data.set('confirm_product',code.value.trim());
+    const dispatchPanel = document.getElementById('dispatch');
+    if (dispatchPanel) dispatchPanel.inert = true;
     submit.disabled = true;
     mode.disabled = code.readOnly = true;
     status.textContent = tr('Lettura in corso…');
     try {
-      if (file) data.set('photo', await photo(file), 'code.jpg');
+      if (file) data.set('photo', await window.scanPhoto(file), 'code.jpg');
       const response = await fetch(form.action,{method:'POST', headers:{'X-CSRFToken':csrf},body:data});
       const result = await response.json();
       if (result.choices) {
@@ -64,6 +110,10 @@
           }
           status.textContent = tr('Verifica il codice, poi premi Leggi codice.');
         }
+      } else if (result.market_url) {
+        review(result);
+      } else if (result.dispatch) {
+        window.pickDispatch(status,result.dispatch);
       } else if (result.matches) {
         window.showCodeMatches(status, result);
       } else if (result.target) {
@@ -83,6 +133,7 @@
     } catch {
       status.textContent = tr('Lettura non riuscita. Controlla immagine, sessione e connessione.');
     } finally {
+      if (dispatchPanel) dispatchPanel.inert = false;
       submit.disabled = mode.disabled = code.readOnly = false;
       if (!file || code.value) ready();
     }
@@ -91,5 +142,6 @@
   for (const field of form.querySelectorAll('input[type=file]')) {
     field.onchange = () => { if (field.files.length) read(field.files[0]); field.value = ''; };
   }
+  if (mode.value === 'dispatch') mode.onchange();
   window.addEventListener('pageshow', ready);
 })();

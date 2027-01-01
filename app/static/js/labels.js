@@ -292,7 +292,7 @@
     if (!window.confirm(tr('Aggiungere ') + quantity + tr(' unità a ') + found.existing + ' (' + (found.target || found.normalized) +
       tr(')? Giacenza ') + found.quantity + ' → ' + (found.quantity + Number(quantity)))) return;
     const body = new FormData();
-    for (const field of ['barcode', 'quantity', 'quantity_date', 'batch_code', 'serial_numbers', 'location_id']) {
+    for (const field of ['barcode', 'quantity', 'quantity_date', 'batch_code', 'serial_numbers', 'location_id', 'purchase_url']) {
       body.set(field, save.elements[field].value);
     }
     if (found.target) body.set('barcode', found.target);

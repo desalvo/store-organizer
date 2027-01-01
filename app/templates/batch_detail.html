@@ -20,6 +20,8 @@
       <dt>{{ tr('Ubicazione') }}</dt><dd>{% if batch.location and batch.location_id %}<a href="{{ url_for('store_organizer.location_detail', uid=batch.location_id) }}">{{ batch.location }}</a>{% else %}{{ batch.location or tr('Nessuna ubicazione') }}{% endif %}</dd>
       <dt>{{ tr('Tag') }}</dt><dd>{{ batch.batch_code or '-' }}</dd>
       <dt>{{ tr('Quantità batch') }}</dt><dd>{{ batch.quantity }}</dd>
+      {% if current_user.can_write and batch.purchase_url %}<dt>{{ tr('URL documentazione di acquisto') }}</dt>
+      <dd><a href="{{ batch.purchase_url }}" target="_blank" rel="noopener noreferrer">{{ tr('Apri documentazione') }} ↗</a></dd>{% endif %}
       <dt>{{ tr('Prezzo unitario di acquisto') }}</dt><dd>{{ batch.purchase_unit_price or '-' }}</dd>
       <dt>{{ tr('Produttore articolo') }}</dt><dd>{{ batch.article_brand or '-' }}</dd>
       <dt>{{ tr('Note') }}</dt><dd>{{ tr(batch.notes) if batch.notes in ('Batch iniziale da inserimento manuale','Batch creato da aggiornamento quantità','Batch iniziale creato automaticamente') else batch.notes or '-' }}</dd>
@@ -58,6 +60,7 @@
           <label>{{ tr('Prezzo unitario di acquisto (opzionale)') }}
             <input name="purchase_unit_price" inputmode="decimal" value="{{ batch.purchase_unit_price or '' }}" placeholder="{{ tr('es. 19.90') }}">
           </label>
+      {% include '_purchase_url.html' %}
       <label>{{ tr('Valuta di acquisto') }}<input name="purchase_currency" maxlength="3" pattern="[a-zA-Z]{3}" placeholder="EUR" value="{{ batch.purchase_currency or "" }}"></label>
         </div>
         {% include '_location_picker.html' %}
