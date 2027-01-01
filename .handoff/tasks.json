@@ -1006,7 +1006,7 @@
   {
     "id": "SO-081",
     "title": "Verify 0.1.23 full CI, device archive, simulator and Android artifacts",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "mobile/ios/TESTFLIGHT.md",
       "mobile/ios/testflight.py",
@@ -1017,16 +1017,20 @@
       "mobile/ios/StoreOrganizer/Demo.swift",
       "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
       ".github/workflows/ci.yml",
-      "docs/RC.md"
+      "docs/RC.md",
+      "https://github.com/desalvo/store-organizer/actions/runs/53199489373"
     ]
   },
   {
     "id": "SO-082",
     "title": "Confirm GitHub environment protections, Apple key, internal group and first approved TestFlight install",
-    "status": "pending",
+    "status": "in_progress",
     "evidence": [
       "mobile/ios/TESTFLIGHT.md",
-      "mobile/ios/apple_gate.py"
+      "mobile/ios/apple_gate.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/53199489373",
+      ".github/workflows/ci.yml",
+      "mobile/ios/testflight.py"
     ]
   }
 ]

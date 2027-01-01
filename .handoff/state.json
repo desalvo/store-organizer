@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "450aa8d6e778786ad3bcb3bcd7cc7b3519eb319e",
+  "baseline_source_commit": "232a2a1c9314a23bf67187f85c86542acab73b65",
   "status": "active",
-  "updated_at": "2027-01-01T22:03:32+01:00",
+  "updated_at": "2027-01-01T23:07:58+01:00",
   "last_agent": "Codex",
-  "summary": "Prepare internal TestFlight on 0.1.23 with a checked archive, a privacy reason and an isolated iOS demo.",
+  "summary": "Record verified 0.1.23 packages and request the first owner-reviewed internal TestFlight build.",
   "progress_percent": null,
   "progress_basis": "Ten mandatory CI checks. Owner review, Apple processing and physical verification remain separate.",
-  "ci_status": "All 11 jobs passed on 450aa8d for 0.1.22. Check full CI on the 0.1.23 preparation commit. No Apple credentials used locally and no publication requested.",
+  "ci_status": "Ten required checks plus environment preparation passed on 232a2a1. The unsigned candidate was 67.1. Verify the fresh main run, owner approval and Apple upload separately.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -226,7 +226,8 @@
     "mobile/ios/check_testflight.py",
     "mobile/ios/StoreOrganizer/PrivacyInfo.xcprivacy",
     "mobile/ios/StoreOrganizer/Demo.swift",
-    "https://github.com/desalvo/store-organizer/actions/runs/53168022688"
+    "https://github.com/desalvo/store-organizer/actions/runs/53168022688",
+    "https://github.com/desalvo/store-organizer/actions/runs/53199489373"
   ],
   "detail_paths": [
     "HANDOFF.md",

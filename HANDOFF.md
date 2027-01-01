@@ -6,7 +6,11 @@
 
 The [iOS changes](mobile/ios/TESTFLIGHT.md) add an isolated, temporary two-warehouse demo and a privacy manifest for the local server preference. CI builds the unsigned candidate with a progressive number. An independent job checks the reviewed SHA and archive, uses Xcode automatic provisioning, and requests internal TestFlight distribution only after approval. No upload on this preparation push. See [verification](docs/RC.md), [user guide](docs/user_guide.pdf#page=32) and [admin guide](docs/admin_guide.pdf#page=49).
 
-Local export policy and 13 synthetic tests passed. Verify the complete run for this checkpoint. The owner must save a main-only branch rule, sole owner review and team credentials in the environment. Confirm an automatic internal group in Apple before requesting the first upload. Verify processing and installation after approval. No tag, Docker Hub publication, cluster deployment or public store submission in this cycle.
+### First internal TestFlight run
+
+The [preparation run](https://github.com/desalvo/store-organizer/actions/runs/53199489373) passed all ten required checks and created the GitHub environment. Xcode 26.6 passed the simulator test and verified the device privacy manifest. SHA-256 and contents of the Android, iOS and unsigned archive artifacts were checked. The internal candidate 67.1 was never submitted. SQLite passed 278 tests and PostgreSQL passed 293. The five reader series still produced 652 correct, zero incorrect and 162 empty results on 814 annotated images.
+
+The owner requested a fresh internal build. The environment restricts deployments to the main branch and a single owner reviewer with administrative bypass disabled. Confirm the new CI results, approve the exact revision in GitHub and check the signing and upload job. Verify processing in App Store Connect and installation in the internal group separately. No public submission, external testers, Docker publication, Git tag or cluster deployment.
 
 ## Previous · 0.1.22
 
