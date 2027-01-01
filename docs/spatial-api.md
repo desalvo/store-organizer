@@ -1,12 +1,12 @@
 # Store Organizer spatial API v1
 
-The web clients and future native clients share the same origin and contract. The two optional modules are Warehouse AR (`ar`) and 3D Mapper (`mapper`). The independent `geometry` worker needs Mapper for its operations. Disable a module in Admin to revoke its operations. All spatial endpoints return private, non-cacheable responses.
+The web clients and native clients share the same origin and contract. The two optional modules are Warehouse AR (`ar`) and 3D Mapper (`mapper`). The independent `geometry` worker needs Mapper for its operations. Disable a module in Admin to revoke its operations. All spatial endpoints return private, non-cacheable responses.
 
 ## Client session
 
 Use the application's HTTPS origin, sign in through the existing interactive login flow in a trusted session and retain its cookie. When using the local form, obtain the hidden `csrf_token` from `GET /login` and submit it with the credentials to `POST /login`. For federated accounts use interactive sign-in. Do not copy cookies to unrelated hosts. A native wrapper can use the same authenticated web view for API calls.
 
-Request `GET /api/spatial/v1/capabilities`. The JSON includes `version`, `csrf`, `ar`, `mapper`, `edit`, `worker.geometry`, `max_bytes`, `units` and `axes`. Send the session cookie and `X-CSRFToken` on every POST and PUT, including read-only resolution. Use `Content-Type: application/json`. Treat login redirects or HTML as expired login and stop. No service credentials are embedded in the mobile client. Raw LiDAR frames, proprietary scans, biometric data and camera images have no upload endpoint here.
+Request `GET /api/spatial/v1/capabilities`. The JSON includes `version`, `csrf`, `ar`, `mapper`, `edit`, `worker.geometry`, `max_bytes`, `units` and `axes`. Send the session cookie and `X-CSRFToken` on every POST and PUT, including read-only resolution. Use `Content-Type: application/json`. Treat login redirects or HTML as expired login and stop. No service credentials are embedded in the mobile client. Only the opt-in stereo worker below accepts two reduced grayscale images. Native room scans stay on the device.
 
 ## Routes
 
@@ -62,3 +62,15 @@ The web import button accepts the inner `plan` object. Limits are 128 rooms, 512
 The optional Linux worker is bundled with the application. Admins can enable, disable, uninstall or reinstall it in Plugins. Operations are short synchronous tasks with a non-blocking file lock, one process at a time per container, 3 CPU seconds, 6 seconds wall time and 128 MiB of address space. There are no additional services or queues. GLB downloads and unsaved browser drafts are ephemeral. The durable plan lives in `work_records` and is included in the administrative ZIP.
 
 The local QR fallback is jsQR 1.4.0, sourced from `https://registry.npmjs.org/jsqr/-/jsqr-1.4.0.tgz`, verified with npm integrity `sha512-dxLob7q65Xg2DvstYkRpkYtmKm2sPJ9oFhrhmudT1dZvNFFTlroai3AWSpLey/w5vMcLBXRgOJsbXpdN9HzU/A==`. See the [license](../app/static/vendor/jsqr/LICENSE).
+
+## Mobile devices and capture in 0.1.19
+
+At a root HTTPS origin with secure session cookies, the local/LDAP login form accepts an optional `remember_days` value of `7`, `30` or `90` and `device_name`. Empty or unsupported periods use the standard session. The client never extracts the opaque HttpOnly cookie. A subsequent GET can renew the short session up to the absolute deadline. Refresh the CSRF value before submitting any work. The server checks revocation for each application request. To revoke one of your credentials open `GET /profile/devices` and submit its form with CSRF, `uid` and `confirm=1`. Logout invalidates the current device. `SO_DEVICE_LOGIN=0` turns off enrollment and recovery globally. The normal SSO callback does not issue a device cookie.
+
+The native client uses a main-frame link only on the configured origin. On `/reader`, `storeorganizer://scan` returns a code to the active form. Only consultation modes submit immediately. On the admin editor `/work/mapper`, `storeorganizer://room` supplies three finite metre values in the order width, depth, height. RoomPlan uses the wall-aligned bounding box, ARCore uses three floor points and a ceiling point. Review the new-room form, apply to draft, then save via the existing revision check. The native action cannot commit geometry.
+
+### POST /api/spatial/v1/worker/stereo
+
+Requires administrator, Mapper and integrated geometry. Send `confirm=true`, `width` and `height` of 96–416 pixels, `left` and `right` as Base64 raw 8-bit grayscale rows, and `wall=[x0,y0,x1,y1]` (opposite corners sorted, pixel coordinates in the left frame, span at least 40 pixels per side). Use a textured, front-facing wall and a parallel translation to the right. Supply `baseline` in metres (0.03–3), `offset` in metres from the wall behind the camera (0–50), and horizontal `fov` in degrees (25–120). Reframe if the wall is obscured. Keep the 512 KiB body limit. No EXIF or full-size originals.
+
+The worker estimates disparity by horizontal patch correspondence. Physical length per pixel is baseline divided by median accepted disparity. Depth includes the offset. A successful response contains `dimensions`, `matches` and `inliers`. HTTP 422 indicates rejected or insufficient image data. HTTP 503 indicates a busy or unavailable worker. Estimates are sensitive to focal calibration, tilt, lens distortion and non-rectangular walls. No mesh reconstruction or persistent tracking.

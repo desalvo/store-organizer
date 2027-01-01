@@ -61,6 +61,10 @@ def _write_sqlite(zf, conn):
         snapshot = Path(work) / "store_organizer.sqlite3"
         with closing(sqlite3.connect(snapshot)) as target:
             conn.connection.driver_connection.backup(target)
+            # Do not restore login authority from an old snapshot. PostgreSQL uses an explicit allowlist.
+            target.execute("PRAGMA secure_delete=ON")
+            target.execute("DELETE FROM device_logins")
+            target.commit()
             if target.execute("PRAGMA quick_check").fetchone() != ("ok",):
                 raise RuntimeError(tr("Verifica del backup SQLite fallita."))
         zf.write(snapshot, "database/store_organizer.sqlite3")

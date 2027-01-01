@@ -86,6 +86,8 @@ def no_cache(response):
     if request.endpoint == "work.page" and request.view_args["name"] == "ar" and response.status_code == 200:
         mic = "(self)" if "voice" in active() else "()"
         response.headers["Permissions-Policy"] = f"camera=(self), microphone={mic}, geolocation=()"
+    if request.endpoint == "work.page" and request.view_args["name"] == "mapper" and response.status_code == 200:
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), xr-spatial-tracking=(self)"
     return response
 
 

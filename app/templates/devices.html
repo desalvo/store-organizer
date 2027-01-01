@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ tr('Dispositivi autorizzati') }} · Store Organizer{% endblock %}
+{% block content %}
+<header class="stats-header"><p class="eyebrow">{{ tr('Profilo') }}</p><h1>{{ tr('Dispositivi autorizzati') }}</h1></header>
+{% for row in rows %}
+<section class="card">
+  <h2>{{ row.label }}{% if row.uid == this_device %} · {{ tr('Questo dispositivo') }}{% endif %}</h2>
+  <p>{{ row.created }} → {{ row.expires }}</p>
+  <details>
+    <summary>{{ tr('Revoca accesso') }}</summary>
+    <form action="{{ url_for('devices.revoke') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="uid" value="{{ row.uid }}">
+      <p>{{ tr('La sessione verrà chiusa alla prossima richiesta.') }}</p>
+      <button class="danger" name="confirm" value="1">{{ tr('Conferma revoca') }}</button>
+    </form>
+  </details>
+</section>
+{% else %}<p>{{ tr('Nessun dispositivo autorizzato.') }}</p>{% endfor %}
+{% endblock %}

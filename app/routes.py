@@ -525,6 +525,8 @@ def login():
             session.clear()
             session.permanent = True
             login_user(user)
+            from .devices import enroll
+            enroll(user)
             _audit("login_success", username)
             return redirect(url_for("store_organizer.overview"))
         _audit("login_failure", username)
@@ -535,6 +537,8 @@ def login():
 @bp.post("/logout")
 @login_required
 def logout():
+    from .devices import forget
+    forget()
     logout_user()
     session.clear()
     return redirect(url_for("store_organizer.login"))

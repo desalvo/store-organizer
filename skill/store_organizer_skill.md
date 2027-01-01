@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.18
-- Build: 2027010107
+- Versione corrente: 0.1.19
+- Build: 2027010108
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -420,3 +420,9 @@ Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiu
 Magazzino AR e 3D Mapper sono moduli indipendenti in Admin → Plugin. Il primo legge QR nel browser con consenso, risolve anche codici da lettore e mostra dati per ubicazione. Il secondo gestisce edifici, piani a quota reale, stanze, scaffali e punti. La mappa condivisa è un record con revisione. Solo gli amministratori possono salvarla. Il worker integrato converte la griglia ed esporta GLB nello stesso container. Il contratto per futuri client nativi è in docs/spatial-api.md. La foto stima i punti solo su un fronte di misure note.
 
 I backup comprendono sorgenti applicativi, plugin e pacchetti dichiarativi conservati, documenti, mappe e dati locali di conoscenza. I pesi ufficiali sono identificati da catalogo e impronta. Dopo lo staging il supervisore dell’immagine li recupera senza bloccare il web. Verificare Admin → Backup per eventuali sostituzioni. Conservare separatamente chiave principale, manifest, sistemi esterni e segreti. Nessuna nuova tabella o modifica ai PVC.
+
+## 0.1.19 · 2027010108
+
+- App con interfaccia server su HTTPS per Android, iPhone e iPad. I client aggiungono lettore nativo e misure con RoomPlan o ARCore. Servono connessione e test fisici per qualificare gli apparati. Le prove CI producono APK, AAB e build iOS con progetto Xcode. Nessuna firma di distribuzione.
+- Login locale e LDAP con consenso facoltativo per 7, 30 o 90 giorni su cookie Secure. Verifica del token per richiesta e revoca in Profilo. Evitare di esportare autorizzazioni e sessioni nei backup. Mantenere i test su entrambi i database, lingue e browser.
+- Modello XR su browser compatibili, volumi, quantità mappate e stima stereo assistita. Fotogrammi ridotti solo con consenso, niente salvataggio automatico. Worker condiviso nello stesso pod. Vedi docs/spatial-api.md e docs/RC.md.

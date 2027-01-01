@@ -104,6 +104,7 @@
     <dialog id="profile" class="sheet" aria-label="{{ tr('Profilo') }}">
       {{ close_button() }}<p class="eyebrow">{{ tr(current_user.role) }}</p><h2>{{ current_user.display_name }}</h2>
       <a href="{{ url_for('store_organizer.app_info') }}">{{ icon('circle') }} {{ tr('Informazioni') }}</a>
+      <a href="{{ url_for('devices.list_devices') }}">{{ icon('circle') }} {{ tr('Dispositivi autorizzati') }}</a>
       <form method="post" action="{{ url_for('store_organizer.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="secondary">{{ tr('Logout') }}</button>

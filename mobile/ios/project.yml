@@ -17,6 +17,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Store Organizer
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: Select photos for inventory or label reading.
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Connect to your Store Organizer server.
         INFOPLIST_KEY_NSCameraUsageDescription: Read codes, photograph items and measure rooms.
         INFOPLIST_KEY_NSMicrophoneUsageDescription: For voice search.

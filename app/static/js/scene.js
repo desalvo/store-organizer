@@ -4,6 +4,17 @@ window.createScene = (select, place, enter) => {
   const canvas=$('world'), ctx=canvas.getContext('2d'), mode=$('mode');
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
   let room, floor=[], building=[], yaw, pitch, zoom, eye, pins=[], regions=[], drag, fromScreen;
+  let stock, heat=false, visible=[];
+  const units=uid=>stock?.get(uid)??0;
+  const heatButton=$('heat');
+  heatButton.onclick=()=>{
+    heat=!heat;heatButton.setAttribute('aria-pressed',String(heat));draw();
+  };
+  window.spatial.api('locations').then(({locations})=>{
+    stock=new Map(locations.map(p=>[p.uid,p.units]));
+    heatButton.disabled=false;draw();
+  }).catch(window.spatial.error);
+  window.startModelViewer($('xr'),()=>visible);
   function reset(){
     yaw=mode.value==='walk'?0:.64; pitch=mode.value==='building'?.32:.53;zoom=1;
     eye=room?[room.width/2,Math.min(room.height*.7,1.55),room.depth*.92]:[0,0,0];
@@ -17,8 +28,24 @@ window.createScene = (select, place, enter) => {
     const stack=mode.value==='building', multi=mode.value==='floor'||stack, plan=mode.value==='floor'||mode.value==='plan', walk=mode.value==='walk';
     $('caption').textContent=room?[room.building,room.floor, stack?tr('Edificio 3D'):multi?tr('Intero piano'):room.name].join(' / '):tr('Nessuna stanza');
     $('scale').textContent=room?[room.width,room.depth,room.height].join(' × ')+' m':'';
+    const rooms=visible=room?(stack?building:multi?floor:[room]):[];
+    $('xr').disabled=!room;
+    $('metrics').replaceChildren();$('legend').hidden=!heat||!room;
     if(!room)return;
-    const rooms=stack?building:multi?floor:[room];
+    const counts=rooms.flatMap(r=>r.anchors.map(p=>units(p.uid)));
+    const peak=Math.max(0,...counts);
+    function metric(name,value){
+      const cell=document.createElement('span');
+      cell.append(name+' ',window.spatial.make('strong',value));$('metrics').append(cell);
+    }
+    const format=n=>Number(n.toFixed(2)).toLocaleString(document.documentElement.lang);
+    const volume=o=>o.width*o.depth*o.height;
+    const total=(a,f)=>a.reduce((n,r)=>n+f(r),0);
+    metric(tr('Superficie'),format(total(rooms,r=>r.width*r.depth))+' m²');
+    metric(tr('Volume lordo'),format(total(rooms,volume))+' m³');
+    metric(tr('Scaffali'),format(total(rooms,r=>total(r.shelves,volume)))+' m³');
+    if(stock)metric(tr('Unità mappate'),format(total(counts,x=>x)));
+    if(heat)$('legend').textContent=tr('Grigio per zero. Dal verde al rosso fino al massimo visibile.')+' '+peak+' '+tr('pz');
     const bottom=Math.min(...rooms.map(r=>r.elevation));
     const height=Math.max(...rooms.map(r=>r.elevation+r.height))-bottom;
     let offset=0, level=0;
@@ -117,8 +144,13 @@ window.createScene = (select, place, enter) => {
       if(uid){
         pins.push(t);
         const focus=where.value===uid||hit(uid);
-        ctx.beginPath();ctx.arc(x,y,focus?10:7,0,Math.PI*2);
-        ctx.fillStyle=focus?'#ffbf57':'#075c4b';ctx.fill();
+        const pct=units(uid)/Math.max(1,peak);
+        ctx.beginPath();ctx.arc(x,y,heat?7+Math.sqrt(pct)*9:focus?10:7,0,Math.PI*2);
+        ctx.fillStyle=heat?(pct?'hsl('+Math.round(140*(1-pct))+',75%,40%)':'#787d81'):focus?'#ffbf57':'#075c4b';ctx.fill();
+        if(heat){
+          ctx.fillStyle='white';ctx.fillText(String(units(uid)),x,y+4,12+Math.sqrt(pct)*14);
+          if(focus){ctx.lineWidth=7;ctx.strokeStyle='#ffbf57';ctx.stroke();}
+        }
         ctx.lineWidth=2;ctx.strokeStyle='white';ctx.stroke();
         if(!focus&&(multi||tags.length>25))continue;
       }

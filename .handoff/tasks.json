@@ -731,13 +731,34 @@
   {
     "id": "SO-061",
     "title": "Compile native clients and check server integration for 0.1.19",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "mobile/README.md",
       "mobile/ios/project.yml",
       "mobile/android/app/build.gradle",
       "mobile/text.py",
-      ".github/workflows/ci.yml"
+      ".github/workflows/ci.yml",
+      "https://github.com/desalvo/store-organizer/actions/runs/53135345907"
+    ]
+  },
+  {
+    "id": "SO-062",
+    "title": "Validate 0.1.19 mobile artifacts, server CI and Docker Hub image revision",
+    "status": "in_progress",
+    "evidence": [
+      "mobile/android/smoke.sh",
+      "mobile/ios/smoke.sh",
+      "mobile/android/app/src/main/java/eu/desalvo/store/Exports.java",
+      "mobile/ios/StoreOrganizer/Capture.swift",
+      "app/devices.py",
+      "tests/test_devices.py",
+      "scripts/browser_devices.py",
+      "app/plugins/workshop/survey.py",
+      "tests/test_stereo.py",
+      "app/static/js/xr.js",
+      "app/static/js/survey.js",
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh"
     ]
   }
 ]

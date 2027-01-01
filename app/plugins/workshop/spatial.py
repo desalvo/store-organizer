@@ -82,6 +82,7 @@ def capabilities():
         mapper="mapper" in enabled,
         edit="mapper" in enabled and current_user.is_admin,
         worker={"geometry": "geometry" in enabled and "mapper" in enabled},
+        stereo="geometry" in enabled and "mapper" in enabled and current_user.is_admin,
         max_bytes=LIMIT,
         units="m",
         axes=["right", "up", "toward_viewer"],
@@ -285,6 +286,27 @@ def process(operation):
     if "geometry" not in active():
         abort(403)
     data = body()
+    if operation == "stereo":
+        check(data.get("confirm") is True)
+        try:
+            result = subprocess.run(  # nosec B603
+                [sys.executable, "-IB", str(Path(__file__).with_name("survey.py"))],
+                input=json.dumps(data, separators=(",", ":")).encode(),
+                capture_output=True,
+                timeout=9,
+                env={"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
+            )
+            if result.returncode == 2:
+                return (
+                    jsonify(
+                        error=tr("Foto non compatibili. Controlla allineamento e punti di riferimento.")
+                    ),
+                    422,
+                )
+            result.check_returncode()
+            return jsonify(json.loads(result.stdout))
+        except (OSError, subprocess.SubprocessError):
+            return jsonify(error=tr("Worker occupato o non disponibile. Riprova.")), 503
     if operation == "glb":
         payload = validate(data.get("plan"))
         check(payload["rooms"])

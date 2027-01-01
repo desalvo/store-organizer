@@ -204,8 +204,10 @@
     try {
       const response = await generate(button.dataset.export);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(await response.blob());
+      const file = await response.blob();
       a.download = response.headers.get('Content-Disposition').match(/filename="?([^";]+)/)[1];
+      if(window.saveOnDevice)return window.saveOnDevice(file,a.download);
+      a.href = URL.createObjectURL(file);
       document.body.append(a);
       a.click();
       a.remove();

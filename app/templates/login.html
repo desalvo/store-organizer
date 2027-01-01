@@ -11,6 +11,17 @@
     <input name="username" required autofocus>
     <label>{{ tr('Password') }}</label>
     <input name="password" type="password" required>
+    {% if device_login %}
+    <label>{{ tr('Ricorda questo dispositivo') }}
+      <select name="remember_days">
+        <option value="">{{ tr('Solo questa sessione') }}</option>
+        {% for days in device_days %}<option value="{{ days }}">{{ days }} {{ tr('giorni') }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ tr('Nome del dispositivo (facoltativo)') }}
+      <input name="device_name" autocomplete="off" maxlength="64" placeholder="Store Organizer">
+    </label>
+    {% endif %}
     <button type="submit">{{ tr('Accedi') }}</button>
   </form>
   {% if sso_enabled %}

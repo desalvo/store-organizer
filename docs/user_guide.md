@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.18 · Build 2027010107 · 1 gennaio 2027
+Versione 0.1.19 · Build 2027010108 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -22,6 +22,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 14 · Strumenti di magazzino
 - 15 · Assegnazioni e acquisti
 - 16 · Magazzino AR e 3D Mapper
+- 17 · App e misure sul campo
 
 ## 01 · Primi passi
 
@@ -523,3 +524,25 @@ Come amministratore, apri Stanze e piani. Per ogni stanza indica dimensioni in m
 ### Posiziona più QR insieme
 
 Inquadra frontalmente lo scaffale riempiendo la foto. Premi Posiziona i QR in 3D, scegli stanza e scaffale e controlla le coordinate stimate. La profondità è quella del fronte dello scaffale. Correggi i punti, applica alla bozza e premi Salva mappa. Conferma la revisione condivisa. Spostare un punto grafico lascia invariati i lotti e le quantità.
+
+## 17 · App e misure sul campo
+
+### Collega telefono o tablet
+
+Inserisci l’indirizzo HTTPS del server, senza percorsi. Accedi con il tuo account Store Organizer. Ritrovi articoli, mappe e permessi del sito. La connessione è necessaria. Prima di cambiare server, salva le bozze ed esegui il logout.
+
+### Ricorda un dispositivo personale
+
+Nel modulo di accesso scegli 7, 30 o 90 giorni e indica un nome riconoscibile. Su un dispositivo condiviso scegli Solo questa sessione ed esci a fine lavoro. Se perdi il telefono, da un altro dispositivo apri Profilo → Dispositivi autorizzati. Controlla nome e data, scegli Revoca accesso e conferma.
+
+### Leggi un codice
+
+Apri Lettore e premi Scanner del dispositivo. Consenti la fotocamera e inquadra un solo codice. La consultazione locale parte subito. Per uno scarico o un’importazione controlla il codice e premi Leggi codice. Per scaricare verifica quantità e seriali prima della conferma.
+
+### Misura una stanza
+
+Come amministratore, apri 3D Mapper e premi Misura con il dispositivo. Con RoomPlan segui i suggerimenti e premi Fine. Con ARCore indica tre angoli consecutivi del pavimento, poi un punto sul bordo del soffitto. Verifica le misure con un metro. Inserisci stanza, piano e quota. Premi Applica alla bozza e poi Salva mappa.
+
+### Usa due foto o esplora il modello
+
+Con il worker attivo, apri Stima da due foto. Sposta la fotocamera a destra, a pari altezza e senza ruotare. Indica lo spostamento, l’angolo di campo e la distanza dal muro alle spalle. Tocca due angoli opposti della parete frontale. Invia le foto solo se autorizzato. Mappa delle quantità evidenzia i pezzi nelle ubicazioni posizionate. Nei browser compatibili prova Modello in XR.

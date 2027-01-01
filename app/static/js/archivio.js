@@ -342,3 +342,31 @@ document.addEventListener('submit', event => {
     if (event.target.matches?.('.stock-photo img')) event.target.hidden = true;
   }, true);
 })();
+
+// Android WebView cannot download a blob URL through DownloadManager.
+// The host only accepts writes to a document explicitly chosen in the system dialog.
+if(window.StoreDocument && navigator.userAgent.includes('StoreOrganizerMobile/1')){
+  let exporting=false;
+  window.saveOnDevice=(blob,name)=>{
+    if(exporting)return;
+    exporting=true;
+    let offset=0;
+    const channel=window.StoreDocument;
+    channel.onmessage=async e=>{
+      if(e.data==='next'){
+        try{
+          const bytes=new Uint8Array(await blob.slice(offset,offset+65536).arrayBuffer());
+          let text='';
+          for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));
+          offset+=bytes.length;
+          channel.postMessage('data:'+btoa(text));
+        }catch{channel.postMessage('error');}
+      }else{
+        exporting=false;
+        channel.onmessage=null;
+        if(e.data==='error')alert(tr('Riprova.'));
+      }
+    };
+    channel.postMessage('save:'+blob.size+':'+name.slice(0,180));
+  };
+}

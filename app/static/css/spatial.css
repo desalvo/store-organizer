@@ -39,3 +39,10 @@
   #spatial .rail:has(#building) { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
   #spatial .rail .photo-pick { padding:12px; }
 }
+#wall { max-width:100%; width:100%; height:auto; cursor:crosshair; }
+#spatial #metrics { align-items:stretch; gap:8px; margin-block:12px; }
+#metrics span { flex:1 1 124px; font-size:.86rem; padding:10px 12px; background:#e9f1e8; color:#214c3f; border-radius:12px; }
+#metrics strong { display:block; font-size:1.04rem; font-variant-numeric:tabular-nums; }
+#heat[aria-pressed=true] { background:#143932; color:white; }
+#spatial #legend { font-size:.9rem; }
+#legend:before { content:''; display:inline-block; width:80px; height:10px; margin-right:8px; border-radius:10px; background:linear-gradient(90deg, #787d81 10%, #1cba5c 10%, #dbbe29, #c82c24); }

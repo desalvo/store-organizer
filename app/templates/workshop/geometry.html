@@ -2,7 +2,8 @@
 {% block panel %}
 <section class="card"><h2>{{ tr('Worker 3D integrato') }}</h2>
 <p>{{ tr('Lavora nel container del server solo su richiesta. Converte la griglia 2D ed esporta modelli GLB.') }}</p>
-<p>1 × CPU · 128 MiB · 6 s</p>
+<p>GLB · 1 × CPU · 128 MiB · 6 s</p>
+<p>{{ tr('Stima da due foto') }} · 1 × CPU · 1 GiB (VM) · 9 s</p>
 {% if 'mapper' in modules %}<a class="button-link" href="{{ url_for('work.page',name='mapper') }}">3D Mapper ↗</a>
 {% elif current_user.is_admin %}<a href="{{ url_for('store_organizer.admin_plugins') }}#work-plugins">{{ tr('Abilita') }} 3D Mapper</a>{% endif %}
 </section>

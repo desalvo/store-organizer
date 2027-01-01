@@ -1,0 +1,20 @@
+<details id="stereo"><summary>{{ tr('Stima da due foto') }}</summary>
+<p>{{ tr('Inquadra la parete di fronte. Sposta la fotocamera verso destra, senza ruotare né cambiare zoom. Usa una parete con dettagli visibili.') }}</p>
+<form id="survey">
+<div class="sp-fields">
+<label>{{ tr('Foto sinistra') }}<input required type="file" id="left-img" accept="image/*"></label>
+<label>{{ tr('Foto destra') }}<input required type="file" id="right-img" accept="image/*"></label>
+</div>
+<p>{{ tr('Tocca due angoli opposti della parete nella prima foto.') }}</p>
+<canvas hidden id="wall"></canvas>
+<div class="sp-fields">
+<label>{{ tr('Spostamento (m)') }}<input name="baseline" required type="number" step="any" min="0.03" max="3"></label>
+<label>{{ tr('Campo visivo orizzontale (°)') }}<input name="fov" required type="number" step="any" min="25" max="120"></label>
+<label>{{ tr('Distanza dalla parete alle spalle (m)') }}<input name="offset" required type="number" step="any" min="0" max="50"></label>
+</div>
+<p>{{ tr('Al server verranno inviate due immagini ridotte in grigio, elaborate in memoria.') }}</p>
+<button>{{ tr('Invia e stima') }}</button>
+<output id="quality" role="status"></output>
+</form>
+</details>
+<script src="{{ url_for('static',filename='js/survey.js') }}" defer></script>

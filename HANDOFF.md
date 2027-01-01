@@ -1,10 +1,13 @@
 # Store Organizer 0.1.19 · build 2027010108
 
-GitHub main is authoritative. [CI for 0021d87b](https://github.com/desalvo/store-organizer/actions/runs/53133149336). All nine jobs for 0.1.18 passed. Docker Hub revision verified. First mobile compilation pending, no 0.1.19 publication requested by this checkpoint. Authorization covers main, fixes, full CI including macOS and Linux, test artifacts and Docker Hub 0.1.19 and latest only after all checks pass. No Git tag, GitHub Release, deployment, app store or cluster access.
+GitHub main is authoritative. [CI for a92c09e3](https://github.com/desalvo/store-organizer/actions/runs/53135345907). All ten checks including Android and iOS passed on the first mobile checkpoint. Container publication was skipped. For the present 0.1.19 checkpoint verify the full suite, both simulator launches, Actions artifacts and registry digest at the new SHA. Authorization covers main, fixes, full CI including macOS and Linux, test artifacts and Docker Hub 0.1.19 and latest only after all checks pass. No Git tag, GitHub Release, deployment, app store or cluster access.
 
-## Mobile 0.1.19
+## Client mobili, sessioni e rilievi 0.1.19
 
-Native clients target a user-selected HTTPS server. Server integration and device session handling follow this build checkpoint. See [mobile](mobile/README.md).
+- App online per telefono e tablet. Il sito configurato conserva i dati ed esegue le operazioni. Lettore nativo e misure RoomPlan o ARCore con conferma nella bozza. [Istruzioni per gli artefatti](mobile/README.md).
+- Credenziali revocabili per dispositivo tramite login locale o LDAP su HTTPS con cookie Secure. Durata assoluta 7, 30 o 90 giorni su richiesta. Nessuna autorizzazione persistente negli archivi. Gestione in Profilo.
+- Stima rettangolare assistita da due foto in memoria nel worker integrato, conteggio dei pezzi mappati, volumi e miniatura XR. [Contratto](docs/spatial-api.md). Nessun pod aggiuntivo o nuovo volume. Aggiornare solo la versione nel gestore esistente dopo verifica di backup e pubblicazione.
+- [Verifiche](docs/RC.md) su SQLite (249) e PostgreSQL 16 (264). Su Chromium e WebKit verificati il recupero e la revoca da un altro dispositivo nelle quattro lingue, misure da fotogrammi sintetici e salvataggio esplicito. Ripetere le verifiche di camera, trasferimento file, precisione e XR su dispositivi reali. Nessun accesso al cluster.
 
 ## Magazzino AR, 3D Mapper e backup 0.1.18
 

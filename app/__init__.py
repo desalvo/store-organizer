@@ -25,6 +25,8 @@ def create_app() -> Flask:
     languages.init_app(app)
     init_security(app)
     init_auth(app)
+    from . import devices
+    devices.init_app(app)
     init_db()
     _seed_local_catalog()
     from .operations import ops

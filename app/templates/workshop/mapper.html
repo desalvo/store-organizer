@@ -12,6 +12,7 @@
 <option value="building">{{ tr('Edificio 3D') }}</option><option value="floor">{{ tr('Intero piano') }}</option><option value="walk">{{ tr('Prima persona') }}</option>
 </select></label>
 </div>
+<div class="rail" id="metrics"></div>
 <div class="viewport">
 <canvas id="world" tabindex="0" aria-label="{{ tr('Mappa interattiva') }}"></canvas>
 <span id="caption"></span>
@@ -22,9 +23,12 @@
 <button data-move="1" aria-label="{{ tr('Avanti') }}">＋</button>
 <button data-move="-1" aria-label="{{ tr('Indietro') }}">−</button>
 <button id="reset-view" class="secondary">{{ tr('Centra') }}</button>
+<button type="button" class="secondary" id="heat" disabled aria-pressed="false">{{ tr('Mappa delle quantità') }}</button>
+<button type="button" id="xr" hidden>{{ tr('Modello in XR') }}</button>
 <span id="scale"></span>
 </div>
 <small>{{ tr('Trascina per ruotare. In prima persona usa le frecce. Tocca un punto per vedere gli articoli.') }}</small>
+<p id="legend" hidden></p>
 <div id="pins" class="rail"></div>
 {% if current_user.is_admin %}
 <section class="card sp-editor">
@@ -32,6 +36,8 @@
 <button id="save-map" disabled>{{ tr('Salva mappa') }}</button>
 <button id="undo" class="secondary" disabled>{{ tr('Annulla modifica') }}</button></div>
 <output id="edit-status" role="status"></output>
+<a class="button-link" hidden id="device-room" href="storeorganizer://room">{{ tr('Misura con il dispositivo') }}</a>
+{% if 'geometry' in modules %}{% include 'workshop/survey.html' %}{% endif %}
 <details id="rooms"><summary>{{ tr('Stanze e piani') }}</summary>
 <div class="rail"><button id="new-room" class="secondary">{{ tr('Nuova stanza') }}</button>
 <button id="delete-room" class="danger">{{ tr('Elimina stanza') }}</button></div>
@@ -84,5 +90,6 @@
 </section>
 {% endif %}
 <button class="secondary" id="export">{{ tr('Esporta JSON') }}</button>
+<script src="{{ url_for('static',filename='js/xr.js') }}" defer></script>
 <script src="{{ url_for('static',filename='js/scene.js') }}" defer></script>
 {% endblock %}

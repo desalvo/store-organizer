@@ -85,6 +85,7 @@
   $('building').onchange=e=>render(plan.rooms.find(r=>r.building===e.target.value)?.id);
   $('floor').onchange=e=>render(plan.rooms.find(r=>r.building===$('building').value&&r.floor===e.target.value)?.id);
   function download(blob,name){
+    if(window.saveOnDevice)return window.saveOnDevice(blob,name);
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }
@@ -141,6 +142,15 @@
       roomForm.elements.title.focus();note(tr('Nuova stanza'));
       $('delete-room').disabled=true;
     };
+    window.storeRoom=dims=>{
+      if(busy||!Array.isArray(dims)||dims.length!==3||dims.some(v=>!Number.isFinite(v)||v<.1||v>1000))return;
+      if(!confirm(tr('Usare queste misure per una nuova stanza?')+' '+dims.map(round).join(' × ')+' m'))return;
+      $('rooms').open=true;$('new-room').click();
+      ['width','depth','height'].forEach((key,i)=>{roomForm.elements[key].value=round(dims[i]);});
+      roomForm.scrollIntoView({block:'center'});
+      note(tr('Controlla quote, misure e posizioni.'));
+    };
+    $('device-room').hidden=!navigator.userAgent.includes('StoreOrganizerMobile/1');
     function adjust(){
       const {building,floor}=fields(roomForm);
       const existing=plan.rooms.find(r=>r.building===building&&r.floor===floor);

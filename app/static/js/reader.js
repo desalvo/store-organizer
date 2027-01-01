@@ -32,6 +32,16 @@
     }
   });
   code.addEventListener('input', () => { status.textContent = ''; });
+  if(navigator.userAgent.includes('StoreOrganizerMobile/1')){
+    document.getElementById('device-scan').hidden=false;
+    window.storeScan=value=>{
+      if(submit.disabled||typeof value!=='string'||value.length>4096||!value.trim())return;
+      code.value=value;
+      status.textContent='';
+      if(['local','place','batch'].includes(mode.value))form.requestSubmit();
+      else ready(); // Explicit submission before dispatch or external lookups.
+    };
+  }
   function review(result) {
     status.textContent = result.error;
     function link(url, label) {

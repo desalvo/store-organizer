@@ -403,3 +403,4 @@ kbd { border:1px solid var(--border); border-radius:4px; font:13px Mono; padding
 .work-menu details { flex-basis:100%; }
 .work-menu summary { padding-block:8px; cursor:pointer; }
 .work-menu details a { margin:2px; }
+#device-scan[hidden], #device-room[hidden], #xr[hidden], #wall[hidden] { display:none!important; }

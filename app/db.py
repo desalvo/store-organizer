@@ -188,6 +188,12 @@ def create_schema() -> tuple[bool, bool]:
         )
         """
     )
+    execute("""
+        CREATE TABLE IF NOT EXISTS device_logins (
+            uid TEXT PRIMARY KEY, user_id INTEGER NOT NULL, verifier TEXT UNIQUE NOT NULL,
+            label TEXT NOT NULL, created BIGINT NOT NULL, expires BIGINT NOT NULL
+        )
+    """)
     execute(
         """
         CREATE TABLE IF NOT EXISTS app_config (
@@ -1233,10 +1239,15 @@ def get_user_by_username(username: str) -> Optional[dict]:
     return fetchone("SELECT * FROM users WHERE username = :username", {"username": username})
 
 
+@transaction()
 def upsert_user(username: str, display_name: str, email: str, auth_type: str, password: str | None = None, external_id: str = "", role: str = "reader", is_admin: bool | None = None, is_active: bool = True) -> None:
     role = role if role in {"reader", "writer", "admin"} else "reader"
     admin_flag = (role == "admin") if is_admin is None else bool(is_admin or role == "admin")
     existing = get_user_by_username(username)
+    if existing and (password or not is_active or existing["auth_type"] != auth_type
+                     or (existing.get("external_id") or "") != external_id or existing["role"] != role
+                     or bool(existing["is_admin"]) != admin_flag):
+        execute("DELETE FROM device_logins WHERE user_id=:id", {"id": existing["id"]})
     password_hash = generate_password_hash(password) if password else (existing or {}).get("password_hash", "")
     execute(
         """

@@ -20,7 +20,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 public final class StoreActivity extends Activity {
-    private static final int PICK=1, SCAN=2, ROOM=3, DOWNLOAD=4, PERMIT=5;
+    private static final int PICK=1, SCAN=2, ROOM=3, DOWNLOAD=4, PERMIT=5, PHOTO=6, EXPORT=7;
+    private Exports exports;
+    private Uri picture;
+    private File snapshot;
     private static final int GREEN=Color.rgb(16,56,46);
     private WebView web;
     private String base, pendingUrl, pendingCookie;
@@ -54,6 +57,7 @@ public final class StoreActivity extends Activity {
         prefs.setCacheMode(WebSettings.LOAD_NO_CACHE);
         prefs.setUserAgentString(prefs.getUserAgentString()+" StoreOrganizerMobile/1");
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
+        exports=new Exports(this,web,base,EXPORT);
         web.setWebChromeClient(new Chrome());
         web.setWebViewClient(new Client());
         web.setDownloadListener((url,ua,cd,type,size)->{
@@ -115,6 +119,7 @@ public final class StoreActivity extends Activity {
     private final class Client extends WebViewClient {
         @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon) {
             page++;
+            exports.close("cancel");
             if(!trusted(url)) view.stopLoading();
         }
         @Override public void onReceivedError(WebView view,WebResourceRequest req,WebResourceError e) {
@@ -156,13 +161,20 @@ public final class StoreActivity extends Activity {
             if(!trusted(view.getUrl()) || files!=null) return false;
             files=callback;
             launched=page;
+            if(params.isCaptureEnabled() && Arrays.stream(params.getAcceptTypes()).anyMatch(t->t.startsWith("image/"))) {
+                capture(PHOTO);
+                return true;
+            }
             try { startActivityForResult(params.createIntent(),PICK); }
             catch(ActivityNotFoundException ex) { files=null; callback.onReceiveValue(null); }
             return true;
         }
     }
     private void capture(int kind) {
-        if(media!=null || action!=0) return;
+        if(media!=null || action!=0) {
+            if(kind==PHOTO) finishFile(null);
+            return;
+        }
         launched=page;
         action=kind;
         requestPermissions(new String[]{Manifest.permission.CAMERA},PERMIT);
@@ -177,16 +189,52 @@ public final class StoreActivity extends Activity {
         if(media!=null) {
             if(granted) media.grant(media.getResources()); else media.deny();
             media=null;
-        } else if(!granted) notice(R.string.camera_error);
+        } else if(!granted) {
+            if(kind==PHOTO) finishFile(null);
+            notice(R.string.camera_error);
+        } else if(kind==PHOTO) {
+            try {
+                clearPhoto();
+                File dir=new File(getCacheDir(),"capture");
+                dir.mkdirs();
+                snapshot=File.createTempFile("photo",".jpg",dir);
+                picture=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".photos",snapshot);
+                startActivityForResult(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                    .putExtra(android.provider.MediaStore.EXTRA_OUTPUT,picture)
+                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION),PHOTO);
+            } catch(Exception e) {
+                finishFile(null);
+                clearPhoto();
+                notice(R.string.camera_error);
+            }
+        }
         else if(kind==SCAN) {
             ScanOptions options=new ScanOptions().setBeepEnabled(false).setOrientationLocked(false)
                 .setBarcodeImageEnabled(false).setPrompt(getString(R.string.prompt_scan));
             startActivityForResult(options.createScanIntent(this),SCAN);
         } else if(kind==ROOM) startActivityForResult(new Intent(this,MeasureActivity.class),ROOM);
     }
+    private void clearPhoto() {
+        if(snapshot!=null) snapshot.delete();
+        snapshot=null; picture=null;
+    }
+    private void finishFile(Uri[] result) {
+        if(files!=null) files.onReceiveValue(result);
+        files=null;
+    }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
         boolean ok=result==RESULT_OK && data!=null;
+        if(request==EXPORT) {
+            exports.selected(ok?data.getData():null);
+            return;
+        }
+        if(request==PHOTO) {
+            if(result==RESULT_OK && picture!=null && trusted(web.getUrl()) && launched==page)
+                finishFile(new Uri[]{picture});
+            else { finishFile(null); clearPhoto(); }
+            return;
+        }
         if(request==DOWNLOAD) {
             String url=pendingUrl, cookie=pendingCookie;
             pendingUrl=pendingCookie=null;
@@ -227,8 +275,14 @@ public final class StoreActivity extends Activity {
             finally { if(con!=null) con.disconnect(); }
         }).start();
     }
+    @Override protected void onPause() {
+        CookieManager.getInstance().flush();
+        super.onPause();
+    }
     @Override protected void onDestroy() {
         if(files!=null) files.onReceiveValue(null);
+        exports.destroy();
+        clearPhoto();
         web.destroy();
         super.onDestroy();
     }

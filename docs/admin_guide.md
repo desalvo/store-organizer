@@ -1,6 +1,6 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.18 · Build 2027010107 · 1 gennaio 2027
+Versione 0.1.19 · Build 2027010108 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -24,6 +24,7 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 16 · Strumenti di magazzino
 - 17 · Assegnazioni e acquisti
 - 18 · Mappe 3D e ripristino
+- 19 · Accesso mobile e rilievi
 
 ## 01 · Amministrazione e accessi
 
@@ -82,7 +83,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.18
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.19
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -99,7 +100,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.18 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.19 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -117,7 +118,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.18 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.19 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -530,7 +531,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.18` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.19` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -727,7 +728,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.18 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.19 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -892,3 +893,25 @@ Verifica lo ZIP con python -m app.restore_files archivio.zip destinazione. Usa u
 ### Verifica i modelli
 
 Dopo il ripristino riavvia l’immagine ufficiale con il volume data recuperato. Il supervisore riscarica i pesi originali e verifica dimensione e SHA-256. Se mancano rete, spazio o modello, apri Admin → Backup. Riprova oppure scegli esplicitamente un sostituto nelle impostazioni di visione o ricerca vocale. Non è necessario scaricare pesi per usare i QR.
+
+## 19 · Accesso mobile e rilievi
+
+### Prepara il server
+
+Usa un’origine HTTPS con certificato attendibile e SO_SESSION_COOKIE_SECURE=1, anche con TLS terminato su HAProxy. Mantieni attivo il CSRF. Con SO_DEVICE_LOGIN=0 disabiliti gli accessi persistenti. Il client richiede la rete. Non serve un secondo database o un nuovo pod.
+
+### Installa una build di prova
+
+Da GitHub Actions scarica gli artefatti della revisione verificata. Per Android usa l’APK di debug. La chiave temporanea può cambiare. Per iPhone e iPad estrai il progetto Xcode e scegli team e identificatore per la firma. La build per dispositivo è priva di firma di distribuzione. Il pacchetto del simulatore ha un uso separato.
+
+### Controlla le autorizzazioni
+
+Con il modulo locale o LDAP, Ricorda questo dispositivo emette un cookie Secure e HttpOnly. La durata è assoluta. In Profilo si revoca il singolo accesso. Logout, modifica della password locale e disabilitazione dell’utente invalidano i relativi token. Le copie escludono le autorizzazioni persistenti. Verifica il nuovo login dopo un ripristino.
+
+### Valida le misure
+
+RoomPlan stima l’ingombro rettangolare dalle pareti. ARCore usa piani o punti di profondità. Confronta le misure reali prima di confermare. Per stanze irregolari separa le zone. Il modello XR è una miniatura. I volumi sono geometrici e le quantità includono solo i punti mappati nella vista.
+
+### Verifica il worker
+
+Attiva 3D Mapper e Worker 3D integrato. La stima stereoscopica invia due fotogrammi grigi ridotti. Servono fotografie parallele di una parete con dettagli e campo visivo noto. Il processo dura al massimo 9 secondi con limite di memoria virtuale di 1 GiB. Le immagini non sono archiviate. Se la stima fallisce, riprova o inserisci le misure a mano.

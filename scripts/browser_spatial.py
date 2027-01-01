@@ -11,6 +11,7 @@ def run(browser, width, engine):
     ctx = browser.new_context(
         base_url="http://127.0.0.1:8000",
         locale="it-IT",
+        user_agent="Mobile StoreOrganizerMobile/1" if width == 390 else None,
         viewport={"width": width, "height": 844},
         is_mobile=width < 600,
         has_touch=width < 600,
@@ -48,6 +49,16 @@ def run(browser, width, engine):
         "/api/articles/manual",
         data=dict(name="Modulo ottico", barcode=code, quantity=3, category="Rete", location_id=uids[0]),
     )
+    p.goto("/reader")
+    if width == 390:
+        expect(p.locator("#device-scan")).to_be_visible()
+        p.select_option("[name=mode]", "intake")
+        p.evaluate("value=>window.storeScan(value)", code)
+        expect(p.locator("#reader [name=code]")).to_have_value(code)
+        assert not p.locator("#reader-result").inner_text()
+    else:
+        expect(p.locator("#device-scan")).to_be_hidden()
+    fits()
     p.goto("/work/ar")
     p.select_option("#where", uids[0])
     expect(p.locator("#contents")).to_contain_text(code)
@@ -91,6 +102,53 @@ def run(browser, width, engine):
     p.click("#capture")
     p.wait_for_url("**/work/mapper?capture=1")
     p.wait_for_selector("#revision:not(:empty)")
+    if width == 390:
+        expect(p.locator("#device-room")).to_be_visible()
+        p.once("dialog", lambda d: d.accept())
+        p.evaluate("window.storeRoom([7.1234,3.8,2.4])")
+        expect(p.locator("#room-form [name=width]")).to_have_value("7.123")
+        expect(p.locator("#save-map")).to_be_disabled()
+        p.evaluate("window.storeRoom([-1,1,1])")
+        expect(p.locator("#room-form [name=width]")).to_have_value("7.123")
+        p.locator("#stereo").evaluate("el=>el.open=true")
+        fits()
+        # True horizontal disparity of 16 px. Data goes through canvas conversion and the pod worker.
+        for side, shift in [("left", 0), ("right", 16)]:
+            encoded = p.evaluate(
+                """shift=>{
+                const c=document.createElement('canvas');c.width=320;c.height=240;
+                const g=c.getContext('2d'), pixels=g.createImageData(320,240);
+                let seed=123;
+                for(let y=0;y<240;y++)for(let x=0;x<320;x++){
+                   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+                   const b=seed>>>24;
+                   pixels.data.set([b,b,b,255],(y*320+(x+320-shift)%320)*4);
+                }
+                g.putImageData(pixels,0,0);
+                return c.toDataURL().split(',')[1];
+            }""",
+                shift,
+            )
+            p.set_input_files(
+                "#" + side + "-img",
+                dict(name=side + ".png", mimeType="image/png", buffer=base64.b64decode(encoded)),
+            )
+        expect(p.locator("#wall")).to_be_visible()
+        p.locator("#wall").evaluate("""el=>{
+          const rect=el.getBoundingClientRect();
+          for(const [x,y] of [[48,36],[272,204]])el.dispatchEvent(new MouseEvent('click',{
+            clientX:rect.left+(x+.5)*rect.width/320,clientY:rect.top+(y+.5)*rect.height/240}));
+        }""")
+        for field, value in [("baseline", "0.25"), ("offset", "0.5"), ("fov", "90")]:
+            p.fill("#survey [name=" + field + "]", value)
+        p.once("dialog", lambda d: d.accept())
+        p.click("#survey button")
+        expect(p.locator("#quality")).to_contain_text("Punti coerenti")
+        expect(p.locator("#save-map")).to_be_disabled()
+        assert abs(float(p.input_value("#room-form [name=width]")) - 3.5) < 0.1
+        p.locator("#stereo").evaluate("el=>el.open=false")
+    else:
+        expect(p.locator("#device-room")).to_be_hidden()
     for i, (name, alt) in enumerate([("Lab", -3), ("Studio", 0)]):
         p.locator("#rooms").evaluate("el=>el.open=true")
         p.click("#new-room")
@@ -124,10 +182,16 @@ def run(browser, width, engine):
     p.goto("/work/mapper?ref=" + uids[0])
     expect(p.locator("#contents")).to_contain_text(code)
     expect(p.locator("#pins button")).to_have_count(2)
+    p.click("#heat")
+    expect(p.locator("#legend")).to_contain_text("3 pz")
+    expect(p.locator("#metrics")).to_contain_text("72 m³")
+    expect(p.locator("#metrics")).to_contain_text("24 m²")
     for mode in ("plan", "floor", "walk", "orbit", "building"):
         p.select_option("#mode", mode)
         p.locator("#world").press("ArrowUp")
         fits()
+    p.select_option("#mode", "building")
+    expect(p.locator("#metrics")).to_contain_text("144 m³")
     p.locator("#exchange").evaluate("el=>el.open=true")
     with p.expect_download() as downloaded:
         p.click("#glb")
