@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.16
-- Build: 2027010105
+- Versione corrente: 0.1.17
+- Build: 2027010106
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -409,3 +409,8 @@ Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiu
 
 - Da una scheda articolo aprire Modifica categorie e poi + Nuova categoria. In Categoria superiore scegliere il percorso completo oppure lasciare Nessuna per creare una categoria principale. Premere Crea e seleziona e poi Salva categorie.
 - Il filtro delle caselle non limita il menu delle categorie superiori. Riutilizzare _category_options.html nella scheda, nella modifica multipla e nell’inserimento. Verificare anche i nomi uguali sotto radici diverse con tests/test_overview_languages.py e scripts/browser_bulk.py. Nessuna nuova migrazione.
+
+## 0.1.17 · 2027010106
+
+- In elenco e griglia selezionare la casella o il bordo della sua etichetta. Il trattino su Seleziona pagina indica una selezione parziale. Il microfono apre Ricerca vocale e resta nel campo di ricerca anche su telefono. La dettatura si avvia nella pagina dedicata.
+- Nei Plugin verificare che la scheda appena aggiornata mantenga la posizione e riporti la risposta del server. Verificare anche sezioni espandibili e salvataggio dei provider. Il ripristino usa la memoria di sessione della scheda e non salva il contenuto dei campi. Con sessionStorage bloccato resta la navigazione standard del browser. Verifiche in scripts/browser_bulk.py e scripts/browser_workshop.py.

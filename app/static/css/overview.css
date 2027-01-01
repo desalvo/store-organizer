@@ -78,9 +78,8 @@
 #edit-categories { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; margin-top:12px; }
 #edit-categories fieldset { min-width:0; border:1px solid var(--border); border-radius:14px; grid-column:1/-1; }
 .category-checks { max-height:16rem; overflow:auto; }
-.category-checks label:not([hidden]) { display:flex; align-items:center; gap:10px; padding:9px 5px; cursor:pointer; overflow-wrap:anywhere; }
+.category-checks label:not([hidden]) { display:flex; align-items:center; gap:10px; padding:9px 5px; min-height:44px; margin:0; cursor:pointer; overflow-wrap:anywhere; }
 .category-checks label[hidden] { display:none; }
-.category-checks input { flex:none; width:19px; height:19px; }
 #edit-categories > label { display:grid; gap:5px; min-width:0; }
 #edit-categories input[type=search] { width:100%; min-width:0; }
 #edit-categories button { justify-self:start; }

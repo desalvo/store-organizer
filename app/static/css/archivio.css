@@ -31,6 +31,7 @@ code, .rail-caption, .eyebrow { font-family:Mono,monospace; }
 .card > h2:first-child { margin-top:0; }
 .result.error, .flash.error { color:var(--danger); background:#fff1e2; }
 .flash.ok { background:#e8f1e4; }
+[data-plugin] > .flash { margin:10px 0 0; padding:8px 10px; font-size:14px; }
 .admin-tile:hover, .category-group summary:hover { background:#eff0e5; }
 .guest { min-height:100vh; background:linear-gradient(90deg,#0b291ff2,#08281d41),url(../img/archivio.webp) center / cover #143e31; }
 .guest > .wordmark { padding:34px 6%; color:var(--bg); }
@@ -101,8 +102,10 @@ code, .rail-caption, .eyebrow { font-family:Mono,monospace; }
 .catalog-tools { gap:11px; margin-bottom:20px; }
 .catalog-search, .catalog-tools>button,.view-switch { height:44px; color:var(--text); background:white; border:1px solid #cfd6cc; border-radius:10px; }
 .catalog-search { flex:1; min-width:0; padding:0 14px 0 4px; }
-.catalog-search button { color:var(--muted); padding:0; background:none; width:40px; display:grid; place-items:center; height:42px; }
-.catalog-search input { padding:0; border:0; background:none; font:15px DM; width:100%; min-width:0; }
+.catalog-search button { color:var(--muted); padding:0; background:none; flex:0 0 40px; display:grid; place-items:center; height:42px; }
+.catalog-search input { padding:0; border:0; background:none; font:15px DM; flex:1 1 0; min-width:0; text-overflow:ellipsis; }
+.catalog-search:has(.voice-link) { padding-right:2px; }
+.catalog-search .voice-link { display:grid; place-items:center; flex:0 0 40px; height:38px; margin-left:4px; border-radius:8px; color:white; background:var(--accent); }
 .catalog-search input::placeholder { color:#60746b; }
 .catalog-search:focus-within { outline:3px solid #ddbd77; }
 .catalog-search input:focus { outline:none; }
@@ -389,7 +392,6 @@ kbd { border:1px solid var(--border); border-radius:4px; font:13px Mono; padding
 .doc-content h2[id] { scroll-margin-block-start:85px; }
 .doc-content h2[id]:target { color:var(--accent); text-decoration:underline #e1bb79; text-underline-offset:5px; }
 .doc-content li + li { margin-top:.4em; }
-.catalog-search .voice-link { display:grid; place-items:center; min-width:39px; height:38px; border-radius:9px; color:white; background:var(--accent); }
 .custody { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr)); gap:8px; margin:18px 0; }
 .custody > div { background:#f4f4ed; padding:10px 12px; border-radius:12px; display:grid; align-content:space-between; }
 .custody > div:first-child { background:#cff2e6; }

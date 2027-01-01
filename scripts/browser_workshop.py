@@ -6,6 +6,25 @@ from uuid import uuid4
 from playwright.sync_api import sync_playwright, expect
 
 
+def check_plugin_position(p):
+    p.goto("/admin/plugins")
+    card = p.locator('[data-plugin="work.map"]')
+    card.evaluate("el => el.scrollIntoView({block:'center'})")
+    p.once("dialog", lambda dialog: dialog.dismiss())
+    card.locator('[value="remove"]').click()
+    assert p.evaluate("sessionStorage.getItem('storeOrganizerActionPosition')") is None
+    for op in ("disable", "enable"):
+        p.evaluate("document.fonts.ready")
+        top = card.bounding_box()["y"]
+        assert p.evaluate("scrollY") > 0
+        with p.expect_navigation(wait_until="load"):
+            card.locator(f'[value="{op}"]').click()
+        expect(card.locator(".flash.ok")).to_be_visible()
+        p.evaluate("document.fonts.ready")
+        assert abs(card.bounding_box()["y"] - top) <= 3
+        assert p.evaluate("sessionStorage.getItem('storeOrganizerActionPosition')") is None
+
+
 def check(browser, width):
     ctx = browser.new_context(
         base_url="http://127.0.0.1:8000", locale="it-IT", viewport={"width": width, "height": 844}
@@ -47,6 +66,7 @@ def check(browser, width):
                 post("/admin/plugins", form=dict(key="work." + k, op="enable"), max_redirects=0).status
                 == 302
             )
+    check_plugin_position(p)
     uid = uuid4().hex[:8].upper()
     place = post("/api/locations", form=dict(name="A3 " + uid, position="Laboratorio")).json()["uid"]
     code = "RL" + uid
@@ -67,6 +87,19 @@ def check(browser, width):
         assert not errors, errors
 
     p.goto("/articles")
+    # A full-width shortcut used to wrap below the field over "Select page".
+    for test_width in (320, 390, 440, 760, 761, 1024, 1440, width):
+        p.set_viewport_size({"width": test_width, "height": 844})
+        search = p.locator("#search").bounding_box()
+        shortcut = p.locator(".voice-link").bounding_box()
+        query = p.locator("#query").bounding_box()
+        bar = p.locator("#bulk-selection").bounding_box()
+        assert 36 <= shortcut["width"] <= 44, (test_width, shortcut)
+        assert query["x"] + query["width"] <= shortcut["x"]
+        assert shortcut["x"] + shortcut["width"] <= search["x"] + search["width"]
+        assert shortcut["y"] >= search["y"]
+        assert shortcut["y"] + shortcut["height"] <= search["y"] + search["height"] <= bar["y"]
+        fits()
     p.click(".voice-link")
     p.fill("[name=q]", "Dove sono i relè da 12 volt?")
     p.click("button[value=search]")

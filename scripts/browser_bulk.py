@@ -46,7 +46,16 @@ def exercise(browser, width):
     page.goto(f"/articles?q=categoria:{group}&view={mode}")
     checks = page.locator(".stock-item .bulk-choice input")
     expect(checks).to_have_count(2)
-    checks.first.check()
+    choice = page.locator(".stock-item .bulk-choice").first
+    for box in (checks.first, page.locator("#bulk-selection [data-select-page]")):
+        size = box.bounding_box()
+        assert 16 <= size["width"] == size["height"] <= 18, size
+    target = choice.bounding_box()
+    assert min(target["width"], target["height"]) >= 44, target
+    # The surrounding label stays clickable outside the visible square.
+    choice.click(position={"x": 6, "y": 22})
+    expect(checks.first).to_be_checked()
+    expect(page.locator("#bulk-selection [data-select-page]")).to_have_js_property("indeterminate", True)
     expect(page.locator("dialog[open]")).to_have_count(0)
     checks.last.check()
     expect(page.locator("#bulk-selection output b")).to_have_text("2")

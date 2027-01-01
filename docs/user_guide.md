@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.16 · Build 2027010105 · 1 gennaio 2027
+Versione 0.1.17 · Build 2027010106 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -435,7 +435,7 @@ In Aggiungi lotto o Modifica dati batch compila URL documentazione di acquisto. 
 
 ### Cerca e seleziona
 
-In Articoli cerca un nome, un codice o un percorso. Scrivi “categoria:Ricambi/Relè” per limitare la ricerca a quel ramo, oppure “ubicazione:Deposito/A3” per cercare le giacenze di uno scaffale. La ricerca considera anche le categorie secondarie. Spunta le righe o le schede in griglia. Seleziona pagina include solo i risultati visibili.
+In Articoli cerca per nome, codice, categoria o ubicazione. Usa “categoria:Ricambi/Relè” anche per le categorie secondarie o “ubicazione:Deposito/A3” per uno scaffale. Tocca la casella o lo spazio intorno. Seleziona pagina agisce sui risultati visibili. Il trattino indica una selezione parziale.
 
 ### Cambia più categorie
 
@@ -461,7 +461,7 @@ Premi Vedi riepilogo e verifica destinazione, quantità, residui e seriali. Conf
 
 ### Cerca con la voce
 
-Apri Ricerca vocale e tocca il microfono. Chiedi «Dove sono i relè da 12 volt?». Tocca di nuovo per fermarti oppure annulla. Controlla la trascrizione e correggila se serve. Puoi sempre digitare la domanda. Con Risposta parlata attiva, premi Ascolta sulla scheda che ti interessa per sentire disponibilità e ubicazioni.
+Da Articoli premi il microfono nel campo di ricerca. Nella pagina Ricerca vocale toccalo per iniziare. Chiedi «Dove sono i relè da 12 volt?». Tocca di nuovo per fermarti o annulla. Correggi il testo o digita la domanda. Con Risposta parlata attiva, premi Ascolta per sentire disponibilità e ubicazioni.
 
 ### Restringi i risultati
 

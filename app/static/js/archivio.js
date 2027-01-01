@@ -1,4 +1,16 @@
 (() => {
+  const search = document.querySelector('.catalog-search #query');
+  if (search && 'ResizeObserver' in window) {
+    const full = search.placeholder;
+    const compact = search.getAttribute('aria-label');
+    const short = search.form.querySelector('button[type=submit]').getAttribute('aria-label');
+    search.title = full;
+    new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      search.placeholder = width < 190 ? short : width < 300 ? compact : full;
+    }).observe(search);
+  }
+
   const sidebar = document.querySelector('#sidebar');
   const menu = document.querySelector('#nav-toggle');
   function toggle(open) {

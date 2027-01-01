@@ -7,12 +7,28 @@
 .bulk-buttons { margin-left:auto; }
 .bulk-buttons button, .bulk-bar button { display:inline-flex; gap:6px; align-items:center; justify-content:center; min-height:40px; }
 .bulk-buttons button:disabled { opacity:.55; cursor:default; }
-.bulk-check { display:inline-flex; flex-direction:row; min-height:36px; align-items:center; gap:9px; cursor:pointer; }
-.bulk-check input { flex:none; width:19px; height:19px; margin:0; cursor:pointer; }
-.bulk-choice { justify-content:center; min-width:32px; }
-.stock-list .stock-line:has(.bulk-choice) { grid-template-columns:32px 55px minmax(0,1fr) 32px; padding-left:6px; }
+.bulk-check { display:inline-flex; flex-direction:row; margin:0; min-height:44px; align-items:center; gap:9px; cursor:pointer; }
+/* Let the label handle touch input. Bound the visible mark independently of iOS form metrics. */
+.bulk-check input, .category-checks input { flex:none; width:17px; height:17px; margin:0; padding:0; cursor:pointer; }
+@media not (forced-colors: active) {
+  :is(.bulk-check,.category-checks) input[type=checkbox] {
+    -webkit-appearance:none; appearance:none; display:grid; place-content:center;
+    border:1.5px solid #6c8177; border-radius:5px; background:white;
+  }
+  :is(.bulk-check,.category-checks) input:is(:checked,:indeterminate)[type=checkbox] {
+    background:var(--accent); border-color:var(--accent);
+  }
+  :is(.bulk-check,.category-checks) input[type=checkbox]:checked::before {
+    content:""; width:4px; height:8px; border:solid white; border-width:0 2px 2px 0;
+    transform:translateY(-1px) rotate(45deg);
+  }
+  .bulk-check input:indeterminate::before { content:""; width:9px; height:2px; background:white; }
+}
+.bulk-choice { justify-content:center; min-width:44px; }
+.stock-list .stock-line:has(.bulk-choice) { grid-template-columns:44px 55px minmax(0,1fr) 32px; padding-left:0; }
 .stock-grid .stock-line { position:relative; }
-.stock-grid .bulk-choice { position:absolute; top:8px; left:8px; z-index:1; background:white; border-radius:9px; box-shadow:0 1px 5px #163a3025; }
+.stock-grid .bulk-choice { position:absolute; top:0; left:0; z-index:1; }
+.stock-grid .bulk-choice input { box-shadow:0 0 0 3px white,0 1px 6px 3px #163a3025; }
 .stock-line:has(.bulk-choice input:checked), .batch-card:has(.bulk-choice input:checked),
 .place-lot:has(.bulk-choice input:checked), .lot-line:has(.bulk-choice input:checked) { background:#e2f2eb; box-shadow:inset 4px 0 var(--accent); }
 .batch-card .bulk-choice { float:right; }
@@ -43,9 +59,10 @@
   .bulk-footer { bottom:84px; }
 }
 @media(max-width:700px) {
-  .stock-list .stock-line:has(.bulk-choice) { grid-template-columns:32px 48px minmax(0,1fr); padding:0 10px 0 4px; }
+  .stock-list .stock-line:has(.bulk-choice) { grid-template-columns:44px 48px minmax(0,1fr); padding:0 10px 0 0; }
   .stock-list .stock-line:has(.bulk-choice) .stock-photo { width:48px; height:48px; }
   .bulk-bar { gap:6px 12px; padding:10px; justify-content:space-between; }
+  .catalog .bulk-bar > .bulk-check { padding-left:4px; }
   .bulk-buttons { width:100%; gap:6px; }
   .bulk-buttons button { flex:1; padding:8px; font-size:14px; }
   .bulk-buttons svg { display:none; }

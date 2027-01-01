@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "1532d63a13af35ce1134bba79822f8d9c7002299",
+  "baseline_source_commit": "ecd0278d539642e9c9604b8b38de6477a7921f21",
   "status": "active",
-  "updated_at": "2027-01-01T10:58:56+01:00",
+  "updated_at": "2027-01-01T11:20:29+01:00",
   "last_agent": "Codex",
-  "summary": "Fix parent path labels in article and bulk category creation in Store Organizer 0.1.16.",
+  "summary": "Keep search controls inline, compact list checkboxes and restore the active section after saves in Store Organizer 0.1.17.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "0.1.15 at 1532d63 passed 9 jobs including publication. For 0.1.16 local SQLite, PostgreSQL 16, Chromium at 390/1440 px, Bandit, JS, labels, Helm 3/4 and PDF checks passed. Verify the pushed commit, all eight checks, Docker Hub tags and OCI revision. No site or physical phone test.",
+  "ci_status": "0.1.16 at ecd0278 passed 9 jobs including publication. For 0.1.17 local SQLite, PostgreSQL 16, Chromium, WebKit, Bandit, JS, labels, Helm 3/4 and PDF checks passed. Verify the pushed commit, all eight checks, Docker Hub tags and OCI revision. No site or physical phone test.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -137,7 +137,10 @@
     "https://github.com/desalvo/store-organizer/actions/runs/53081035110",
     "https://github.com/desalvo/store-organizer/actions/runs/53081321043",
     "app/templates/_category_options.html",
-    "app/templates/_category_checks.html"
+    "app/templates/_category_checks.html",
+    "https://github.com/desalvo/store-organizer/actions/runs/53122599772",
+    "app/static/js/position.js",
+    "app/templates/admin_plugins.html"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -257,7 +260,9 @@
     "tests/test_workshop.py",
     "scripts/browser_workshop.py",
     "app/templates/_category_options.html",
-    "app/templates/_category_checks.html"
+    "app/templates/_category_checks.html",
+    "app/static/js/position.js",
+    "app/templates/admin_plugins.html"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

@@ -1,6 +1,13 @@
-# Store Organizer 0.1.16 · build 2027010105
+# Store Organizer 0.1.17 · build 2027010106
 
-GitHub main is authoritative. All nine jobs for [0.1.15 at 1532d63](https://github.com/desalvo/store-organizer/actions/runs/53081321043) passed. Docker Hub 0.1.15 and latest were verified at sha256:d049fd6fad5531401dae236cd9bd774566ecb5ce44bdf702a9d9cfe5d5f971eb. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.16 commit. Authorization covers main, fixes, full CI and Docker Hub 0.1.16 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+GitHub main is authoritative. All nine jobs for [0.1.16 at ecd0278](https://github.com/desalvo/store-organizer/actions/runs/53122599772) passed. Docker Hub 0.1.16 and latest were verified at sha256:49db250bf93685cb36cf4e3115359c44303ee6af8b270e854a288aa1f12a64bd. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.17 commit. Authorization covers main, fixes, full CI and Docker Hub 0.1.17 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+
+## Controlli del magazzino e posizione nei plugin 0.1.17
+
+- Caselle da 17 px con area di selezione da 44 px in elenco e griglia. Il collegamento alla ricerca vocale o parametrica rimane nel campo di ricerca. Il suggerimento si adatta alla larghezza disponibile.
+- Il ritorno alla stessa pagina dopo un salvataggio mantiene la posizione e le sezioni aperte. I plugin mostrano il messaggio sulla scheda aggiornata. La posizione usa sessionStorage della singola scheda, senza valori dei moduli. Nuove destinazioni, ricerche e annullamenti sono gestiti separatamente.
+- Chromium e WebKit su 18 larghezze per la geometria. Verificati 32 salvataggi su telefono simulato e desktop. I browser locali mostravano il difetto del microfono e il salto a inizio pagina. Le caselle native su iPhone erano più grandi di quelle riprodotte in laboratorio. Restano le prove fisiche. Superati 239 test SQLite e 254 PostgreSQL 16, 21 letture sintetiche, Bandit, sintassi JavaScript, Helm 3 e 4 e navigazione PDF. [Verifiche](docs/RC.md), [utente](docs/user_guide.pdf#page=25), [amministratore](docs/admin_guide.pdf#page=42).
+- Nessun cambio dello schema. Dopo il push verificare i nove job, i manifest di 0.1.17 e latest, il digest precedente e la revisione OCI.
 
 ## Categoria superiore dalla scheda articolo 0.1.16
 

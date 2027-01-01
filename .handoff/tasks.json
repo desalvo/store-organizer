@@ -643,6 +643,31 @@
   {
     "id": "SO-055",
     "title": "Verify the authorized 0.1.16 push, full CI, Docker Hub tags and OCI revision",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53122599772"
+    ]
+  },
+  {
+    "id": "SO-056",
+    "title": "Keep search controls inline, compact list checkboxes and restore the active section after saves in Store Organizer 0.1.17.",
+    "status": "done",
+    "evidence": [
+      "app/static/css/bulk.css",
+      "app/static/css/archivio.css",
+      "app/static/js/archivio.js",
+      "app/static/js/position.js",
+      "app/templates/admin_plugins.html",
+      "scripts/browser_bulk.py",
+      "scripts/browser_workshop.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-057",
+    "title": "Verify the authorized 0.1.17 push, full CI, Docker Hub tags and OCI revision",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",

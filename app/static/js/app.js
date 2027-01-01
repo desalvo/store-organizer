@@ -334,15 +334,14 @@ function restoreScrollAndResults() {
 
 restoreScrollAndResults();
 
-document.querySelectorAll('.preserve-scroll-form').forEach(formEl => {
-  formEl.addEventListener('submit', () => {
-    if (formEl.classList.contains('advanced-search')) {
-      sessionStorage.setItem('storeOrganizerScrollFirstResult', '1');
-    } else {
-      if (formEl.classList.contains('preserve-open-category')) rememberOpenCategoryFrom(formEl);
-      rememberScroll();
-    }
-  });
+window.addEventListener('submit', event => {
+  const formEl = event.target;
+  if (event.defaultPrevented || !formEl.matches('.preserve-scroll-form')) return;
+  if (formEl.classList.contains('advanced-search')) {
+    sessionStorage.setItem('storeOrganizerScrollFirstResult', '1');
+  } else if (formEl.classList.contains('preserve-open-category')) {
+    rememberOpenCategoryFrom(formEl);
+  }
 });
 document.querySelectorAll('.preserve-scroll-link').forEach(link => {
   link.addEventListener('click', rememberScroll);
@@ -617,7 +616,7 @@ document.querySelectorAll('.delete-article').forEach(button => {
       return;
     }
     if (button.dataset.return) location.assign(button.dataset.return);
-    else location.reload();
+    else { rememberScroll(); location.reload(); }
   });
 });
 
@@ -638,6 +637,7 @@ if (categoryForm) {
       alert(data.error || tr('Salvataggio categoria non riuscito'));
       return;
     }
+    rememberScroll();
     location.reload();
   });
 }
@@ -678,6 +678,7 @@ document.querySelectorAll('.delete-category').forEach(button => {
       alert(payload.error || tr('La categoria non può essere eliminata.'));
       return;
     }
+    rememberScroll();
     location.reload();
   });
 });

@@ -26,7 +26,7 @@
 {{ controls('work.'~key,state!='missing',state=='enabled') }}</div>{% endfor %}</div></section>
 <section class="card" id="language-plugins">
 <h2>{{ tr('Lingue dell’interfaccia') }}</h2>
-<form method="post" class="op-tools">{{ csrf() }}
+<form method="post" class="op-tools" data-feedback>{{ csrf() }}
   <input type="hidden" name="key" value="language.default">
   <label>{{ tr('Lingua predefinita') }}<select name="default">
     <option value="auto" {% if language_default == 'auto' %}selected{% endif %}>{{ tr('Auto · lingua del browser') }}</option>
@@ -47,7 +47,7 @@
 </div></section>
 <section class="card"><h2>{{ tr('Catalogo GitHub') }}</h2>
 <p>{{ tr(status) }}</p>
-<form class="op-tools" method="post">{{ csrf() }}<button name="op" value="refresh">{{ tr('Aggiorna catalogo') }}</button>
+<form class="op-tools" method="post" data-feedback>{{ csrf() }}<button name="op" value="refresh">{{ tr('Aggiorna catalogo') }}</button>
 <a href="https://github.com/desalvo/store-organizer/tree/main/plugins" target="_blank" rel="noopener">{{ tr('Apri su GitHub ↗') }}</a></form>
 <p>{{ tr('I report abilitati compaiono nella pagina') }} <a href="{{ url_for('ops.statistics') }}">{{ tr('Statistiche') }}</a>{{ tr('. Le installazioni rimangono nel database anche dopo il riavvio.') }}</p></section>
 <div class="report-grid">
