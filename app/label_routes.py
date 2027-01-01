@@ -102,5 +102,6 @@ def generate():
     name = f"etichette-{stock.printer}-{stock.width:g}x{stock.height:g}mm.{ext}"
     if fmt == "preview":
         return jsonify(image="data:image/png;base64," + b64encode(data).decode("ascii"),
-                       size=stock.size, payload=labels[0].payload(stock.symbol), filename=name)
+                       size=stock.png_size, png_dpi=stock.png_dpi,
+                       payload=labels[0].payload(stock.symbol), filename=name)
     return send_file(BytesIO(data), mimetype=mime, as_attachment=True, download_name=name)

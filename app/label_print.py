@@ -1,7 +1,8 @@
-"""Render inventory labels once at printer resolution, preserving whole barcode modules."""
+"""Render print rasters and high-resolution PNGs, preserving whole barcode modules."""
 from dataclasses import dataclass
 from struct import pack
-from zlib import compress, crc32
+from unicodedata import normalize
+from zlib import compressobj, crc32
 from io import BytesIO
 from math import ceil
 from zipfile import ZipFile
@@ -66,6 +67,19 @@ class Stock:
             raise ValueError(tr("Risoluzione non prevista dal profilo."))
         return cls(name, w, h, dpi, m, symbol, values.get("flip") == "1")
 
+    @property
+    def png_scale(self):
+        # At least 600 dpi, with an integer number of pixels per printer dot.
+        return ceil(600 / self.dpi)
+
+    @property
+    def png_size(self):
+        return tuple(v * self.png_scale for v in self.size)
+
+    @property
+    def png_dpi(self):
+        return self.dpi * self.png_scale
+
     def dots(self, mm):
         return round(mm * self.dpi / 25.4)
 
@@ -96,38 +110,119 @@ class Label:
         return "STORE-ORGANIZER-LOCATION:" + self.key
 
 
-def _line(draw, text, box, bold=False):
-    """Fit the caption without ever shrinking the machine-readable code."""
-    left, top, width, height = box
-    text = " ".join(str(text or "").replace("\x00", "").split())[:160]
-    if not text:
-        return
+def _font(draw, size, bold):
     draw.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL,
                           cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
-    size = min(height*.84, width*.24)
     draw.set_font_size(size)
-    minimum = min(size, max(9, size*.40))
-    size = max(minimum, min(size, size*width/max(draw.text_extents(text)[4], 1)))
-    draw.set_font_size(size)
-    # Hinting can round glyphs up even after fitting by the measured advance.
-    while size > minimum and draw.text_extents(text)[4] > width:
-        size = max(minimum, size*.95)
-        draw.set_font_size(size)
-    if draw.text_extents(text)[4] > width:
-        lo, hi = 0, len(text)
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            if draw.text_extents(text[:mid] + "…")[4] <= width:
-                lo = mid
-            else:
-                hi = mid-1
-        text = text[:lo] + "…"
-    xb, yb, _, line_height, _, _ = draw.text_extents(text)
-    draw.move_to(left-xb, top + (height-line_height)/2 - yb)
-    draw.show_text(text)
 
 
-def render(label, stock):
+def _wrap(draw, text, width):
+    """Measure ink, wrap on spaces, and split only tokens wider than a whole row."""
+    line = ""
+    for word in text.split():
+        candidate = f"{line} {word}" if line else word
+        if draw.text_extents(candidate)[2] <= width:
+            line = candidate
+            continue
+        if line:
+            yield line
+        while draw.text_extents(word)[2] > width:
+            low, high = 0, len(word)
+            while low + 1 < high:
+                mid = (low + high) // 2
+                if draw.text_extents(word[:mid])[2] <= width:
+                    low = mid
+                else:
+                    high = mid
+            if not low:
+                yield None
+                return
+            # Avoid a one-character last line and keep natural segment boundaries.
+            split = low
+            if len(word) - low < low // 2 and draw.text_extents(word[len(word)//2:])[2] <= width:
+                split = (len(word) + 1) // 2
+            end = max((i + 1 for i in range(low * 2 // 3, low) if word[i] in "-/."), default=split)
+            yield word[:end]
+            word = word[end:]
+        line = word
+    if line:
+        yield line
+
+
+def _caption(draw, label, box, dpi, with_tag):
+    """Fit complete paragraphs together, sharing the available height between fields."""
+    left, top, width, height = box
+    mm = dpi / 25.4
+    minimum = max(6, .85 * mm)
+    fields = [normalize("NFC", " ".join(str(t or "").replace("\0", "").split()))
+              for t in (label.title, label.reference, label.detail)]
+    error = "Testo troppo lungo per una stampa leggibile. Scegli un formato più grande o riduci i margini."
+    if sum(map(len, fields)) > width * height / (minimum * minimum * .12):
+        raise ValueError(tr(error))
+
+    def layout(size, available):
+        lines = []
+        used = 0
+        for index, (text, ratio) in enumerate(zip(fields, (1, .80, .72))):
+            if not text:
+                continue
+            bold = index == 0
+            font = max(minimum, size * ratio)
+            _font(draw, font, bold)
+            # A small adjustment can keep a product code or long word intact.
+            widest = max(draw.text_extents(word)[2] for word in text.split())
+            if width < widest <= width * 1.15:
+                font = max(minimum, font * (width - .1) / widest)
+                _font(draw, font, bold)
+            if lines:
+                used += size * .20
+            for line in _wrap(draw, text, width):
+                if line is None:
+                    return None
+                xb, yb, _, ink_h, _, _ = draw.text_extents(line)
+                # Constant baseline spacing, with extra room for tall accented glyphs.
+                ascent = max(-yb, font * .78)
+                descent = max(yb + ink_h, font * .20)
+                lines.append((line, font, bold, left - xb, used + ascent))
+                used += ascent + descent + font * .10
+                if used > available:
+                    return None
+        return lines, used
+
+    tag = {"article": "ARTICOLO", "location": "UBICAZIONE", "batch": "LOTTO"}[label.kind]
+    tag_size = min(mm * 2.2, height * .11)
+    _font(draw, tag_size, False)
+    header = tag_size * 1.85
+    # A decorative heading should never crowd out the inventory data.
+    if (with_tag and tag_size >= minimum and draw.text_extents(tag)[2] <= width
+            and layout(mm * 1.75, height - header) is not None):
+        _font(draw, tag_size, False)
+        draw.move_to(left, top + tag_size * .82)
+        draw.show_text(tag)
+        draw.rectangle(left, top + tag_size * 1.16, width, max(1, mm * .16))
+        draw.fill()
+        top += header
+        height -= header
+
+    low, high = minimum, min(height, mm * 5)
+    best = layout(low, height)
+    if best is None:
+        raise ValueError(tr(error))
+    while high - low > .05:
+        mid = (low + high) / 2
+        trial = layout(mid, height)
+        if trial is None:
+            high = mid
+        else:
+            best, low = trial, mid
+    lines, used = best
+    for line, font, bold, x, baseline in lines:
+        _font(draw, font, bold)
+        draw.move_to(x, top + (height - used) / 2 + baseline)
+        draw.show_text(line)
+
+
+def render(label, stock, *, high_resolution=False):
     payload = label.payload(stock.symbol)
     if len(payload) > 256 or (stock.symbol == "128" and not payload.isascii()):
         raise ValueError(tr("Il codice non è rappresentabile. Prova QR o Data Matrix con un formato più grande."))
@@ -140,49 +235,51 @@ def render(label, stock):
     w, h = sorted(stock.size, reverse=True)
     margin = stock.dots(stock.margin)
     w, h = w - 2*margin, h - 2*margin
-    surface = cairo.ImageSurface(cairo.FORMAT_A8, w, h)
-    draw = cairo.Context(surface)
-    draw.set_source_rgba(0, 0, 0, 1)
+    # Compute symbol density at the physical printer resolution, even for HD PNGs.
     rows, cols = modules.shape
     linear = stock.symbol == "128"
+    square = w < h * 1.24
+    gap = stock.dots(.7)
     if linear:
         scale = w // cols
         sw, sh = cols * scale, int(h * .55)
         x, y = (w-sw)//2, h-sh
-        _line(draw, label.title, (0, 0, w, int(h*.23)), True)
-        _line(draw, label.reference, (0, int(h*.23), w, int(h*.19)))
+        box = (0, 0, w, y-gap)
     else:
-        square = w < h * 1.24
         scale = min((int(h*.70) if square else h) // rows,
                     (w if square else int(w*.52)) // cols)
         sw, sh = cols*scale, rows*scale
         if square:
             x, y = (w-sw)//2, 0
-            _line(draw, label.title, (0, sh, w, (h-sh)//2), True)
-            _line(draw, label.reference, (0, (h+sh)//2, w, (h-sh)//2))
+            box = (0, sh+gap, w, h-sh-gap)
         else:
             x, y = 0, (h-sh)//2
-            left = sw + stock.dots(.7)
-            width = w-left
-            tag = {"article": "ARTICOLO", "location": "UBICAZIONE", "batch": "LOTTO"}[label.kind]
-            area = min(h, int(width*1.1))
-            top = (h-area)//2
-            _line(draw, tag, (left, top, width, int(area*.15)))
-            draw.rectangle(left, top+int(area*.19), width, max(1, stock.dots(.18)))
-            draw.fill()
-            _line(draw, label.title, (left, top+int(area*.23), width, int(area*.29)), True)
-            _line(draw, label.reference, (left, top+int(area*.55), width, int(area*.23)), True)
-            _line(draw, label.detail, (left, top+int(area*.81), width, int(area*.18)))
+            box = (sw+gap, 0, w-sw-gap, h)
     if scale < max(2, ceil(stock.dpi * .18 / 25.4)):
         raise ValueError(tr("Codice troppo denso per questo rotolo. Scegli un formato più grande, "
-                         "riduci il margine o prova Data Matrix."))
+                            "riduci il margine o prova Data Matrix."))
+
+    factor = stock.png_scale if high_resolution else 1
+    surface = cairo.ImageSurface(cairo.FORMAT_A8, w*factor, h*factor)
+    draw = cairo.Context(surface)
+    draw.scale(factor, factor)
+    options = cairo.FontOptions()
+    options.set_antialias(cairo.ANTIALIAS_GRAY)
+    options.set_hint_metrics(cairo.HINT_METRICS_OFF)
+    options.set_hint_style(cairo.HINT_STYLE_NONE)
+    draw.set_font_options(options)
+    _caption(draw, label, box, stock.dpi, not linear and not square)
     surface.flush()
-    ink = np.frombuffer(surface.get_data(), np.uint8).reshape(h, surface.get_stride())[:, :w]
-    page = np.zeros((h+2*margin, w+2*margin), dtype=bool)
-    page[margin:margin+h, margin:margin+w] = ink >= 128
+    ink = np.frombuffer(surface.get_data(), np.uint8).reshape(h*factor, surface.get_stride())[:, :w*factor]
+    page = np.zeros(((h+2*margin)*factor, (w+2*margin)*factor),
+                    dtype=np.uint8 if high_resolution else bool)
+    m = margin * factor
+    page[m:m+h*factor, m:m+w*factor] = ink if high_resolution else ink >= 128
+    # Write modules as solid rectangles, without any text smoothing or interpolation.
     symbol = modules[:1] if linear else modules
-    pixels = np.repeat(np.repeat(symbol == 0, scale, axis=1), sh if linear else scale, axis=0)
-    page[margin+y:margin+y+sh, margin+x:margin+x+sw] = pixels
+    region = page[m+y*factor:m+(y+sh)*factor, m+x*factor:m+(x+sw)*factor]
+    blocks = region.reshape(len(symbol), (sh if linear else scale)*factor, cols, scale*factor)
+    blocks[:] = (255-symbol if high_resolution else symbol == 0)[:, None, :, None]
     if stock.width < stock.height:
         page = np.rot90(page)
     if stock.flip:
@@ -191,17 +288,24 @@ def render(label, stock):
 
 
 def png(page, stock):
-    """1-bit grayscale PNG with explicit pixels per metre for print software."""
+    """Grayscale PNG with explicit pixels per metre for print software."""
     def chunk(name, data):
         return pack(">I", len(data)) + name + data + pack(">I", crc32(name+data))
 
     h, w = page.shape
-    ppm = round(stock.dpi / .0254)
-    packed = np.packbits(~page, axis=1)
-    # Filter type zero precedes each row.
-    rows = np.pad(packed, ((0, 0), (1, 0))).tobytes()
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", pack(">IIBBBBB", w, h, 1, 0, 0, 0, 0))
-            + chunk(b"pHYs", pack(">IIB", ppm, ppm, 1)) + chunk(b"IDAT", compress(rows))
+    hd = page.dtype == np.uint8
+    ppm = round((stock.png_dpi if hd else stock.dpi) / .0254)
+    encoder = compressobj()
+    compressed = BytesIO()
+    for start in range(0, h, 128):
+        part = ~page[start:start+128]
+        if not hd:
+            part = np.packbits(part, axis=1)
+        # Filter type zero precedes each row.
+        compressed.write(encoder.compress(np.pad(part, ((0, 0), (1, 0))).tobytes()))
+    compressed.write(encoder.flush())
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", pack(">IIBBBBB", w, h, 8 if hd else 1, 0, 0, 0, 0))
+            + chunk(b"pHYs", pack(">IIB", ppm, ppm, 1)) + chunk(b"IDAT", compressed.getvalue())
             + chunk(b"IEND", b""))
 
 
@@ -249,7 +353,7 @@ def export(labels, stock, copies, fmt):
         raise ValueError(tr("Seleziona un profilo ZPL compatibile."))
     if fmt not in ("pdf", "png", "zpl"):
         raise ValueError(tr("Formato non disponibile."))
-    pages = [render(label, stock) for label in labels]
+    pages = (render(label, stock, high_resolution=fmt == "png") for label in labels)
     out = BytesIO()
     if fmt == "zpl":
         return b"".join(_zpl(page, copies) for page in pages), "application/octet-stream", "zpl"
@@ -257,7 +361,7 @@ def export(labels, stock, copies, fmt):
         _pdf(pages, stock, copies, out)
         return out.getvalue(), "application/pdf", "pdf"
     if count == 1:
-        return png(pages[0], stock), "image/png", "png"
+        return png(next(pages), stock), "image/png", "png"
     with ZipFile(out, "w") as archive:
         for index, page in enumerate(pages):
             data = png(page, stock)

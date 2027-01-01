@@ -126,8 +126,9 @@ def exercise(browser, width, height):
     place_url = page.url
     page.get_by_role("link", name="Esporta etichetta").click()
     expect(page.locator("#proof-img")).to_be_visible()
-    expect(page.locator("#proof-img")).to_have_js_property("naturalWidth", 400)
-    expect(page.locator("#proof-img")).to_have_js_property("naturalHeight", 240)
+    expect(page.locator("#proof-img")).to_have_js_property("naturalWidth", 1200)
+    expect(page.locator("#proof-img")).to_have_js_property("naturalHeight", 720)
+    expect(page.locator("#print-size")).to_contain_text("1200 × 720 px · 609 dpi")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     with page.expect_download() as label:
         page.click('[data-export="png"]')

@@ -17,7 +17,7 @@
 #print-studio :is(input,select) { width:100%; min-width:0; text-overflow:ellipsis; padding:12px 10px; border-radius:10px; }
 #print-studio input[type=checkbox] { width:19px; height:19px; flex:none; }
 .paper { border-radius:14px; margin-top:20px; padding:clamp(15px,2vw,35px); display:grid; place-items:center; min-height:200px; color:var(--muted); background:radial-gradient(#becdc1 .85px,transparent 1px) 0 0/14px 14px,#edf1e9; }
-#proof-img { display:block; image-rendering:pixelated; max-width:100%; max-height:320px; background:white; box-shadow:0 3px 12px #19453821; }
+#proof-img { display:block; image-rendering:auto; max-width:100%; max-height:320px; background:white; box-shadow:0 3px 12px #19453821; }
 .proof-meta { font:13px/1.4 Mono,monospace; text-align:center; color:var(--muted); margin:10px 0; }
 #print-error { color:var(--danger); }
 #print-picker { background:var(--panel); color:var(--text); border:0; padding:24px; width:min(580px,94vw); max-height:88dvh; border-radius:20px; }

@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.12
-- Build: 2027010101
+- Versione corrente: 0.1.13
+- Build: 2027010102
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -386,3 +386,8 @@ Verificare il primo carico da Modifica giacenza oltre all’inserimento da Aggiu
 - Importazione esplicita da Lettore con Amazon.it e sei plugin facoltativi. Il server riconosce le foto localmente. Ricerca e importazione usano solo il catalogo scelto, con identificativi verificati o scelta dell’operatore. Prove ripetibili con pagine sintetiche. Le pagine reali possono cambiare o richiedere l’intervento dell’utente.
 - Scarico di più articoli e lotti in un’unica transazione dopo conferma. Selettore dei seriali e conteggio separato dei pezzi privi di seriale. Le rettifiche manuali in diminuzione richiedono conferma. Trasferimento con destinazione da QR, Code 128 o elenco.
 - La migrazione 0.1.12-001 aggiunge purchase_url alle giacenze. I suggerimenti considerano la frequenza e sono riservati a chi può scrivere. I lotti divisi conservano il riferimento. Verificare sempre il ripristino su un ambiente separato.
+
+## 0.1.13 · 2027010102
+
+- Le etichette distribuiscono nome, riferimento e dettagli su più righe. Se lo spazio è insufficiente anche con la dimensione minima, suggeriscono di aumentare il formato o ridurre i margini.
+- PNG e anteprima usano almeno 600 dpi con antialiasing sui caratteri. Sulla B3S da 203 dpi un rotolo da 50 × 30 mm produce 1200 × 720 px a 609 dpi. PDF e ZPL mantengono la griglia della stampante. Verificare sempre una prova fisica sul rotolo effettivo.

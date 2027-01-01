@@ -167,7 +167,7 @@
         image.src = result.image;
         image.hidden = false;
         byId('proof-empty').hidden = true;
-        byId('print-size').textContent = mm+' · '+result.size.join(' × ')+tr(' px · ')+f.dpi.value+tr(' dpi · ')+symbol;
+        byId('print-size').textContent = mm+' · PNG '+result.size.join(' × ')+tr(' px · ')+result.png_dpi+tr(' dpi · ')+symbol;
         byId('print-value').textContent = result.payload;
         buttons.forEach(b => b.disabled = exporting);
         const prefs = {};

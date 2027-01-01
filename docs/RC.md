@@ -214,3 +214,10 @@ Riproduzione su PostgreSQL con due worker e dati sintetici, a 390 e 1440 pixel. 
 - Try mixed lots and two articles. Test duplicate serials, more loose units than available and a changed second lot. No line may be applied on rejection. Retry a successful request with its stale revision and verify the counts remain unchanged. Reducing a lot to zero by scanner keeps its documentation.
 - Verify that purchase URL suggestions are ranked by count, escape pattern characters and respect writer access. Check the URL after a partial transfer and after PostgreSQL restore. Before a site update, restore the previous backup to isolated storage, compare lots and serials, and check the new column without opening any private document.
 - Compare the two image manifests and OCI revision to the successful CI run. Preserve all earlier version tags. No deployment is involved.
+
+## 0.1.13 · Build 2027010102
+
+- Run `python -m pytest -q tests/test_print_labels.py`. Cover every preset at printer resolution. Read high-resolution QR, Data Matrix and Code 128 PNGs with ZXing on all six profiles, including rotated stock. Check the physical density metadata, barcode pixels, preview and download identity, access controls, ZIP order, PDF geometry and ZPL raster.
+- Capture the actual Cairo text operations for names over 160 characters, unbroken codes and location paths. Check the reconstructed fields, margins, line separation and overfull error. Check a short name as well as a long one on the same stock.
+- Run `scripts/browser_smoke.py` on a disposable instance for desktop and phone. Confirm that the default 50 × 30 mm B3S preview reports a 1200 × 720 PNG at 609 dpi and the printer setting stays at 203 dpi.
+- Site validation is separate. Import the original PNG at the selected size without cropping, print one proof and read the complete code on the intended device. Check actual text legibility and margins before printing a series.

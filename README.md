@@ -1,6 +1,10 @@
 # Store Organizer
 
-Store Organizer **0.1.12** (build **2027010101**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+Store Organizer **0.1.13** (build **2027010102**) manages inventory with Flask and Gunicorn. Open **Admin → Intelligenza artificiale** to install an optional CPU vision model in the existing Linux amd64 container or configure a remote provider. The embedded runtime ships in the image. Verified model files download separately to persistent storage. OCR, barcode and QR recognition work offline without weights.
+
+## Readable labels in 0.1.13
+
+Names, reference codes and details wrap over as many lines as needed. The layout fits the largest text it can and warns when the complete text would be too small. Preview, sharing, PNG downloads and ZIP files use the same anti-aliased lettering with solid barcode modules. Each printer dot spans an integer number of pixels at 600 dpi or above. On the B3S select 203 dpi and a 50 × 30 mm roll for a 1200 × 720 PNG at 609 dpi. PDF and ZPL retain native printer resolution and use the same wrapping rules.
 
 ## Barcode intake and stock movements in 0.1.12
 
@@ -26,7 +30,7 @@ The new landing page shows stock, movements, locations and reorder priorities. O
 
 ## Roll labels and printer profiles
 
-Open **Etichette** or **Esporta etichetta** on an item, location or batch. Select a roll, check the preview and scan a proof in **Lettore**. The default is NIIMBOT B3S at 50 × 30 mm and 203 dpi. Import the monochrome PNG into the NIIMBOT app and connect over Bluetooth from the phone. For Brother QL, DYMO LabelWriter and other printers use the actual-size PDF with the matching driver. Zebra-compatible printers can also use the raster ZPL download. Multiple images download as a numbered ZIP.
+Open **Etichette** or **Esporta etichetta** on an item, location or batch. Select a roll, check the preview and scan a proof in **Lettore**. The default is NIIMBOT B3S at 50 × 30 mm and 203 dpi. Import the high-resolution grayscale PNG into the NIIMBOT app and connect over Bluetooth from the phone. For Brother QL, DYMO LabelWriter and other printers use the actual-size PDF with the matching driver. Zebra-compatible printers can also use the raster ZPL download. Multiple images download as a numbered ZIP.
 
 Choose QR, Data Matrix or Code 128. Custom dimensions use roll width then feed length, excluding any gap. The read-only workflow does not contact a printer or change stock. Confirm media and margins on the actual device. Native Python installs require Cairo and DejaVu Sans (Debian packages `libcairo2` and `fonts-dejavu-core`), included in the Docker image. See the [operator guide](docs/user_guide.md) for a step-by-step test.
 
@@ -50,13 +54,13 @@ Camera and gallery open a side-by-side preview on mobile and desktop. Tap the pr
 
 ## Recover a PostgreSQL pod during a location upgrade
 
-If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.12` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
+If startup fails on an integer `location_id` or a missing `locations.norm`, back up the full PostgreSQL database and persistent files first. Keep the existing volumes and settings. Set the image to `desalvo/store-organizer:0.1.13` in the existing deployment manager. Verify the running image, `/ready`, stock balances and shelf links.
 
 The upgrade preserves the earlier directory as `legacy_locations` and integer batch keys in `legacy_location_id`. It imports `place`, `position`, `notes` and `qr_code`, including empty shelves. The reader resolves unambiguous old QR values locally. Batch links use the shelf number or the recorded path when a reference is missing or inconsistent. Review any unresolved assignments. The application archive restores the active directory and historical batch numbers. Keep a database backup for the original table and constraints.
 
 ## Aggiornamento dell’applicazione
 
-Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.12` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
+Conserva i volumi, il Secret applicativo e l’Ingress. Dopo un backup verificato aggiorna l’immagine a `desalvo/store-organizer:0.1.13` con il gestore già in uso. Per il plugin interno controlla lo spazio su `/app/data` e la RAM del pod. Da **Admin → Intelligenza artificiale** scegli Q4 e premi **Installa e attiva**. Quando il motore è pronto usa **Prova il motore attivo**. Il [manuale amministratore](docs/admin_guide.md#plugin-ai-e-provider-esterni) spiega aggiornamento, rimozione e credenziali.
 
 ## Operations and reporting
 
@@ -341,7 +345,7 @@ python3 scripts/helm-wizard.py --from-archive ~/store-organizer.tar.gz
 python3 scripts/helm-wizard.py --check store-plan
 ```
 
-La chart usa l’immagine 0.1.12. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
+La chart usa l’immagine 0.1.13. Con il wizard, `--vision` installa il modello nel pod dello store, `--vision-mode service` usa il servizio separato e `--vision-mode external` consente di scegliere il provider dalla GUI. Controlla la pubblicazione su Docker Hub prima del passaggio. Il wizard mantiene i PVC e il Secret precedenti. Usa un solo gestore per le stesse risorse.
 
 ## Kubernetes · Servizio AI separato facoltativo
 
@@ -357,7 +361,7 @@ Questa procedura mantiene l'immagine applicativa e i dati. Per tornare alla moda
 
 ## Kubernetes: Docker Hub o immagine locale
 
-I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.12`. Per una nuova installazione esegui questi passaggi.
+I manifest Kubernetes in `k8s/base/deployment.yaml` e `k8s/kustomization.yaml` usano `desalvo/store-organizer:0.1.13`. Per una nuova installazione esegui questi passaggi.
 
 ```bash
 # Configurare prima il Secret a partire da k8s/secret.example.yaml

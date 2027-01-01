@@ -522,6 +522,31 @@
   {
     "id": "SO-046",
     "title": "Verify the authorized 0.1.12 push, full CI, Docker Hub tags and OCI revision",
+    "status": "done",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53066958202"
+    ]
+  },
+  {
+    "id": "SO-047",
+    "title": "Wrap complete label captions over multiple lines, render high-resolution grayscale PNGs with solid barcode modules and update the preview, manuals and release checks for 0.1.13.",
+    "status": "done",
+    "evidence": [
+      "app/label_print.py",
+      "app/label_routes.py",
+      "app/static/js/print_labels.js",
+      "app/static/css/print_labels.css",
+      "app/templates/print_labels.html",
+      "tests/test_print_labels.py",
+      "scripts/browser_smoke.py",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-048",
+    "title": "Verify the authorized 0.1.13 push, full CI, Docker Hub tags and OCI revision",
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",

@@ -1,6 +1,9 @@
 from base64 import b64decode
 from io import BytesIO
 import re
+from struct import unpack_from
+
+import cairocffi as cairo
 from zipfile import ZipFile
 
 import cv2
@@ -17,7 +20,7 @@ API = "/api/print-labels"
 
 def decode(raw):
     image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_GRAYSCALE)
-    assert set(np.unique(image)) == {0, 255}
+    assert image.min() == 0 and image.max() == 255
     result = zx.read_barcode(image)
     assert result is not None
     return image, result.text
@@ -65,7 +68,10 @@ def test_export_read_back_and_permissions(login, app, symbol):
         image, payload = decode(response.data)
         assert preview["payload"] == payload
         if "width" not in options:
-            assert image.shape == (240, 400)
+            assert image.shape == (720, 1200)
+            assert preview["size"] == [1200, 720] and preview["png_dpi"] == 609
+            assert np.any((image > 0) & (image < 255))
+            assert unpack_from(">IIB", response.data, response.data.index(b"pHYs")+4) == (23976, 23976, 1)
         choices = client.post("/api/reader", headers=headers, data={"photo": (BytesIO(response.data),"e.png")})
         assert choices.json["choices"] == [payload]
         result = client.post("/api/reader", headers=headers, data={"code":payload})
@@ -125,3 +131,69 @@ def test_reject_invalid_or_stale_job_and_dense_bars(login):
     locations.save(locations.fields(old["uid"]))
     for code in ("STORE-ORGANIZER-LOCATION:"+old["uid"],"SOA:Missing","SOB:555"):
         assert client.post("/api/reader",headers=headers,data={"code":code,"mode":"intake"}).status_code==404
+
+
+@pytest.mark.parametrize("printer,dpi,w,h,symbol,flip,scale", [
+    ("b3s", 203, 50, 30, "qr", "0", 3),
+    ("niimbot", 203, 14, 40, "dm", "1", 3),
+    ("brother", 300, 29, 90, "128", "0", 2),
+    ("dymo", 300, 36, 89, "qr", "1", 2),
+    ("zebra", 600, 40, 30, "dm", "1", 1),
+    ("other", 180, 50, 50, "qr", "0", 4),
+])
+def test_hd_preserves_solid_native_modules(printer, dpi, w, h, symbol, flip, scale):
+    label = Label("article", "ABC12", "Unità di controllo", "ABC12", "Serie 8")
+    stock = Stock.parse(dict(printer=printer, width=w, height=h, dpi=dpi, symbol=symbol, flip=flip))
+    raw, _, _ = export([label], stock, 1, "png")
+    image, payload = decode(raw)
+    assert payload == label.payload(symbol)
+    assert image.shape[::-1] == tuple(s * scale for s in stock.size)
+    ppm = round(dpi * scale / .0254)
+    assert unpack_from(">IIB", raw, raw.index(b"pHYs")+4) == (ppm, ppm, 1)
+    assert np.any((image > 0) & (image < 255))
+    # Compare every pixel of the decoded symbol's bounding box with the print grid.
+    native = render(label, stock)
+    box = zx.read_barcode(image).position
+    corners = [box.top_left, box.top_right, box.bottom_left, box.bottom_right]
+    x, y = min(p.x for p in corners), min(p.y for p in corners)
+    right, bottom = max(p.x for p in corners), max(p.y for p in corners)
+    assert right > x and bottom > y
+    enlarged = np.repeat(np.repeat(~native, scale, axis=0), scale, axis=1)
+    assert np.array_equal(image[y:bottom, x:right], enlarged[y:bottom, x:right] * 255)
+
+
+@pytest.mark.parametrize("symbol,width,height", [("qr", 50, 30), ("dm", 40, 40), ("128", 60, 40)])
+@pytest.mark.parametrize("hd", [False, True])
+def test_caption_wraps_every_field_without_clipping(monkeypatch, symbol, width, height, hd):
+    label = Label("article", "T24", "Alimentatore stabilizzato per sistemi di automazione "
+                  "industriale con protezione contro sovratensione e cortocircuito "
+                  "per l’installazione in quadri elettrici e unità di controllo",
+                  "ABCDEF0123456789"*3, "Magazzino centrale / Scaffale dodici / Ripiano alto")
+    stock = Stock.parse(dict(symbol=symbol, width=width, height=height))
+    lines = []
+    show = cairo.Context.show_text
+
+    def capture(ctx, line):
+        x, y = ctx.get_current_point()
+        xb, yb, w, h, *_ = ctx.text_extents(line)
+        assert -.01 <= x+xb and x+xb+w <= stock.size[0]-2*stock.dots(stock.margin)+.01
+        assert -.01 <= y+yb and y+yb+h <= stock.size[1]-2*stock.dots(stock.margin)+.01
+        if lines:
+            assert lines[-1][1] <= y+yb
+        if line != "ARTICOLO":
+            lines.append((line, y+yb+h))
+        return show(ctx, line)
+
+    monkeypatch.setattr(cairo.Context, "show_text", capture)
+    render(label, stock, high_resolution=hd)
+    assert len(lines) >= 5
+    output = "".join(line for line, _ in lines)
+    assert output.replace(" ", "") == (label.title+label.reference+label.detail).replace(" ", "")
+    if symbol == "qr":
+        assert " ".join(line for line, _ in lines).startswith(label.title)
+
+
+def test_overfull_caption_does_not_silently_truncate():
+    label = Label("article", "T24", "Circuito " * 500, "T24")
+    with pytest.raises(ValueError, match="stampa leggibile"):
+        export([label], Stock.parse(dict(width=30, height=20)), 1, "png")

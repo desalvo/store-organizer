@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "c2d469c34be7a6800302b847d77c72c07521ac4d",
+  "baseline_source_commit": "4e4190bf0a5fcc3a415ef336b70c15c116b87a74",
   "status": "active",
-  "updated_at": "2027-01-01T02:07:27+01:00",
+  "updated_at": "2027-01-01T03:07:02+01:00",
   "last_agent": "Codex",
-  "summary": "Import scanned items through Amazon.it and six optional stores, scan transfer destinations, confirm multi-lot issues with serial selection and suggest purchase documentation URLs.",
+  "summary": "Wrap complete label captions over multiple lines, render high-resolution grayscale PNGs with solid barcode modules and update the preview, manuals and release checks for 0.1.13.",
   "progress_percent": null,
   "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "All nine jobs for c2d469c passed. Local 0.1.12 checks include the SQLite and PostgreSQL suites, synthetic retailer responses, Chromium desktop and phone, 21 labels, Bandit, Helm 3/4 and PDF links. Verify the exact pushed commit, eight gates, publication and OCI revision after push. Live sites and physical devices were not qualified.",
+  "ci_status": "All nine jobs for 4e4190b passed. Local 0.1.13 checks passed on SQLite and PostgreSQL, Chromium desktop and phone, 21 synthetic labels, Bandit, JavaScript, Helm 3/4 and PDF links. Verify all eight gates, Docker Hub tags and OCI revision for the pushed commit. Actual printers remain untested.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -107,7 +107,8 @@
     "app/static/js/reader.js",
     "app/templates/reader.html",
     "app/templates/_transfer.html",
-    "tests/test_reader_workflows.py"
+    "tests/test_reader_workflows.py",
+    "https://github.com/desalvo/store-organizer/actions/runs/53066958202"
   ],
   "detail_paths": [
     "HANDOFF.md",

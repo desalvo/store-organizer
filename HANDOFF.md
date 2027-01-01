@@ -1,6 +1,12 @@
-# Store Organizer 0.1.12 · build 2027010101
+# Store Organizer 0.1.13 · build 2027010102
 
-GitHub main is authoritative. All nine jobs for [0.1.11 at c2d469c](https://github.com/desalvo/store-organizer/actions/runs/53050543847) passed. Before this push, Docker Hub 0.1.11 and latest both resolved to sha256:f9b1be67f9d375648381eeda595616092e39515a4f05c9524282325d4e8561b0. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.12 checkpoint. The authorization covers main, fixes, full CI and Docker Hub 0.1.12 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+GitHub main is authoritative. All nine jobs for [0.1.12 at 4e4190b](https://github.com/desalvo/store-organizer/actions/runs/53066958202) passed. Docker Hub 0.1.12 and latest were verified at sha256:e2528cc507bcd46ba31fb070432a5fbee577373ce0f0ca35768de2844bc93071. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.13 checkpoint. Authorization covers main, fixes, full CI and Docker Hub 0.1.13 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+
+## Etichette leggibili 0.1.13
+
+- Le righe di nome, riferimento e dettaglio si adattano allo spazio libero. I testi troppo lunghi per la dimensione minima richiedono un rotolo più grande o margini ridotti. Le esportazioni PNG e l’anteprima disegnano i caratteri ad alta risoluzione e mantengono i moduli dei codici allineati alla griglia della stampante. Su B3S 50 × 30 mm a 203 dpi il PNG è di 1200 × 720 pixel a 609 dpi.
+- Verificati in locale 218 test SQLite e 233 PostgreSQL, 25 prove di stampa software incluse, 21 letture sintetiche, Chromium desktop e telefono, Bandit, sintassi JavaScript, Helm 3 e 4, indici e collegamenti PDF. [Riproduzione](docs/RC.md), [utente](docs/user_guide.pdf#page=14), [amministratore](docs/admin_guide.pdf#page=18).
+- Dopo il push verificare i nove job, i manifest di 0.1.13 e latest, il digest precedente e la revisione OCI. Sul posto resta da provare un’etichetta sul rotolo effettivo, verificando testi e lettura dei codici. Nessuna migrazione di schema per questa versione.
 
 ## Lettore e lotti 0.1.12
 

@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.12 · Build 2027010101 · 1 gennaio 2027
+Versione 0.1.13 · Build 2027010102 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -218,12 +218,12 @@ Apri **Etichette** dal menu oppure scegli **Esporta etichetta** in una scheda. L
 1. Premi **Aggiungi**, scegli il tipo e cerca per nome, codice, percorso o tag. Con molti risultati restringi la ricerca. Seleziona le schede e premi **Fine**. Tocca una riga della selezione per vederne l’anteprima. La croce la toglie solo dalla stampa.
 2. Scegli stampante e rotolo. La prima proposta è **NIIMBOT B3S, 50 × 30 mm, 203 dpi**. Per altri rotoli scegli il formato oppure modifica direttamente le misure. La prima misura è la larghezza trasversale. La seconda è la lunghezza lungo l’avanzamento della carta, senza lo spazio fra le etichette. Su carta continua indica la lunghezza desiderata per il taglio.
 3. Controlla margini e orientamento. Il testo si dispone lungo il lato maggiore. Per invertire il verso usa **Ruota di 180°**. Il browser ricorda l’ultimo formato valido sul dispositivo. Ricontrollalo quando cambi rotolo. Selezione e numero di copie sono temporanei.
-4. Scegli **QR** o **Data Matrix** per uno scanner 2D. Per uno scanner lineare usa **Code 128**. I codici lunghi possono richiedere più spazio, soprattutto per le ubicazioni. Se il simbolo è troppo fitto, scegli Data Matrix o un formato più grande. I testi lunghi possono finire con puntini. Il contenuto codificato rimane intero.
-5. Seleziona le copie per ciascuna scheda. Una sola etichetta produce un PNG, più etichette producono uno ZIP di PNG numerati. Il PDF contiene una pagina per copia, nelle misure impostate. Ogni richiesta può comprendere al massimo 50 etichette e 40 megapixel complessivi. Dividi i lavori più grandi.
+4. Scegli **QR** o **Data Matrix** per uno scanner 2D. Per uno scanner lineare usa **Code 128**. I codici lunghi possono richiedere più spazio, soprattutto per le ubicazioni. Se il simbolo è troppo fitto, scegli Data Matrix o un formato più grande. I testi vanno a capo su più righe. Il carattere si riduce solo se serve.
+5. Seleziona le copie per ciascuna scheda. Una sola etichetta produce un PNG, più etichette producono uno ZIP di PNG numerati. Il PDF contiene una pagina per copia, nelle misure impostate. Ogni richiesta può comprendere al massimo 50 etichette e 40 megapixel alla risoluzione di stampa. Dividi i lavori più grandi.
 
 ## Sulla NIIMBOT B3S
 
-Con 50 × 30 mm a 203 dpi il PNG in bianco e nero misura 400 × 240 pixel. Premi **Scarica PNG** o, se il telefono lo offre, **Condividi PNG**. Salva l’immagine nella galleria se necessario. Apri l’app NIIMBOT, collega la B3S via Bluetooth, scegli lo stesso rotolo e inserisci il PNG come immagine. Mantieni le proporzioni e il bordo bianco. Evita filtri, ritagli e schermate dell’anteprima. Prova una copia prima della serie.
+Con 50 × 30 mm e testina da 203 dpi il PNG misura 1200 × 720 pixel a 609 dpi. Premi **Scarica PNG** o, se il telefono lo offre, **Condividi PNG**. Salva l’immagine nella galleria se necessario. Apri l’app NIIMBOT, collega la B3S via Bluetooth, scegli lo stesso rotolo e inserisci il PNG come immagine. Mantieni le proporzioni e il bordo bianco. Evita filtri, ritagli e schermate dell’anteprima. Prova una copia prima della serie.
 
 ## Su altre stampanti
 
@@ -339,7 +339,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ## Controllare il rotolo
 
-**Esempio.** Un rotolo da 50 mm con etichette da 30 mm e uno spazio di 2 mm tra etichette usa il formato 50 × 30 mm. Inserendo 32 mm nel file si includerebbe per errore anche lo spazio. A 203 dpi l’immagine attesa misura 400 × 240 pixel.
+**Esempio.** Un rotolo da 50 mm con etichette da 30 mm e uno spazio di 2 mm tra etichette usa il formato 50 × 30 mm. Inserendo 32 mm nel file si includerebbe per errore anche lo spazio. Il PNG a 609 dpi misura 1200 × 720 pixel.
 
 ## Correzioni prima di stampare in serie
 
