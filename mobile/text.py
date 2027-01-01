@@ -1,0 +1,39 @@
+"""Generate native chrome resources for both builds from the same translations."""
+import json
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+COPY = {
+    'address': ['Server HTTPS', 'HTTPS server', 'Serveur HTTPS', 'HTTPS-Server'],
+    'connect': ['Connetti', 'Connect', 'Connexion', 'Verbinden'],
+    'invalid': ['Indica solo https://host o https://host:porta.', 'Enter only https://host or https://host:port.', 'Indiquez uniquement https://hôte ou https://hôte:port.', 'Nur https://host oder https://host:port eingeben.'],
+    'switch_server': ['Cambiando server perderai sessione e bozze locali. Continuare?', 'Switching servers clears the session and local drafts. Continue?', 'Changer de serveur efface la session et les brouillons locaux. Continuer ?', 'Serverwechsel löscht Sitzung und lokale Entwürfe. Fortfahren?'],
+    'cancel': ['Annulla', 'Cancel', 'Annuler', 'Abbrechen'],
+    'done_button': ['Fine', 'Done', 'Terminer', 'Fertig'],
+    'camera_error': ['Fotocamera o sensore non disponibile. Controlla i permessi o usa il modulo manuale.', 'Camera or sensor unavailable. Check permissions or use manual entry.', 'Caméra ou capteur indisponible. Vérifiez les autorisations ou utilisez la saisie manuelle.', 'Kamera oder Sensor nicht verfügbar. Berechtigungen prüfen oder manuell eingeben.'],
+    'offline': ['Connessione non riuscita. Controlla server, rete e certificato.', 'Connection failed. Check the server, network and certificate.', 'Échec de connexion. Vérifiez le serveur, le réseau et le certificat.', 'Verbindung fehlgeschlagen. Server, Netzwerk und Zertifikat prüfen.'],
+    'prompt_scan': ['Inquadra un codice', 'Aim at a code', 'Visez un code', 'Code erfassen'],
+    'first': ['Pavimento · angolo sinistro', 'Floor · left corner', 'Sol · coin gauche', 'Boden · linke Ecke'],
+    'second': ['Pavimento · angolo destro', 'Floor · right corner', 'Sol · coin droit', 'Boden · rechte Ecke'],
+    'third': ['Pavimento · angolo adiacente al destro', 'Floor · corner next to right corner', 'Sol · coin adjacent au coin droit', 'Boden · nächste Ecke rechts'],
+    'top': ['Soffitto · punto sulla parete', 'Ceiling · point on wall', 'Plafond · point sur le mur', 'Decke · Punkt an der Wand'],
+    'aim': ['Mira con il mirino e tocca qui', 'Aim the crosshair and tap here', 'Visez et appuyez ici', 'Zielen und hier tippen'],
+    'retry': ['Misura non valida. Riprova.', 'Invalid measurement. Try again.', 'Mesure incorrecte. Réessayez.', 'Ungültige Messung. Erneut versuchen.'],
+    'undo_button': ['Indietro','Back','Retour','Zurück'],
+    'home_button': ['Panoramica','Overview','Aperçu','Übersicht'],
+    'save_error': ['Impossibile salvare il file.', 'Cannot save file.', 'Enregistrement impossible.', 'Speichern fehlgeschlagen.'],
+    'camera_notice': ['Per leggere codici, fotografare articoli e misurare stanze.', 'Read codes, photograph items and measure rooms.', 'Lire les codes, photographier les articles et mesurer les pièces.', 'Codes lesen, Artikel fotografieren und Räume vermessen.'],
+    'mic_notice': ['Per la ricerca vocale.', 'For voice search.', 'Pour la recherche vocale.', 'Für die Sprachsuche.'],
+}
+for i, lang in enumerate(['it', 'en', 'fr', 'de']):
+    folder = Path(__file__).parent
+    android = folder / 'android/app/src/main/res' / ('values' if lang == 'en' else 'values-'+lang)
+    apple = folder / 'ios/StoreOrganizer' / (lang+'.lproj')
+    for path in (android, apple):
+        path.mkdir(parents=True, exist_ok=True)
+    (android/'strings.xml').write_text('<resources>\n'+''.join(
+        f'  <string name="{k}">{escape(v[i])}</string>\n' for k,v in COPY.items())+'</resources>\n')
+    strings = {key: json.dumps(v[i],ensure_ascii=False) for key,v in COPY.items()}
+    (apple/'Localizable.strings').write_text(''.join(f'"{k}" = {v};\n' for k,v in strings.items()))
+    (apple/'InfoPlist.strings').write_text(f'"NSCameraUsageDescription" = {strings["camera_notice"]};\n'
+                                           f'"NSMicrophoneUsageDescription" = {strings["mic_notice"]};\n')

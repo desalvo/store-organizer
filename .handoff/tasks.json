@@ -721,10 +721,23 @@
   {
     "id": "SO-060",
     "title": "Verify the authorized 0.1.18 commit, eight CI checks, Docker Hub tags and OCI revision",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
-      ".github/publish-docker.sh"
+      ".github/publish-docker.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53133149336"
+    ]
+  },
+  {
+    "id": "SO-061",
+    "title": "Compile native clients and check server integration for 0.1.19",
+    "status": "in_progress",
+    "evidence": [
+      "mobile/README.md",
+      "mobile/ios/project.yml",
+      "mobile/android/app/build.gradle",
+      "mobile/text.py",
+      ".github/workflows/ci.yml"
     ]
   }
 ]

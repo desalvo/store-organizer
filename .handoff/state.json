@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "288c1ed91414f5cefde818bbe2ff119f8fb82b8c",
+  "baseline_source_commit": "0021d87b6534d7c321ff741653fd13b1510efe39",
   "status": "active",
-  "updated_at": "2027-01-01T12:38:04+01:00",
+  "updated_at": "2027-01-01T12:59:36+01:00",
   "last_agent": "Codex",
-  "summary": "Add web AR, multi-floor 3D mapping, spatial APIs, in-container geometry and recoverable plugin data.",
+  "summary": "Build server-backed mobile clients with local room and barcode capture.",
   "progress_percent": null,
-  "progress_basis": "Eight verification jobs and the authorized Docker Hub publication. Site checks are separate.",
-  "ci_status": "All nine jobs for 0.1.17 at 288c1ed passed. 0.1.18 tested locally on SQLite and PostgreSQL 16, QR, WebKit and Chromium, worker and isolated restore. Check eight verification jobs and Docker Hub on the exact new commit. No live site or physical phone check.",
+  "progress_basis": "Ten verification jobs before Docker Hub publication. Live hardware and site checks are separate.",
+  "ci_status": "All nine jobs for 0.1.18 passed. Docker Hub revision verified. First mobile compilation pending, no 0.1.19 publication requested by this checkpoint.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -163,7 +163,12 @@
     "app/restore_files.py",
     "tests/test_spatial.py",
     "scripts/browser_spatial.py",
-    "https://github.com/desalvo/store-organizer/actions/runs/53125229978"
+    "https://github.com/desalvo/store-organizer/actions/runs/53125229978",
+    "https://github.com/desalvo/store-organizer/actions/runs/53133149336",
+    "mobile/README.md",
+    "mobile/ios/project.yml",
+    "mobile/android/app/build.gradle",
+    "mobile/text.py"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -306,7 +311,11 @@
     "app/backup.py",
     "app/restore_files.py",
     "tests/test_spatial.py",
-    "scripts/browser_spatial.py"
+    "scripts/browser_spatial.py",
+    "mobile/README.md",
+    "mobile/ios/project.yml",
+    "mobile/android/app/build.gradle",
+    "mobile/text.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

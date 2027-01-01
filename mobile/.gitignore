@@ -1,0 +1,11 @@
+**/build/
+**/.gradle/
+**/local.properties
+*.xcodeproj/
+*.xcuserstate
+DerivedData/
+android/app/src/main/res/values*/
+ios/StoreOrganizer/*.lproj/
+ios/StoreOrganizer/Assets.xcassets/
+*.apk
+*.aab

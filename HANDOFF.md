@@ -1,6 +1,10 @@
-# Store Organizer 0.1.18 · build 2027010107
+# Store Organizer 0.1.19 · build 2027010108
 
-GitHub main is authoritative. All nine jobs for [0.1.17 at 288c1ed](https://github.com/desalvo/store-organizer/actions/runs/53125229978) passed. Docker Hub 0.1.17 and latest were verified at sha256:4c108b922747858a75a590945f9ad8d76bcb56274825dcd55a17caf1d4f21367. Check [Actions](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml?query=branch%3Amain) for the exact 0.1.18 commit. Authorization covers main, fixes, full CI and Docker Hub 0.1.18 and latest after eight checks pass. No Git tag, GitHub Release, deployment or cluster access.
+GitHub main is authoritative. [CI for 0021d87b](https://github.com/desalvo/store-organizer/actions/runs/53133149336). All nine jobs for 0.1.18 passed. Docker Hub revision verified. First mobile compilation pending, no 0.1.19 publication requested by this checkpoint. Authorization covers main, fixes, full CI including macOS and Linux, test artifacts and Docker Hub 0.1.19 and latest only after all checks pass. No Git tag, GitHub Release, deployment, app store or cluster access.
+
+## Mobile 0.1.19
+
+Native clients target a user-selected HTTPS server. Server integration and device session handling follow this build checkpoint. See [mobile](mobile/README.md).
 
 ## Magazzino AR, 3D Mapper e backup 0.1.18
 

@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'eu.desalvo.store'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'eu.desalvo.storeorganizer'
+        minSdk 26
+        targetSdk 35
+        versionCode 19
+        versionName '0.1.19'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation 'com.google.ar:core:1.48.0'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    testImplementation 'junit:junit:4.13.2'
+}
