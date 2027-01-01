@@ -96,7 +96,15 @@ public final class StoreActivity extends Activity {
         url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
         url.setText(base==null?"https://":base);
         url.setSelection(url.length());
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.address).setView(url)
+        LinearLayout prompt=new LinearLayout(this);
+        prompt.setOrientation(LinearLayout.VERTICAL);
+        int inset=Math.round(16*getResources().getDisplayMetrics().density);
+        prompt.setPadding(inset,0,inset,0);
+        prompt.addView(url);
+        new Welcome(this).addTo(prompt);
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(prompt);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.address).setView(scroll)
             .setPositiveButton(R.string.connect,null).setNegativeButton(R.string.cancel,null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String value=Server.configure(url.getText().toString().trim());

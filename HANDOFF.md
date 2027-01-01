@@ -1,6 +1,14 @@
-# Store Organizer 0.1.23 · build 2027010112
+# Store Organizer 0.1.24 · build 2027010113
 
-## Current cycle · 0.1.23 · build 2027010112
+## Android, iPhone and iPad
+
+From the server prompt open Try demo or Manuals and info. No login is needed. The two example warehouses reset on close. The live inventory still requires a trusted server. See the [mobile guide](docs/mobile_guide.md), [PDF](docs/mobile_guide.pdf), [public reader](https://desalvo.github.io/store-organizer/manuali/) and [verification procedure](docs/RC.md). The installed version comes from the native package.
+
+The [0.1.23 run](https://github.com/desalvo/store-organizer/actions/runs/53207030042) on 30a29ac1f24e84e8ccc30a685511dc2efc438e0b passed the ten mandatory checks and Apple policy. Verified mobile artifacts and unsigned candidate 68.1 (SHA-256 of candidate.zip 18ffa36b2281bb91f24aa04bc60b672f7f704140d618fa00f7d5928dd73af89e). The first attempt failed credential validation before export. The second attempt left the queue without a runner. The third signed and uploaded 0.1.23 (68.1) to internal TestFlight after owner approval. Check processing, group access and installation separately.
+
+Local 0.1.24 checks include two Android sample tests, four resource languages, Apple export policy and 13 synthetic tests, PDF inspection, HTML link and inventory checks, search and navigation at 360 and 1280 pixels. Confirm the full CI on the incoming commit. The eleven required jobs gate Pages publication and the protected TestFlight request. Review each new candidate in apple-testflight. Only internal testing is in scope. No public submission, Docker publication, Git tag or cluster deployment. Keep using the published 0.1.22 server.
+
+## Previous · 0.1.23 · build 2027010112
 
 [0.1.22 on main](https://github.com/desalvo/store-organizer/actions/runs/53168022688) passed the ten checks and publication on 450aa8d. Both mobile archives were inspected. Published Docker Hub digest for 0.1.22 and latest at verification was `sha256:7f6db5e996dec8aa1f4ec4360be1bd5ea5ff8f02bd569d01960b31c2ebf93527`. Keep that image until separately authorized publication.
 

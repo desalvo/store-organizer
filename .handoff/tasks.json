@@ -1030,7 +1030,41 @@
       "mobile/ios/apple_gate.py",
       "https://github.com/desalvo/store-organizer/actions/runs/53199489373",
       ".github/workflows/ci.yml",
-      "mobile/ios/testflight.py"
+      "mobile/ios/testflight.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/53207030042"
+    ]
+  },
+  {
+    "id": "SO-083",
+    "title": "Implement isolated Android demo, version and manual links before sign-in on both platforms and the four HTML and PDF guides",
+    "status": "done",
+    "evidence": [
+      "mobile/android/app/src/main/java/eu/desalvo/store/Samples.java",
+      "mobile/android/app/src/main/java/eu/desalvo/store/Welcome.java",
+      "mobile/android/app/src/test/java/eu/desalvo/store/SamplesTest.java",
+      "mobile/android/check_mobile.py",
+      "mobile/ios/StoreOrganizer/About.swift",
+      "mobile/ios/StoreOrganizerUITests/ServerTests.swift",
+      "mobile/text.py",
+      "docs/mobile_guide.md",
+      "docs/mobile_guide.pdf",
+      "scripts/build_manuals.py",
+      "scripts/check_manuals.py",
+      "scripts/browser_manuals.py",
+      "docs/site/style.css",
+      "docs/site/reader.js",
+      ".github/workflows/ci.yml",
+      "docs/RC.md"
+    ]
+  },
+  {
+    "id": "SO-084",
+    "title": "Verify all eleven checks, public Pages navigation and the approved 0.1.24 internal TestFlight request",
+    "status": "in_progress",
+    "evidence": [
+      "docs/RC.md",
+      ".github/workflows/ci.yml",
+      "mobile/ios/TESTFLIGHT.md"
     ]
   }
 ]

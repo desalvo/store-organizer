@@ -1,5 +1,21 @@
 # Store Organizer · Verifiche prima della pubblicazione
 
+## 0.1.24 · build 2027010113
+
+- Follow the [mobile guide](mobile_guide.md). On a clean launch check both entries without entering a server. Verify that L-201 edits affect only the second sample warehouse, closing the demo discards them, and the server field stays unchanged. Check creator, repository, version and build number on each platform. The Xcode simulator uses build 24. A TestFlight candidate uses the CI build number.
+- Run the Android unit tests and API 35 emulator in the Android job. Run the iOS simulator checks and all existing archive, consent and signing safeguards. Verify camera and measurement behaviour separately on real hardware.
+- For a local Pages build use Pandoc, Python 3.12 and Playwright with Chromium. From the repository root run the following in a shell.
+
+```bash
+site=$(mktemp -d)
+python3 scripts/build_manuals.py "$site"
+python3 scripts/check_manuals.py "$site"
+python3 scripts/browser_manuals.py "$site"
+```
+
+- In repository Settings → Pages select GitHub Actions. Only a push to main of this repository can deploy. The site contains four complete manuals from public Markdown, the matching PDFs, reader assets and two indexes. Check the [live site](https://desalvo.github.io/store-organizer/manuali/) without login after all eleven required jobs. Apple approval is separate. Keep Docker Hub at 0.1.22 until a separately requested release.
+- The [0.1.23 baseline](https://github.com/desalvo/store-organizer/actions/runs/53207030042) passed ten required checks. Compare 278 SQLite tests, 293 PostgreSQL tests and all five reader sets against the scores below, including skipped and unread cases.
+
 ## 0.1.23 · build 2027010112
 
 - In mobile/ios run `python3 check_release.py` and `python3 -m unittest -v check_testflight`. Synthetic tests cover the signed export policy, changed source, approvals, branch restrictions, malicious archive paths, versioning, manifest validation, missing credentials and simulated success and failure with key cleanup.

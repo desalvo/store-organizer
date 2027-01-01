@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.23 · Build 2027010112 · 1 gennaio 2027
+Versione 0.1.24 · Build 2027010113 · 1 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -23,6 +23,10 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 15 · Assegnazioni e acquisti
 - 16 · Magazzino AR e 3D Mapper
 - 17 · App e misure sul campo
+- Appendice · Cataloghi e misure
+- Appendice · Più magazzini
+- Appendice · La beta su iPhone e iPad
+- Appendice · Demo e manuali sul telefono
 
 ## 01 · Primi passi
 
@@ -612,3 +616,25 @@ Cerca USB-C-2M oppure L-201. Usa i tasti meno e più per variare la quantità de
 ### Torna al tuo server
 
 Tocca Fine. I dati della demo vengono eliminati e la connessione già configurata rimane invariata. Per usare i dati reali scegli Server HTTPS e indica il server fornito dall’amministratore. Verifica il magazzino attivo prima di registrare movimenti.
+
+## Appendice · Demo e manuali sul telefono
+
+### Prova la demo senza account
+
+Su Android, iPhone o iPad apri Server HTTPS e tocca Prova la demo. Lascia vuoto l’indirizzo. Puoi provare l’inventario anche in modalità aereo. Il server eventualmente già salvato rimane invariato.
+
+### Trova un cavo in due magazzini
+
+Default contiene 16 unità in tutto. Cerca USB-C-2M per vedere i 12 cavi nel lotto L-101. Passa a Laboratorio con la stessa ricerca. Qui il lotto è L-201 e ci sono 3 cavi nella posizione C07.
+
+### Simula un prelievo
+
+Premi il meno accanto al lotto L-201. Il totale filtrato scende a 2. Cancella la ricerca per vedere tutte le 22 unità rimaste in Laboratorio. Ripristina esempi riporta entrambi i magazzini allo stato iniziale. Con Fine le prove vengono cancellate.
+
+### Apri i manuali
+
+In Server HTTPS scegli Manuali e informazioni. Con una connessione a Internet apri nel browser la guida per le app, il manuale utente, il manuale amministratore o la guida AgID. Cerca una parola e apri un capitolo dall’indice. Scarica il PDF per leggerlo anche senza rete.
+
+### Identifica la tua app
+
+Nella stessa schermata trovi il creatore Alessandro De Salvo, il collegamento al progetto e la versione con il numero di build dell’app installata. Se segnali un problema, indica anche il dispositivo e il sistema operativo. Ometti dati personali e credenziali.

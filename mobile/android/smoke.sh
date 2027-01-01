@@ -54,6 +54,8 @@ for i in {1..15}; do
      adb exec-out cat /sdcard/screen.xml > "$dump" && python3 check_prompt.py "$dump"; then
     check_crash
     echo "Store Organizer HTTPS prompt visible"
+    python3 check_mobile.py
+    check_crash
     exit 0
   fi
   adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' || true

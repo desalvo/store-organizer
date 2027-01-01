@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.23
-- Build: 2027010112
+- Versione corrente: 0.1.24
+- Build: 2027010113
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -451,3 +451,9 @@ I backup comprendono sorgenti applicativi, plugin e pacchetti dichiarativi conse
 - Demo iOS isolata in memoria. Il server reale richiede sempre HTTPS e credenziali valide.
 - Job iOS senza credenziali. Il job protetto TestFlight accetta solo main approvato dal proprietario, con archivio verificato e profilo automatico. Seguire mobile/ios/TESTFLIGHT.md. Confermare a parte l’elaborazione Apple e l’accesso del gruppo.
 - Nessun invio pubblico o aggiornamento del cluster. Il riferimento server pubblicato rimane 0.1.22 fino a verifica di un nuovo rilascio Docker Hub.
+
+## 0.1.24 · 2027010113
+
+- Su Android, iPhone e iPad mantenere disponibili Prova la demo e Manuali e informazioni alla richiesta del server, senza autenticazione. La demo conserva soltanto in memoria gli esempi dei due magazzini. Versione e build provengono dal pacchetto installato.
+- Manuali pubblici in italiano per app, utente, amministratore e produzione AgID. Aggiornare insieme Markdown e PDF. Generare le pagine con scripts/build_manuals.py, eseguire i controlli in docs/RC.md e verificare la navigazione a 360 e 1280 pixel.
+- La pubblicazione GitHub Pages richiede undici controlli superati su main. La beta interna è soggetta ad approvazione separata su apple-testflight. La distribuzione server resta alla 0.1.22.

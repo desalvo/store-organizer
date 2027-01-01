@@ -35,5 +35,16 @@ final class ServerTests: XCTestCase {
         app.buttons["HTTPS server"].tap()
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertFalse(connect.isEnabled)
+        app.alerts.buttons["Manuals and info"].tap()
+        let version = app.staticTexts["app-version"]
+        XCTAssertTrue(version.waitForExistence(timeout: 15))
+        XCTAssertTrue(version.label.contains("0.1.24"))
+        XCTAssertTrue(version.label.contains("Build 24"))
+        XCTAssertTrue(app.staticTexts["Creator · Alessandro De Salvo"].exists)
+        for name in ["app", "user", "admin", "agid"] {
+            XCTAssertTrue(app.descendants(matching: .any)["manual-" + name].waitForExistence(timeout: 5))
+        }
+        app.buttons["about-close"].tap()
+        XCTAssertTrue(app.buttons["HTTPS server"].waitForExistence(timeout: 10))
     }
 }

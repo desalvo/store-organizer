@@ -117,6 +117,13 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
             })
             self.present(demo, animated: true)
         })
+        alert.addAction(UIAlertAction(title: tr("about_title"), style: .default) { [weak self] _ in
+            guard let self else { return }
+            let about = UIHostingController(rootView: AboutStore { [weak self] in
+                self?.dismiss(animated: true)
+            })
+            self.present(about, animated: true)
+        })
         present(alert,animated:true)
     }
     private func change(_ url: String) {

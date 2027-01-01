@@ -1,8 +1,8 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.23 · Build 2027010112 · 1 gennaio 2027
+Versione 0.1.24 · Build 2027010113 · 1 gennaio 2027
 
-La 0.1.23 identifica i sorgenti. Per il server usa l’immagine pubblicata 0.1.22 fino alla verifica di una nuova pubblicazione. La beta iOS funziona con il server 0.1.22.
+La 0.1.24 identifica i sorgenti. Per il server usa l’immagine pubblicata 0.1.22 fino alla verifica di una nuova pubblicazione. La beta iOS funziona con il server 0.1.22.
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -27,6 +27,10 @@ Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 - 17 · Assegnazioni e acquisti
 - 18 · Mappe 3D e ripristino
 - 19 · Accesso mobile e rilievi
+- Appendice · API e applicazioni mobili
+- Appendice · Magazzini e assegnazioni
+- Appendice · TestFlight interno
+- Appendice · Demo e documentazione mobile
 
 ## 01 · Amministrazione e accessi
 
@@ -120,7 +124,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.23 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.24 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -966,7 +970,7 @@ Archivia conserva il contenuto e rimuove le assegnazioni. Dopo Ripristina assegn
 
 ### Separa la beta dal server
 
-La versione 0.1.23 identifica i sorgenti. Per il server usa l’immagine pubblicata 0.1.22 fino alla verifica di una nuova pubblicazione. La beta iOS funziona con il server 0.1.22. La demo usa esclusivamente dati di esempio in memoria.
+La versione 0.1.24 identifica i sorgenti. Per il server usa l’immagine pubblicata 0.1.22 fino alla verifica di una nuova pubblicazione. La beta iOS funziona con il server 0.1.22. La demo usa esclusivamente dati di esempio in memoria.
 
 ### Prepara Apple
 
@@ -982,4 +986,26 @@ Imposta APPLE_TEAM_ID, ASC_KEY_ID e ASC_ISSUER_ID come variabili dell’ambiente
 
 ### Controlla la build
 
-In Actions avvia Store Organizer CI su main con TestFlight selezionato. Dopo i dieci controlli verifica commit e build prima di approvare. Controlla elaborazione e gruppo in App Store Connect. La pubblicazione pubblica richiede una nuova build separata.
+In Actions avvia Store Organizer CI su main con TestFlight selezionato. Dopo gli undici controlli verifica commit e build prima di approvare. Controlla elaborazione e gruppo in App Store Connect. La pubblicazione pubblica richiede una nuova build separata.
+
+## Appendice · Demo e documentazione mobile
+
+### Verifica l’isolamento
+
+Prima di configurare il server prova Android, iPhone e iPad in modalità aereo. Tocca Prova la demo. Passa da Default a Laboratorio, modifica L-201 e chiudi con Fine. Riapri e verifica che le unità in Laboratorio siano di nuovo 23. La prova non cambia i dati reali.
+
+### Controlla versione e assistenza
+
+Apri Manuali e informazioni dalla richiesta del server. Verifica creatore, progetto e build installata. Il numero della beta TestFlight può differire dalla build del server e da quella del simulatore. Per una segnalazione annota separatamente le versioni coinvolte.
+
+### Prepara GitHub Pages
+
+In Settings → Pages del repository scegli GitHub Actions come origine. I quattro manuali sono generati dai sorgenti Markdown pubblici. La CI verifica la navigazione a due larghezze e pubblica su main dopo il superamento degli undici controlli.
+
+### Controlla le pagine
+
+Apri https://desalvo.github.io/store-organizer/manuali/ senza autenticarti. Controlla indice, ricerca e PDF di ciascuna guida. In caso di indisponibilità scegli Leggi i manuali su GitHub nell’app. Conserva una copia dei PDF per la consultazione senza rete.
+
+### Verifica i dati per TestFlight
+
+Copia Issuer ID da Chiavi del team in App Store Connect. È un identificatore di 36 caratteri con quattro trattini. Salvalo in ASC_ISSUER_ID nell’ambiente apple-testflight. Tieni separati nome del titolare, Team ID, Key ID e chiave privata. Verifica ogni richiesta di firma prima di approvarla.

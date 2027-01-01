@@ -26,7 +26,19 @@ COPY = {
     'camera_notice': ['Per leggere codici, fotografare articoli e misurare stanze.', 'Read codes, photograph items and measure rooms.', 'Lire les codes, photographier les articles et mesurer les pièces.', 'Codes lesen, Artikel fotografieren und Räume vermessen.'],
     'mic_notice': ['Per la ricerca vocale.', 'For voice search.', 'Pour la recherche vocale.', 'Für die Sprachsuche.'],
 }
-IOS_DEMO = {
+MOBILE_EXTRAS = {
+    'about_title': ['Manuali e informazioni','Manuals and info','Manuels et informations','Handbücher und Infos'],
+    'about_version': ['Versione','Version','Version','Version'],
+    'about_creator': ['Creatore','Creator','Créateur','Entwickler'],
+    'about_manuals': ['Manuali online in italiano','Online manuals in Italian','Manuels en ligne en italien','Online-Handbücher auf Italienisch'],
+    'about_mobile': ['App Android, iPhone e iPad','Android, iPhone and iPad','Android, iPhone et iPad','Android, iPhone und iPad'],
+    'about_user': ['Manuale utente','User guide','Manuel utilisateur','Benutzerhandbuch'],
+    'about_admin': ['Manuale amministratore','Administrator guide','Manuel administrateur','Administratorhandbuch'],
+    'about_agid': ['Guida alla produzione AgID','AgID deployment guide','Guide de déploiement AgID','AgID-Betriebshandbuch'],
+    'about_project': ['Progetto su GitHub','Project on GitHub','Projet sur GitHub','Projekt auf GitHub'],
+    'about_mirror': ['Leggi i manuali su GitHub','Read the manuals on GitHub','Lire les manuels sur GitHub','Handbücher auf GitHub lesen'],
+    'demo_add': ['Aumenta','Increase','Augmenter','Erhöhen'],
+    'demo_remove': ['Diminuisci','Decrease','Réduire','Verringern'],
     'demo': ['Prova la demo', 'Try demo', 'Essayer la démo', 'Demo testen'],
     'demo_site': ['Magazzino', 'Warehouse', 'Entrepôt', 'Lager'],
     'demo_lab': ['Laboratorio', 'Workshop', 'Atelier', 'Werkstatt'],
@@ -48,8 +60,8 @@ for i, lang in enumerate(['it', 'en', 'fr', 'de']):
     for path in (android, apple):
         path.mkdir(parents=True, exist_ok=True)
     (android/'strings.xml').write_text('<resources>\n'+''.join(
-        f'  <string name="{k}">{escape(v[i])}</string>\n' for k,v in COPY.items())+'</resources>\n')
-    strings = {key: json.dumps(v[i],ensure_ascii=False) for key,v in {**COPY, **IOS_DEMO}.items()}
+        f'  <string name="{k}">{escape(v[i])}</string>\n' for k,v in {**COPY, **MOBILE_EXTRAS}.items())+'</resources>\n')
+    strings = {key: json.dumps(v[i],ensure_ascii=False) for key,v in {**COPY, **MOBILE_EXTRAS}.items()}
     (apple/'Localizable.strings').write_text(''.join(f'"{k}" = {v};\n' for k,v in strings.items()))
     (apple/'InfoPlist.strings').write_text(f'"NSCameraUsageDescription" = {strings["camera_notice"]};\n'
                                            f'"NSMicrophoneUsageDescription" = {strings["mic_notice"]};\n')

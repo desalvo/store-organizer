@@ -2,8 +2,8 @@ apiVersion: v2
 name: store-organizer
 description: Store Organizer with PostgreSQL, HAProxy TLS and optional private vision
 type: application
-version: 0.1.23
-appVersion: "0.1.23"
+version: 0.1.24
+appVersion: "0.1.24"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/desalvo/store-organizer
 sources:
