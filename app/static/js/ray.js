@@ -20,7 +20,7 @@ function build(room){
   for(const x of [-.08,w+.08])box(x,h/2,d/2,.08,h,d+.32,0,'#d3d9d3','plaster');
   const lamp=[w*.42,h-.035,d*.39];
   box(...lamp,Math.min(w*.5,1.3),.025,Math.min(d*.45,.45),0,'#fff5cd','light');
-  for(const o of [...(room.objects||[]),...room.shelves.map(s=>({...s,kind:'shelf',x:s.x+s.width/2,z:s.z+s.depth/2,y:0,yaw:0}))]){
+  for(const o of [...(room.objects||[]),...room.shelves.map(s=>({...s,kind:'shelf',x:s.x+s.width/2,z:s.z+s.depth/2,y:s.y||0,yaw:s.yaw||0}))]){
     const {x,y,z,width:a,height:b,depth:c,kind,yaw,texture}=o;
     const co=Math.cos(yaw),si=Math.sin(yaw);
     function part(u,v,t,A,B,C,color,material,map){
@@ -46,25 +46,73 @@ function build(room){
         part(0,b/2,0,a-trim,b-trim,thick-.02,wood,'wood',texture);
         for(const j of [-1,1])part(a*.32,b*.48,j*thick/2,.14,.035,.075,'#eac48a','metal');
       }else part(0,b/2,0,a-trim,b-trim,thick-.02,'#555f5d','opening',texture);
-    }else if(kind==='shelf'){
+    }else if(kind==='stairs'){
+      for(let j=0;j<12;j++){
+        const H=b*(12-j)/12;
+        part(0,H/2,c*((j+.5)/12-.5),a,H,c/12,wood,'wood');
+      }
+    }else if(kind==='pallet'){
+      for(const i of [-1,0,1])part(i*a*.41,b*.4,0,a*.12,b*.8,c,wood,'wood');
+      for(let i=0;i<7;i++)part(0,b*.9,c*((i+.5)/7-.5),a,b*.2,c*.11,'#deb278','wood');
+    }else if(kind==='clothes'){
+      for(const j of [-1,1]){
+        part(j*a*.45,b/2,0,edge,b,edge,steel,'metal');
+        part(j*a*.45,edge/2,0,edge,edge,c,steel,'metal');
+      }
+      part(0,b-edge/2,0,a,edge,edge,steel,'metal');
+      for(let j=0;j<6;j++)part((j-2.5)*a*.11,b*.55,0,a*.09,b*.82,c*.82,j%2?'#ad7652':'#397371','fabric');
+    }else if(kind==='plant'){
+      part(0,b*.16,0,a*.66,b*.32,c*.66,'#ba7450','paint');
+      part(0,b*.59,0,a*.48,b*.82,c*.5,wood,'fabric');
+      part(0,b*.58,0,a,b*.35,c,wood,'fabric');
+    }else if(kind==='tv'||kind==='monitor'){
+      part(0,b*.58,-c*.1,a,b*.84,c*.32,steel,'metal');
+      part(0,b*.58,c*.08,a*.955,b*.77,c*.05,'#1d3340','glass',texture);
+      part(0,b*.1,0,a*.14,b*.2,c*.25,steel,'metal');
+      part(0,b*.025,0,a*.6,b*.05,c,steel,'metal');
+    }else if(kind==='box'){
+      part(0,b/2,0,a,b,c,wood,'paint',texture);
+      part(0,b/2,0,a*.12,b+.003,c+.003,'#e1bd89','paint');
+    }else if(['counter','checkout','sink','bathtub','toilet'].includes(kind)){
+      part(0,b*.47,0,a*.96,b*.94,c*.94,wood,'wood',texture);
+      part(0,b*.96,0,a,b*.08,c,'#e4d8c5','paint');
+      if(['sink','bathtub','toilet'].includes(kind))part(0,b,0,a*.75,.003,c*.72,'#879d9c','metal');
+      if(kind==='checkout')part(a*.23,b*.96,0,a*.3,b*.25,c*.38,'#263f42','metal');
+    }else if(['dresser','nightstand','fridge','oven','washer','printer','radiator'].includes(kind)){
+      part(0,b/2,0,a,b,c,wood,'metal',texture);
+      const n=kind==='dresser'?4:kind==='radiator'?10:2;
+      for(let i=0;i<n;i++){
+        const y=b*(i+.5)/n;
+        part(0,y,c*.5,a*.95,b*.91/n,.015,wood,'metal');
+        part(0,y,c*.5+.01,a*.38,.026,.024,steel,'metal');
+      }
+      if(['oven','washer','printer'].includes(kind))part(0,b*.5,c*.5+.03,a*.7,b*.42,.03,'#1c3238','glass');
+    }else if(['shelf','case','display','bookcase','cart','bin'].includes(kind)){
+      if(kind==='bookcase'||kind==='display')part(0,b/2,-c*.48,a,b,.035,wood,'wood');
+      if(kind==='case')part(0,b/2,c*.48,a,b,.018,'#80a1a0','glass');
+      if(kind==='bin')for(const i of [-1,1]){
+        part(i*a*.47,b/2,0,a*.06,b,c,wood,'paint');
+        part(0,b*.45,i*c*.47,a,b*.9,c*.06,wood,'paint');
+      }
+      const levels=o.levels||(kind==='cart'?2:kind==='bin'?1:4);
       legs(b);
-      for(let j=0;j<=(o.levels||4);j++)
-        part(0,.015+j*(b-.03)/(o.levels||4),0,a,.03,c,o.color||'#75918e','metal',texture);
-    }else if(kind==='table'||kind==='chair'){
-      const H=kind==='table'?b:b*.5;
+      for(let j=0;j<=levels;j++)
+        part(0,.015+j*(b-.03)/levels,0,a,.03,c,o.color||'#75918e','metal',texture);
+    }else if(['table','desk','bench','stool','workbench','chair'].includes(kind)){
+      const H=kind==='chair'?b*.5:b;
       legs(H);part(0,H-.025,0,a,.05,c,wood,'wood',texture);
       if(kind==='chair')part(0,.75*b,-.44*c,a,b*.5,.12*c,wood,'wood',texture);
-    }else if(kind==='storage'){
+    }else if(['storage','wardrobe','locker','machine'].includes(kind)){
       part(0,b/2,0,a,b,c,wood,'wood',texture);
       if(!texture)for(const j of [-1,1]){
         part(j*a/4,b/2,c/2,a*.49,b*.985,.025,wood,'wood');
         part(j*.07,b/2,c/2+.03,.02,.22,.036,'#cfb37c','metal');
       }
-    }else if(kind==='sofa'||kind==='bed'){
+    }else if(['sofa','bed','armchair'].includes(kind)){
       const fabric=o.color||'#5f8593';
       part(0,b*.25,0,a,b*.5,c,fabric,'fabric',texture);
       part(0,b*.7,-c*.395,a,b*.6,c*.21,fabric,'fabric',texture);
-      if(kind==='sofa')for(const j of [-1,1])part(j*.445*a,b*.51,.06*c,.11*a,.5*b,c*.88,fabric,'fabric');
+      if(kind!=='bed')for(const j of [-1,1])part(j*.445*a,b*.51,.06*c,.11*a,.5*b,c*.88,fabric,'fabric');
       else part(0,b*.63,c*.085,a*.985,.3*b,c*.82,'#e0dbca','fabric');
     }else part(0,b/2,0,a,b,c,o.color||'#8a9e9b','paint',texture);
   }
@@ -129,11 +177,11 @@ function paint(o,p,n){
   if(mat==='fabric')return tint(color,.96+.04*Math.sin(u*520)*Math.cos(y*515));
   return color;
 }
-self.onmessage=({data:{room,eye,yaw,pitch,w,h,frame}})=>{
+self.onmessage=({data:{room,eye,yaw,pitch,w,h,frame,zoom=1}})=>{
   const {tree,lamp}=build(room),rgba=new Uint8ClampedArray(w*h*4);
   const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const forward=[s*cp,sp,-c*cp],right=[c,0,s],up=[-s*sp,cp,c*sp];
-  const focal=Math.max(h*.7,w*.48);
+  const focal=Math.max(h*.7,w*.48)*zoom;
   function ray(p,d,bounce){
     const contact=hit(tree,p,d);
     if(!contact)return [174,202,220];

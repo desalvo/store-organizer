@@ -78,7 +78,7 @@ public final class OfflineTest {
                 SystemClock.sleep(400);
                 AccessibilityNodeInfo dialog = driver.getUiAutomation().getRootInActiveWindow();
                 if (dialog == null || dialog.findAccessibilityNodeInfosByText("Alessandro De Salvo").isEmpty()) continue;
-                for (String item : new String[]{"Version 0.1.25","Build 25","Android, iPhone and iPad","User guide","Administrator guide"})
+                for (String item : new String[]{"Version 0.1.26","Build 26","Android, iPhone and iPad","User guide","Administrator guide"})
                     assertFalse(item,dialog.findAccessibilityNodeInfosByText(item).isEmpty());
                 return;
             } while (SystemClock.elapsedRealtime()<until);

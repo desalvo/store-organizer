@@ -137,11 +137,18 @@ def glb(plan):
         box("Back", 3, 0, 0, -0.04, w, h, 0.04)
         box("Left", 3, -0.04, 0, 0, 0.04, h, d)
         for s in r["shelves"]:
-            for x in (s["x"], s["x"] + s["width"] - 0.025):
-                box(s["name"], 1, x, 0, s["z"], 0.025, s["height"], s["depth"])
+            angle = s.get("yaw", 0)
+            c, t = math.cos(angle), math.sin(angle)
+            def component(u, y, width, height):
+                dx, dz = u - s["width"]/2, -s["depth"]/2
+                x = s["x"] + s["width"]/2 + c*dx - t*dz
+                z = s["z"] + s["depth"]/2 + t*dx + c*dz
+                box(s["name"], 1, x, s.get("y", 0) + y, z, width, height, s["depth"])
+                nodes[-1]["rotation"] = [0, -math.sin(angle/2), 0, math.cos(angle/2)]
+            for u in (0, s["width"] - .025):
+                component(u, 0, .025, s["height"])
             for i in range(1, s["levels"] + 1):
-                y = s["height"] * i / s["levels"]
-                box(s["name"], 1, s["x"], y - 0.02, s["z"], s["width"], 0.02, s["depth"])
+                component(0, s["height"] * i / s["levels"] - .02, s["width"], .02)
         for o in r.get("objects", []):
             angle = o["yaw"]
             c, t = math.cos(angle), math.sin(angle)

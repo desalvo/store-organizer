@@ -1168,49 +1168,53 @@
   {
     "id": "SO-092",
     "title": "Capture and merge detections and edit rooms, furniture, surfaces and location pins in the viewer",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "app/static/js/editor.js",
       "app/static/js/room-model.js",
       "app/static/js/ray.js",
       "mobile/ios/StoreOrganizer/SurfaceSample.swift",
-      "scripts/browser_spatial.py"
+      "scripts/browser_spatial.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/53236782369"
     ]
   },
   {
     "id": "SO-093",
     "title": "Version each warehouse map, restore and clear previous revisions and include captures in backups",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "app/plugins/workshop/spatial.py",
       "app/backup.py",
-      "tests/test_spatial.py"
+      "tests/test_spatial.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/53236782369"
     ]
   },
   {
     "id": "SO-094",
     "title": "Search for articles and recipients, retain assignments and manage personal details and attachments",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "app/plugins/workshop/contacts.py",
       "scripts/browser_workshop.py",
-      "tests/test_workshop.py"
+      "tests/test_workshop.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/53236782369"
     ]
   },
   {
     "id": "SO-095",
     "title": "Notify admins of compatible GitHub plugin updates and validate installations",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "app/plugins/registry.py",
       "app/static/js/plugin-news.js",
-      "tests/test_operations.py"
+      "tests/test_operations.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/53236782369"
     ]
   },
   {
     "id": "SO-096",
     "title": "Distribute 0.1.25 and the shared photographic icon through the approved channels after checks",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "app/static/img/store.jpg",
       "docs/site/figures/mapper.jpg",
@@ -1220,7 +1224,53 @@
       "https://github.com/desalvo/store-organizer/actions/runs/53236092138",
       "app/plugins/locales/it.json",
       "tests/test_devices.py",
-      "https://github.com/desalvo/store-organizer/actions/runs/53236363303"
+      "https://github.com/desalvo/store-organizer/actions/runs/53236363303",
+      "https://github.com/desalvo/store-organizer/actions/runs/53236782369",
+      "https://github.com/desalvo/store-organizer/actions/runs/53236782369/job/164894351449"
+    ]
+  },
+  {
+    "id": "SO-097",
+    "title": "Convert, rename and rescan detections, place common items and continue from a desktop browser",
+    "status": "in_progress",
+    "evidence": [
+      "app/static/js/editor.js",
+      "app/static/js/room-model.js",
+      "scripts/browser_spatial.py",
+      "tests/test_spatial.py"
+    ]
+  },
+  {
+    "id": "SO-098",
+    "title": "Pan in four directions, choose visible labels and separate optical zoom from movement",
+    "status": "in_progress",
+    "evidence": [
+      "app/static/js/scene.js",
+      "app/static/js/ray.js",
+      "app/static/js/map-names.js",
+      "scripts/browser_spatial.py"
+    ]
+  },
+  {
+    "id": "SO-099",
+    "title": "Reorder sixteen photographic tiles per user and warehouse and prevent inadvertent WebView zoom",
+    "status": "in_progress",
+    "evidence": [
+      "app/static/js/tool-order.js",
+      "scripts/browser_workshop.py",
+      "app/static/css/style.css",
+      "mobile/ios/StoreOrganizer/Store.swift",
+      "mobile/android/app/src/main/java/eu/desalvo/store/StoreActivity.java"
+    ]
+  },
+  {
+    "id": "SO-100",
+    "title": "Verify 0.1.26 CI, Docker Hub and Pages, then check protected internal TestFlight upload",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
+      ".github/publish-docker.sh",
+      "docs/RC.md"
     ]
   }
 ]

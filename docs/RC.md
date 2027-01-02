@@ -1,5 +1,11 @@
 # Store Organizer · Verifiche prima della pubblicazione
 
+## 0.1.26 · build 2027010202
+
+- Merge a phone scan, rename a detection, rescan, convert it into a rotated rack and check its levels on desktop. Drag furniture into the plan. Check label filters, directional controls, ray zoom out, undo and rollback.
+- Verify tool icons and order across reloads, users and warehouses. Try two quick taps in the connected client and test intentional pinch on the map. Include physical iOS and Android checks.
+- Retain the 0.1.25 image and every older tag. Compare 0.1.26, latest and the tested main commit after all mandatory checks. Verify Pages and the separately protected internal TestFlight request. Leave the cluster untouched.
+
 ## 0.1.25 · build 2027010201
 
 - Verify stock and contact permissions, serial returns, assignment editing and anonymisation. Use synthetic attachments. Check an update against a newer compatible GitHub catalogue fixture, including stale revisions.

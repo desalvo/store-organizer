@@ -84,3 +84,41 @@
 .workshop .contact-grid label,.workshop [data-new] { min-width:0;overflow-wrap:anywhere; }
 .workshop .rail>.picker:has([data-new][open]) { flex:1 1 100%; }
 .workshop .picker [data-chosen] { display:block;color:#2b6957; }
+
+/* Warehouse tools. Use an independent drag target so the entire title remains a link. */
+.arrange-help {display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:20px;flex-wrap:wrap}
+.arrange-help small {flex:1 1 200px}
+#order-status {color:var(--accent);font-weight:600}
+.tool-grid {list-style:none;padding:0;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}
+.workshop .tool-grid .tool-tile,.tool-ghost {
+  display:flex;align-items:center;padding:0;overflow:hidden;position:relative;
+  border:1px solid #d5e0d9;border-radius:20px;background:#fffefa;
+  box-shadow:0 4px 12px #16473808;min-height:110px;
+}
+.tool-tile a {display:flex;flex:1;align-items:center;align-self:stretch;min-width:0;gap:14px;padding:12px 0 12px 12px;text-decoration:none}
+.tool-tile a:focus-visible {outline-offset:-4px}
+.tool-tile h2 {font-size:clamp(1rem,1.3vw,1.15rem);font-weight:700;line-height:1.23;margin:0;color:#153f35;overflow-wrap:anywhere;letter-spacing:-.02em}
+.tool-tile .tool-pic {display:block;flex:0 0 82px;aspect-ratio:1;border-radius:15px;background-image:url(../img/workshop.webp);background-size:400% 400%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px #885e2910}
+.tool-tile .tool-grip {display:grid;place-items:center;align-self:stretch;min-width:42px;width:42px;padding:0;border:0;border-radius:0;color:#537b70;background:transparent;box-shadow:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.tool-tile .tool-grip:is(:focus-visible,:hover) {background:#e2eee8;color:#084d40;outline-offset:-3px}
+.workshop .tool-grid .tool-slot {border:2px dashed #1f7e63;background:#dfefe6}
+.tool-slot>* {opacity:.22}
+.tool-ghost {position:fixed;top:0;left:0;z-index:30000;pointer-events:none;list-style:none;margin:0;box-shadow:0 13px 36px #0e493b44;border-color:#1d886d;opacity:.97}
+.tool-ghost * {pointer-events:none}
+@media(max-width:420px){.tool-tile .tool-pic {flex-basis:68px}.tool-tile a{gap:10px}.workshop .tool-grid .tool-tile,.tool-ghost {min-height:94px}}
+.tool-pic.tool-voice {background-position:0% 0%}
+.tool-pic.tool-speech {background-position:33.333% 0%}
+.tool-pic.tool-count {background-position:66.667% 0%}
+.tool-pic.tool-spec {background-position:100% 0%}
+.tool-pic.tool-semantic {background-position:0% 33.333%}
+.tool-pic.tool-kits {background-position:33.333% 33.333%}
+.tool-pic.tool-use {background-position:66.667% 33.333%}
+.tool-pic.tool-orders {background-position:100% 33.333%}
+.tool-pic.tool-loans {background-position:0% 66.667%}
+.tool-pic.tool-invoice {background-position:33.333% 66.667%}
+.tool-pic.tool-warranty {background-position:66.667% 66.667%}
+.tool-pic.tool-prices {background-position:100% 66.667%}
+.tool-pic.tool-lights {background-position:0% 100%}
+.tool-pic.tool-map {background-position:33.333% 100%}
+.tool-pic.tool-ar {background-position:66.667% 100%}
+.tool-pic.tool-mapper {background-position:100% 100%}

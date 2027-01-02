@@ -3,28 +3,64 @@
 window.createEditor=({selected,mutate,setPoints,position,place,fields,fill,options,note,scene,revision,restore,legacy,isBusy})=>{
   const {$,labels,api}=window.spatial,{capture,kinds,angle,half,offset,merge,uuid}=window.roomModel;
   const mode=$('mode'),canvas=$('world'),form=$('object-form'),list=$('item'),tool=$('tool'),location=$('drop-uid');
-  const obj=()=>selected()?.objects?.find(o=>o.id===list.value);
+  let converting=null,renaming=null;
+  const obj=()=>converting?.entry||selected()?.objects?.find(o=>o.id===list.value);
   const items=Object.entries(kinds).map(([k,v])=>[k,tr(v[0])]);
   const handle=fn=>async e=>{try{await fn(e);}catch(err){note(err.message);}};
   const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
-  const result=(o,key)=>({id:o.id||o.uid||key,type:o.uid?'anchors':o.levels?'shelves':'objects'});
+  const result=(o,key)=>({id:o.levels?key:o.id||o.uid||key,type:o.uid?'anchors':o.levels?'shelves':'objects'});
   let focus=null,pending=null,retry=null,previousRoom=null;
   options(tool,items,'shelf');
   options(form.elements.kind,items,'storage');
   options(location,[...labels].filter(([key])=>key));
   location.onchange=()=>$('drop-pin').disabled=!location.value;
   location.onchange();
+  const levelBox=$('shelf-levels');
+  form.elements.kind.onchange=()=>{
+    levelBox.hidden=form.elements.kind.value!=='shelf';
+    form.elements.levels.disabled=levelBox.hidden;
+  };
   function showObject(o){
     focus=o?result(o):null;
     const k=o?.kind||'storage';
     options(form.elements.kind,Object.hasOwn(kinds,k)?items:[...items,[k,k]],k);
     fill(form,{name:tr('Mobile'),...o,kind:k,angle:(o?.yaw||0)*180/Math.PI,color:o?.color||kinds[k]?.[4]||'#bd9368'});
-    $('delete-object').disabled=!o;
+    form.elements.kind.onchange();
+    $('rename-object').disabled=$('delete-object').disabled=!o||!!converting;
     $('sensor').textContent=[o?.source,o?.category,o?.confidence,o?.texture?'▧ '+tr('Foto'):null].filter(Boolean).join(' · ');
     scene.draw();
   }
-  list.onchange=()=>showObject(obj());
+  list.onchange=()=>{converting=null;showObject(obj());};
+  $('convert-shelf').onclick=()=>{
+    const index=Number($('rack').value),item=selected()?.shelves[index];
+    if(!item||isBusy())return;
+    list.value='';
+    converting={index,entry:window.roomModel.center(item)};
+    showObject(converting.entry);
+    $('objects').open=true;form.elements.kind.focus();
+    $('objects').scrollIntoView({block:'center'});
+  };
+  const dialog=$('rename-dialog'),rename=$('rename-form');
+  $('rename-object').onclick=()=>{
+    renaming=obj();
+    if(!renaming||isBusy())return;
+    rename.elements.title.value=renaming.name;
+    dialog.showModal();rename.elements.title.select();
+  };
+  $('cancel-rename').onclick=()=>dialog.close();
+  rename.onsubmit=e=>{
+    e.preventDefault();
+    const name=rename.elements.title.value.trim();
+    if(!name||isBusy()||renaming!==obj())return;
+    dialog.close();
+    if(name===renaming.name)return;
+    mutate((_,r)=>{
+      const item=r.objects.find(o=>o.id===renaming.id);
+      item.name=name;item.renamed=true;
+    });
+  };
   function select(o,index){
+    converting=null;
     if(o.uid){
       position(o.uid);$('points').open=true;location.value=o.uid;
     }else if(o.levels){
@@ -35,6 +71,7 @@ window.createEditor=({selected,mutate,setPoints,position,place,fields,fill,optio
     focus=result(o,index);scene.draw();
   }
   function refresh(r){
+    converting=null;
     if(r?.id!==previousRoom){focus=null;previousRoom=r?.id;}
     $('objects').hidden=!r;
     $('scan-merge').disabled=!r||!$('scan-list').value;
@@ -48,7 +85,7 @@ window.createEditor=({selected,mutate,setPoints,position,place,fields,fill,optio
   }
   form.onsubmit=handle(async e=>{
     e.preventDefault();
-    const o=obj(),v=fields(form),r=selected();
+    const o=obj(),v=fields(form),r=selected(),from=converting;
     const entry={...o,...v,id:o?.id||uuid(),manual:true,yaw:angle(v.angle*Math.PI/180)};
     delete entry.angle;
     if($('clear-photo').checked)delete entry.texture;
@@ -59,10 +96,20 @@ window.createEditor=({selected,mutate,setPoints,position,place,fields,fill,optio
       try{entry.texture=window.surfaceRGB(img,0,0,img.width,img.height);}finally{img.close();}
       if(selected()!==r)return;
     }
-    focus=result(entry);
+    if(obj()!==o||from!==converting||isBusy())return;
+    const levels=entry.levels;delete entry.levels;
     mutate((_,room)=>{
       const all=room.objects||=[];
-      if(o)all[all.findIndex(t=>t.id===o.id)]=entry;else all.push(entry);
+      if(entry.kind==='shelf'){
+        const i=from?.index??room.shelves.length;
+        if(o&&!from)room.objects=all.filter(t=>t.id!==o.id);
+        room.shelves[i]=window.roomModel.rack(entry,levels);
+        focus={type:'shelves',id:i};
+      }else{
+        if(from)room.shelves.splice(from.index,1);
+        if(o&&!from)all[all.findIndex(t=>t.id===o.id)]=entry;else all.push(entry);
+        focus=result(entry);
+      }
     });
   });
   $('delete-object').onclick=()=>{
@@ -86,22 +133,23 @@ window.createEditor=({selected,mutate,setPoints,position,place,fields,fill,optio
       height:Math.min(h,r.height),x,z,y:kind==='window'?Math.min(.9,Math.max(0,r.height-h)):0,yaw:0,color,manual:true},r);
     if(kind==='shelf'&&r.width>=.05&&r.depth>=.05){
       focus={type:'shelves',id:r.shelves.length};
-      mutate((_,room)=>{room.shelves.push({name:o.name,width:o.width,depth:o.depth,height:o.height,x:o.x-o.width/2,z:o.z-o.depth/2,levels:4});});
+      mutate((_,room)=>{room.shelves.push(window.roomModel.rack(o,4));});
     }else{
       focus=result(o);mutate((_,room)=>{(room.objects||=[]).push(o);});
     }
   }
   for(const id of ['drop-item','drop-pin']){
     const b=$(id);
-    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);};
+    let dropped=false;
+    b.onpointerdown=e=>{dropped=false;b.setPointerCapture(e.pointerId);};
     b.onpointerup=e=>{
       if(!b.hasPointerCapture(e.pointerId))return;
       const coords=scene.point(e);
-      if(coords)add(...coords,id==='drop-pin');
+      if(coords){dropped=true;add(...coords,id==='drop-pin');}
     };
     b.onclick=e=>{
       const r=selected(),rect=b.getBoundingClientRect();
-      if(r&&(!e.detail||(e.clientY>=rect.top&&e.clientY<=rect.bottom)))add(r.width/2,r.depth/2,id==='drop-pin');
+      if(r&&(!e.detail||!dropped&&(e.clientY>=rect.top&&e.clientY<=rect.bottom)))add(r.width/2,r.depth/2,id==='drop-pin');
     };
   }
   function begin(x,z,metres,pin){
@@ -150,8 +198,11 @@ window.createEditor=({selected,mutate,setPoints,position,place,fields,fill,optio
     return {move,finish};
   }
   let preview=null;
-  const normal=o=>o.levels?{...o,x:o.x+o.width/2,z:o.z+o.depth/2,yaw:0}:o;
-  scene.enable({begin,display:o=>preview?.found===o?preview.temp:o,
+  const normal=o=>o.levels?window.roomModel.center(o):o;
+  scene.enable({begin,edit:o=>{
+    select(o,o.levels?selected().shelves.indexOf(o):undefined);
+    $(o.levels?'racks':'objects').scrollIntoView({block:'center'});
+  },display:o=>preview?.found===o?preview.temp:o,
     grip:(o,i)=>focus?.type===result(o,i).type&&focus.id===result(o,i).id});
 
   const scanList=$('scan-list'),past=$('past');

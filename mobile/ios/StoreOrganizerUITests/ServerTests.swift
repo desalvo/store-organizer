@@ -24,8 +24,8 @@ final class ServerTests: XCTestCase {
         pane.buttons["Manuals and info"].tap()
         let version = app.staticTexts["app-version"]
         XCTAssertTrue(version.waitForExistence(timeout: 15))
-        XCTAssertTrue(version.label.contains("0.1.25"))
-        XCTAssertTrue(version.label.contains("Build 25"))
+        XCTAssertTrue(version.label.contains("0.1.26"))
+        XCTAssertTrue(version.label.contains("Build 26"))
         XCTAssertTrue(app.staticTexts["Creator · Alessandro De Salvo"].exists)
         for name in ["app", "user", "admin", "agid"] {
             XCTAssertTrue(app.descendants(matching: .any)["manual-" + name].waitForExistence(timeout: 5))

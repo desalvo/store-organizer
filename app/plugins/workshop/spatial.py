@@ -204,9 +204,10 @@ def elements(source, w, d, h):
         for key in ("source", "confidence", "category", "scan"):
             if key in o:
                 obj[key] = text(o[key], 120)
-        if "manual" in o:
-            check(type(o["manual"]) is bool)
-            obj["manual"] = o["manual"]
+        for key in ("manual", "renamed"):
+            if key in o:
+                check(type(o[key]) is bool)
+                obj[key] = o[key]
         if "color" in o:
             color = text(o["color"], 7)
             check(re.fullmatch(r"#[a-fA-F0-9]{6}", color))
@@ -316,20 +317,27 @@ def validate(plan):
         check(elevations.setdefault(key, room["elevation"]) == room["elevation"])
         check(levels_by_height.setdefault(altitude, room["floor"]) == room["floor"])
         for s in group(r, "shelves", 128):
-            x, z = scalar(s.get("x"), 0, w), scalar(s.get("z"), 0, d)
             levels = s.get("levels")
             check(type(levels) is int and 1 <= levels <= 16)
-            room["shelves"].append(
-                dict(
-                    name=text(s.get("name")),
-                    x=x,
-                    z=z,
-                    levels=levels,
-                    width=scalar(s.get("width"), 0.05, w - x + 1e-8),
-                    depth=scalar(s.get("depth"), 0.05, d - z + 1e-8),
-                    height=scalar(s.get("height"), 0.05, h),
-                )
-            )
+            width = scalar(s.get("width"), .05, 1500)
+            depth = scalar(s.get("depth"), .05, 1500)
+            x, z = scalar(s.get("x"), -1000, w), scalar(s.get("z"), -1000, d)
+            # Validate the actual oriented footprint. Older racks have no
+            # identity, elevation or rotation and retain their original format.
+            cx, cz = x + width / 2, z + depth / 2
+            angle = scalar(s.get("yaw", 0), -math.tau, math.tau)
+            co, si = abs(math.cos(angle)), abs(math.sin(angle))
+            check(width * co + depth * si <= 2 * min(cx, w - cx) + 1e-7)
+            check(width * si + depth * co <= 2 * min(cz, d - cz) + 1e-7)
+            candidate = dict(s, id=s.get("id", "legacy"), x=cx, z=cz,
+                             y=s.get("y", 0), kind="shelf", yaw=angle)
+            item = elements({"objects": [candidate]}, w, d, h)[0]
+            check(item["height"] >= .05)
+            item.update(x=x, z=z, levels=levels)
+            for key in ("id", "y", "yaw", "kind"):
+                if key == "kind" or key not in s:
+                    item.pop(key)
+            room["shelves"].append(item)
             shelves += 1
         for a in group(r, "anchors", 1024):
             uid = text(a.get("uid"), 32)
@@ -345,6 +353,8 @@ def validate(plan):
             )
         if "objects" in r:
             room["objects"] = elements(r, w, d, h)
+        identities = [o["id"] for o in room.get("objects", []) + room["shelves"] if "id" in o]
+        check(len(identities) == len(set(identities)))
         rooms.append(room)
     check(shelves <= 512 and len(positions) <= 2048)
     clean = dict(version=1, units="m", rooms=rooms)

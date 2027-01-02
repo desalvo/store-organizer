@@ -61,11 +61,43 @@ def check(browser, width):
             "invoice",
             "prices",
             "warranty",
+            "ar",
+            "mapper",
         ):
             assert (
                 post("/admin/plugins", form=dict(key="work." + k, op="enable"), max_redirects=0).status
                 == 302
             )
+    p.goto("/work")
+    def tools():
+        return p.locator(".tool-tile").evaluate_all("els=>els.map(e=>e.dataset.tool)")
+    start=tools()
+    assert len(start)>=14
+    assert p.evaluate("getComputedStyle(document.body).touchAction")=="manipulation"
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(p.locator(".tool-pic")).to_have_count(len(start))
+    if os.environ.get("TOOLS_SCREEN"):
+        p.locator(".tool-grid").screenshot(path=os.environ["TOOLS_SCREEN"]+str(width)+".jpg")
+    first=p.locator(".tool-grip").first
+    with p.expect_response("**/api/work/order") as order:
+        first.drag_to(p.locator(".tool-tile").nth(1))
+    assert order.value.ok
+    expect(p.locator("#order-status")).to_have_text("Ordine salvato")
+    changed=[start[1],start[0],*start[2:]]
+    p.reload()
+    assert tools()==changed
+    with p.expect_response("**/api/work/order") as order:
+        first.press("ArrowRight")
+    assert order.value.ok
+    expect(p.locator(".tool-grid")).not_to_have_attribute("aria-busy","true")
+    assert tools()==start
+    with p.expect_response("**/api/work/order") as order:
+        first.press("End")
+    assert order.value.ok
+    expect(p.locator("#default-order")).to_be_enabled()
+    with p.expect_response("**/api/work/order") as order:
+        p.click("#default-order")
+    assert order.value.ok and tools()==start
     check_plugin_position(p)
     uid = uuid4().hex[:8].upper()
     place = post("/api/locations", form=dict(name="A3 " + uid, position="Laboratorio")).json()["uid"]

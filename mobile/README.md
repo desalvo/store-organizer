@@ -1,4 +1,4 @@
-# Store Organizer mobile · 0.1.25
+# Store Organizer mobile · 0.1.26
 
 Both apps offer **Try demo** under **Server Setup** before sign-in. Test them in airplane mode using search, stock edits and reset. Each presentation has a new sample. The demo has no network or persistent storage. **Manuals and info** shows the installed version and build, author, licence and project URL offline. The four Italian guides open in the system browser. [Mobile HTML](https://desalvo.github.io/store-organizer/manuali/app/) · [PDF](../docs/mobile_guide.pdf) · [Markdown](../docs/mobile_guide.md)
 

@@ -5,7 +5,7 @@ from html import escape as esc
 # Mobile captures are rebuilt from both apps' offline bundle by browser_offline.py.
 COVERS = {'app':'drawers.webp','utente':'archive.jpg',
           'amministratore':'infrastructure.jpg','agid':'infrastructure.jpg'}
-FIGURES = ['mapper.jpg','archive.jpg','infrastructure.jpg','catalog.jpg','reader.jpg','labels.jpg',
+FIGURES = ['tools.jpg','mapper.jpg','archive.jpg','infrastructure.jpg','catalog.jpg','reader.jpg','labels.jpg',
            'inventory.jpg','backup.jpg','sample1.png','sample2.png','sample3.png']
 SCREENS = ['start.jpg','list.jpg','lot.jpg','overview.jpg','report.jpg']
 PUBLIC = FIGURES + SCREENS + ['drawers.webp','store.webp']
@@ -67,13 +67,14 @@ def illustration(slug, chapter):
                     ['Rotolo','Misura larghezza e altezza. Usa 50 × 30 mm solo sul supporto corrispondente.'],
                     ['NIIMBOT B3S','Esporta il PNG, importalo nell’app della stampante e conserva il bordo bianco.'],
                     ['Lettura','Scansiona il primo esemplare e confronta articolo, lotto o ubicazione.'])
+    tools = gallery(('tools.jpg','Strumenti di magazzino. Trascina la maniglia a destra per cambiare l’ordine.'))
     sections = {
         'app': {
             1: gallery(setup,drawer),
             2: flow(('Cerca','Digita USB-C-2M.'),('Cambia sede','Scegli Laboratorio.'),('Preleva','Apri il lotto e salva 2 unità.')) +
                gallery(edit,overview) + stock(),
             3: gallery(report,('drawers.webp','Confronta il nome del magazzino con quello riportato sui cassetti prima di movimentare le scorte.')),
-            4: mapping + gallery(('reader.jpg','Il Lettore del server accetta anche il codice inserito a mano.')),
+            4: tools + mapping + gallery(('reader.jpg','Il Lettore del server accetta anche il codice inserito a mano.')),
             5: table('Dove trovare assistenza', ['Serve','Apri'],['Build installata','Server Setup → Manuali e informazioni'],
                      ['Dispositivo smarrito','Profilo sul server → Revoca accesso'])},
         'utente': {
@@ -81,12 +82,12 @@ def illustration(slug, chapter):
             2: gallery(('reader.jpg','Nel Lettore puoi digitare il codice o usare uno scanner esterno.')),
             3: gallery(('archive.jpg','Quando fotografi un componente, separalo dai pezzi vicini e inquadra la sigla.')),
             4: flow(('Origine','Controlla il lotto.'),('Quantità','Indica i pezzi da spostare.'),('Destinazione','Verifica le due giacenze.')),
-            5: labels + printer, 6: inventory, 7: importer, 9: codes, 11: gallery(overview,report), 16: mapping,
+            5: labels + printer, 6: inventory, 7: importer, 9: codes, 11: gallery(overview,report), 14: tools, 16: mapping,
             17: gallery(setup,drawer), 21: gallery(edit,overview) + stock()},
         'amministratore': {
             1: gallery(('infrastructure.jpg','Prepara un ambiente di prova separato per verificare accessi e ripristino.')),
             2: flow(('Backup','Copia dati e configurazione.'),('Aggiornamento','Verifica la versione dell’immagine.'),('Collaudo','Apri il catalogo e controlla i lotti.')),
-            4: inventory, 5: labels + printer, 6: importer, 10: backup, 11: codes, 18: mapping, 19: gallery(setup,drawer),
+            4: inventory, 5: labels + printer, 6: importer, 10: backup, 11: codes, 16: tools, 18: mapping, 19: gallery(setup,drawer),
             22: table('La beta non compare sul telefono', ['Stato','Verifica successiva'],
                       ['Conformità mancante','Completa la dichiarazione della build in App Store Connect.'],
                       ['Build elaborata','Controlla che il gruppo interno abbia accesso alla build.'],

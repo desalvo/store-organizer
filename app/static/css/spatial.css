@@ -66,3 +66,32 @@ body:has(#studio.immersive) { overflow:hidden; }
 @media(max-width:620px){
   #spatial #tools:not([hidden]) { display:grid;grid-template-columns:minmax(0,1fr) auto; }
 }
+
+#studio .view-tools {align-items:center;gap:6px;justify-content:center}
+#studio .directions {display:flex;gap:2px;max-width:100%}
+#studio .view-tools button {width:auto;padding:7px 10px;min-width:42px}
+#studio .directions button {font-size:20px;line-height:1;padding:5px}
+#studio .directions button:not(:first-child) {border-top-left-radius:4px;border-bottom-left-radius:4px}
+#studio .directions button:not(:last-child) {border-top-right-radius:4px;border-bottom-right-radius:4px}
+#studio #pan-view[aria-pressed=true] {background:#f8bc5c;color:#123d35}
+#studio:has(#pan-view[aria-pressed=true]) #world {cursor:move}
+#studio #world:active {cursor:grabbing}
+#studio [hidden] {display:none!important}
+#studio .map-dialog {color:#153b32;background:#fffefa;border:0;border-radius:20px;box-shadow:0 12px 50px #102f2e44;width:min(410px,92vw);max-height:80dvh;padding:18px;overflow:auto;overscroll-behavior:contain}
+.map-dialog::backdrop {background:#092b26a6}
+#studio .map-dialog .rail {align-items:center;justify-content:space-between}
+#studio .map-dialog button {width:auto;min-width:42px;padding:8px 12px}
+#studio #name-rows label {display:flex;gap:10px;align-items:center;padding:6px 0;margin:0;cursor:pointer}
+#studio #name-rows input {flex:0 0 22px}
+#name-rows h3 {margin:14px 0 4px;font-size:16px;border-bottom:1px solid #d6e0d9}
+#studio.immersive .view-tools {margin:3px}
+#studio.immersive .sp-controls {flex-wrap:nowrap;overflow-x:auto;justify-content:safe center}
+#studio.immersive .sp-controls button {flex:none}
+@media (max-width:420px) {
+  #studio .view-tools {gap:4px}
+  #studio .view-tools button {font-size:14px;padding:6px;min-width:36px}
+  #studio .directions button {font-size:18px}
+}
+@media (max-height:520px) and (orientation:landscape) {
+  #studio.immersive .view-tools {position:absolute;left:8px;bottom:58px;z-index:2}
+}

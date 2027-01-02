@@ -13,7 +13,7 @@ import urllib3
 from .profiles import web_link
 from .i18n import tr
 
-AGENT = "StoreOrganizer/0.1.25 (https://github.com/desalvo/store-organizer)"
+AGENT = "StoreOrganizer/0.1.26 (https://github.com/desalvo/store-organizer)"
 ERRORS = (ValueError, OSError, urllib3.exceptions.HTTPError, requests.RequestException, RecursionError, AssertionError)
 PAGE_LIMIT = 1024 * 1024
 

@@ -88,3 +88,9 @@ A room may include an objects array. Each entry supplies id, name, kind, centre 
 Administrator endpoints use the active warehouse and CSRF on writes. POST scans with scan and confirm=true saves a capture independently of the shared plan. GET scans lists saved sources. GET scans/{id} reads one. POST scans/{id}/remove with confirm=true deletes one. A maximum of 100 original captures fits the archive. Review explicit errors before leaving the page.
 
 GET history returns the retention limit and previous revisions, newest first. GET history/{revision} returns an individual plan. POST history/{revision}/restore and POST history/reset require the current revision and confirm=true. Restore writes a new monotonically increasing revision. Reset retains the active revision, original captures and inventory. Admin → 3D Mapper controls retention for all warehouses. The full database backup includes work_records and app_config. Test restoration with the plugin disabled as well as enabled.
+
+## Editable poses and classification (0.1.26)
+
+Object coordinates X and Z describe the centre. A rack uses the minimum X and Z of its unrotated footprint, with yaw in radians around the centre and Y at its base. The legacy defaults are zero yaw and elevation. The rotated footprint must fit in the room. Keep the optional source ID and sensor metadata when converting a detection into a rack or back. Rack levels range from 1 to 16. A renamed detection carries `renamed` so merging a matching observation preserves its name while updating its measurements. A manually edited pose is protected on merge.
+
+The same server map is used in mobile and desktop sessions. A scan is an input to a draft. Saving the map persists the shared revision. View offsets and label filters stay local to the page.

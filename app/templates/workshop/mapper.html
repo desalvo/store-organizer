@@ -27,18 +27,52 @@
 <a class="button-link" id="expand" href="storeorganizer://expand">{{ tr('Schermo intero') }} ⛶</a>
 <span id="caption"></span>
 </div>
+<div class="rail view-tools">
+<button type="button" class="secondary" id="pan-view" aria-pressed="false">✥ {{ tr('Trasla') }}</button>
+<div class="directions" aria-label="{{ tr('Sposta la vista') }}" role="group">
+{% for dx,dz,title,arrow in [(-1,0,'Sinistra','←'),(0,-1,'Su','↑'),(0,1,'Giù','↓'),(1,0,'Destra','→')] %}
+<button type="button" class="secondary" data-pan="{{ dx }},{{ dz }}" aria-label="{{ tr(title) }}" title="{{ tr(title) }}">{{ arrow }}</button>
+{% endfor %}
+</div>
+<button type="button" id="show-names" class="secondary" aria-haspopup="dialog">{{ tr('Nomi') }} ▾</button>
+</div>
+<dialog id="name-options" class="map-dialog">
+<div class="rail"><strong>{{ tr('Nomi sulla mappa') }}</strong><button class="secondary" type="button" id="close-names">{{ tr('Chiudi') }}</button></div>
+<label>{{ tr('Mostra') }}<select id="name-mode">
+{% for v,t in [('auto','Automatico'),('all','Tutti i nomi'),('none','Nessun nome'),('locations','Solo ubicazioni posizionate'),('custom','Selezione personalizzata')] %}
+<option value="{{ v }}">{{ tr(t) }}</option>
+{% endfor %}
+</select></label>
+<section id="name-picker" hidden>
+<label>{{ tr('Cerca') }}<input id="find-name" type="search" autocomplete="off"></label>
+<div class="rail">
+<button id="mark-names" class="secondary">{{ tr('Seleziona tutti') }}</button>
+<button id="unmark-names" class="secondary">{{ tr('Deseleziona tutti') }}</button>
+</div>
+<div id="name-rows"></div>
+</section>
+</dialog>
+{% if current_user.is_admin %}
+<dialog class="map-dialog" id="rename-dialog"><form id="rename-form">
+<label>{{ tr('Rinomina elemento') }}<input name="title" maxlength="80" required></label>
+<div class="rail"><button>{{ tr('Applica alla bozza') }}</button>
+<button id="cancel-rename" type="button" class="secondary">{{ tr('Annulla') }}</button></div>
+</form></dialog>
+{% endif %}
 <div class="rail sp-controls">
 <button data-step="-1" aria-label="{{ tr('Ruota a sinistra') }}">↶</button>
 <button data-step="1" aria-label="{{ tr('Ruota a destra') }}">↷</button>
-<button data-move="1" aria-label="{{ tr('Avanti') }}">＋</button>
-<button data-move="-1" aria-label="{{ tr('Indietro') }}">−</button>
+<button data-move="1" aria-label="{{ tr('Ingrandisci') }}">＋</button>
+<button data-move="-1" aria-label="{{ tr('Riduci') }}">−</button>
+<button type="button" data-walk="1" hidden>{{ tr('Avanti') }}</button>
+<button type="button" data-walk="-1" hidden>{{ tr('Indietro') }}</button>
 <button id="reset-view" class="secondary">{{ tr('Centra') }}</button>
 <button type="button" class="secondary" id="heat" disabled aria-pressed="false">{{ tr('Mappa delle quantità') }}</button>
 <button type="button" id="xr" hidden>{{ tr('Modello in XR') }}</button>
 <span id="scale"></span>
 </div>
 </div>
-<small>{{ tr('Trascina per ruotare. In prima persona usa le frecce. Tocca un punto per vedere gli articoli.') }}</small>
+<small>{{ tr('Trascina per ruotare. Per spostare la vista usa Trasla, due dita o Maiusc e trascina. Allarga due dita per ingrandire. Centra ripristina la vista.') }}</small>
 <p id="legend" hidden></p>
 <div id="pins" class="rail"></div>
 {% if current_user.is_admin %}
@@ -70,9 +104,11 @@
 <details id="objects"><summary>{{ tr('Mobili, porte e finestre') }}</summary>
 <p>{{ tr('Nella pianta trascina un elemento o il quadratino per ridimensionarlo. X e Z indicano il centro, Y la base.') }}</p>
 <select aria-label="{{ tr('Elemento') }}" id="item"></select>
+<div class="rail"><button type="button" id="rename-object" class="secondary" disabled>{{ tr('Rinomina elemento') }}</button></div>
 <form id="object-form">
 <div class="sp-fields">
 <label>{{ tr('Tipo') }}<select name="kind"></select></label>
+<div id="shelf-levels" hidden>{{ n('levels','Ripiani',1,4,16,1) }}</div>
 <label>{{ tr('Nome') }}<input required name="title" maxlength="80"></label>
 {{ n('width','Larghezza (m)',0.001,1,1500) }}{{ n('depth','Profondità (m)',0.001,0.5,1500) }}{{ n('height','Altezza (m)',0.001,1) }}
 {{ n('x','X (m)',0,1) }}{{ n('y','Y (m)',0,0) }}{{ n('z','Z (m)',0,1) }}{{ n('angle','Rotazione (°)',-360,0,360) }}
@@ -105,10 +141,12 @@
 <label>{{ tr('Scaffale') }}<select id="rack"></select></label>
 <div class="sp-fields">
 <label>{{ tr('Nome') }}<input required name="title" maxlength="80"></label>
-{{ n('x','X (m)',0,0) }}{{ n('z','Z (m)',0,0) }}{{ n('width','Larghezza (m)',0,2) }}
+{{ n('x','X (m)',-1000,0) }}{{ n('z','Z (m)',-1000,0) }}{{ n('width','Larghezza (m)',0.05,2) }}
+{{ n('y','Y (m)',0,0) }}{{ n('angle','Rotazione (°)',-360,0,360) }}
 {{ n('depth','Profondità (m)',0,0.6) }}{{ n('height','Altezza (m)',0,2) }}{{ n('levels','Ripiani',1,4,16,1) }}
 </div>
-<div class="rail"><button>{{ tr('Applica alla bozza') }}</button><button type="button" class="danger" id="delete-shelf">{{ tr('Elimina') }}</button></div>
+<div class="rail"><button>{{ tr('Applica alla bozza') }}</button><button type="button" class="secondary" id="convert-shelf">{{ tr('Cambia tipo') }}</button>
+<button type="button" class="danger" id="delete-shelf">{{ tr('Elimina') }}</button></div>
 </form>
 </details>
 <details id="points"><summary>{{ tr('Posiziona ubicazione') }}</summary>
@@ -140,5 +178,6 @@
 <script src="{{ url_for('static',filename='js/room-model.js') }}" defer></script>
 <script src="{{ url_for('static',filename='js/editor.js') }}" defer></script>
 <script src="{{ url_for('static',filename='js/xr.js') }}" defer></script>
+<script src="{{ url_for('static',filename='js/map-names.js') }}" defer></script>
 <script src="{{ url_for('static',filename='js/scene.js') }}" defer></script>
 {% endblock %}

@@ -91,10 +91,47 @@ def no_cache(response):
     return response
 
 
+# The sprite position belongs to the tool, independently of display order.
+ICONS = {key: i for i, key in enumerate((
+    "voice", "speech", "count", "spec", "semantic", "kits", "use", "orders",
+    "loans", "invoice", "warranty", "prices", "lights", "map", "ar", "mapper",
+))}
+
+
+def tool_order():
+    saved = read("tool_order", current_user.get_id(), [])
+    return list(dict.fromkeys([k for k in saved if k in ICONS] + list(ICONS)))
+
+
 @work.get("/work")
 @login_required
 def home():
-    return render_template("workshop/home.html")
+    enabled = active()
+    return render_template("workshop/home.html", icons=ICONS, tools=[k for k in tool_order() if k in enabled])
+
+
+@work.post("/api/work/order")
+@login_required
+def arrange_tools():
+    """Only update this user's layout in the active warehouse, including for readers."""
+    data = request.get_json()
+    if not isinstance(data, dict):
+        abort(400)
+    order = data.get("order")
+    if not isinstance(order, list) or not all(isinstance(k, str) for k in order):
+        abort(400)
+    with transaction():
+        maintenance.lock()
+        enabled = active()
+        saved = tool_order()
+        visible = [key for key in saved if key in enabled]
+        if data.get("previous") != visible:
+            abort(409)
+        if sorted(order) != sorted(visible):
+            abort(400)
+        replacement = iter(order)
+        put("tool_order", current_user.get_id(), [next(replacement) if k in enabled else k for k in saved])
+    return jsonify(order=order)
 
 
 @work.post("/api/work/transcribe")

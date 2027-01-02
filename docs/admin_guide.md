@@ -1,8 +1,8 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.25 · Build 2027010201 · 2 gennaio 2027
+Versione 0.1.26 · Build 2027010202 · 2 gennaio 2027
 
-La 0.1.25 identifica i sorgenti. Verifica il digest 0.1.25 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight.
+La 0.1.26 identifica i sorgenti. Verifica il digest 0.1.26 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight.
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -89,7 +89,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.25
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.26
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -106,7 +106,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.25 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.26 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -124,7 +124,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.25 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.26 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -537,7 +537,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.25` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.26` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -734,7 +734,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.25 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.26 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -892,6 +892,10 @@ Da **Anagrafica destinatari** puoi rivedere lo storico anche dopo il rientro, mo
 
 ## 18 · Mappe 3D e ripristino
 
+### Riordina gli strumenti
+
+Apri **Strumenti di magazzino** e trascina la maniglia accanto all’icona. Con la tastiera porta il fuoco sulla maniglia e usa le frecce. Attendi **Ordine salvato**. Ogni utente ha il proprio ordine per ciascun magazzino, anche accedendo da un altro dispositivo. **Ordine originale** ripristina la disposizione iniziale.
+
 ### Abilita gli strumenti
 
 In Admin → Plugin abilita Magazzino AR e 3D Mapper anche separatamente. La fotocamera richiede HTTPS, permesso del browser e una pagina AR aperta. Se un proxy blocca la fotocamera controlla Permissions-Policy. Abilita Worker 3D integrato per esportare GLB o convertire la Mappa del magazzino 2D. Il processo usa il container del server su richiesta, senza nuovi pod, porte o volumi.
@@ -924,11 +928,27 @@ Seleziona la vista **Pianta**. Scegli un elemento, poi trascina **＋ Trascina**
 
 Scegli un’ubicazione e trascina il mirino. In alternativa tocca il punto sulla pianta, scegli l’ubicazione, imposta Y e applica. Trascina un punto esistente per spostarlo. Toccalo e premi **Scollega** per lasciare libera la posizione. Articoli e giacenze restano invariati. Premi **Salva mappa** per condividere la revisione.
 
+### Trasforma un mobile in scaffale
+
+In **Pianta** tocca il mobile oppure selezionalo in **Mobili, porte e finestre**. Scegli **Tipo → Scaffale**, indica da 1 a 16 ripiani e verifica dimensioni, quota e rotazione. Con **Applica alla bozza** l’elemento passa a **Scaffali**. Per convertirlo di nuovo scegli lo scaffale, premi **Cambia tipo** e seleziona per esempio **Banco da lavoro**. Una conversione manuale protegge la geometria dalle scansioni successive.
+
+Se vuoi soltanto cambiare il nome di un oggetto rilevato usa **Rinomina elemento**. Quando il rilievo successivo riconosce lo stesso oggetto aggiorna le misure e conserva il nome. Controlla la bozza prima di salvare.
+
+Per aggiungere un elemento scegli la voce sopra la pianta, poi trascina **＋ Trascina**. Trovi anche scrivanie, divani, monitor, pallet, carrelli, banconi, casse e vetrine.
+
+### Continua dal computer
+
+Sul telefono premi **Salva mappa** dopo avere applicato le modifiche alla bozza. Sul computer apri lo stesso server e lo stesso magazzino. In **Strumenti di magazzino → 3D Mapper** seleziona edificio, piano e stanza. Puoi consultare le misure e, con i permessi di amministratore, modificare la mappa. Per visualizzare una stanza salvata non serve un sensore sul computer. Un rilievo solo archiviato deve prima essere unito alla stanza.
+
 ### Aggiorna il rilievo
 
 Conferma la misurazione per salvare il rilievo originale in **Rilievi salvati**. Scegli **Nuova stanza** oppure seleziona la stanza esistente. Correggi l’orientamento con la rotazione e allinea l’origine con X e Z. Usa **Unisci alla stanza in bozza**. Il confronto usa identificativi e vicinanza geometrica. Mantiene gli elementi non rilevati di nuovo e le correzioni manuali. Controlla in pianta eventuali doppioni e rimuovi ciò che non è più presente. Se il salvataggio del rilievo fallisce, riprova prima di chiudere la pagina.
 
 ### Esplora la stanza
+
+Con le quattro frecce a schermo sposti la vista. Attiva **Trasla** per trascinare anche sopra un mobile senza spostarlo. Puoi anche trascinare con due dita o tenendo premuto Maiusc. **Centra** torna alla vista iniziale. Nella vista realistica **+** e **−** regolano il campo visivo. Per camminare usa **Avanti** e **Indietro**.
+
+In **Nomi** lascia la scelta automatica, mostra tutti i nomi, nascondili o limita la vista alle ubicazioni posizionate. Con **Selezione personalizzata** cerca e spunta i singoli elementi. Il filtro vale per la vista aperta. Le quantità della mappa di calore si comandano separatamente.
 
 In **Realistica · Ray tracing** trascina per guardarti attorno. Usa le frecce o W, A, S, D e i comandi sullo schermo per muoverti. **Schermo intero** amplia la vista, **Esci** riporta agli strumenti. Il dettaglio aumenta a camera ferma. Le dimensioni rilevate, i colori e le foto applicate alle superfici determinano l’aspetto. La luce e le parti non fotografate sono simulate. Per le giacenze usa i punti nelle viste schematiche.
 
@@ -1006,7 +1026,7 @@ Archivia conserva il contenuto e rimuove le assegnazioni. Dopo Ripristina assegn
 
 ### Separa la beta dal server
 
-La versione 0.1.25 identifica i sorgenti. Verifica il digest 0.1.25 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight. La demo usa esclusivamente dati di esempio in memoria.
+La versione 0.1.26 identifica i sorgenti. Verifica il digest 0.1.26 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight. La demo usa esclusivamente dati di esempio in memoria.
 
 ### Prepara Apple
 

@@ -70,6 +70,11 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         let config = WKWebViewConfiguration()
         config.applicationNameForUserAgent = "StoreOrganizerMobile/1"
         config.allowsInlineMediaPlayback = true
+        // Older connected servers may lack the manipulation rule. Preserve
+        // pinch accessibility and custom gestures inside the map canvas.
+        config.userContentController.addUserScript(WKUserScript(
+            source: "document.documentElement.style.touchAction = 'manipulation'",
+            injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         if #available(iOS 17.0, *) { config.applicationNameForUserAgent = "StoreOrganizerMobile/1 StoreOrganizerMaterials/1" }
         web = WKWebView(frame:.zero,configuration:config)
         web.uiDelegate = self

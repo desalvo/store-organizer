@@ -98,7 +98,8 @@
     $('estimate').disabled=!sh;$('estimates').replaceChildren();
     if(!sh)return [];
     return captured.map(m=>{
-      const a={uid:m.uid,x:round(sh.x+m.x*sh.width),y:round((1-m.y)*sh.height),z:round(sh.z+sh.depth)};
+      const [x,z]=window.roomModel.offset(window.roomModel.center(sh),(m.x-.5)*sh.width,sh.depth/2);
+      const a={uid:m.uid,x:round(x),y:round((sh.y||0)+(1-m.y)*sh.height),z:round(z)};
       $('estimates').append(make('p',labels.get(a.uid)+' · XYZ '+[a.x,a.y,a.z].join(' / ')+' m'));
       return a;
     });
@@ -197,14 +198,18 @@
     };
     rack.onchange=()=>{
       const i=+rack.value;
-      fill(shelfForm,selected()?.shelves[i]||{});rack.value=i;
+      const sh=selected()?.shelves[i];
+      fill(shelfForm,{...sh,angle:(sh?.yaw||0)*180/Math.PI});rack.value=i;
+      $('convert-shelf').disabled=i<0;
       $('delete-shelf').disabled=i<0;
     };
     shelfForm.onsubmit=e=>{
       e.preventDefault();
       mutate((_,r)=>{
         const i=+rack.value;
-        r.shelves[i<0?r.shelves.length:i]=fields(shelfForm);
+        const v=fields(shelfForm),sh=r.shelves[i];
+        v.yaw=window.roomModel.angle(v.angle*Math.PI/180);delete v.angle;
+        r.shelves[i<0?r.shelves.length:i]={...sh,...v,id:sh?.id||window.roomModel.uuid(),manual:true};
       });
     };
     $('delete-shelf').onclick=()=>mutate((_,r)=>{r.shelves.splice(+rack.value,1);});

@@ -76,6 +76,10 @@ public final class StoreActivity extends Activity {
         });
         web=new WebView(this);
         WebSettings prefs=web.getSettings();
+        // The responsive viewport and the Mapper handle their own gestures.
+        prefs.setUseWideViewPort(false);
+        prefs.setBuiltInZoomControls(false);
+        prefs.setDisplayZoomControls(false);
         prefs.setAllowFileAccess(false);
         prefs.setAllowContentAccess(false);
         prefs.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -143,6 +147,10 @@ public final class StoreActivity extends Activity {
         } catch(IOException ex) { notice(R.string.offline); return; }
         local=new WebView(this);
         WebSettings prefs=local.getSettings();
+        // The responsive viewport and the Mapper handle their own gestures.
+        prefs.setUseWideViewPort(false);
+        prefs.setBuiltInZoomControls(false);
+        prefs.setDisplayZoomControls(false);
         prefs.setAllowFileAccess(false);
         prefs.setAllowContentAccess(false);
         prefs.setBlockNetworkLoads(true);

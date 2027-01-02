@@ -131,6 +131,10 @@ def test_invalid_geometry(site):
         ("anchors", "y", 3.1),
         ("shelves", "width", 5),
         ("shelves", "levels", 0.5),
+        ("shelves", "levels", 17),
+        ("shelves", "yaw", 1.57),  # Rotated footprint crosses the wall.
+        ("shelves", "y", 1.1),  # Would go through the ceiling.
+        ("shelves", "renamed", "no"),
     ]:
         other = copy.deepcopy(plan)
         row = other["rooms"][0]

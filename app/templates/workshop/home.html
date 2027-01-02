@@ -1,7 +1,29 @@
 {% extends "workshop/layout.html" %}
 {% block panel %}
-<div class="work-tiles">{% for key,title in modules.items() if key != 'geometry' %}
-<a class="card" href="{{ url_for('work.page',name=key) }}"><span class="eyebrow">{{ '%02d'|format(loop.index) }} / {{ tr('Plugin') }}</span><h2>{{ tr(title) }} ↗</h2></a>
-{% endfor %}</div>
+{% if tools|length > 1 %}
+<div class="arrange-help">
+  <small>{{ tr('Trascina la maniglia o usa le frecce per riordinare gli strumenti.') }}</small>
+  <button class="secondary" id="default-order">{{ tr('Ordine originale') }}</button>
+</div>
+<output id="order-status" role="status" data-ok="{{ tr('Ordine salvato') }}" data-error="{{ tr('Ordine non salvato. Ricarica la pagina.') }}"></output>
+{% endif %}
+<ol class="work-tiles tool-grid" data-order-url="{{ url_for('work.arrange_tools') }}">
+{% for key in tools %}
+<li class="card tool-tile" data-tool="{{ key }}" data-default="{{ icons[key] }}">
+  <a href="{{ url_for('work.page',name=key) }}" draggable="false">
+    <span class="tool-pic tool-{{ key }}" aria-hidden="true"></span>
+    <h2>{{ tr(modules[key]) }}</h2>
+  </a>
+  {% if tools|length > 1 %}
+  <button class="tool-grip" aria-label="{{ tr('Sposta') }} · {{ tr(modules[key]) }}" title="{{ tr('Sposta') }}">
+    <svg viewBox="0 0 16 24" width="16" height="24" fill="currentColor" aria-hidden="true">
+    {% for y in (4,12,20) %}<circle cx="4" cy="{{y}}" r="2"/><circle cx="12" cy="{{y}}" r="2"/>{% endfor %}
+    </svg>
+  </button>
+  {% endif %}
+</li>
+{% endfor %}
+</ol>
+{% if tools|length > 1 %}<script defer src="{{ url_for('static',filename='js/tool-order.js') }}"></script>{% endif %}
 {% if current_user.is_admin %}<a class="button-link secondary-link" href="{{ url_for('store_organizer.admin_plugins') }}#work-plugins">{{ tr('Plugin') }}</a>{% endif %}
 {% endblock %}

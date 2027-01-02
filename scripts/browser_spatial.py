@@ -104,6 +104,19 @@ def run(browser, width, engine):
     p.wait_for_url("**/work/mapper?capture=1")
     p.wait_for_selector("#revision:not(:empty)")
     assert p.evaluate("""() => {const ids=Array.from(document.querySelectorAll('#studio[id],#studio [id],.sp-editor [id]'),e=>e.id);return document.querySelectorAll('#studio').length===1 && ids.length===new Set(ids).size}""")
+    if width == 390 and engine == "chromium":
+        session = ctx.new_cdp_session(p)
+        target = p.locator("h1")
+        target.scroll_into_view_if_needed()
+        box = target.bounding_box()
+        for _ in range(2):
+            session.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[
+                {"x":box["x"]+10,"y":box["y"]+10}]})
+            session.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
+        p.wait_for_timeout(400)
+        assert p.evaluate("visualViewport.scale === 1 && innerWidth === 390")
+        assert p.evaluate("getComputedStyle(document.querySelector('#world')).touchAction === 'none'")
+        session.detach()
     if width == 390:
         expect(p.locator("#device-room")).to_be_visible()
         p.once("dialog", lambda d: d.accept())
@@ -148,6 +161,7 @@ def run(browser, width, engine):
         expect(p.locator("#quality")).to_contain_text("Punti coerenti")
         expect(p.locator("#quality")).to_contain_text("Dispersione")
         expect(p.locator("#save-map")).to_be_disabled()
+        p.wait_for_function("""() => Math.abs(Number(document.querySelector('#room-form [name=width]').value)-3.5)<0.1""")
         assert abs(float(p.input_value("#room-form [name=width]")) - 3.5) < 0.1
         p.locator("#stereo").evaluate("el=>el.open=false")
     else:
@@ -264,8 +278,114 @@ def run(browser, width, engine):
     assert p.evaluate("""()=>window.roomModel.capture({source:'ARCore',dimensions:[4,3,2.8],
         points:[[0,0,0],[4,0,0],[4,0,3]],detections:[{category:'VERTICAL',kind:'surface',width:1,depth:2,
         transform:[1,0,0,0,0,0,1,0,0,1,0,0,1,1,1,1]}]}).objects[0].height""")==2
+    # Name-only edits should survive another scan without freezing the measurements.
+    table=next(o for o in lab["objects"] if o["kind"]=="table")
+    p.select_option("#item",table["id"])
+    p.click("#rename-object")
+    p.fill("#rename-form [name=title]","Strumenti A")
+    apply("#rename-form button:not([type])")
+    scan["detections"][-1]["transform"][12]=2.08
+    p.evaluate("scan=>window.storeRoom(scan)",scan)
+    apply("#scan-merge")
+    expect(p.locator("#item option:checked")).to_contain_text("Strumenti A")
+    p.select_option("#object-form [name=kind]", "shelf")
+    p.fill("#object-form [name=levels]","7")
+    p.fill("#object-form [name=angle]","25")
+    apply("#object-form button:not([type])")
+    expect(p.locator("#shelf-form [name=levels]")).to_have_value("7")
+    p.evaluate("scan=>window.storeRoom(scan)",scan)
+    apply("#scan-merge")
+    expect(p.locator("#item option")).to_have_count(5)
+    expect(p.locator("#rack option")).to_have_count(3)
+    p.click("#convert-shelf")
+    p.select_option("#object-form [name=kind]", "desk")
+    apply("#object-form button:not([type])")
+    expect(p.locator("#object-form [name=kind]")).to_have_value("desk")
+    p.click("#undo")
+    save()
+    lab=next(r for r in state() if r["building"]==key and r["name"]=="Lab")
+    rack=lab["shelves"][-1]
+    assert rack["levels"]==7 and rack["name"]=="Strumenti A" and rack["id"]==table["id"]
+    assert rack["transform"][12]==2.08 and abs(rack["yaw"]-.43633)<.001
+    assert len(lab["anchors"])==2 and len(lab["objects"])==4
+    if width==390:
+        # A separate desktop login must see the phone's persisted room and be able to edit it.
+        desk=browser.new_context(base_url="http://127.0.0.1:8000",locale="it-IT",viewport={"width":1440,"height":920})
+        desktop=desk.new_page()
+        desktop.set_default_timeout(12000)
+        desktop.goto("/login")
+        desktop.fill("[name=username]","admin")
+        desktop.fill("[name=password]",os.environ["ADMIN_INITIAL_PASSWORD"])
+        desktop.click("button[type=submit]")
+        expect(desktop.locator("h1")).to_have_text("Panoramica")
+        desktop.goto("/work/mapper?ref="+uids[0])
+        expect(desktop.locator("#rack option").last).to_have_text("Strumenti A")
+        desktop.select_option("#mode","plan")
+        desktop.select_option("#tool","counter")
+        with desktop.expect_response("**/api/spatial/v1/preview") as pending:
+            desktop.locator("#drop-item").drag_to(desktop.locator("#world"))
+        assert pending.value.ok
+        expect(desktop.locator("#object-form [name=kind]")).to_have_value("counter")
+        expect(desktop.locator("#save-map")).to_be_enabled()
+        desk.close()
+    if p.get_attribute("#heat","aria-pressed")=="true":
+        p.click("#heat")  # Stock quantities are independent of name visibility.
+    # Read canvas labels and coordinates, without depending on font rendering.
+    p.evaluate("""() => {
+        const ctx=document.querySelector('#world').getContext('2d'),old=ctx.fillText.bind(ctx);
+        window.drawn=[];
+        ctx.fillText=(label,x,y,...args)=>{window.drawn.push([label,x,y]);old(label,x,y,...args);};
+    }""")
+    p.select_option("#mode","plan")
+    p.click("#show-names")
+    p.select_option("#name-mode","none")
+    p.evaluate("window.drawn=[]")
+    p.select_option("#name-mode","all")
+    assert any(v[0]=="Strumenti A" for v in p.evaluate("window.drawn"))
+    p.evaluate("window.drawn=[]")
+    p.select_option("#name-mode","none")
+    assert not p.evaluate("window.drawn")
+    p.select_option("#name-mode","locations")
+    assert len(p.evaluate("window.drawn"))==2
+    p.select_option("#name-mode","custom")
+    p.evaluate("window.drawn=[]")
+    p.locator("#name-rows label").filter(has_text="Strumenti A").locator("input").check()
+    p.click("#close-names")
+    assert [v[0] for v in p.evaluate("window.drawn")]==["Strumenti A"]
+    for view in ("plan","orbit"):
+        p.select_option("#mode",view)
+        p.click("#reset-view")
+        initial=p.evaluate("window.drawn.at(-1)")
+        for delta in ("1,0","0,1","-1,0","0,-1"):
+            p.click('[data-pan="'+delta+'"]')
+            pos=p.evaluate("window.drawn.at(-1)")
+            if delta=="1,0":
+                assert pos[1]>initial[1]+10
+            if delta=="0,1":
+                assert pos[2]>initial[2]+10
+        assert p.evaluate("window.drawn.at(-1)")==initial
+    # Picking a rack label in the 3D view should open the actual rack editor.
+    p.locator("#world").scroll_into_view_if_needed()
+    pos=p.evaluate("window.drawn.at(-1)")
+    p.select_option("#rack","-1")
+    p.locator("#world").click(position={"x":pos[1],"y":pos[2]-4})
+    expect(p.locator("#shelf-form [name=levels]")).to_have_value("7")
+    p.click("#show-names")
+    p.select_option("#name-mode","auto")
+    p.click("#close-names")
     p.select_option("#mode","ray")
     expect(p.locator("#world")).to_have_attribute("data-render",re.compile(r"^[3-9]\d{2}$|^1\d{3}$"),timeout=30000)
+    for _ in range(4):
+        p.click('[data-move="-1"]')
+    expect(p.locator("#world")).to_have_attribute("data-render",re.compile(r"^[3-9]\d{2}$|^1\d{3}$"),timeout=30000)
+    assert p.evaluate("""()=>{
+      const v=document.querySelector('#world'),ctx=v.getContext('2d');
+      const a=ctx.getImageData(0,0,v.width,v.height).data;
+      const tones=new Set();
+      for(let i=0;i<a.length;i+=92)if(a[i+3])tones.add(a[i]>>3);
+      return tones.size>5;
+    }""")
+    p.click("#reset-view")
     p.locator("#world").press("w")
     p.click("#expand")
     expect(p.locator("#studio")).to_have_class("immersive")
@@ -279,7 +399,7 @@ def run(browser, width, engine):
     expect(p.locator("#past option").first).to_be_attached()
     p.once("dialog", lambda d:d.accept())
     p.click("#rollback")
-    expect(p.locator("#item option")).to_have_count(2)
+    expect(p.locator("#item option")).to_have_count(6)
     p.once("dialog", lambda d:d.accept())
     p.click("#clear-history")
     expect(p.locator("#past option")).to_have_count(0)

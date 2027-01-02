@@ -1,4 +1,15 @@
-# Store Organizer 0.1.25 · build 2027010201
+# Store Organizer 0.1.26 · build 2027010202
+
+## Candidate · 2027-01-02T12:11:10+01:00
+
+Prepare 0.1.26 build 2027010202 with editable rack conversions, 46 plan types, directional pan, independent ray zoom, selective names, per-user photographic tool ordering and mobile double-tap prevention.
+
+- The user authorised main, full CI, Docker Hub 0.1.26 and latest after the required checks, illustrated Pages and the protected internal TestFlight request. No cluster deployment, source tag or public App Store release.
+- Local SQLite suite passed 282 tests with 16 deselected. Rechecked 22 spatial and workshop tests. Chromium at 390 and 1440 covered synthetic rescans, name-only updates, a seven-level rotated rack, desktop drag and drop after mobile save, label selection and four-direction pan, ray zoom out, rollback and tool order. The touch test checks viewport scale after a double tap. HTTPS device tests passed in all four languages. The offline demo and four manuals passed browser checks. No physical LiDAR or WebView trial.
+- After CI verify both published digests, previous tags, Pages assets and the protected Apple upload. The user confirmed PNG labels work on the B3S. No claim about its physical readback or a tester invitation.
+- Baseline b2dc4b748d047bf55504db4579a748504c85169a passed all eleven checks in [CI](https://github.com/desalvo/store-organizer/actions/runs/53236782369). Docker Hub 0.1.25 and latest matched sha256:4e6125c95532225c63a3d46182c57ef85acd47b8f26ca715ca5cf67fe66bd9a6 before this release. Pages published. [Apple upload](https://github.com/desalvo/store-organizer/actions/runs/53236782369/job/164894351449) confirmed 0.1.25 (76.1), iOS SDK 27.1. Internal group access remains separate.
+
+## Previous · 0.1.25 · build 2027010201
 
 ## Release checks · 2027-01-02T03:36:25+01:00
 

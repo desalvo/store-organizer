@@ -32,7 +32,7 @@ spec:
               mountPath: /app/uploads
       containers:
         - name: store-organizer
-          image: desalvo/store-organizer:0.1.25
+          image: desalvo/store-organizer:0.1.26
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

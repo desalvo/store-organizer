@@ -47,7 +47,7 @@ window.startModelViewer=async (button,visible)=>{
       }
       for(const r of rooms){
         box(r.x,r.elevation,r.z,r.width,r.height,r.depth,[.15,.95,.77]);
-        for(const s of r.shelves)box(r.x+s.x,r.elevation,r.z+s.z,s.width,s.height,s.depth,[1,.68,.22]);
+        for(const s of r.shelves)box(r.x+s.x,r.elevation+(s.y||0),r.z+s.z,s.width,s.height,s.depth,[1,.68,.22],s.yaw||0);
         for(const o of r.objects||[])box(r.x+o.x-o.width/2,r.elevation+o.y,r.z+o.z-o.depth/2,
           o.width,o.height,o.depth,o.kind==='window'?[.4,.85,1]:[1,.76,.53],o.yaw);
         const marker=.014/scale;

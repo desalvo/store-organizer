@@ -251,3 +251,10 @@ textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: i
 #label-match:empty { display: none; }
 /* A button's display rule must never reveal an unconfirmed action. */
 [hidden] { display: none !important; }
+
+/* Avoid smart double-tap zoom, including inside nested scroll containers.
+   More specific canvas/drag rules still own their native pointer streams. */
+:where(html, body, body *) {touch-action:manipulation}
+@media (pointer:coarse) {
+  input:not([type=checkbox],[type=radio],[type=range],[type=color]),textarea,select {font-size:max(16px,1rem)!important}
+}

@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "55bae18df11bccc6ffa5e46e1e275289bf54f48c",
+  "baseline_source_commit": "b2dc4b748d047bf55504db4579a748504c85169a",
   "status": "active",
-  "updated_at": "2027-01-02T03:36:25+01:00",
+  "updated_at": "2027-01-02T12:11:10+01:00",
   "last_agent": "Codex",
-  "summary": "Keep the recipient and mapper form labels in server translations and only send the new JavaScript strings used by the browser. All four device tests passed locally with the original assertions.",
+  "summary": "Prepare 0.1.26 build 2027010202 with editable rack conversions, 46 plan types, directional pan, independent ray zoom, selective names, per-user photographic tool ordering and mobile double-tap prevention.",
   "progress_percent": null,
-  "progress_basis": "281 local tests, Chromium desktop and mobile, offline and manuals checks. Field tests require compatible devices and a site.",
-  "ci_status": "The device removal check found the literal phone label in an unrelated translation dictionary on the profile page. Recheck all jobs before releasing the new revision.",
+  "progress_basis": "282 local tests passed, 16 deselected. Rechecked 22 focused tests, connected Chromium at 390/1440, four locales, offline demo and manuals. Synthetic RoomPlan and ARCore data, no physical device or site trial.",
+  "ci_status": "0.1.25 passed eleven mandatory checks. 0.1.26 awaits main push and CI. Check Docker Hub, Pages and protected TestFlight separately.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -270,7 +270,9 @@
     "app/static/img/store.jpg",
     "docs/site/figures/mapper.jpg",
     "https://github.com/desalvo/store-organizer/actions/runs/53236092138",
-    "https://github.com/desalvo/store-organizer/actions/runs/53236363303"
+    "https://github.com/desalvo/store-organizer/actions/runs/53236363303",
+    "https://github.com/desalvo/store-organizer/actions/runs/53236782369",
+    "https://github.com/desalvo/store-organizer/actions/runs/53236782369/job/164894351449"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -497,7 +499,12 @@
     "app/plugins/workshop/contacts.py",
     "app/static/js/plugin-news.js",
     "app/static/img/store.jpg",
-    "docs/site/figures/mapper.jpg"
+    "docs/site/figures/mapper.jpg",
+    "app/static/js/map-names.js",
+    "app/static/js/tool-order.js",
+    "app/static/img/workshop.webp",
+    "docs/site/figures/tools.jpg",
+    "app/templates/workshop/home.html"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

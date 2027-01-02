@@ -6,6 +6,10 @@ window.createScene = (select, place, enter) => {
   let room, floor=[], building=[], yaw, pitch, zoom, eye, pins=[], regions=[], drag, fromScreen;
   let editor,metres,grips=[],worker,frame=0,pendingRay,refine,painting=false;
   const studio=$('studio'),expand=$('expand'),model=window.roomModel;
+  const names=window.mapNames(draw), pan=$('pan-view'), pointers=new Map();
+  let shiftX=0,shiftY=0,pinch,rayLabels,targets=[];
+  const immersive=()=>studio.classList.contains('immersive');
+  const perspective=()=>['walk','ray'].includes(mode.value);
   const native=navigator.userAgent.includes('StoreOrganizerMobile/1');
   function fullscreen(value){
     studio.classList.toggle('immersive',value);
@@ -24,7 +28,7 @@ window.createScene = (select, place, enter) => {
     }else setTimeout(()=>fullscreen(value),0);
   };
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)fullscreen(false);});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&studio.classList.contains('immersive'))expand.click();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&immersive()&&!studio.querySelector('dialog[open]'))expand.click();});
   function sendRay(){
     if(!pendingRay||painting)return;
     if(!worker){
@@ -35,7 +39,7 @@ window.createScene = (select, place, enter) => {
           const c=document.createElement('canvas');c.width=data.w;c.height=data.h;
           c.getContext('2d').putImageData(new ImageData(data.rgba,data.w,data.h),0,0);
           ctx.drawImage(c,0,0,canvas.clientWidth,canvas.clientHeight);
-          canvas.dataset.render=String(data.w);
+          canvas.dataset.render=String(data.w);rayLabels?.();
         }
         sendRay();
       };
@@ -46,7 +50,7 @@ window.createScene = (select, place, enter) => {
   function trace(W,H){
     const enqueue=max=>{
       const scale=Math.min(1.5,max/Math.max(W,H));
-      pendingRay={frame,room,eye:[...eye],yaw,pitch,w:Math.max(1,Math.round(W*scale)),h:Math.max(1,Math.round(H*scale))};
+      pendingRay={frame,room,eye:[...eye],yaw,pitch,zoom,w:Math.max(1,Math.round(W*scale)),h:Math.max(1,Math.round(H*scale))};
       sendRay();
     };
     enqueue(220);refine=setTimeout(()=>enqueue(1100),240);
@@ -63,6 +67,9 @@ window.createScene = (select, place, enter) => {
   }).catch(window.spatial.error);
   window.startModelViewer($('xr'),()=>visible);
   function reset(){
+    shiftX=shiftY=0;
+    for(const b of studio.querySelectorAll('[data-walk]'))b.hidden=!perspective();
+    pan.setAttribute('aria-pressed','false');
     yaw=['walk','ray'].includes(mode.value)?0:.64;
     pitch=mode.value==='ray'?-.12:mode.value==='building'?.32:.53;zoom=1;
     eye=room?[room.width/2,Math.min(room.height*.7,1.55),room.depth*.92]:[0,0,0];
@@ -73,15 +80,16 @@ window.createScene = (select, place, enter) => {
     frame++;clearTimeout(refine);pendingRay=null;grips=[];
     if(mode.value!=='ray'||!room||canvas.width!==Math.floor(W*ratio)||canvas.height!==Math.floor(H*ratio)){
       canvas.width=W*ratio;canvas.height=H*ratio;
-      delete canvas.dataset.render;
     }
+    delete canvas.dataset.render;
     ctx.setTransform(ratio,0,0,ratio,0,0);
     if($('tools'))$('tools').hidden=!room||mode.value!=='plan'||!editor;
-    pins=[];regions=[];fromScreen=null;
+    pins=[];regions=[];targets=[];rayLabels=null;fromScreen=null;
     const stack=mode.value==='building', multi=mode.value==='floor'||stack, plan=mode.value==='floor'||mode.value==='plan', walk=mode.value==='walk';
     $('caption').textContent=room?[room.building,room.floor, stack?tr('Edificio 3D'):multi?tr('Intero piano'):room.name].join(' / '):tr('Nessuna stanza');
     $('scale').textContent=room?[room.width,room.depth,room.height].join(' × ')+' m':'';
     const rooms=visible=room?(stack?building:multi?floor:[room]):[];
+    names.update(rooms);
     $('xr').disabled=!room;
     $('metrics').replaceChildren();$('legend').hidden=!heat||!room;
     if(!room)return;
@@ -99,7 +107,7 @@ window.createScene = (select, place, enter) => {
     metric(tr('Scaffali'),format(total(rooms,r=>total(r.shelves,volume)))+' m³');
     if(stock)metric(tr('Unità mappate'),format(total(counts,x=>x)));
     if(heat)$('legend').textContent=tr('Grigio per zero. Dal verde al rosso fino al massimo visibile.')+' '+peak+' '+tr('pz');
-    if(mode.value==='ray'){if(W&&H)trace(W,H);return;}
+    const ray=mode.value==='ray';
     const bottom=Math.min(...rooms.map(r=>r.elevation));
     const height=Math.max(...rooms.map(r=>r.elevation+r.height))-bottom;
     let offset=0, level=0;
@@ -111,6 +119,11 @@ window.createScene = (select, place, enter) => {
     const scale=.8*zoom*Math.min(W/wide,(H-36)/tall);
     metres=1/scale;const faces=[],tags=[];
     function space([x,y,z]){
+      if(ray){
+        x-=eye[0];y-=eye[1];z-=eye[2];
+        const away=x*sn-z*cs;
+        return [x*cs+z*sn,away*sp-y*cp,away*cp+y*sp];
+      }
       if(walk){
         x-=eye[0];y-=eye[1];z-=eye[2];
         return [x*cs+z*sn,-y,x*sn-z*cs];
@@ -121,11 +134,12 @@ window.createScene = (select, place, enter) => {
       return [x*cs+z*sn,depth*sp-y*cp,-depth*cp-y*sp];
     }
     function project([x,y,z]){
-      const k=walk?.76*W/z:scale;
-      return [W/2+k*x,H/2+12+k*y];
+      const k=ray?Math.max(H*.7,W*.48)*zoom/z:walk?.76*W*zoom/z:scale;
+      return [W/2+shiftX+k*x,H/2+(ray?0:12)+shiftY+k*y];
     }
-    if(!multi&&plan)fromScreen=(x,y)=>[(x-W/2)/scale+w/2,(y-H/2-12)/scale+d/2];
+    if(!multi&&plan)fromScreen=(x,y)=>[(x-W/2-shiftX)/scale+w/2,(y-H/2-12-shiftY)/scale+d/2];
     function face(points,fill,line='#7ba89a',layer=0) {
+      if(ray)return;
       let vs=points.map(space);
       if(walk){
         const cut=[];
@@ -142,12 +156,12 @@ window.createScene = (select, place, enter) => {
       if(vs.length<3)return;
       faces.push({depth:vs.reduce((sum,p)=>sum+p[2],0)/vs.length,layer:layer+level*10,points:vs.map(project),fill,line});
     }
-    function tag(point,label,uid,r){
+    function tag(point,label,uid,r,id,auto=true,item=null){
       const p=space(point);
-      if(walk&&p[2]<.04)return;
+      if((walk||ray)&&p[2]<.04)return;
       const [x,y]=project(p);
       if(x<0||y<0||x>W||y>H)return;
-      tags.push({x,y,label,uid,r});
+      tags.push({x,y,label,uid,r,id,auto,item});
     }
     const rect=(x,y,z,w,d)=>[[x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d]];
     for(const r of rooms){
@@ -159,7 +173,7 @@ window.createScene = (select, place, enter) => {
       if(multi){
         const [x,y]=project(space(base[0]));
         if(!stack)regions.push({x,y,w:rw*scale,h:rd*scale,r});
-        tag([a+rw/2,0,b+rd/2],stack?r.floor+' · '+r.name:r.name,null,r);
+        tag([a+rw/2,0,b+rd/2],stack?r.floor+' · '+r.name:r.name,null,r,names.key(r,'room'));
       }
       if(!plan&&!stack&&!r.objects?.some(o=>o.kind==='wall'&&o.source==='RoomPlan')) {
         const far=[cs>0,sn>0,cs<=0,sn<=0];
@@ -192,27 +206,35 @@ window.createScene = (select, place, enter) => {
           }
         }
         face(top,fill+(horizontal?'31':'ef'),'#24483e',layer);
-        if(!multi&&(!frame||plan&&r.objects.length<10)&&r.objects.length<45)
-          tag([a+o.x,o.y+o.height,b+o.z],o.name);
+        tag([a+o.x,o.y+(ray?.65:1)*o.height,b+o.z],o.name,null,r,names.key(r,'obj',o.id),
+          !multi&&(!frame||plan&&r.objects.length<10)&&r.objects.length<45,raw);
         grip(raw,i,...model.offset(o,o.width/2,o.depth/2));
       }
       for(const [i,raw] of r.shelves.entries()){
         const sh=editor?.display(raw)||raw;
-        grip(raw,i,sh.x+sh.width,sh.z+sh.depth);
-        const x=sh.x+a,z=sh.z+b;
-        const slab=h=>rect(x,h,z,sh.width,sh.depth);
-        if(plan)face(slab(sh.height),'#548577','#225444');
+        const center=model.center(sh),y=center.y;
+        grip(raw,i,...model.offset(center,sh.width/2,sh.depth/2));
+        const slab=h=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
+          const [x,z]=model.offset(center,u*sh.width/2,v*sh.depth/2);
+          return [x+a,y+h,z+b];
+        });
+        if(plan)face(slab(sh.height),sh.color||'#548577','#225444');
         else {
           const low=slab(0),upper=slab(sh.height);
           for(const [i,j] of [[1,2],[3,0]])face([low[i],low[j],upper[j],upper[i]],'#346659','#164137');
           for(let t=0;t<=sh.levels;t++)face(slab(sh.height*t/sh.levels),'#619487','#1a5449');
         }
-        if(!multi)tag([x+sh.width/2,sh.height,z+sh.depth/2],sh.name);
+        tag([a+center.x,y+sh.height*(ray?.65:1),b+center.z],sh.name,null,r,names.key(r,'rack',sh.id??i),!multi,raw);
       }
       for(const raw of r.anchors){
         const m=editor?.display(raw)||raw;
-        tag([a+m.x,m.y,b+m.z],labels.get(m.uid)||'?',m.uid,r);
+        tag([a+m.x,m.y,b+m.z],labels.get(m.uid)||'?',m.uid,r,'loc:'+m.uid);
       }
+    }
+    if(ray){
+      rayLabels=paintNames;
+      if(W&&H)trace(W,H);
+      return;
     }
     faces.sort((a,b)=>a.layer-b.layer || b.depth-a.depth);
     for(const f of faces) {
@@ -221,11 +243,14 @@ window.createScene = (select, place, enter) => {
       ctx.fillStyle=f.fill;ctx.fill();
       if(f.line){ctx.strokeStyle=f.line;ctx.stroke();}
     }
+    paintNames();
+    function paintNames(){
+    pins=[];targets=[];
     ctx.font='bold 12px sans-serif';ctx.textAlign='center';
     tags.sort((a,b)=>Number(!!a.uid)-Number(!!b.uid)||Number(hit(a.uid))-Number(hit(b.uid)));
     for(const t of tags) {
       const {x,y,label,uid}=t;
-      if(uid){
+      if(uid&&(!ray||names.show(t.id,false))){
         pins.push(t);
         const focus=where.value===uid||hit(uid);
         const pct=units(uid)/Math.max(1,peak);
@@ -236,28 +261,50 @@ window.createScene = (select, place, enter) => {
           if(focus){ctx.lineWidth=7;ctx.strokeStyle='#ffbf57';ctx.stroke();}
         }
         ctx.lineWidth=2;ctx.strokeStyle='white';ctx.stroke();
-        if(!focus&&(multi||tags.length>25))continue;
+        t.auto=focus||(!multi&&tags.length<=25);
       }
+      if(!names.show(t.id,!ray&&t.auto))continue;
       const span=Math.min(W*.48,ctx.measureText(label).width+14);
       const left=clamp(x-span/2,1,W-span), top=clamp(y-(uid?35:10),0,H-21);
+      if(t.item&&t.r===room)targets.push({left,top,span,item:t.item});
       ctx.fillStyle='#0c332de6';ctx.fillRect(left,top,span,20);
       ctx.fillStyle='#fff9eb';ctx.fillText(label,left+span/2,top+14,span-8);
+    }
     }
     for(const [x,y] of grips){
       ctx.fillStyle='#ffbc4c';ctx.fillRect(x-9,y-9,18,18);
       ctx.strokeStyle='#12382f';ctx.lineWidth=2;ctx.strokeRect(x-9,y-9,18,18);
     }
   }
+  // Camera position and optical zoom are independent. Clamping motion alone
+  // would otherwise push the eye inside the back wall when zooming out.
+  function moveEye(dx,dy,forward=0){
+    if(!room)return;
+    const c=Math.cos(yaw),s=Math.sin(yaw);
+    const safe=(n,limit)=>clamp(n,Math.min(.12,limit/4),limit-Math.min(.12,limit/4));
+    eye=[safe(eye[0]+c*dx+s*forward,room.width),safe(eye[1]+dy,room.height),
+         safe(eye[2]+s*dx-c*forward,room.depth)];
+  }
+  function translate(dx,dy){
+    if(perspective()){
+      const metres=room?Math.min(room.width,room.depth,6)/Math.max(1,canvas.clientWidth*zoom):0;
+      moveEye(-dx*metres,dy*metres);
+    }else{shiftX+=dx;shiftY+=dy;}
+  }
+  function magnify(factor,x=canvas.clientWidth/2,y=canvas.clientHeight/2+12){
+    const next=clamp(zoom*factor,.38,6);
+    if(!perspective()){
+      const u=x-canvas.clientWidth/2,v=y-canvas.clientHeight/2-12;
+      shiftX=u-(u-shiftX)*next/zoom;shiftY=v-(v-shiftY)*next/zoom;
+    }
+    zoom=next;
+  }
   function step(turn,forward){
-    if(['walk','ray'].includes(mode.value)){
-      yaw+=turn*.28;
-      if(room){
-        eye[0]=clamp(eye[0]+Math.sin(yaw)*forward*.3,.03,room.width-.03);
-        eye[2]=clamp(eye[2]-Math.cos(yaw)*forward*.3,.03,room.depth-.03);
-      }
+    if(perspective()){
+      yaw+=turn*.28;moveEye(0,0,forward*.3);
     }else{
-      if(turn && !['orbit','building'].includes(mode.value)){mode.value='orbit';reset();}
-      yaw+=turn*.32;zoom=clamp(zoom*Math.pow(1.2,forward),.4,6);
+      if(turn&&!['orbit','building'].includes(mode.value)){mode.value='orbit';reset();}
+      yaw+=turn*.32;magnify(Math.pow(1.2,forward));
     }
     draw();
   }
@@ -268,41 +315,80 @@ window.createScene = (select, place, enter) => {
     if(inside&&(x<0||x>room.width||z<0||z>room.depth))return;
     return [clamp(x,0,room.width),clamp(z,0,room.depth)];
   }
+  function pair(){
+    const [a,b]=pointers.values();
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(4,Math.hypot(a.x-b.x,a.y-b.y))};
+  }
   canvas.onpointerdown=e=>{
-    if(drag||!e.isPrimary)return;
-    const pin=pins.findLast(t=>Math.hypot(e.offsetX-t.x,e.offsetY-t.y)<16);
-    const action=editor&&fromScreen?editor.begin(...point(e,false),metres,pin):null;
-    drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,action,id:e.pointerId};
+    if(e.button>1||pointers.size>=2)return;
     canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){
+      drag?.action?.finish(true);drag=null;pinch=pair();return;
+    }
+    const pin=pins.findLast(t=>Math.hypot(e.offsetX-t.x,e.offsetY-t.y)<16);
+    const translateOnly=pan.getAttribute('aria-pressed')==='true'||e.shiftKey||e.button===1;
+    const action=editor&&fromScreen&&!immersive()&&!translateOnly?editor.begin(...point(e,false),metres,pin):null;
+    drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false,action,id:e.pointerId,
+      pan:translateOnly||mode.value==='plan'||mode.value==='floor',translateOnly};
   };
   canvas.onpointermove=e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pointers.size===2){
+      const next=pair(),rect=canvas.getBoundingClientRect();
+      magnify(next.d/pinch.d,pinch.x-rect.left,pinch.y-rect.top);
+      translate(next.x-pinch.x,next.y-pinch.y);pinch=next;draw();return;
+    }
     if(!drag||drag.id!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(Math.hypot(dx,dy)>5)drag.moved=true;
-    if(drag.action&&drag.moved&&fromScreen)drag.action.move(...point(e,false));
-    if(!drag.moved||fromScreen||mode.value==='floor')return;
-    yaw=drag.yaw+dx*.012;pitch=clamp(drag.pitch+dy*.01,mode.value==='ray'?-1.45:.07,1.5);draw();
+    if(!drag.moved)return;
+    if(drag.action&&fromScreen){drag.action.move(...point(e,false));return;}
+    if(drag.pan){
+      translate(dx,dy);drag.x=e.clientX;drag.y=e.clientY;
+    }else{
+      yaw=drag.yaw+dx*.012;
+      pitch=clamp(drag.pitch+dy*.01,mode.value==='ray'?-1.45:.07,1.5);
+    }
+    draw();
   };
-  canvas.onpointercancel=()=>{drag?.action?.finish(true);drag=null;};
-  canvas.onpointerup=e=>{
+  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+    if(!pointers.delete(e.pointerId))return;
+    if(pinch){pinch=null;return;}
     if(!drag||drag.id!==e.pointerId)return;
-    const {action,moved}=drag;drag=null;
-    if(action){action.finish(false,!moved);return;}
-    if(moved)return;
+    const {action,moved,translateOnly}=drag;drag=null;
+    if(action){action.finish(e.type!=='pointerup',!moved);return;}
+    if(moved||e.type!=='pointerup')return;
     const x=e.offsetX,y=e.offsetY;
     const pin=pins.findLast(t=>Math.hypot(x-t.x,y-t.y)<16);
     if(pin){select(pin.uid);return;}
+    if(translateOnly)return;
     const target=regions.find(t=>x>=t.x&&x<t.x+t.w&&y>=t.y&&y<t.y+t.h);
     if(target){enter(target.r.id);return;}
-    if(fromScreen&&!studio.classList.contains('immersive'))place(...fromScreen(x,y));
+    const label=targets.findLast(t=>x>=t.left&&x<=t.left+t.span&&y>=t.top&&y<=t.top+20);
+    if(label&&editor&&!immersive()){editor.edit(label.item);return;}
+    if(fromScreen&&!immersive())place(...fromScreen(x,y));
   };
+  canvas.addEventListener('wheel',e=>{
+    if(!room||e.ctrlKey||e.metaKey)return;
+    e.preventDefault();magnify(Math.exp(clamp(-e.deltaY*.002,-.5,.5)),e.offsetX,e.offsetY);draw();
+  },{passive:false});
+  pan.onclick=()=>pan.setAttribute('aria-pressed',String(pan.getAttribute('aria-pressed')!=='true'));
+  const nudge=(x,y)=>{translate(48*x,48*y);draw();};
+  for(const b of studio.querySelectorAll('[data-pan]'))b.onclick=()=>nudge(...b.dataset.pan.split(',').map(Number));
   canvas.onkeydown=e=>{
-    const i=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key in {a:1,d:1,w:1,s:1}?
-      {a:'ArrowLeft',d:'ArrowRight',w:'ArrowUp',s:'ArrowDown'}[e.key]:e.key);
+    const i=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(
+      ({a:'ArrowLeft',d:'ArrowRight',w:'ArrowUp',s:'ArrowDown'})[e.key]||e.key);
     if(i<0)return;
-    e.preventDefault();step([-1,1,0,0][i],[0,0,1,-1][i]);
+    e.preventDefault();
+    if(e.shiftKey||pan.getAttribute('aria-pressed')==='true'||['plan','floor'].includes(mode.value)){
+      nudge([-1,1,0,0][i],[0,0,-1,1][i]);return;
+    }
+    step([-1,1,0,0][i],[0,0,1,-1][i]);
   };
-  document.querySelectorAll('[data-step],[data-move]').forEach(b=>b.onclick=()=>step(+b.dataset.step||0,+b.dataset.move||0));
+  studio.querySelectorAll('[data-step],[data-walk]').forEach(b=>b.onclick=()=>step(+b.dataset.step||0,+b.dataset.walk||0));
+  studio.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{magnify(Math.pow(1.2,+b.dataset.move));draw();});
   mode.onchange=reset;$('reset-view').onclick=reset;
   new ResizeObserver(draw).observe(canvas);
   return {draw,reset,point,enable(controller){editor=controller;},update(r,all){

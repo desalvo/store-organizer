@@ -1,6 +1,6 @@
 # Store Organizer · App Android, iPhone e iPad
 
-Versione 0.1.25 · Build 2027010201 · 2 gennaio 2027
+Versione 0.1.26 · Build 2027010202 · 2 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -80,6 +80,10 @@ Per uno scarico scegli l’operazione, premi **Leggi codice** e verifica articol
 
 Nel modulo che accetta immagini scegli lo scatto o un file dalla galleria. Inquadra l’etichetta evitando riflessi e dati personali estranei. Verifica l’anteprima e confronta i codici proposti con la confezione. Per importare dati o immagini sul server usa solo materiale autorizzato.
 
+### Riordina gli strumenti
+
+Apri **Strumenti di magazzino** e trascina la maniglia accanto all’icona. Con la tastiera porta il fuoco sulla maniglia e usa le frecce. Attendi **Ordine salvato**. Ogni utente ha il proprio ordine per ciascun magazzino, anche accedendo da un altro dispositivo. **Ordine originale** ripristina la disposizione iniziale.
+
 ### Misura una stanza come amministratore
 
 Apri **3D Mapper → Misura con il dispositivo**. Su Android con ARCore indica tre angoli consecutivi del pavimento e un punto sul bordo del soffitto. Tieni fermo il mirino dopo ogni tocco. Su iPhone o iPad compatibili con RoomPlan segui i suggerimenti e premi **Fine**. Confronta le misure con un metro e correggi la bozza prima di salvare. Se il sensore manca usa il modulo manuale.
@@ -96,11 +100,27 @@ Seleziona la vista **Pianta**. Scegli un elemento, poi trascina **＋ Trascina**
 
 Scegli un’ubicazione e trascina il mirino. In alternativa tocca il punto sulla pianta, scegli l’ubicazione, imposta Y e applica. Trascina un punto esistente per spostarlo. Toccalo e premi **Scollega** per lasciare libera la posizione. Articoli e giacenze restano invariati. Premi **Salva mappa** per condividere la revisione.
 
+### Trasforma un mobile in scaffale
+
+In **Pianta** tocca il mobile oppure selezionalo in **Mobili, porte e finestre**. Scegli **Tipo → Scaffale**, indica da 1 a 16 ripiani e verifica dimensioni, quota e rotazione. Con **Applica alla bozza** l’elemento passa a **Scaffali**. Per convertirlo di nuovo scegli lo scaffale, premi **Cambia tipo** e seleziona per esempio **Banco da lavoro**. Una conversione manuale protegge la geometria dalle scansioni successive.
+
+Se vuoi soltanto cambiare il nome di un oggetto rilevato usa **Rinomina elemento**. Quando il rilievo successivo riconosce lo stesso oggetto aggiorna le misure e conserva il nome. Controlla la bozza prima di salvare.
+
+Per aggiungere un elemento scegli la voce sopra la pianta, poi trascina **＋ Trascina**. Trovi anche scrivanie, divani, monitor, pallet, carrelli, banconi, casse e vetrine.
+
+### Continua dal computer
+
+Sul telefono premi **Salva mappa** dopo avere applicato le modifiche alla bozza. Sul computer apri lo stesso server e lo stesso magazzino. In **Strumenti di magazzino → 3D Mapper** seleziona edificio, piano e stanza. Puoi consultare le misure e, con i permessi di amministratore, modificare la mappa. Per visualizzare una stanza salvata non serve un sensore sul computer. Un rilievo solo archiviato deve prima essere unito alla stanza.
+
 ### Aggiorna il rilievo
 
 Conferma la misurazione per salvare il rilievo originale in **Rilievi salvati**. Scegli **Nuova stanza** oppure seleziona la stanza esistente. Correggi l’orientamento con la rotazione e allinea l’origine con X e Z. Usa **Unisci alla stanza in bozza**. Il confronto usa identificativi e vicinanza geometrica. Mantiene gli elementi non rilevati di nuovo e le correzioni manuali. Controlla in pianta eventuali doppioni e rimuovi ciò che non è più presente. Se il salvataggio del rilievo fallisce, riprova prima di chiudere la pagina.
 
 ### Esplora la stanza
+
+Con le quattro frecce a schermo sposti la vista. Attiva **Trasla** per trascinare anche sopra un mobile senza spostarlo. Puoi anche trascinare con due dita o tenendo premuto Maiusc. **Centra** torna alla vista iniziale. Nella vista realistica **+** e **−** regolano il campo visivo. Per camminare usa **Avanti** e **Indietro**.
+
+In **Nomi** lascia la scelta automatica, mostra tutti i nomi, nascondili o limita la vista alle ubicazioni posizionate. Con **Selezione personalizzata** cerca e spunta i singoli elementi. Il filtro vale per la vista aperta. Le quantità della mappa di calore si comandano separatamente.
 
 In **Realistica · Ray tracing** trascina per guardarti attorno. Usa le frecce o W, A, S, D e i comandi sullo schermo per muoverti. **Schermo intero** amplia la vista, **Esci** riporta agli strumenti. Il dettaglio aumenta a camera ferma. Le dimensioni rilevate, i colori e le foto applicate alle superfici determinano l’aspetto. La luce e le parti non fotografate sono simulate. Per le giacenze usa i punti nelle viste schematiche.
 

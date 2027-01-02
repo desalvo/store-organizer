@@ -59,3 +59,6 @@ body.guest{background:#0b352c;min-height:0}
 .demo-mode .phone-bar .depot-phone{color:#e2eee3;font-size:12px;max-width:23%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media(max-width:420px){.demo-mode .phone-bar .depot-phone{display:none}}
 @media(max-width:370px){#sample-tools{padding-inline:7px;gap:3px}#sample-tools select{max-width:38vw}#foyer header{padding:14px 4%}#foyer .wordmark{font-size:19px}}
+
+:where(html, body, body *) {touch-action:manipulation}
+@media (pointer:coarse) { input,textarea,select {font-size:max(16px,1rem)!important} }

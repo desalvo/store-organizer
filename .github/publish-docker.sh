@@ -3,8 +3,8 @@
 set -euo pipefail
 repo=desalvo/store-organizer
 source_commit="${GITHUB_SHA:?missing tested commit}"
-previous=sha256:4b7605f53999bb4be79209f89e7724e5af95099fc6d23202aafc0b7a30e71f70
-version="$repo:0.1.25"
+previous=sha256:4e6125c95532225c63a3d46182c57ef85acd47b8f26ca715ca5cf67fe66bd9a6
+version="$repo:0.1.26"
 latest="$repo:latest"
 : "${TESTED_ID:?missing tested image ID}"
 
@@ -22,7 +22,7 @@ manifest() {
     -H "Authorization: Bearer $pull_token" \
     -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.index.v1+json' \
     "https://registry-1.docker.io/v2/$repo/manifests/$tag") || return 1
-  if [[ "$http" == 404 && "$tag" == 0.1.25 ]]; then
+  if [[ "$http" == 404 && "$tag" == 0.1.26 ]]; then
     echo absent
     return
   fi
@@ -44,20 +44,21 @@ confirm_image() {
 check_head
 (
   cd "$RUNNER_TEMP/tested"
-  sha256sum --check store-organizer-0.1.25.tar.gz.sha256
-  docker load --input store-organizer-0.1.25.tar.gz
+  sha256sum --check store-organizer-0.1.26.tar.gz.sha256
+  docker load --input store-organizer-0.1.26.tar.gz
 )
 test "$(docker image inspect -f '{{.Id}}' "$version")" = "$TESTED_ID"
 test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$version")" = "$source_commit"
-test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$version")" = 0.1.25
+test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$version")" = 0.1.26
 test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$version")" = linux/amd64
 
 pull_token=$(curl -fsS --retry 3 --max-time 30 "https://auth.docker.io/token?service=registry.docker.io&scope=repository:$repo:pull" |
   python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
 echo "::add-mask::$pull_token"
-published=$(manifest 0.1.25)
+published=$(manifest 0.1.26)
 current=$(manifest latest)
-test "$(manifest 0.1.24)" = "$previous"
+test "$(manifest 0.1.25)" = "$previous"
+test "$(manifest 0.1.24)" = "sha256:4b7605f53999bb4be79209f89e7724e5af95099fc6d23202aafc0b7a30e71f70"
 test "$(manifest 0.1.22)" = "sha256:7f6db5e996dec8aa1f4ec4360be1bd5ea5ff8f02bd569d01960b31c2ebf93527"
 test "$(manifest 0.1.21)" = "sha256:fed81a90565b3f80343a0a5d7428a27bcc5a799ee822e0db0293dd66229c086d"
 test "$(manifest 0.1.20)" = "sha256:bdc93f4806be5fc6986b23e93f4ab9234ce46873cbb2bd27301cea3a424c0b64"
@@ -87,7 +88,7 @@ if [[ "$current" != "$previous" && "$current" != "$published" ]]; then
 fi
 if [[ "$published" == absent ]]; then
   docker push "$version"
-  published=$(manifest 0.1.25)
+  published=$(manifest 0.1.26)
   test "$published" != absent
 fi
 confirm_image "$published"
@@ -98,8 +99,9 @@ if [[ "$current" != "$published" ]]; then
   docker push "$latest"
 fi
 test "$(manifest latest)" = "$published"
-test "$(manifest 0.1.25)" = "$published"
-test "$(manifest 0.1.24)" = "$previous"
+test "$(manifest 0.1.26)" = "$published"
+test "$(manifest 0.1.25)" = "$previous"
+test "$(manifest 0.1.24)" = "sha256:4b7605f53999bb4be79209f89e7724e5af95099fc6d23202aafc0b7a30e71f70"
 test "$(manifest 0.1.22)" = "sha256:7f6db5e996dec8aa1f4ec4360be1bd5ea5ff8f02bd569d01960b31c2ebf93527"
 test "$(manifest 0.1.21)" = "sha256:fed81a90565b3f80343a0a5d7428a27bcc5a799ee822e0db0293dd66229c086d"
 test "$(manifest 0.1.20)" = "sha256:bdc93f4806be5fc6986b23e93f4ab9234ce46873cbb2bd27301cea3a424c0b64"

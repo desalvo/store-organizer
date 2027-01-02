@@ -417,3 +417,30 @@ def test_contact_suggestions_files_rename_forget(shop, login):
     for kind in ("loans_active", "loans_log", "use_active", "use_log", "project"):
         assert not any(e.get("contact") or e.get("owner") for e in store.records(kind).values())
     assert db.get_article("C1")["quantity"] == 10
+
+
+def test_personal_tool_order(login):
+    c, h = login()
+    for name in ('map', 'mapper', 'loans', 'geometry'):
+        store.change(name, 'enable', '')
+    original = ['loans', 'map', 'mapper']
+    changed = ['map', 'mapper', 'loans']
+    path = '/api/work/order'
+    body = dict(previous=original, order=changed)
+    assert c.post(path, json=body).status_code == 400
+    for keys in (['map'], ['map','map','mapper'], ['map','loans','geometry'], [None,{},'mapper']):
+        assert c.post(path, headers=h, json=dict(body, order=keys)).status_code == 400
+    assert c.post(path, headers=h, json=body).json['order'] == changed
+    assert c.post(path, headers=h, json=body).status_code == 409
+    def order(client):
+        import re
+        return re.findall('data-tool="([a-z]+)"', client.get('/work').text)
+    assert order(c) == changed
+    store.change('mapper', 'disable', '')
+    assert order(c) == ['map', 'loans']
+    store.change('mapper', 'enable', '')
+    db.upsert_user('reader26', 'Reader', '', 'local', password='reader26', role='reader', warehouse_ids=[1])
+    other, headers = login('reader26','reader26')
+    assert order(other) == ['map','mapper']
+    assert other.post(path, headers=headers, json=dict(previous=order(other), order=['mapper','map'])).status_code == 200
+    assert order(other) == ['mapper','map'] and order(c) == changed
