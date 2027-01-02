@@ -1,6 +1,14 @@
 # Store Organizer 0.1.24 · build 2027010113
 
-## Docker Hub and iOS SDK 27
+## Mobile and illustrated manuals
+
+[Previous build](https://github.com/desalvo/store-organizer/actions/runs/53217545288) on 23f330e05f452e7b2e36f00136bd8bdc70c46f8f. All eleven mandatory checks passed on 23f330e. Verified Docker Hub 0.1.24 and latest at `sha256:4b7605f53999bb4be79209f89e7724e5af95099fc6d23202aafc0b7a30e71f70` for Linux amd64. Prior numbered tags are unchanged. Keep that server image. This mobile and documentation revision does not republish it.
+
+Use Server Setup on both platforms. The packaged demo renders the server templates for Articoli, Panoramica and Inventario from the same commit, in four languages. Changes to a running server do not alter an installed offline bundle. Check the real site after sign-in. The old 69.1 project contained a solid black icon. The revised pipeline checks colour in the master and compiled Apple icons, and supplies Android adaptive and monochrome resources. Use only the new candidate for owner review.
+
+Local tests passed for five viewport/language combinations, offline quantity limits and reset, two Android bundle tests, fifteen Apple policy and package tests, and Pages search, image decoding and link checks at 360 and 1280 pixels. See [RC](docs/RC.md). Verify the new CI run, published site, both packages and owner approval separately. No tag, cluster change, public store submission or tester invitation is requested.
+
+## Earlier Docker Hub and iOS SDK 27 checkpoint
 
 [Source 0b6e211](https://github.com/desalvo/store-organizer/commit/0b6e211911498fd8a46dcb0fde9361cc5c004ce3) passed [all eleven checks](https://github.com/desalvo/store-organizer/actions/runs/53212740247). Verified Android and Apple packages, 278 SQLite tests, 293 PostgreSQL tests, and 652 correct, zero incorrect and 162 unread labels. [Pages](https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793562895) published all four guides. All twelve files matched the public site, including the PDFs. The [internal upload](https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793613489) completed for 0.1.24 (69.1), candidate.zip SHA-256 `9fad2b5490fcc7a4a7f3864cc6d8d6e02fa0d16469aa71b06b4f265220a1f8b9`. Check processing, tester access and physical installation separately.
 

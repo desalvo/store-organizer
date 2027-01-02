@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "1e812d0a65c525910612d59075bf369304d2ffc5",
+  "baseline_source_commit": "23f330e05f452e7b2e36f00136bd8bdc70c46f8f",
   "status": "active",
-  "updated_at": "2027-01-02T00:38:51+01:00",
+  "updated_at": "2027-01-02T01:14:38+01:00",
   "last_agent": "Codex",
-  "summary": "Include and verify the iOS export compliance declaration for the Xcode 27 candidate and continue the Docker Hub 0.1.24 release.",
+  "summary": "Render mobile setup and offline inventory from Archivio resources. Add language choice, verify the drawer icons and publish illustrated manuals with a new internal TestFlight request.",
   "progress_percent": null,
-  "progress_basis": "Eleven mandatory jobs gate Docker publication. Verify OCI identity and public tags separately. On-site checks remain open.",
-  "ci_status": "Run 53216829111 on 1e812d0 was in progress before this change. Check all eleven jobs on the replacement commit before distribution. Previous 69.1 upload confirmed, awaiting manual compliance for that build.",
+  "progress_basis": "Mobile and manuals verified locally. Check full CI and the exact SHA before distribution. Field tests still need access to the site.",
+  "ci_status": "All eleven mandatory checks passed on 23f330e. Verified Docker Hub 0.1.24 and latest at `sha256:4b7605f53999bb4be79209f89e7724e5af95099fc6d23202aafc0b7a30e71f70` for Linux amd64. Prior numbered tags are unchanged. Keep that server image. This mobile and documentation revision does not republish it. Check the next build on the owner-protected Apple environment. The internal testing group still requires verification in App Store Connect.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -246,7 +246,18 @@
     "https://github.com/desalvo/store-organizer/actions/runs/53212740247/job/164793613489",
     "mobile/ios/check_sdk.sh",
     "mobile/ios/StoreOrganizer/Info.plist",
-    "https://github.com/desalvo/store-organizer/actions/runs/53216829111"
+    "https://github.com/desalvo/store-organizer/actions/runs/53216829111",
+    "mobile/offline/build.py",
+    "mobile/offline/welcome.html",
+    "mobile/offline/welcome.css",
+    "mobile/offline/offline.js",
+    "mobile/android/app/src/main/java/eu/desalvo/store/StoreActivity.java",
+    "scripts/browser_offline.py",
+    "mobile/ios/Icon.swift",
+    "mobile/android/app/src/main/res/mipmap-anydpi-v26/store.xml",
+    "mobile/android/app/src/main/res/mipmap-anydpi-v33/store.xml",
+    "scripts/public_figures.py",
+    "https://github.com/desalvo/store-organizer/actions/runs/53217545288"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -454,7 +465,17 @@
     "docs/site/style.css",
     "docs/site/reader.js",
     "mobile/ios/check_sdk.sh",
-    "mobile/ios/StoreOrganizer/Info.plist"
+    "mobile/ios/StoreOrganizer/Info.plist",
+    "mobile/offline/build.py",
+    "mobile/offline/welcome.html",
+    "mobile/offline/welcome.css",
+    "mobile/offline/offline.js",
+    "mobile/android/app/src/main/java/eu/desalvo/store/StoreActivity.java",
+    "scripts/browser_offline.py",
+    "mobile/ios/Icon.swift",
+    "mobile/android/app/src/main/res/mipmap-anydpi-v26/store.xml",
+    "mobile/android/app/src/main/res/mipmap-anydpi-v33/store.xml",
+    "scripts/public_figures.py"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

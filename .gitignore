@@ -33,3 +33,12 @@ ggml-*.bin
 *.mobileprovision
 *.xcarchive/
 *.ipa
+
+# Generated from server templates by mobile/text.py
+mobile/android/app/src/main/assets/StoreOffline.html
+mobile/android/app/src/main/assets/StoreFontLicenses.txt
+mobile/ios/StoreOrganizer/StoreOffline.html
+mobile/ios/StoreOrganizer/StoreFontLicenses.txt
+mobile/ios/StoreOrganizer/*.lproj/
+mobile/android/app/src/main/res/values*/strings.xml
+docs/site/screens/

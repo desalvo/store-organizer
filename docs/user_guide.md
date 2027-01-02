@@ -603,7 +603,7 @@ Installa TestFlight dall’App Store. Apri l’invito con l’account abilitato 
 
 ### Apri la demo
 
-Alla richiesta del server scegli Prova la demo. Se hai già configurato il server, apri Server HTTPS nella barra in basso. Puoi provare l’inventario senza indicare un indirizzo e senza credenziali.
+Alla richiesta del server scegli Prova la demo. Se hai già configurato il server, apri Server Setup nella barra in basso. Puoi provare l’inventario senza indicare un indirizzo e senza credenziali.
 
 ### Cambia magazzino
 
@@ -611,17 +611,17 @@ In Default ci sono 16 unità. Scegli Laboratorio per vedere le altre 23. Il cavo
 
 ### Cerca e modifica le quantità
 
-Cerca USB-C-2M oppure L-201. Usa i tasti meno e più per variare la quantità del lotto. Il totale considera solo le righe visibili. Ripristina esempi riporta i due magazzini allo stato iniziale.
+Cerca USB-C-2M oppure L-201. Apri la riga, cambia la quantità e tocca Salva giacenza. Il totale considera solo le righe visibili. Ripristina esempi riporta i due magazzini allo stato iniziale.
 
 ### Torna al tuo server
 
-Tocca Fine. I dati della demo vengono eliminati e la connessione già configurata rimane invariata. Per usare i dati reali scegli Server HTTPS e indica il server fornito dall’amministratore. Verifica il magazzino attivo prima di registrare movimenti.
+Tocca Fine. I dati della demo vengono eliminati e la connessione già configurata rimane invariata. Per usare i dati reali scegli Server Setup e indica il server fornito dall’amministratore. Verifica il magazzino attivo prima di registrare movimenti.
 
 ## Appendice · Demo e manuali sul telefono
 
 ### Prova la demo senza account
 
-Su Android, iPhone o iPad apri Server HTTPS e tocca Prova la demo. Lascia vuoto l’indirizzo. Puoi provare l’inventario anche in modalità aereo. Il server eventualmente già salvato rimane invariato.
+Apri Server Setup, scegli la lingua in alto a destra e tocca Prova la demo. Puoi provare l’inventario anche in modalità aereo. Il server eventualmente già salvato rimane invariato.
 
 ### Trova un cavo in due magazzini
 
@@ -629,11 +629,11 @@ Default contiene 16 unità in tutto. Cerca USB-C-2M per vedere i 12 cavi nel lot
 
 ### Simula un prelievo
 
-Premi il meno accanto al lotto L-201. Il totale filtrato scende a 2. Cancella la ricerca per vedere tutte le 22 unità rimaste in Laboratorio. Ripristina esempi riporta entrambi i magazzini allo stato iniziale. Con Fine le prove vengono cancellate.
+Apri il cavo, premi il meno per L-201 e tocca Salva giacenza. Il totale filtrato scende a 2. Cancella la ricerca per vedere tutte le 22 unità rimaste in Laboratorio. Ripristina esempi riporta entrambi i magazzini allo stato iniziale. Con Fine le prove vengono cancellate.
 
 ### Apri i manuali
 
-In Server HTTPS scegli Manuali e informazioni. Con una connessione a Internet apri nel browser la guida per le app, il manuale utente, il manuale amministratore o la guida AgID. Cerca una parola e apri un capitolo dall’indice. Scarica il PDF per leggerlo anche senza rete.
+In Server Setup scegli Manuali e informazioni. Con una connessione a Internet apri nel browser la guida per le app, il manuale utente, il manuale amministratore o la guida AgID. Cerca una parola e apri un capitolo dall’indice. Scarica il PDF per leggerlo anche senza rete.
 
 ### Identifica la tua app
 

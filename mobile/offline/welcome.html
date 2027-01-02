@@ -1,0 +1,24 @@
+{% from "_archivio.html" import icon, wordmark %}
+<div id="foyer">
+  <header>{{ wordmark() }}<label class="locale">{{ icon('globe',17) }}<span>{{ lang|upper }}</span>{{ icon('down',15) }}
+    <select aria-label="{{ tr('Lingua') }}" id="locale"><option value="auto">Auto</option>
+    {% for k,v in languages.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+  </label></header>
+  <div class="artwork"></div>
+  <main class="card login-card">
+    <h1>{{ t.title }}</h1>
+    <form id="setup">
+      <label for="target">{{ t.addr }}</label>
+      <div class="target">{{ icon('globe',20) }}<input type="url" autocomplete="off" autocapitalize="none" spellcheck="false" id="target" aria-label="{{ t.addr }}" placeholder="https://" maxlength="320"></div>
+      <p class="hint" id="invalid" role="alert" hidden>{{ t.invalid }}</p>
+      <button id="connect" disabled>{{ t.connect }} {{ icon('arrow',20) }}</button>
+    </form>
+    <button class="entry" id="demo">{{ icon('box',23) }}<span>{{ t.demo }}<small>{{ t.local }}</small></span>{{ icon('right',18) }}</button>
+    <button class="entry" id="about">{{ icon('book',23) }}<span>{{ t.about_title }}<small>{{ t.guides }}</small></span>{{ icon('right',18) }}</button>
+    <button class="entry" id="return" hidden>{{ icon('arrow',22) }}{{ t.back }}</button>
+  </main>
+</div>
+<template id="controls"><div id="sample-tools"><span>{{ t.offline }}</span>
+<select id="site" aria-label="{{ t.demo_site }}">{% for s in sites %}<option value="{{s.id}}">{{s.name}}</option>{% endfor %}</select>
+<button id="reset" aria-label="{{ t.demo_reset }}">{{ icon('refresh',17) }}</button>
+<button id="exit">{{ t.done_button }}</button></div></template>

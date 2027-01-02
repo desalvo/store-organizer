@@ -4,7 +4,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 COPY = {
-    'address': ['Server HTTPS', 'HTTPS server', 'Serveur HTTPS', 'HTTPS-Server'],
+    'address': ['Server Setup'] * 4,
     'connect': ['Connetti', 'Connect', 'Connexion', 'Verbinden'],
     'invalid': ['Indica solo https://host o https://host:porta.', 'Enter only https://host or https://host:port.', 'Indiquez uniquement https://hôte ou https://hôte:port.', 'Nur https://host oder https://host:port eingeben.'],
     'switch_server': ['Cambiando server perderai sessione e bozze locali. Continuare?', 'Switching servers clears the session and local drafts. Continue?', 'Changer de serveur efface la session et les brouillons locaux. Continuer ?', 'Serverwechsel löscht Sitzung und lokale Entwürfe. Fortfahren?'],
@@ -65,3 +65,6 @@ for i, lang in enumerate(['it', 'en', 'fr', 'de']):
     (apple/'Localizable.strings').write_text(''.join(f'"{k}" = {v};\n' for k,v in strings.items()))
     (apple/'InfoPlist.strings').write_text(f'"NSCameraUsageDescription" = {strings["camera_notice"]};\n'
                                            f'"NSMicrophoneUsageDescription" = {strings["mic_notice"]};\n')
+
+from offline.build import build
+build({**COPY, **MOBILE_EXTRAS})

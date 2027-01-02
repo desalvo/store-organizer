@@ -1077,35 +1077,83 @@
   {
     "id": "SO-085",
     "title": "Publish the tested Linux amd64 0.1.24 server and latest to Docker Hub and verify existing tags",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/publish-docker.sh",
       ".github/workflows/ci.yml",
       "docs/RC.md",
-      "https://hub.docker.com/r/desalvo/store-organizer/tags"
+      "https://hub.docker.com/r/desalvo/store-organizer/tags",
+      "https://github.com/desalvo/store-organizer/actions/runs/53217545288"
     ]
   },
   {
     "id": "SO-086",
     "title": "Build with Xcode and iOS SDK 27+, validate the archive and request a fresh internal TestFlight review for 0.1.24",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "mobile/ios/check_sdk.sh",
       "mobile/ios/verify_app.py",
       "mobile/ios/check_testflight.py",
       "mobile/ios/TESTFLIGHT.md",
-      ".github/workflows/ci.yml"
+      ".github/workflows/ci.yml",
+      "https://github.com/desalvo/store-organizer/actions/runs/53217545288"
     ]
   },
   {
     "id": "SO-087",
     "title": "Embed and verify the owner-approved OS-only encryption declaration in the new Apple build",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "mobile/ios/StoreOrganizer/Info.plist",
       "mobile/ios/project.yml",
       "mobile/ios/verify_app.py",
       "mobile/ios/check_testflight.py",
+      "mobile/ios/TESTFLIGHT.md",
+      "https://github.com/desalvo/store-organizer/actions/runs/53217545288"
+    ]
+  },
+  {
+    "id": "SO-088",
+    "title": "Use Server Setup, persistent language choice and the packaged server UI for Android and Apple offline samples",
+    "status": "in_progress",
+    "evidence": [
+      "mobile/offline/build.py",
+      "mobile/offline/welcome.html",
+      "mobile/offline/welcome.css",
+      "mobile/offline/offline.js",
+      "mobile/ios/StoreOrganizer/Demo.swift",
+      "mobile/android/app/src/main/java/eu/desalvo/store/StoreActivity.java",
+      "scripts/browser_offline.py"
+    ]
+  },
+  {
+    "id": "SO-089",
+    "title": "Verify the drawer icon in the iOS archive and adaptive Android launcher resources",
+    "status": "in_progress",
+    "evidence": [
+      "mobile/ios/Icon.swift",
+      "mobile/android/app/src/main/res/mipmap-anydpi-v26/store.xml",
+      "mobile/android/app/src/main/res/mipmap-anydpi-v33/store.xml"
+    ]
+  },
+  {
+    "id": "SO-090",
+    "title": "Publish illustrated Pages guides with reproducible mobile screenshots, photographs, diagrams and tables",
+    "status": "in_progress",
+    "evidence": [
+      "scripts/public_figures.py",
+      "scripts/build_manuals.py",
+      "scripts/check_manuals.py",
+      "scripts/browser_manuals.py",
+      "docs/site/style.css"
+    ]
+  },
+  {
+    "id": "SO-091",
+    "title": "Verify new mobile packages and request internal Apple review for the revised UI",
+    "status": "in_progress",
+    "evidence": [
+      ".github/workflows/ci.yml",
       "mobile/ios/TESTFLIGHT.md"
     ]
   }

@@ -7,7 +7,8 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
+import android.content.res.Configuration;
+import java.util.Locale;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
@@ -25,7 +26,19 @@ public final class StoreActivity extends Activity {
     private Uri picture;
     private File snapshot;
     private static final int GREEN=Color.rgb(16,56,46);
-    private WebView web;
+    private WebView web, local;
+    private LinearLayout root, bar;
+    private static String language(Context ctx) {
+        return ctx.getSharedPreferences("StoreLanguage",0).getString("locale","auto");
+    }
+    static Context localized(Context ctx) {
+        String lang=language(ctx);
+        if("auto".equals(lang)) return ctx;
+        Configuration c=new Configuration(ctx.getResources().getConfiguration());
+        c.setLocale(Locale.forLanguageTag(lang));
+        return ctx.createConfigurationContext(c);
+    }
+    private String text(int id) { return localized(this).getString(id); }
     private String base, pendingUrl, pendingCookie;
     private int action, page, launched;
     private PermissionRequest media;
@@ -33,13 +46,25 @@ public final class StoreActivity extends Activity {
     private boolean trusted(String url) {
         return base!=null && url!=null && base.equals(Server.origin(url));
     }
-    private void notice(int id) { Toast.makeText(this,id,Toast.LENGTH_LONG).show(); }
-    private void home() { if (base!=null) web.loadUrl(base+"/"); else settings(); }
+    private void notice(int id) { Toast.makeText(this,text(id),Toast.LENGTH_LONG).show(); }
+    private void home() {
+        if(base==null) { settings(); return; }
+        hideSetup();
+        if(!getPreferences(0).getBoolean("applyLanguage",false)) { web.loadUrl(base+"/"); return; }
+        String lang=language(this);
+        String target=base;
+        String cookie="so_language="+lang+"; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age="+("auto".equals(lang)?0:31536000);
+        CookieManager.getInstance().setCookie(target+"/",cookie,ok->{
+            if(!isDestroyed() && target.equals(base)) {
+                if(ok) getPreferences(0).edit().remove("applyLanguage").apply();
+                web.loadUrl(target+"/");
+            }
+        }); }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         base=Server.configure(getPreferences(0).getString("server",""));
-        LinearLayout root=new LinearLayout(this);
+        root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(GREEN);
         root.setOnApplyWindowInsetsListener((v,i)->{
@@ -71,15 +96,19 @@ public final class StoreActivity extends Activity {
             catch (ActivityNotFoundException ex) { pendingUrl=pendingCookie=null; notice(R.string.save_error); }
         });
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout bar=new LinearLayout(this);
+        bar=new LinearLayout(this);
         for (int id:new int[]{R.string.undo_button,R.string.home_button,R.string.address}) {
             Button button=new Button(this,null,android.R.attr.borderlessButtonStyle);
-            button.setText(id);
+            button.setTag(id);
+            button.setText(text(id));
+            button.setTextSize(13);
+            button.setPadding(4,0,4,0);
             button.setTextColor(Color.WHITE);
             button.setAllCaps(false);
             button.setOnClickListener(v->{
                 if(id==R.string.address) settings();
                 else if(id==R.string.home_button) home();
+                else if(local!=null) local.evaluateJavascript("window.localBack()",null);
                 else if(web.canGoBack()) web.goBack();
             });
             bar.addView(button,new LinearLayout.LayoutParams(0,-2,1));
@@ -89,30 +118,68 @@ public final class StoreActivity extends Activity {
         home();
     }
     @Override public void onBackPressed() {
-        if(web.canGoBack()) web.goBack(); else super.onBackPressed();
+        if(local!=null) local.evaluateJavascript("window.localBack()",null);
+        else if(web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+    private void hideSetup() {
+        if(local!=null) {
+            root.removeView(local);
+            local.destroy();
+            local=null;
+        }
+        web.setVisibility(View.VISIBLE);
     }
     private void settings() {
-        EditText url=new EditText(this);
-        url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-        url.setText(base==null?"https://":base);
-        url.setSelection(url.length());
-        LinearLayout prompt=new LinearLayout(this);
-        prompt.setOrientation(LinearLayout.VERTICAL);
-        int inset=Math.round(16*getResources().getDisplayMetrics().density);
-        prompt.setPadding(inset,0,inset,0);
-        prompt.addView(url);
-        new Welcome(this).addTo(prompt);
-        ScrollView scroll=new ScrollView(this);
-        scroll.addView(prompt);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.address).setView(scroll)
-            .setPositiveButton(R.string.connect,null).setNegativeButton(R.string.cancel,null).show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-            String value=Server.configure(url.getText().toString().trim());
-            if(value==null) { url.setError(getString(R.string.invalid)); return; }
-            dialog.dismiss();
+        if(local!=null) { local.evaluateJavascript("welcome()",null); return; }
+        String html;
+        try(InputStream in=getAssets().open("StoreOffline.html")) {
+            html=Samples.read(in);
+        } catch(IOException ex) { notice(R.string.offline); return; }
+        local=new WebView(this);
+        WebSettings prefs=local.getSettings();
+        prefs.setAllowFileAccess(false);
+        prefs.setAllowContentAccess(false);
+        prefs.setBlockNetworkLoads(true);
+        prefs.setDomStorageEnabled(false);
+        prefs.setJavaScriptEnabled(true);
+        local.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req) {
+                Uri uri=req.getUrl();
+                if(w==local && req.isForMainFrame() && "storelocal".equals(uri.getScheme()))
+                    w.post(()->{ if(w==local) handleLocal(uri.getHost(),uri.getQueryParameter("v")); });
+                return true;
+            }
+            @Override public void onPageFinished(WebView w,String url) {
+                if(w!=local) return;
+                String code=getResources().getConfiguration().getLocales().get(0).getLanguage();
+                w.evaluateJavascript("window.boot({system:"+JSONObject.quote(code)+",language:"+
+                    JSONObject.quote(language(StoreActivity.this))+",server:"+JSONObject.quote(base==null?"":base)+"})",null);
+            }
+        });
+        web.setVisibility(View.GONE);
+        root.addView(local,0,new LinearLayout.LayoutParams(-1,0,1));
+        local.loadDataWithBaseURL(null,html,"text/html","UTF-8",null);
+    }
+    private void handleLocal(String event,String arg) {
+        if("language".equals(event) && Arrays.asList("it","en","fr","de","auto").contains(arg)) {
+            getSharedPreferences("StoreLanguage",0).edit().putString("locale",arg).apply();
+            getPreferences(0).edit().putBoolean("applyLanguage",true).apply();
+            for(int i=0;i<bar.getChildCount();i++) {
+                Button button=(Button)bar.getChildAt(i);
+                button.setText(text((int)button.getTag()));
+            }
+        } else if("about".equals(event)) new Welcome(this).about();
+        else if("close".equals(event)) {
+            if(base==null) finish();
+            else if(getPreferences(0).getBoolean("applyLanguage",false)) home();
+            else hideSetup();
+        } else if("connect".equals(event) && arg!=null) {
+            String value=Server.configure(arg);
+            if(value==null) { notice(R.string.invalid); return; }
             if(value.equals(base)) { home(); return; }
             Runnable connect=()->{
-                getPreferences(0).edit().putString("server",value).apply();
+                getPreferences(0).edit().putString("server",value)
+                    .putBoolean("applyLanguage",!"auto".equals(language(this))).apply();
                 base=null;
                 web.stopLoading();
                 web.clearCache(true);
@@ -120,9 +187,9 @@ public final class StoreActivity extends Activity {
                 CookieManager.getInstance().removeAllCookies(cleared->recreate());
             };
             if(base==null) connect.run();
-            else new AlertDialog.Builder(this).setMessage(R.string.switch_server)
-                .setNegativeButton(R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,i)->connect.run()).show();
-        });
+            else new AlertDialog.Builder(this).setMessage(text(R.string.switch_server))
+                .setNegativeButton(text(R.string.cancel),null).setPositiveButton(android.R.string.ok,(d,i)->connect.run()).show();
+        }
     }
     private final class Client extends WebViewClient {
         @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon) {
@@ -218,7 +285,7 @@ public final class StoreActivity extends Activity {
         }
         else if(kind==SCAN) {
             ScanOptions options=new ScanOptions().setBeepEnabled(false).setOrientationLocked(false)
-                .setBarcodeImageEnabled(false).setPrompt(getString(R.string.prompt_scan));
+                .setBarcodeImageEnabled(false).setPrompt(text(R.string.prompt_scan));
             startActivityForResult(options.createScanIntent(this),SCAN);
         } else if(kind==ROOM) startActivityForResult(new Intent(this,MeasureActivity.class),ROOM);
     }
@@ -291,6 +358,7 @@ public final class StoreActivity extends Activity {
         if(files!=null) files.onReceiveValue(null);
         exports.destroy();
         clearPhoto();
+        hideSetup();
         web.destroy();
         super.onDestroy();
     }

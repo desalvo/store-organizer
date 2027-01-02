@@ -26,8 +26,9 @@ def screen(*items):
                 continue
             for field in ('text', 'content-desc'):
                 value = node.get(field, '')
-                if value in items:
-                    found[value] = node
+                for name in items:
+                    if value == name or value.startswith(name + " ") or value.startswith(name + "\n"):
+                        found[name] = node
         if all(name in found for name in items):
             return found
         time.sleep(1)
@@ -43,17 +44,11 @@ def tap(key, *expect):
     time.sleep(.65)
 
 
-tap('Try demo', 'https://')
-tap('Workshop', 'Visible units · 16')
-tap('Increase L-201', 'Visible units · 23')
-screen('Visible units · 24')
-adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-time.sleep(.65)
-tap('Try demo', 'https://')
-tap('Workshop', 'Visible units · 16')
-screen('Visible units · 23')
-adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-time.sleep(.65)
-tap('Manuals and info', 'https://')
+tap('Try demo', 'Server Setup')
+tap('Done', 'Offline demo')
+tap('Try demo', 'Server Setup')
+screen('Offline demo', 'Done')
+tap('Done')
+tap('Manuals and info', 'Server Setup')
 screen('Version 0.1.24 · Build 24', 'Creator · Alessandro De Salvo', 'Android, iPhone and iPad', 'User guide', 'Administrator guide')
-print('Android demo switched warehouses, adjusted stock and discarded it. About and guide links visible before login.')
+print('Android WebView, demo reopen, native About and guide links before login OK.')

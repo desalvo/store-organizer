@@ -8,34 +8,20 @@ final class ServerTests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
-        let field = app.textFields["server-address"]
-        XCTAssertTrue(field.waitForExistence(timeout: 30))
-        let connect = app.alerts.buttons["Connect"]
+        let pane = app.webViews.firstMatch
+        let field = pane.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 35))
+        let connect = pane.buttons["Connect"]
         XCTAssertTrue(connect.waitForExistence(timeout: 15))
         XCTAssertFalse(connect.isEnabled)
-        field.tap()
-        field.typeText("http://store.invalid")
+        XCTAssertTrue(pane.buttons["Try demo"].waitForExistence(timeout: 15))
         XCTAssertFalse(connect.isEnabled)
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "http://store.invalid".count))
-        field.typeText("https://store.invalid")
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format:"enabled == true"), object:connect)
-        wait(for:[enabled], timeout:10)
-        XCTAssertTrue(connect.isEnabled)
-        XCTAssertTrue(app.alerts.buttons["Cancel"].exists)
-        // The demo must ignore even a valid pending address, and must leave defaults untouched.
-        app.alerts.buttons["Try demo"].tap()
-        let total = app.staticTexts["demo-total"]
-        XCTAssertTrue(total.waitForExistence(timeout: 15))
-        XCTAssertEqual(total.label, "16")
-        app.buttons["Workshop"].tap()
-        XCTAssertTrue(app.staticTexts["Labels 50 × 30 mm"].waitForExistence(timeout: 10))
-        XCTAssertEqual(total.label, "23")
-        app.buttons["demo-close"].tap()
-        XCTAssertTrue(app.buttons["HTTPS server"].waitForExistence(timeout: 10))
-        app.buttons["HTTPS server"].tap()
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        XCTAssertFalse(connect.isEnabled)
-        app.alerts.buttons["Manuals and info"].tap()
+        pane.buttons["Try demo"].tap()
+        XCTAssertTrue(pane.buttons["Done"].waitForExistence(timeout: 15))
+        XCTAssertTrue(pane.descendants(matching:.any).matching(NSPredicate(format:"label CONTAINS %@", "USB-C")).firstMatch.waitForExistence(timeout: 10))
+        pane.buttons["Done"].tap()
+        XCTAssertTrue(pane.buttons["Manuals and info"].waitForExistence(timeout: 15))
+        pane.buttons["Manuals and info"].tap()
         let version = app.staticTexts["app-version"]
         XCTAssertTrue(version.waitForExistence(timeout: 15))
         XCTAssertTrue(version.label.contains("0.1.24"))
@@ -45,6 +31,14 @@ final class ServerTests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["manual-" + name].waitForExistence(timeout: 5))
         }
         app.buttons["about-close"].tap()
-        XCTAssertTrue(app.buttons["HTTPS server"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Server Setup"].waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("http://store.invalid")
+        XCTAssertFalse(connect.isEnabled)
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "http://store.invalid".count))
+        field.typeText("https://store.invalid")
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format:"enabled == true"), object:connect)
+        wait(for:[enabled], timeout:10)
+        XCTAssertTrue(connect.isEnabled)
     }
 }

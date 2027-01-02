@@ -31,6 +31,13 @@ def test(site):
                         page.locator('a.card').nth(index).click()
                         page.locator('.find').wait_for()
                         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                        page.evaluate("""() => Promise.all(Array.from(document.images, img => {
+                            img.loading = 'eager';
+                            return img.decode();
+                        }))""")
+                        assert page.locator('article img[alt]').count() >= 2
+                        assert page.locator('article table, article .flow').count() >= 2
+                        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                         search = page.locator('#query')
                         search.fill('impossible-14xy')
                         assert page.locator('#empty').is_visible()

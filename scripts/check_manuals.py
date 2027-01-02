@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 from urllib.parse import unquote, urlsplit
 
+from public_figures import PUBLIC
 from build_manuals import DOCS, MANUALS, ROOT, VERSION
 
 
@@ -28,12 +29,14 @@ class Links(HTMLParser):
 
 def verify(folder):
     expected = {'index.html','manuali/index.html','manuali/reader.js','manuali/style.css'}
+    expected.update('manuali/figures/' + name for name in PUBLIC)
     for slug, stem, title, _ in MANUALS:
         prefix = 'manuali/' + slug + '/'
         expected.update([prefix + 'index.html', prefix + stem + '.pdf'])
         assert (folder / prefix / (stem + '.pdf')).read_bytes() == (DOCS / (stem + '.pdf')).read_bytes()
         content = (folder / prefix / 'index.html').read_text()
         assert title in content and VERSION in content and 'Alessandro De Salvo' in content
+        assert all(tag in content for tag in ('<figure','<figcaption>', '<table>', 'class="flow"', 'class="screen"'))
         if slug == 'app':
             for word in ('Prova la demo','Android','TestFlight','Scanner del dispositivo','RoomPlan','ARCore','Revoca accesso'):
                 assert word in content, word

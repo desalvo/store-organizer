@@ -457,3 +457,9 @@ I backup comprendono sorgenti applicativi, plugin e pacchetti dichiarativi conse
 - Su Android, iPhone e iPad mantenere disponibili Prova la demo e Manuali e informazioni alla richiesta del server, senza autenticazione. La demo conserva soltanto in memoria gli esempi dei due magazzini. Versione e build provengono dal pacchetto installato.
 - Manuali pubblici in italiano per app, utente, amministratore e produzione AgID. Aggiornare insieme Markdown e PDF. Generare le pagine con scripts/build_manuals.py, eseguire i controlli in docs/RC.md e verificare la navigazione a 360 e 1280 pixel.
 - La pubblicazione GitHub Pages richiede undici controlli superati su main. La beta interna è soggetta ad approvazione separata su apple-testflight. La 0.1.24 (69.1) è stata caricata su TestFlight interno. Per la pubblicazione Docker seguire docs/RC.md e verificare il digest di 0.1.24 e latest. Confermata la stampa dei PNG su B3S. Dopo la 69.1 usare Xcode e SDK iOS 27 o successivi per compilazione e invio, mantenendo la compatibilità da iOS 16. Il client delega HTTPS a iOS. Ricontrollare la dichiarazione di conformità in Info.plist quando cambiano funzioni crittografiche o dipendenze.
+
+## Interfaccia mobile e documentazione illustrata
+
+- Server Setup consente la scelta della lingua anche prima del login. La demo dei due client usa i template del catalogo, dell’inventario e della panoramica della stessa revisione. Rigenerare le risorse con mobile/text.py e provare i totali con scripts/browser_offline.py.
+- Ricontrollare il simbolo dei cassetti in PNG e nelle icone iOS compilate. Su Android verificare l’icona adattiva e il livello monocromatico.
+- Mantenere le immagini pubbliche dei manuali prive di dati personali. Le schermate mobili si rigenerano nella CI con dati di esempio. Le altre figure derivano dai PDF di progetto.

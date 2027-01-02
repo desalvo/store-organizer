@@ -8,7 +8,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:icon="@drawable/store" android:label="Store Organizer">
+        android:icon="@mipmap/store" android:roundIcon="@mipmap/store" android:label="Store Organizer">
         <meta-data android:name="com.google.ar.core" android:value="optional"/>
         <provider android:name="androidx.core.content.FileProvider"
             android:authorities="eu.desalvo.storeorganizer.photos" android:exported="false"

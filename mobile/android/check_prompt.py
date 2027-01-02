@@ -15,7 +15,8 @@ def visible(path):
     for node in tree.iter("node"):
         packages.add(node.get("package", ""))
         if (node.get("package") == PACKAGE and node.get("class") == "android.widget.EditText"
-                and node.get("enabled") == "true" and node.get("text") == "https://"
+                and node.get("enabled") == "true" and any("https://" in (value or "") or "Server address" in (value or "") for value in
+                    [node.get("text"),node.get("hint"),node.get("content-desc")])
                 and node.get("bounds") not in (None, "", "[0,0][0,0]")):
             return True
     # Identify system overlays without printing field contents or URLs.

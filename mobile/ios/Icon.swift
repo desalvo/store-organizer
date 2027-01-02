@@ -1,21 +1,66 @@
-import AppKit
+import Foundation
+import CoreGraphics
+import ImageIO
 
-let folder = URL(fileURLWithPath:"StoreOrganizer/Assets.xcassets/AppIcon.appiconset")
-try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
-let image = NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:1024,pixelsHigh:1024,bitsPerSample:8,
-                             samplesPerPixel:3,hasAlpha:false,isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0)!
-NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep:image)
-NSColor(red:0.063,green:0.22,blue:0.18,alpha:1).setFill()
-NSBezierPath(rect:NSRect(x:0,y:0,width:1024,height:1024)).fill()
-NSColor(red:0.96,green:0.74,blue:0.46,alpha:1).setStroke()
-let path = NSBezierPath(roundedRect:NSRect(x:247,y:222,width:530,height:580),xRadius:46,yRadius:46)
-path.lineWidth = 34
-for (y,w) in [(512,265),(367,94),(657,94)] {
-    path.move(to:NSPoint(x:512-w,y:y))
-    path.line(to:NSPoint(x:512+w,y:y))
+// Check the colours after PNG encoding, including Xcode's resized app icons.
+func checkIcon(_ url: URL, size: Int? = nil) {
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+          image.width == image.height, image.width == (size ?? image.width),
+          let test = CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 256,
+                               space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+    else { fatalError("Missing or invalid app icon: \(url.lastPathComponent)") }
+    test.draw(image, in: CGRect(x: 0, y: 0, width: 64, height: 64))
+    let bytes = test.data!.assumingMemoryBound(to: UInt8.self)
+    let brass = (0..<4096).filter { bytes[$0*4] > 200 && bytes[$0*4+1] > 135 && bytes[$0*4+2] < 170 }
+    let green = (0..<4096).filter { bytes[$0*4] < 50 && bytes[$0*4+1] > 40 && bytes[$0*4+2] < 110 }
+    guard brass.count > 180 && green.count > 1800 else { fatalError("Missing drawer mark or background") }
+    print(url.lastPathComponent, image.width, "checked green and brass")
 }
-path.stroke()
-try image.representation(using:.png,properties:[:])!.write(to:folder.appendingPathComponent("Icon.png"))
-let contents = #"{"images":[{"filename":"Icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"version":1,"author":"xcode"}}"#
-try contents.write(to:folder.appendingPathComponent("Contents.json"),atomically:true,encoding:.utf8)
-try #"{"info":{"version":1,"author":"xcode"}}"#.write(to:folder.deletingLastPathComponent().appendingPathComponent("Contents.json"),atomically:true,encoding:.utf8)
+
+if CommandLine.arguments.count == 2 {
+    let dir = URL(fileURLWithPath: CommandLine.arguments[1])
+    let icons = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+        .filter { $0.lastPathComponent.hasPrefix("AppIcon") && $0.pathExtension == "png" }
+    precondition(!icons.isEmpty, "Missing compiled app icons")
+    for url in icons {
+        // Device resources may use Apple's optimized CgBI PNG encoding.
+        // Inspect a temporary standard PNG without modifying the tested archive.
+        let header = try Data(contentsOf:url).dropFirst(12).prefix(4)
+        if String(decoding:header, as:UTF8.self) == "CgBI" {
+            let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
+            defer { try? FileManager.default.removeItem(at:path) }
+            let proc = try Process.run(URL(fileURLWithPath:"/usr/bin/xcrun"),
+                                       arguments:["pngcrush","-revert-iphone-optimizations","-q",url.path,path.path])
+            proc.waitUntilExit()
+            guard proc.terminationStatus == 0 else { fatalError("Cannot decode device icon") }
+            checkIcon(path)
+        } else { checkIcon(url) }
+    }
+} else {
+    let folder = URL(fileURLWithPath:"StoreOrganizer/Assets.xcassets/AppIcon.appiconset")
+    try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+    // Draw directly into an opaque sRGB buffer. Never use an implicit AppKit drawing context.
+    let ctx = CGContext(data:nil,width:1024,height:1024,bitsPerComponent:8,bytesPerRow:4096,
+                        space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)!
+    ctx.scaleBy(x: 8, y: 8)
+    ctx.setFillColor(red:0.063, green:0.22, blue:0.18, alpha:1)
+    ctx.fill(CGRect(x:0,y:0,width:128,height:128))
+    ctx.setStrokeColor(red:0.96, green:0.74, blue:0.46, alpha:1)
+    ctx.setLineWidth(5)
+    ctx.setLineCap(.round)
+    ctx.addPath(CGPath(roundedRect: CGRect(x:28,y:25,width:72,height:78),cornerWidth:7,cornerHeight:7,transform:nil))
+    for (y,half) in [(64,36),(44,12),(84,12)] {
+        ctx.move(to:CGPoint(x:64-half,y:y))
+        ctx.addLine(to:CGPoint(x:64+half,y:y))
+    }
+    ctx.strokePath()
+    let url = folder.appendingPathComponent("Icon.png")
+    let png = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(png, ctx.makeImage()!, nil)
+    guard CGImageDestinationFinalize(png) else { fatalError("PNG encoding failed") }
+    checkIcon(url,size:1024)
+    let contents = #"{"images":[{"filename":"Icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"version":1,"author":"xcode"}}"#
+    try contents.write(to:folder.appendingPathComponent("Contents.json"),atomically:true,encoding:.utf8)
+    try #"{"info":{"version":1,"author":"xcode"}}"#.write(to:folder.deletingLastPathComponent().appendingPathComponent("Contents.json"),atomically:true,encoding:.utf8)
+}

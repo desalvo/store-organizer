@@ -36,6 +36,9 @@ public final class MeasureActivity extends Activity implements GLSurfaceView.Ren
     private static FloatBuffer buffer() {
         return ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer();
     }
+    @Override protected void attachBaseContext(android.content.Context ctx) {
+        super.attachBaseContext(StoreActivity.localized(ctx));
+    }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         FrameLayout root=new FrameLayout(this);

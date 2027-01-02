@@ -24,11 +24,11 @@ Con iOS o iPadOS 16 o successivo installa TestFlight dall’App Store. Apri l’
 
 ### Scegli come iniziare
 
-Alla prima apertura trovi **Server HTTPS**. Per esplorare gli esempi tocca **Prova la demo**. Per leggere le guide scegli **Manuali e informazioni**. Entrambe le opzioni sono disponibili prima dell’accesso. Se hai già configurato l’app, ritrovi queste azioni toccando **Server HTTPS** in basso.
+Alla prima apertura, nel menu in alto a destra, scegli **Auto**, **Italiano**, **English**, **Français** o **Deutsch**. Auto segue il dispositivo. La scelta resta memorizzata. Il server può limitare le lingue attive. Per esplorare gli esempi tocca **Prova la demo**. Per leggere le guide scegli **Manuali e informazioni**. Entrambe le opzioni sono disponibili prima dell’accesso. Se hai già configurato l’app, ritrovi queste azioni toccando **Server Setup** in basso.
 
 ### Ritrova i comandi
 
-**Indietro** torna alla pagina precedente. **Panoramica** su Android e la casetta su iPhone e iPad riportano alla pagina iniziale del server. Termina o salva un’operazione prima di cambiare pagina. Se hai chiuso la finestra senza indicare il server puoi riaprirla dalla barra in basso.
+**Indietro** torna alla pagina precedente. **Panoramica** su Android e la casetta su iPhone e iPad riportano alla pagina iniziale del server. Termina o salva un’operazione prima di cambiare pagina. Il pulsante **Server Setup** riapre la configurazione.
 
 ## 02 · Un prelievo nella demo
 
@@ -38,21 +38,21 @@ Scegli **Prova la demo** senza compilare il campo del server. I due magazzini di
 
 ### Segui un articolo fra due magazzini
 
-In **Default** trovi 16 unità in tutto. Nel campo di ricerca scrivi **USB-C-2M**. Su iPhone e iPad, se il campo è nascosto, scorri fino all’inizio e trascina verso il basso. Il lotto L-101 ha 12 cavi in A12. Con lo stesso filtro passa a **Laboratorio**. Ora vedi 3 cavi nel lotto L-201, in C07.
+In **Default** trovi 16 unità in tutto. Nel campo di ricerca scrivi **USB-C-2M**. Il lotto L-101 ha 12 cavi in A12. Con lo stesso filtro passa a **Laboratorio**. Ora vedi 3 cavi nel lotto L-201, in C07.
 
 ### Preleva un’unità
 
-Premi il meno accanto a L-201. La quantità passa da 3 a 2 e **Unità visibili** mostra 2. Cancella la ricerca. In Laboratorio il totale è 22, inclusi i 20 pezzi del lotto di etichette. Passa a Default e controlla che siano ancora 16. Il più permette di simulare un carico.
+Tocca la riga del cavo, premi il meno accanto a L-201 e scegli **Salva giacenza**. Il contatore **Unità** mostra 2. Cancella la ricerca. In Laboratorio il totale è 22, inclusi i 20 pezzi del lotto di etichette. Passa a Default e controlla che siano ancora 16. Il più permette di simulare un carico.
 
 ### Ricomincia da capo
 
-Cerca una posizione come C08 o un lotto come L-202 in Laboratorio. Per rimuovere tutti i filtri e annullare le modifiche tocca **Ripristina esempi** in fondo. **Fine** chiude la demo. Quando la riapri, i due magazzini contengono di nuovo 16 e 23 unità. Nessuna prova viene trasferita sul server.
+Cerca una posizione come C08 o un lotto come L-202 in Laboratorio. Per rimuovere tutti i filtri e annullare le modifiche tocca **Ripristina esempi** in alto. **Fine** chiude la demo. Quando la riapri, i due magazzini contengono di nuovo 16 e 23 unità. Nessuna prova viene trasferita sul server.
 
 ## 03 · Accesso al tuo magazzino
 
 ### Collega il server
 
-Chiedi all’amministratore l’indirizzo HTTPS. In **Server HTTPS** inserisci solo il dominio ed eventualmente la porta, per esempio `https://inventario.example.org` senza percorsi. Tocca **Connetti**. Se la connessione fallisce controlla l’indirizzo, la rete, l’eventuale VPN e la validità del certificato con l’amministratore.
+Chiedi all’amministratore l’indirizzo HTTPS. In **Server Setup** inserisci solo il dominio ed eventualmente la porta, per esempio `https://inventario.example.org` senza percorsi. Tocca **Connetti**. Se la connessione fallisce controlla l’indirizzo, la rete, l’eventuale VPN e la validità del certificato con l’amministratore.
 
 ### Entra con il tuo account
 
@@ -88,7 +88,7 @@ Apri **3D Mapper → Misura con il dispositivo**. Su Android con ARCore indica t
 
 ### Passa a un altro server
 
-Salva le bozze e fai logout. In **Server HTTPS** inserisci il nuovo indirizzo e premi **Connetti**. Prima di confermare ricorda che il cambio elimina sessione e bozze locali. Per passare da un magazzino all’altro dello stesso server usa invece il selettore del magazzino.
+Salva le bozze e fai logout. In **Server Setup** inserisci il nuovo indirizzo e premi **Connetti**. Prima di confermare ricorda che il cambio elimina sessione e bozze locali. Per passare da un magazzino all’altro dello stesso server usa invece il selettore del magazzino.
 
 ### Revoca un telefono smarrito
 
@@ -96,7 +96,7 @@ Da un altro dispositivo accedi allo stesso server e apri **Profilo → Dispositi
 
 ### Leggi una guida senza login
 
-Apri **Server HTTPS → Manuali e informazioni**. Con una connessione a Internet scegli il manuale per l’app, il manuale utente, il manuale amministratore o la guida AgID. Il browser apre il sito pubblico. Digita una parola per filtrare i capitoli e tocca un titolo nell’indice. Scegli **Scarica PDF** per conservare una copia da consultare senza rete.
+Apri **Server Setup → Manuali e informazioni**. Con una connessione a Internet scegli il manuale per l’app, il manuale utente, il manuale amministratore o la guida AgID. Il browser apre il sito pubblico. Digita una parola per filtrare i capitoli e tocca un titolo nell’indice. Scegli **Scarica PDF** per conservare una copia da consultare senza rete.
 
 ### Segnala un problema
 

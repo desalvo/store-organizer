@@ -6,6 +6,7 @@ import re
 import runpy
 import shutil
 import subprocess
+from public_figures import COVERS, FIGURES, SCREENS, illustration
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
@@ -68,6 +69,13 @@ def generate(dest):
     site.mkdir(parents=True)
     for name in ['style.css', 'reader.js']:
         shutil.copyfile(DOCS / 'site' / name, site / name)
+    assets = site / 'figures'
+    assets.mkdir()
+    for name in FIGURES:
+        shutil.copyfile(DOCS/'site'/'figures'/name, assets/name)
+    shutil.copyfile(ROOT/'app/static/img/archivio.webp',assets/'drawers.webp')
+    for name in SCREENS:
+        shutil.copyfile(DOCS/'site'/'screens'/name, assets/name)
     cards = []
     for order, (slug, stem, title, lead) in enumerate(MANUALS, 1):
         path = site / slug
@@ -77,7 +85,7 @@ def generate(dest):
         toc, sections = [], []
         for i, (heading, body) in enumerate(chapters(DOCS / (stem + '.md')), 1):
             toc.append(f'<a href="#cap-{i}"><span>{i:02}</span>{heading}</a>')
-            sections.append(f'<section id="cap-{i}"><small>CAPITOLO {i:02}</small><h2>{heading}</h2>{body}</section>')
+            sections.append(f'<section id="cap-{i}"><small>CAPITOLO {i:02}</small><h2>{heading}</h2>{illustration(slug, i)}{body}</section>')
         content = f"""<div class="guide-head"><a href="../">← Tutti i manuali</a>
 <a class="pdf" href="{pdf}">Scarica PDF ↓</a></div>
 <h1>{title}</h1><p class="meta">Versione {VERSION} · Build {BUILD} · {len(toc)} capitoli</p>
@@ -88,12 +96,12 @@ def generate(dest):
 <article>{''.join(sections)}<p id="empty" hidden>Nessun capitolo trovato. Prova con un altro termine.</p>
 <a class="top" href="#contenuto">Torna in alto ↑</a></article></div>"""
         (path / 'index.html').write_text(page(title, content, 2, True), encoding='utf-8')
-        cards.append(f"""<a class="card" href="{{root}}{slug}/"><small>0{order} &nbsp; / &nbsp; {len(toc)} CAPITOLI</small>
+        cards.append(f"""<a class="card" href="{{root}}{slug}/"><img alt="" src="{{root}}figures/{COVERS[slug]}"><small>0{order} &nbsp; / &nbsp; {len(toc)} CAPITOLI</small>
 <h2>{title}</h2><p>{lead}</p><strong>Apri manuale <span>→</span></strong></a>""")
         print(slug, len(toc), 'chapters')
     for folder, depth in ((dest, 0), (site, 1)):
         content = f"""<div class="intro"><small>DOCUMENTAZIONE &nbsp; / &nbsp; {VERSION}</small>
-<h1>Manuali di Store Organizer</h1><p>Leggi online, cerca nei capitoli o scarica il PDF per consultarli senza connessione.</p></div>
+<h1>Manuali di Store Organizer</h1><p>Scegli una guida, cerca un’operazione o apri le immagini per vedere i dettagli. Puoi scaricare i PDF per leggerli anche senza rete.</p></div>
 <div class="cards">{''.join(cards).replace('{root}', '' if depth else 'manuali/')}</div>
 <p class="project"><a href="{PROJECT}">github.com/desalvo/store-organizer ↗</a></p>"""
         (folder / 'index.html').write_text(page('Manuali', content, depth), encoding='utf-8')

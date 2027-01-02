@@ -2,7 +2,14 @@ import UIKit
 import WebKit
 import SwiftUI
 
-func tr(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+let supportedLanguages = ["auto", "it", "en", "fr", "de"]
+var mobileLanguage: String { UserDefaults.standard.string(forKey:"mobileLanguage") ?? "auto" }
+
+func tr(_ key: String) -> String {
+    if mobileLanguage != "auto", let path = Bundle.main.path(forResource:mobileLanguage,ofType:"lproj"),
+       let bundle = Bundle(path:path) { return bundle.localizedString(forKey:key,value:nil,table:nil) }
+    return NSLocalizedString(key,comment:"")
+}
 
 @main final class Store: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
@@ -32,6 +39,7 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
     private var downloads = [ObjectIdentifier:URL]()
     private let bar = UIToolbar()
     private var requested = false
+    private var local: LocalStore?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -70,10 +78,17 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         if !requested { requested = true; home() }
     }
     private func trusted(_ url: URL?) -> Bool { base != nil && Survey.origin(url) == base }
-    @objc func back() { if web.canGoBack { web.goBack() } }
+    @objc func back() {
+        if let local { local.back() }
+        else if web.canGoBack { web.goBack() }
+    }
     @objc func home() {
         guard let base, let url = URL(string: base+"/") else { settings(); return }
-        web.load(URLRequest(url: url))
+        hideSetup()
+        syncLanguage { [weak self] in
+            guard let self, self.base == base else { return }
+            self.web.load(URLRequest(url:url))
+        }
     }
     private func message(_ text: String, confirm: Bool = false, callback: @escaping (Bool)->Void = { _ in }) {
         guard presentedViewController == nil else { callback(false); return }
@@ -82,51 +97,76 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         alert.addAction(UIAlertAction(title:"OK",style:.default) { _ in callback(true) })
         present(alert,animated:true)
     }
-    private weak var connectButton: UIAlertAction?
-    @objc private func addressChanged(_ field: UITextField) {
-        let address = field.text?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
-        connectButton?.isEnabled = Survey.server(address) != nil
+    private func hideSetup() {
+        local?.view.removeFromSuperview()
+        local = nil
+        web.isHidden = false
     }
     @objc func settings() {
-        let alert = UIAlertController(title:"Store Organizer",message:tr("address"),preferredStyle:.alert)
-        alert.addTextField { field in
-            field.placeholder = "https://"
-            field.text = self.base ?? ""
-            field.accessibilityIdentifier = "server-address"
-            field.addTarget(self, action:#selector(self.addressChanged(_:)), for:.editingChanged)
-            field.keyboardType = .URL
-            field.autocorrectionType = .no
-            field.autocapitalizationType = .none
-        }
-        alert.addAction(UIAlertAction(title:tr("cancel"),style:.cancel))
-        let connect = UIAlertAction(title:tr("connect"),style:.default) { [weak alert] _ in
-            let text = alert?.textFields?.first?.text?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
-            guard let url = Survey.server(text) else { self.message(tr("invalid")); return }
-            if url == self.base { self.home(); return }
-            if self.base != nil {
-                self.message(tr("switch_server"),confirm:true) { ok in if ok { self.change(url) } }
-            } else { self.change(url) }
-        }
-        connect.isEnabled = base != nil
-        connectButton = connect
-        alert.addAction(connect)
-        alert.addAction(UIAlertAction(title: tr("demo"), style: .default) { [weak self] _ in
-            guard let self else { return }
-            let demo = UIHostingController(rootView: InventoryDemo { [weak self] in
-                self?.dismiss(animated: true)
-            })
-            self.present(demo, animated: true)
-        })
-        alert.addAction(UIAlertAction(title: tr("about_title"), style: .default) { [weak self] _ in
-            guard let self else { return }
+        if let local { local.view.evaluateJavaScript("welcome()"); return }
+        do {
+            let setup = try LocalStore(server:base) { [weak self] event,value in
+                self?.handleLocal(event,value)
+            }
+            local = setup
+            let pane = setup.view
+            web.isHidden = true
+            view.addSubview(pane)
+            let safe = view.safeAreaLayoutGuide
+            NSLayoutConstraint.activate([pane.topAnchor.constraint(equalTo:safe.topAnchor),
+                pane.bottomAnchor.constraint(equalTo:bar.topAnchor),
+                pane.leadingAnchor.constraint(equalTo:safe.leadingAnchor),
+                pane.trailingAnchor.constraint(equalTo:safe.trailingAnchor)])
+        } catch { message(tr("offline")) }
+    }
+    private func handleLocal(_ event: String, _ value: String) {
+        guard local != nil else { return }
+        switch event {
+        case "language":
+            guard supportedLanguages.contains(value) else { return }
+            UserDefaults.standard.set(value,forKey:"mobileLanguage")
+            UserDefaults.standard.set(true,forKey:"applyLanguage")
+            bar.items?[0].title = tr("undo_button")
+            bar.items?[2].accessibilityLabel = tr("home_button")
+        case "about":
             let about = UIHostingController(rootView: AboutStore { [weak self] in
-                self?.dismiss(animated: true)
+                self?.dismiss(animated:true)
             })
-            self.present(about, animated: true)
-        })
-        present(alert,animated:true)
+            present(about,animated:true)
+        case "close":
+            if base != nil {
+                if UserDefaults.standard.bool(forKey:"applyLanguage") { home() }
+                else { hideSetup() }
+            }
+        case "connect":
+            guard let url = Survey.server(value) else { message(tr("invalid")); return }
+            if url == base { home(); return }
+            if base != nil {
+                message(tr("switch_server"),confirm:true) { ok in if ok { self.change(url) } }
+            } else { change(url) }
+        default: break
+        }
+    }
+
+    // Only write a preference after a user selection or switch of server.
+    // The authenticated site's own language control stays authoritative afterwards.
+    private func syncLanguage(_ completion: @escaping () -> Void) {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey:"applyLanguage"), let base, let host = URL(string:base)?.host
+        else { completion(); return }
+        let automatic = mobileLanguage == "auto"
+        let props: [HTTPCookiePropertyKey:Any] = [
+            .name:"so_language", .value:automatic ? "auto" : mobileLanguage, .path:"/",
+            .domain:host, .secure:"TRUE", .expires:automatic ? Date.distantPast : Date().addingTimeInterval(31536000),
+            HTTPCookiePropertyKey("HttpOnly"):"TRUE", HTTPCookiePropertyKey("SameSite"):"Lax"]
+        guard let cookie = HTTPCookie(properties:props) else { completion(); return }
+        web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) {
+            defaults.removeObject(forKey:"applyLanguage")
+            completion()
+        }
     }
     private func change(_ url: String) {
+        hideSetup()
         base = nil
         web.stopLoading()
         web.removeFromSuperview()
@@ -134,6 +174,7 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         WKWebsiteDataStore.default().removeData(ofTypes:WKWebsiteDataStore.allWebsiteDataTypes(),modifiedSince:.distantPast) {
             self.base = url
             UserDefaults.standard.set(url,forKey:"server")
+            UserDefaults.standard.set(mobileLanguage != "auto",forKey:"applyLanguage")
             self.makeBrowser()
             self.bar.isUserInteractionEnabled = true
             self.home()

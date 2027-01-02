@@ -7,13 +7,16 @@
 - For a local Pages build use Pandoc, Python 3.12 and Playwright with Chromium. From the repository root run the following in a shell.
 
 ```bash
+python3 -m pip install -r mobile/offline/requirements.txt
+python3 mobile/text.py
+python3 scripts/browser_offline.py
 site=$(mktemp -d)
 python3 scripts/build_manuals.py "$site"
 python3 scripts/check_manuals.py "$site"
 python3 scripts/browser_manuals.py "$site"
 ```
 
-- In repository Settings → Pages select GitHub Actions. Only a push to main of this repository can deploy. The site contains four complete manuals from public Markdown, the matching PDFs, reader assets and two indexes. Check the [live site](https://desalvo.github.io/store-organizer/manuali/) without login after all eleven required jobs. Apple approval is separate. A main push with `[dockerhub-0.1.24]` also requests publication of the tested server image after the eleven checks.
+- In repository Settings → Pages select GitHub Actions. Only a push to main of this repository can deploy. The site contains four complete manuals from public Markdown, the matching PDFs, reader assets, public photographs, screenshots, diagrams, tables and two indexes. The sample screenshots are regenerated from packaged HTML, with all external requests blocked. Run the browser script after changing the templates, CSS, translations or demo. Check the [live site](https://desalvo.github.io/store-organizer/manuali/) without login after all eleven required jobs. Apple approval is separate. A main push with `[dockerhub-0.1.24]` also requests publication of the tested server image after the eleven checks.
 - Use the xcode-27 runner for the iOS job and protected export. Verify Xcode and iPhoneOS SDK 27 or later, inspect DTSDKName and DTXcode on the device app and archived candidate, and keep MinimumOSVersion at 16.0. Check the owner-approved internal upload independently of Docker Hub.
 - Verify the boolean false for ITSAppUsesNonExemptEncryption in the built client and in the candidate archive. Re-evaluate the declaration when encryption usage changes. See [TestFlight](../mobile/ios/TESTFLIGHT.md).
 - Before and after publishing, compare the numbered tags through 0.1.22 against their original digests. Check that 0.1.24 and latest resolve to the same image, with the tested Git revision, Linux amd64 and version 0.1.24. There was no Docker release of 0.1.23.

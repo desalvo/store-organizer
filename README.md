@@ -8,13 +8,13 @@ At the HTTPS prompt choose **Try demo** for an offline, disposable inventory. Fi
 
 [Mobile guide](https://desalvo.github.io/store-organizer/manuali/app/) · [All HTML manuals](https://desalvo.github.io/store-organizer/manuali/) · [Mobile PDF](docs/mobile_guide.pdf) · [Build and test](mobile/README.md)
 
-## Internal iPhone and iPad beta in 0.1.23
+## Internal iPhone and iPad beta in 0.1.24
 
-Choose **Try demo** from the HTTPS server prompt to search two sample warehouses and adjust lot quantities in memory. Exit to discard the sample. Live data still requires a trusted server. The [TestFlight guide](mobile/ios/TESTFLIGHT.md) covers the protected environment, credential handling and explicit approval for each internal build. No App Store review request is made.
+Choose **Try demo** from **Server Setup** to search two sample warehouses and adjust lot quantities in memory. Exit to discard the sample. Live data still requires a trusted server. The [TestFlight guide](mobile/ios/TESTFLIGHT.md) covers the protected environment, credential handling and explicit approval for each internal build. No App Store review request is made.
 
 ## Docker Hub
 
-The [image tags](https://hub.docker.com/r/desalvo/store-organizer/tags) for the 0.1.24 server are `desalvo/store-organizer:0.1.24` and `latest` on Linux amd64. Verify the [publication job](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml) and both digests before upgrading. Keep 0.1.22 until verification succeeds. The chart and Kustomize pin 0.1.24.
+The [image tags](https://hub.docker.com/r/desalvo/store-organizer/tags) for the 0.1.24 server are `desalvo/store-organizer:0.1.24` and `latest` on Linux amd64. Verify the [publication job](https://github.com/desalvo/store-organizer/actions/workflows/ci.yml) and both digests before upgrading. The chart and Kustomize pin 0.1.24.
 
 ## Multiple warehouses in 0.1.22
 

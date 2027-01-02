@@ -2,7 +2,7 @@
 
 Versione 0.1.24 · Build 2027010113 · 1 gennaio 2027
 
-La 0.1.24 identifica i sorgenti. Per il server usa l’immagine pubblicata 0.1.22 fino alla verifica di una nuova pubblicazione. La beta iOS funziona con il server 0.1.22.
+La 0.1.24 identifica i sorgenti. Verifica il digest 0.1.24 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight.
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -89,7 +89,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.22
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.24
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -106,7 +106,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.22 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.24 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -537,7 +537,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.22` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.24` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -734,7 +734,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.22 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.24 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -970,7 +970,7 @@ Archivia conserva il contenuto e rimuove le assegnazioni. Dopo Ripristina assegn
 
 ### Separa la beta dal server
 
-La versione 0.1.24 identifica i sorgenti. Per il server usa l’immagine pubblicata 0.1.22 fino alla verifica di una nuova pubblicazione. La beta iOS funziona con il server 0.1.22. La demo usa esclusivamente dati di esempio in memoria.
+La versione 0.1.24 identifica i sorgenti. Verifica il digest 0.1.24 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight. La demo usa esclusivamente dati di esempio in memoria.
 
 ### Prepara Apple
 
@@ -992,7 +992,7 @@ In Actions avvia Store Organizer CI su main con TestFlight selezionato. Dopo gli
 
 ### Verifica l’isolamento
 
-Prima di configurare il server prova Android, iPhone e iPad in modalità aereo. Tocca Prova la demo. Passa da Default a Laboratorio, modifica L-201 e chiudi con Fine. Riapri e verifica che le unità in Laboratorio siano di nuovo 23. La prova non cambia i dati reali.
+In modalità aereo apri Server Setup, scegli la lingua e avvia Prova la demo. Passa da Default a Laboratorio, modifica L-201, tocca Salva giacenza e chiudi con Fine. Riapri e verifica che le unità in Laboratorio siano di nuovo 23. La prova non cambia i dati reali.
 
 ### Controlla versione e assistenza
 

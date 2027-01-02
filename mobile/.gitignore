@@ -5,7 +5,7 @@
 *.xcodeproj/
 *.xcuserstate
 DerivedData/
-android/app/src/main/res/values*/
+android/app/src/main/res/values*/strings.xml
 ios/StoreOrganizer/*.lproj/
 ios/StoreOrganizer/Assets.xcassets/
 *.apk
