@@ -4,9 +4,12 @@
 {% block title %}{{ tr(modules[name]) if name else tr('Strumenti di magazzino') }} · Store Organizer{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/workshop.css') }}">{% endblock %}
 {% block content %}
-<div class="workshop" data-name="{{ name }}" data-scan="{{ url_for('work.scan') }}" data-voice="{{ url_for('work.transcribe') }}">
+<div class="workshop" data-name="{{ name }}" data-picker="{{ url_for('work.pick') }}" data-scan="{{ url_for('work.scan') }}" data-voice="{{ url_for('work.transcribe') }}">
 <header><a class="eyebrow" href="{{ url_for('work.home') if name else url_for('store_organizer.index') }}">{{ tr('Strumenti di magazzino') if name else tr('Articoli') }} ↗</a>
 <h1>{{ tr(modules[name]) if name else tr('Strumenti di magazzino') }}</h1></header>
+{% if current_user.can_write and (not name or name in ('use','loans','kits')) and ('use' in modules or 'loans' in modules or 'kits' in modules) %}
+<a class="button-link secondary-link" href="{{ url_for('work.contacts') }}">{{ tr('Anagrafica destinatari') }} ↗</a>
+{% endif %}
 {% block panel %}{% endblock %}
 <dialog class="sheet" id="work-review"><h2>{{ tr('Conferma modifiche') }}</h2>
 <p id="work-action"></p><div id="work-details"></div>

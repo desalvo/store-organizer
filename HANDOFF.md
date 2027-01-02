@@ -1,4 +1,16 @@
-# Store Organizer 0.1.24 · build 2027010113
+# Store Organizer 0.1.25 · build 2027010201
+
+## Release candidate · 2027-01-02T03:28:57+01:00
+
+Prepare 0.1.25 with captured and editable rooms, ray tracing, map revisions and backups, shared recipient records, plugin notifications and the new drawer icon. 0.1.24 on ef198fb passed CI, Pages and internal TestFlight upload 73.1. Local 0.1.25 checks passed. Verify the new SHA, Docker Hub, published manuals and internal Apple request separately.
+
+[Previous CI](https://github.com/desalvo/store-organizer/actions/runs/53222378748) on ef198fbce64efea039f2f14e4b1aca050293b57e. [Apple job](https://github.com/desalvo/store-organizer/actions/runs/53222378748/job/164835102137) used SDK 27.1. The previous linux/amd64 server image 0.1.24 from 23f330e has digest sha256:4b7605f53999bb4be79209f89e7724e5af95099fc6d23202aafc0b7a30e71f70. Protect it and all earlier published numbers. Do not deploy to the cluster.
+
+Map and recipient changes are warehouse scoped. Capture archives are separate from the previous ten revisions by default. Full backup restores the database including scans, surface samples and recipient attachments. A reset does not delete the live map or captures. Erasure cannot modify historical backup files.
+
+On actual hardware compare RoomPlan objects and optional surface samples with the room. Check detected planes on ARCore. Optical candidates need review. The CPU ray tracer shows reconstructed geometry with optional photo patches. It cannot recover unseen details. Confirm tester group access independently of Apple upload.
+
+## Previous release 0.1.24 · build 2027010113
 
 ## Mobile validation · 2027-01-02T01:22:33+01:00
 

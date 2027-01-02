@@ -11,6 +11,79 @@
     return result;
   }
 
+  panel.querySelectorAll('[data-pick]').forEach((input,i)=>{
+    const holder=input.closest('.picker'),choices=holder.querySelector('.matches'),form=input.form;
+    const directory=input.dataset.openContact,contact=input.dataset.pick==='contact';
+    const id=holder.querySelector(contact?'[name=contact]':'[data-jump]');
+    const more=holder.querySelector('[data-new]'),chosen=holder.querySelector('[data-chosen]');
+    let timer,serial=0,index=-1;
+    choices.id='suggest-'+i;choices.setAttribute('role','listbox');
+    for(const [name,value] of Object.entries({role:'combobox','aria-controls':choices.id,'aria-autocomplete':'list','aria-expanded':'false'}))
+      input.setAttribute(name,value);
+    function close(){
+      serial++;clearTimeout(timer);choices.hidden=true;index=-1;
+      input.removeAttribute('aria-activedescendant');input.setAttribute('aria-expanded','false');
+    }
+    function choose(row){
+      close();
+      if(directory){location.href=directory+encodeURIComponent(row.key);return;}
+      if(input.hasAttribute('data-line')){
+        const area=form.elements.lines;
+        area.value=(area.value.trim()?area.value.trim()+'\n':'')+row.key+(panel.dataset.name==='invoice'?';1;0;':';1');
+        input.value='';area.focus();return;
+      }
+      if(contact){
+        if([...more.querySelectorAll('input,textarea')].some(n=>n.type==='checkbox'?n.checked:n.value)&&
+          !confirm(tr('Usare la scheda esistente e scartare i nuovi dati?')))return;
+        for(const n of more.querySelectorAll('input,textarea')){if(n.type==='checkbox')n.checked=false;else n.value='';}
+        more.open=false;more.hidden=true;
+        input.value=row.label;id.value=row.key;chosen.textContent=row.hint;
+      }else{
+        id.value=row.key;input.value=row.label+' · '+row.key;form.requestSubmit();
+      }
+    }
+    input.oninput=()=>{
+      close();input.setCustomValidity('');
+      if(id)id.value=contact?'':input.value.trim();
+      if(more){more.hidden=false;chosen.textContent='';}
+      const q=input.value.trim(),n=serial;
+      if(!q)return;
+      timer=setTimeout(async()=>{
+        const body=new FormData();body.set('kind',input.dataset.pick);body.set('q',q);
+        try{
+          const {items}=await post(panel.dataset.picker,body);
+          if(n!==serial)return;
+          choices.replaceChildren();
+          for(const [j,row] of items.entries()){
+            const button=document.createElement('button');
+            button.id=choices.id+'-'+j;button.type='button';button.tabIndex=-1;
+            button.setAttribute('role','option');button.setAttribute('aria-selected','false');
+            button.textContent=row.label+' · '+row.hint;
+            button.onmousedown=e=>e.preventDefault();
+            button.onclick=()=>choose(row);
+            choices.append(button);
+          }
+          choices.hidden=!items.length;
+          input.setAttribute('aria-expanded',String(!!items.length));
+        }catch{if(n===serial){choices.textContent=tr('Riprova.');choices.hidden=false;}}
+      },150);
+    };
+    input.onkeydown=e=>{
+      if(e.key==='Escape'){close();return;}
+      const buttons=choices.children;
+      if(choices.hidden||!buttons.length)return;
+      if(e.key==='Enter'&&(index>=0||!contact)){
+        e.preventDefault();buttons[Math.max(index,0)].click();return;
+      }
+      if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+      e.preventDefault();
+      if(index>=0)buttons[index].setAttribute('aria-selected','false');
+      index=index<0?(e.key==='ArrowDown'?0:buttons.length-1):(index+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
+      buttons[index].setAttribute('aria-selected','true');buttons[index].scrollIntoView({block:'nearest'});
+      input.setAttribute('aria-activedescendant',buttons[index].id);
+    };
+    holder.addEventListener('focusout',e=>{if(!holder.contains(e.relatedTarget))setTimeout(()=>{if(!holder.contains(document.activeElement))close();},150);});
+  });
   panel.querySelectorAll('[data-jump]').forEach(s => s.onchange = () => s.form.requestSubmit());
   const fields = get('[data-fields]');
   if (fields) {

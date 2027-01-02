@@ -15,7 +15,7 @@ header nav{min-height:78px}
 header a,.guide-head a,.card,aside a{text-decoration:none}
 header a:hover{color:#ffd4a2}
 .brand{font-size:1.13rem;letter-spacing:-.03em;font-weight:650}
-.brand svg{color:#ffbf78}
+.brand img{border-radius:8px}
 .repo{font-size:.92rem}
 main{flex:1}
 small{font:600 .77rem/1.45 ui-monospace,monospace;letter-spacing:.1em;color:var(--accent)}

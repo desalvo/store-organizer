@@ -2,6 +2,7 @@
 
 import base64
 import os
+import re
 from uuid import uuid4
 
 from playwright.sync_api import sync_playwright, expect
@@ -102,6 +103,7 @@ def run(browser, width, engine):
     p.click("#capture")
     p.wait_for_url("**/work/mapper?capture=1")
     p.wait_for_selector("#revision:not(:empty)")
+    assert p.evaluate("""() => {const ids=Array.from(document.querySelectorAll('#studio[id],#studio [id],.sp-editor [id]'),e=>e.id);return document.querySelectorAll('#studio').length===1 && ids.length===new Set(ids).size}""")
     if width == 390:
         expect(p.locator("#device-room")).to_be_visible()
         p.once("dialog", lambda d: d.accept())
@@ -200,6 +202,88 @@ def run(browser, width, engine):
     for w in (320, 390, 760, 1024, 1440):
         p.set_viewport_size(dict(width=w, height=844))
         fits()
+    # Exercise the actual editor and native envelopes, with synthetic metric fixtures.
+    p.set_viewport_size(dict(width=width, height=844))
+    def state():
+        return ctx.request.get("/api/spatial/v1/map").json()["plan"]["rooms"]
+    def save():
+        p.once("dialog", lambda d: d.accept())
+        p.click("#save-map")
+        expect(p.locator("#save-map")).to_be_disabled()
+        expect(p.locator("#edit-status")).to_contain_text("Salvato")
+    def apply(selector):
+        with p.expect_response("**/api/spatial/v1/preview") as preview:
+            p.click(selector)
+        assert preview.value.ok, preview.value.text()
+        expect(p.locator(".sp-editor")).not_to_have_attribute("inert", "")
+
+    p.select_option("#mode","plan")
+    p.select_option("#tool", "storage")
+    apply("#drop-item")
+    expect(p.locator("#item option")).to_have_count(2)
+    p.locator("#objects").evaluate("el=>el.open=true")
+    p.fill("#object-form [name=title]","Armadio")
+    p.fill("#object-form [name=width]","1.4")
+    apply("#object-form button:not([type])")
+    p.locator("#world").scroll_into_view_if_needed()
+    box=p.locator("#world").bounding_box()
+    scale=.8*min(box["width"]/6,(box["height"]-36)/4)
+    def drag(x,z,u,v):
+        def move(x,z):
+            p.mouse.move(box["x"]+box["width"]/2+scale*(x-3),
+                         box["y"]+box["height"]/2+12+scale*(z-2),steps=6)
+        move(x,z)
+        p.mouse.down()
+        move(u,v)
+        with p.expect_response("**/api/spatial/v1/preview") as preview:
+            p.mouse.up()
+        assert preview.value.ok,preview.value.text()
+        expect(p.locator(".sp-editor")).not_to_have_attribute("inert", "")
+    drag(3,2,4,2.4)
+    drag(4.7,2.675,5.25,3)
+    save()
+    lab=next(r for r in state() if r["building"]==key and r["name"]=="Lab")
+    assert lab["objects"][0]["width"]>1.8,lab
+    def detection(i,kind,x,y,z,w,h,d):
+        return dict(id=str(i),kind=kind,category=kind,confidence="high",width=w,height=h,depth=d,
+                    transform=[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1])
+    scan=dict(source="RoomPlan",detections=[detection(1,"wall",3,1.5,0,6,3,.04),
+          detection(2,"door",1,1,0,.9,2,.05),detection(3,"window",4,1.7,0,1.2,1.1,.05),
+          detection(4,"object",2,.4,2,1,.8,.6)])
+    scan["detections"][-1]["category"]="table"
+    for i in range(2):
+        scan["detections"][-1]["id"]=str(i+5)
+        scan["detections"][-1]["transform"][12]=2+i*.05
+        p.evaluate("scan=>window.storeRoom(scan)",scan)
+        apply("#scan-merge")
+        expect(p.locator("#item option")).to_have_count(6)
+    save()
+    lab=next(r for r in state() if r["building"]==key and r["name"]=="Lab")
+    assert len(lab["anchors"])==2 and len(lab["shelves"])==1
+    assert {o["kind"] for o in lab["objects"]}=={"storage","wall","door","window","table"}
+    assert p.evaluate("""()=>window.roomModel.capture({source:'ARCore',dimensions:[4,3,2.8],
+        points:[[0,0,0],[4,0,0],[4,0,3]],detections:[{category:'VERTICAL',kind:'surface',width:1,depth:2,
+        transform:[1,0,0,0,0,0,1,0,0,1,0,0,1,1,1,1]}]}).objects[0].height""")==2
+    p.select_option("#mode","ray")
+    expect(p.locator("#world")).to_have_attribute("data-render",re.compile(r"^[3-9]\d{2}$|^1\d{3}$"),timeout=30000)
+    p.locator("#world").press("w")
+    p.click("#expand")
+    expect(p.locator("#studio")).to_have_class("immersive")
+    expect(p.locator("#world")).to_have_attribute("data-render",re.compile(r"^[3-9]\d{2}$|^1\d{3}$"),timeout=30000)
+    if os.environ.get("MAPPER_SCREEN"):
+        p.locator("#world").screenshot(path=str(os.environ["MAPPER_SCREEN"])+str(width)+'.png')
+    p.click("#expand")
+    expect(p.locator("#studio")).not_to_have_class("immersive")
+    p.select_option("#mode","plan")
+    p.locator("#versions").evaluate("el=>el.open=true")
+    expect(p.locator("#past option").first).to_be_attached()
+    p.once("dialog", lambda d:d.accept())
+    p.click("#rollback")
+    expect(p.locator("#item option")).to_have_count(2)
+    p.once("dialog", lambda d:d.accept())
+    p.click("#clear-history")
+    expect(p.locator("#past option")).to_have_count(0)
+    fits()
     print(engine, width, "QR / AR / floors / GLB OK")
     ctx.close()
 
@@ -208,11 +292,11 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         engine = os.getenv("SPATIAL_BROWSER", "chromium")
         app = getattr(pw, engine)
-        browser = app.launch(
-            executable_path=os.getenv("CHROMIUM_BIN") if engine == "chromium" else app.executable_path
-        )
-        try:
-            for width in (390, 1440):
+        for width in (390, 1440):
+            browser = app.launch(
+                executable_path=os.getenv("CHROMIUM_BIN") if engine == "chromium" else app.executable_path
+            )
+            try:
                 run(browser, width, engine)
-        finally:
-            browser.close()
+            finally:
+                browser.close()

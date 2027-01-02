@@ -1,8 +1,8 @@
 # Store Organizer · Manuale amministratore
 
-Versione 0.1.24 · Build 2027010113 · 1 gennaio 2027
+Versione 0.1.25 · Build 2027010201 · 2 gennaio 2027
 
-La 0.1.24 identifica i sorgenti. Verifica il digest 0.1.24 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight.
+La 0.1.25 identifica i sorgenti. Verifica il digest 0.1.25 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight.
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -89,7 +89,7 @@ Per una nuova installazione scegli prima l’ambiente. Prepara la configurazione
 Per usare in Compose l’immagine di questa edizione aggiungi la riga seguente al file di configurazione .env già predisposto.
 
 ```text
-STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.24
+STORE_ORGANIZER_IMAGE=desalvo/store-organizer:0.1.25
 ```
 
 Dalla radice del progetto scarica le immagini ed esamina i servizi dopo l’avvio.
@@ -106,7 +106,7 @@ Controlla la risposta di `/ready` e accedi dal dominio configurato. Apri **Infor
 
 Se PostgreSQL segnala un errore su location_id o una colonna norm mancante, conserva PVC, Secret e Ingress. Salva un backup ripristinabile del database PostgreSQL completo e dei volumi prima di procedere.
 
-Imposta desalvo/store-organizer:0.1.24 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
+Imposta desalvo/store-organizer:0.1.25 nel gestore già in uso. Con Helm aggiorna il valore image della release esistente. Verifica l’immagine del pod e la risposta HTTP 200 di /ready. Controlla quantità, ubicazioni e lotti senza percorso.
 
 La migrazione importa place, position, notes e qr_code, anche per gli scaffali vuoti. Conserva i numeri dei lotti in legacy_location_id e la tabella originale in legacy_locations. Il backup dell’app include la rubrica attiva, i QR e i numeri storici. Per la tabella originale e i suoi vincoli usa il backup completo PostgreSQL.
 
@@ -124,7 +124,7 @@ Per Kubernetes crea il namespace e configura `store-organizer-secret` a partire 
 
 ## Installazione guidata con Helm
 
-La chart 0.1.24 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
+La chart 0.1.25 configura PostgreSQL 18, l’applicazione e il modello opzionale. Per un nuovo impianto esegui il wizard senza argomenti. Per passare dai manifest Kustomize standard parti dal tuo archivio oppure dalla cartella che contiene ingress.yaml. Usa Helm 3 o 4, Python 3.9 o successivo e kubectl. Dalla radice del repository esegui i comandi seguenti.
 
 ```bash
 python3 -m venv .venv
@@ -537,7 +537,7 @@ Usa un servizio autorizzato a trattare etichette e seriali. Il profilo del deplo
 
 ## Plugin AI e provider esterni
 
-**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.24` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
+**Aggiornare il server.** Conserva i manifest, la SECRET_KEY, i dati e l’Ingress esistenti. Fai una copia verificata di database, file, Secret e volumi. Aggiorna l’immagine dello store a `desalvo/store-organizer:0.1.25` dal gestore abituale. Attendi il rollout e controlla login, articoli, quantità e foto. Per l’AI integrata serve il normale avvio Gunicorn dell’immagine Linux amd64 con una replica. Evita due processi supervisori sullo stesso volume. Il runtime llama.cpp è incluso. I pesi si installano dalla GUI.
 
 ## Installare e provare il plugin locale
 
@@ -734,7 +734,7 @@ Scegli **Personalizzato**. Inserisci una lunghezza da 12 a 220 mm e un margine d
 
 ### Prima e dopo l’aggiornamento
 
-Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.24 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
+Esegui un backup completo e verificane il ripristino in un ambiente separato. Avvia la versione 0.1.25 e controlla la disponibilità del servizio. Verifica gli stessi articoli prima e dopo il riavvio, confrontando quantità, seriali e percorsi delle ubicazioni.
 
 ### Identificativi e conflitti
 
@@ -856,6 +856,12 @@ Aggiungi le abbreviazioni nel Dizionario locale. In Ricerca parametrica definisc
 
 Controlla un cassetto con due lotti e un seriale. Salva e sospendi, poi riprendi con lo stesso operatore. Verifica la distinzione tra zero e campo vuoto. In un ambiente di prova modifica il lotto in parallelo e controlla che la rettifica superata venga respinta.
 
+### Verifica gli aggiornamenti
+
+L’avviso in alto appare agli amministratori sul server e nelle app collegate. Aprilo per confrontare versione attuale e proposta. In **Admin → Plugin → Catalogo GitHub** premi **Aggiorna catalogo** per forzare il controllo. Di norma il server riutilizza il catalogo per un’ora. In assenza di rete considera la data dell’ultima verifica.
+
+Usa **Aggiorna alla** per un pacchetto compatibile. Il server controlla versione e integrità del pacchetto dichiarativo, conserva la versione precedente per il recupero e mantiene lo stato di attivazione. I moduli integrati e gli aggiornamenti incompatibili richiedono una versione del server adatta. Per questi segui la procedura di aggiornamento del server.
+
 ## 17 · Assegnazioni e acquisti
 
 ### Controlla il totale posseduto
@@ -878,6 +884,12 @@ Configura i servizi facoltativi tramite variabili di ambiente e proteggi le cred
 
 Configura SO_HA_URL e SO_HA_TOKEN per Home Assistant. In Trova il cassetto associa un’entità light oppure un canale MQTT preceduto da mqtt: alla sua ubicazione. Verifica la luce e lo spegnimento dopo circa trenta secondi più il tempo del controllo periodico. In caso di connessione interrotta verifica lo spegnimento anche sul dispositivo.
 
+### Cerca un articolo e registra un destinatario
+
+Digita una parte del nome o del codice nel campo Articolo. Tocca il suggerimento o usa le frecce e Invio. Verifica codice e lotto prima di confermare. In **In uso**, **Prestiti e rientri** e **Kit e progetti** comincia a scrivere il nome o il riferimento del destinatario. Seleziona la scheda corretta. Se manca, inserisci il nome e apri **Nuova anagrafica** nello stesso modulo. Per distinguere due omonimi usa **Crea un omonimo** e indica un riferimento univoco.
+
+Da **Anagrafica destinatari** puoi rivedere lo storico anche dopo il rientro, modificare i recapiti, caricare o rimuovere allegati PDF, JPG e PNG. Ogni scheda ammette 20 file da 5 MiB. Usa **Collega storico** per recuperare una vecchia denominazione dopo aver verificato che appartenga a una sola destinazione. L’amministratore può cancellare la scheda su richiesta. I movimenti restano registrati senza il collegamento al destinatario.
+
 ## 18 · Mappe 3D e ripristino
 
 ### Abilita gli strumenti
@@ -899,6 +911,30 @@ Verifica lo ZIP con python -m app.restore_files archivio.zip destinazione. Usa u
 ### Verifica i modelli
 
 Dopo il ripristino riavvia l’immagine ufficiale con il volume data recuperato. Il supervisore riscarica i pesi originali e verifica dimensione e SHA-256. Se mancano rete, spazio o modello, apri Admin → Backup. Riprova oppure scegli esplicitamente un sostituto nelle impostazioni di visione o ricerca vocale. Non è necessario scaricare pesi per usare i QR.
+
+### Imposta il limite della cronologia
+
+In **Admin → 3D Mapper** indica quante revisioni precedenti conservare per ciascun magazzino. Il valore iniziale è 10 oltre alla mappa attiva. Sono ammessi valori da 0 a 100. Con 0 disattivi lo storico. Abbassare il limite elimina subito le versioni eccedenti in tutti i magazzini dopo la conferma. Prima della riduzione esegui un backup completo.
+
+Il backup completo include la mappa, lo storico, le assegnazioni, le anagrafiche, i documenti, i campioni fotografici e i rilievi originali di ciascun magazzino, anche con plugin disabilitati. Ripristina la copia in un ambiente separato e verifica una revisione, una foto e una scheda con allegato. I file GLB e JSON della vista corrente servono per lo scambio. Il limite per richiesta della mappa è 512 KiB. Ogni magazzino conserva fino a 100 rilievi originali, rimovibili singolarmente. La cancellazione dalla mappa non elimina le copie nei rilievi, nello storico o nei backup.
+
+### Modifica una stanza
+
+Seleziona la vista **Pianta**. Scegli un elemento, poi trascina **＋ Trascina** sulla mappa. Un tocco lo aggiunge al centro. Trascina l’elemento per spostarlo e il quadratino ambra per cambiare larghezza e profondità. Per impostare altezza, angolo, colore o misure esatte apri **Mobili, porte e finestre**. X e Z individuano il centro e Y la quota della base. Per gli scaffali usa **Scaffali** e specifica i ripiani. Tocca **Elimina** per rimuovere l’elemento. **Annulla modifica** riguarda la bozza corrente.
+
+Scegli un’ubicazione e trascina il mirino. In alternativa tocca il punto sulla pianta, scegli l’ubicazione, imposta Y e applica. Trascina un punto esistente per spostarlo. Toccalo e premi **Scollega** per lasciare libera la posizione. Articoli e giacenze restano invariati. Premi **Salva mappa** per condividere la revisione.
+
+### Aggiorna il rilievo
+
+Conferma la misurazione per salvare il rilievo originale in **Rilievi salvati**. Scegli **Nuova stanza** oppure seleziona la stanza esistente. Correggi l’orientamento con la rotazione e allinea l’origine con X e Z. Usa **Unisci alla stanza in bozza**. Il confronto usa identificativi e vicinanza geometrica. Mantiene gli elementi non rilevati di nuovo e le correzioni manuali. Controlla in pianta eventuali doppioni e rimuovi ciò che non è più presente. Se il salvataggio del rilievo fallisce, riprova prima di chiudere la pagina.
+
+### Esplora la stanza
+
+In **Realistica · Ray tracing** trascina per guardarti attorno. Usa le frecce o W, A, S, D e i comandi sullo schermo per muoverti. **Schermo intero** amplia la vista, **Esci** riporta agli strumenti. Il dettaglio aumenta a camera ferma. Le dimensioni rilevate, i colori e le foto applicate alle superfici determinano l’aspetto. La luce e le parti non fotografate sono simulate. Per le giacenze usa i punti nelle viste schematiche.
+
+### Torna a una versione precedente
+
+Apri **Cronologia delle mappe**. **Anteprima** carica la revisione nella bozza. **Ripristina** sostituisce la bozza e salva una nuova revisione condivisa. La versione sostituita entra nello storico se la conservazione è attiva. Le ubicazioni eliminate nel frattempo non vengono ricreate. **Azzera cronologia** elimina le revisioni precedenti del magazzino attivo. Conserva mappa corrente e rilievi originali.
 
 ## 19 · Accesso mobile e rilievi
 
@@ -970,7 +1006,7 @@ Archivia conserva il contenuto e rimuove le assegnazioni. Dopo Ripristina assegn
 
 ### Separa la beta dal server
 
-La versione 0.1.24 identifica i sorgenti. Verifica il digest 0.1.24 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight. La demo usa esclusivamente dati di esempio in memoria.
+La versione 0.1.25 identifica i sorgenti. Verifica il digest 0.1.25 su Docker Hub prima di aggiornare il server. Controlla la build iOS nel gruppo interno di TestFlight. La demo usa esclusivamente dati di esempio in memoria.
 
 ### Prepara Apple
 

@@ -76,6 +76,8 @@ def test_stock_by_qr_and_permissions(site, login):
             == 403
         )
         assert r.post(API + "worker/glb", headers=rh, json=dict(plan=plan)).status_code == 403
+        for kind in ("scans", "history"):
+            assert r.get(API + kind).status_code == 403
         assert "save-map" not in r.get("/work/mapper").text
     store.change("mapper", "disable", "")
     assert c.get(API + "map").status_code == 403
@@ -144,6 +146,16 @@ def test_restore_disabled_plugins_models_documents_and_map(
     assert (
         c.put(API + "map", headers=h, json=dict(plan=plan, revision=0, confirm=True)).status_code == 200
     )
+    photo = "A" * 25600
+    obj = dict(id="w1", name="Finestra", kind="window", x=2, y=1, z=0, width=1,
+               height=1, depth=.04, yaw=0, texture=photo)
+    plan["rooms"][0]["objects"] = [obj]
+    scan = dict(width=4, height=3, depth=7, source="RoomPlan", objects=[obj])
+    saved = c.post(API + "scans", headers=h, json=dict(scan=scan, confirm=True)).json["meta"]
+    db.set_config("mapper.history", "5")
+    for rev in (1, 2):
+        data = dict(plan=plan, revision=rev, confirm=True, supportsObjects=True)
+        assert c.put(API + "map", headers=h, json=data).status_code == 200
     store.change("mapper", "remove", "1")
     store.change("ar", "disable", "")
     store.put("settings", "model", "tiny")
@@ -204,7 +216,12 @@ def test_restore_disabled_plugins_models_documents_and_map(
         else:
             monkeypatch.setenv("SO_DATABASE_URL", new_schema())
             restore_postgres(archive)
-        assert store.read("spatial", "main") == dict(plan=plan, revision=1)
+        assert store.read("spatial", "main") == dict(plan=plan, revision=3)
+        assert store.read("map_version", "2") == dict(plan=plan, revision=2)
+        assert store.read("map_index", "2")["revision"] == 2
+        assert store.read("room_scan", saved["id"]) == scan
+        assert store.read("scan_index", saved["id"]) == saved
+        assert db.get_config("mapper.history") == "5"
         assert store.read("module", "mapper") == "missing"
         assert store.read("module", "ar") == "disabled"
         assert store.read("settings", "model") == "tiny"
@@ -255,3 +272,48 @@ def test_offline_model_recovery_and_retry(login, monkeypatch):
     assert set(model_recovery.recover(event)["models"]) == {"voice.tiny"}
     model_recovery.selected("voice")
     assert vision.read(model_recovery.QUEUE)["status"] == "complete"
+
+
+def test_revisions_and_scans(site):
+    c, h, a, b, _, plan = site
+    def send(path, **data):
+        return c.post(API + path, headers=h, json=data)
+
+    def history():
+        return c.get(API + "history").json
+
+    obj = dict(id="d1", kind="door", name="Porta", x=1, z=0, y=0, width=1, depth=.05, height=2, yaw=0)
+    room = plan["rooms"][0]
+    room["objects"] = [obj]
+    scan = dict(room, source="RoomPlan")
+    assert send("scans", scan=scan).status_code == 400
+    assert send("scans", scan=dict(scan, objects=[obj, obj]), confirm=True).status_code == 400
+    for field in [dict(x=-1), dict(yaw=8), dict(texture="!"), dict(height=4), dict(transform=[0])]:
+        assert send("scans", scan=dict(scan, objects=[dict(obj, **field)]), confirm=True).status_code == 400
+    saved = send("scans", scan=scan, confirm=True).json
+    path = "scans/" + saved["meta"]["id"]
+    assert c.get(API + path).json["scan"]["objects"] == [obj]
+    assert history() == dict(limit=10, versions=[])
+    for i in range(12):
+        room["name"] = f"Lab {i}"
+        payload = dict(plan=plan, revision=i, confirm=True)
+        if i:
+            assert c.put(API + "map", headers=h, json=payload).status_code == 409
+        assert c.put(API + "map", headers=h, json=dict(payload, supportsObjects=True)).status_code == 200
+    assert [r["revision"] for r in history()["versions"]] == list(range(11, 1, -1))
+    assert send("history/reset", revision=11, confirm=True).status_code == 409
+    assert send("history/1/restore", revision=12, confirm=True).status_code == 404
+    assert send("history/2/restore", revision=12).status_code == 400
+    result = send("history/2/restore", revision=12, confirm=True).json
+    assert result["revision"] == 13 and result["plan"]["rooms"][0]["name"] == "Lab 1"
+    assert c.get(API + "history/12").json["plan"] == plan
+    for limit in [-1, 101, "bad", 2]:
+        response = c.post("/admin/mapper", headers=h, data=dict(limit=limit, previous=10, confirm=1))
+        assert response.status_code == (302 if limit == 2 else 400)
+    assert history()["limit"] == 2 and len(history()["versions"]) == 2
+    assert send("history/reset", revision=13, confirm=True).status_code == 200
+    assert not history()["versions"] and not store.records("map_version")
+    assert c.get(API + "map").json == result
+    assert c.get(API + path).status_code == 200
+    assert send(path + "/remove", confirm=True).status_code == 200
+    assert c.get(API + path).status_code == 404

@@ -121,7 +121,17 @@ def check(browser, width):
     ]:
         assert p.goto("/work" + path + "?code=" + code).ok
         fits()
-    p.goto("/work/use?code=" + code)
+    p.close()
+    p=ctx.new_page()
+    p.set_default_timeout(6500)
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto("/work/use")
+    assert not p.locator("select[name=code]").count()
+    p.fill("[data-pick=article]",code)
+    p.click(".picker .matches button")
+    p.locator("[data-new]").first.evaluate("n=>n.open=true")
+    p.check("[name=new_contact]")
+    p.fill("[name=contact_reference]", "Lab-"+uid)
     p.fill("[name=owner]", "Banco")
     p.check("[name=serial][value=S02]")
     p.click("[value=assign]")
@@ -133,6 +143,20 @@ def check(browser, width):
     fits()
     p.goto("/articles/" + code)
     expect(p.locator(".detail-hero")).to_contain_text("Banco")
+    p.goto("/work/contacts/")
+    p.fill("[data-pick=contact]", "Lab-"+uid)
+    p.click(".picker .matches button")
+    expect(p.locator("[name=contact_reference]")).to_have_value("Lab-"+uid)
+    fits()
+    p.goto("/work/loans?code="+code)
+    p.fill("[name=owner]", "Lab-"+uid)
+    p.click(".picker .matches button")
+    expect(p.locator("[name=owner]")).to_have_value("Banco")
+    fits()
+    p.close()
+    p=ctx.new_page()
+    p.set_default_timeout(6500)
+    p.on("pageerror", lambda e: errors.append(str(e)))
     p.goto("/work/count")
     expect(p.locator("[data-scanner] .photo-input").first).to_have_css("opacity", "0")
     with p.expect_file_chooser() as chooser:
@@ -159,9 +183,9 @@ def check(browser, width):
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"))
-        try:
-            for width in (390, 1440):
+        for width in (390, 1440):
+            browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"))
+            try:
                 check(browser, width)
-        finally:
-            browser.close()
+            finally:
+                browser.close()

@@ -38,6 +38,14 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
     private var page = 0
     private var downloads = [ObjectIdentifier:URL]()
     private let bar = UIToolbar()
+    private var webBottom: NSLayoutConstraint?
+    private func immersive(_ enabled: Bool) {
+        bar.isHidden = enabled
+        webBottom?.isActive = false
+        let bottom = enabled ? view.safeAreaLayoutGuide.bottomAnchor : bar.topAnchor
+        webBottom = web.bottomAnchor.constraint(equalTo:bottom)
+        webBottom?.isActive = true
+    }
     private var requested = false
     private var local: LocalStore?
 
@@ -62,6 +70,7 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         let config = WKWebViewConfiguration()
         config.applicationNameForUserAgent = "StoreOrganizerMobile/1"
         config.allowsInlineMediaPlayback = true
+        if #available(iOS 17.0, *) { config.applicationNameForUserAgent = "StoreOrganizerMobile/1 StoreOrganizerMaterials/1" }
         web = WKWebView(frame:.zero,configuration:config)
         web.uiDelegate = self
         web.navigationDelegate = self
@@ -69,8 +78,9 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         web.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(web)
         let safe = view.safeAreaLayoutGuide
+        immersive(false)
         NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:safe.topAnchor),
-            web.bottomAnchor.constraint(equalTo:bar.topAnchor),web.leadingAnchor.constraint(equalTo:safe.leadingAnchor),
+            web.leadingAnchor.constraint(equalTo:safe.leadingAnchor),
             web.trailingAnchor.constraint(equalTo:safe.trailingAnchor)])
     }
     override func viewDidAppear(_ animated: Bool) {
@@ -180,10 +190,11 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
             self.home()
         }
     }
-    private func capture(_ room: Bool) {
+    private func capture(_ room: Bool, samples: Bool = false) {
         let camera = Capture()
         let current = page
         camera.mapping = room
+        camera.collectSamples = samples
         camera.deliver = { [weak self] value in
             guard let self, self.page == current, self.trusted(self.web.url) else { return }
             guard let value else { self.message(tr("camera_error")); return }
@@ -194,7 +205,7 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         controller.modalPresentationStyle = .fullScreen
         present(controller, animated:true)
     }
-    func webView(_ view: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { page += 1 }
+    func webView(_ view: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { page += 1; immersive(false) }
     func webView(_ view: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if (error as NSError).code != NSURLErrorCancelled { message(tr("offline")) }
     }
@@ -210,7 +221,19 @@ final class Client: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         decisionHandler(.cancel)
         guard local, action.navigationType == .linkActivated else { return }
         if url.absoluteString == "storeorganizer://scan", view.url?.path == "/reader" { capture(false) }
+        else if url.absoluteString == "storeorganizer://materials", view.url?.path == "/work/mapper" {
+            let alert = UIAlertController(title:tr("surface_title"), message:tr("surface_notice"), preferredStyle:.alert)
+            alert.addAction(UIAlertAction(title:tr("undo_button"),style:.cancel))
+            alert.addAction(UIAlertAction(title:tr("surface_title"),style:.default) { [weak self] _ in
+                guard let self, self.trusted(self.web.url), self.web.url?.path == "/work/mapper" else { return }
+                self.capture(true,samples:true)
+            })
+            present(alert, animated:true)
+        }
         else if url.absoluteString == "storeorganizer://room", view.url?.path == "/work/mapper" { capture(true) }
+        else if view.url?.path == "/work/mapper", ["storeorganizer://expand","storeorganizer://collapse"].contains(url.absoluteString) {
+            immersive(url.host == "expand")
+        }
         else if Survey.origin(url) != nil { UIApplication.shared.open(url) }
     }
     func webView(_ view: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy)->Void) {

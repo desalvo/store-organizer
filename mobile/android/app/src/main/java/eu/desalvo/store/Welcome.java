@@ -69,6 +69,10 @@ final class Welcome {
     }
     void about() {
         LinearLayout body=column();
+        android.widget.ImageView logo=new android.widget.ImageView(host);
+        logo.setImageResource(R.drawable.store_logo);
+        int side=Math.round(48*host.getResources().getDisplayMetrics().density);
+        body.addView(logo,side,side);
         body.addView(label("Store Organizer",22,true));
         body.addView(label(text(R.string.about_version)+" "+BuildConfig.VERSION_NAME+" · Build "+BuildConfig.VERSION_CODE,16,true));
         body.addView(label(text(R.string.about_creator)+" · Alessandro De Salvo",16,false));

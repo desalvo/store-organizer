@@ -5,10 +5,10 @@ from html import escape as esc
 # Mobile captures are rebuilt from both apps' offline bundle by browser_offline.py.
 COVERS = {'app':'drawers.webp','utente':'archive.jpg',
           'amministratore':'infrastructure.jpg','agid':'infrastructure.jpg'}
-FIGURES = ['archive.jpg','infrastructure.jpg','catalog.jpg','reader.jpg','labels.jpg',
+FIGURES = ['mapper.jpg','archive.jpg','infrastructure.jpg','catalog.jpg','reader.jpg','labels.jpg',
            'inventory.jpg','backup.jpg','sample1.png','sample2.png','sample3.png']
 SCREENS = ['start.jpg','list.jpg','lot.jpg','overview.jpg','report.jpg']
-PUBLIC = FIGURES + SCREENS + ['drawers.webp']
+PUBLIC = FIGURES + SCREENS + ['drawers.webp','store.webp']
 
 
 def gallery(*photos):
@@ -60,6 +60,9 @@ def illustration(slug, chapter):
                     ('Verifica','Dopo la conferma controlla un lotto per sede.'))
     mapping = flow(('Stanza','Avvia il rilievo su un telefono compatibile.'),('Dimensioni','Controlla larghezza, profondità e altezza.'),
                    ('Mappa','Aggiungi gli elementi e verifica le posizioni.'))
+    mapping += gallery(('mapper.jpg','Vista a raggi di una stanza di esempio. Usa Schermo intero e trascina per guardarti intorno.'))
+    mapping += table('Mappa e rilievi', ['Azione','Effetto'],['Unisci','Aggiorna la bozza.'],
+                     ['Ripristina','Crea una nuova revisione.'],['Azzera cronologia','Conserva mappa e rilievi.'])
     printer = table('Prima di stampare', ['Controllo','Azione'],
                     ['Rotolo','Misura larghezza e altezza. Usa 50 × 30 mm solo sul supporto corrispondente.'],
                     ['NIIMBOT B3S','Esporta il PNG, importalo nell’app della stampante e conserva il bordo bianco.'],

@@ -20,9 +20,7 @@ MANUALS = [
     ('amministratore', 'admin_guide', 'Manuale amministratore', 'Configura il server, assegna gli accessi e proteggi i dati.'),
     ('agid', 'agid_production_guide', 'Guida alla produzione AgID', 'Pianifica le verifiche di sicurezza, ripristino e continuità operativa.'),
 ]
-LOGO = """<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor"
- stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="28" height="30" rx="4"/>
- <path d="M5 18h26M14 11h8m-8 14h8"/></svg>"""
+
 
 
 def page(title, content, depth, reader=False):
@@ -34,9 +32,10 @@ def page(title, content, depth, reader=False):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10382e"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="{assets}figures/store.webp">
 <title>{escape(title)} · Store Organizer</title><link rel="stylesheet" href="{assets}style.css">{script}</head>
 <body><a class="skip" href="#contenuto">Vai al contenuto</a>
-<header><nav aria-label="Progetto"><a class="brand" href="{assets}">{LOGO}Store Organizer</a>
+<header><nav aria-label="Progetto"><a class="brand" href="{assets}"><img width="35" height="35" alt="" src="{assets}figures/store.webp">Store Organizer</a>
 <a class="repo" href="{PROJECT}">GitHub ↗</a></nav></header>
 <main id="contenuto">{content}</main>
 <footer><span>Store Organizer {VERSION} · Build {BUILD}</span><span>{META['APP_CREATOR']} · EUPL-1.2</span></footer>
@@ -74,6 +73,7 @@ def generate(dest):
     for name in FIGURES:
         shutil.copyfile(DOCS/'site'/'figures'/name, assets/name)
     shutil.copyfile(ROOT/'app/static/img/archivio.webp',assets/'drawers.webp')
+    shutil.copyfile(ROOT/'app/static/img/store.webp',assets/'store.webp')
     for name in SCREENS:
         shutil.copyfile(DOCS/'site'/'screens'/name, assets/name)
     cards = []

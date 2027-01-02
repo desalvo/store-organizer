@@ -3,18 +3,28 @@
 <label>{{ tr(label) }}<input required name="{{ field }}" type="number" step="{{ step }}" min="{{ min }}" max="{{ max }}" value="{{ v }}"></label>
 {% endmacro %}
 {% block scene %}
+<div id="studio" data-ray="{{ url_for('static',filename='js/ray.js') }}">
 <div class="rail">
 <label>{{ tr('Edificio') }}<select id="building"></select></label>
 <label>{{ tr('Piano') }}<select id="floor"></select></label>
 <label class="grow">{{ tr('Stanza') }}<select id="room"></select></label>
 <label>{{ tr('Vista') }}<select id="mode">
-<option value="orbit">{{ tr('Assonometria') }}</option><option value="plan">{{ tr('Pianta') }}</option>
+<option value="ray">{{ tr("Realistica") }} · Ray tracing</option><option selected value="orbit">{{ tr('Assonometria') }}</option><option value="plan">{{ tr('Pianta') }}</option>
 <option value="building">{{ tr('Edificio 3D') }}</option><option value="floor">{{ tr('Intero piano') }}</option><option value="walk">{{ tr('Prima persona') }}</option>
 </select></label>
 </div>
 <div class="rail" id="metrics"></div>
+{% if current_user.is_admin %}
+<div class="rail" id="tools" hidden>
+<label class="grow">{{ tr('Elemento') }}<select id="tool"></select></label>
+<button id="drop-item">＋ {{ tr('Trascina') }}</button>
+<label class="grow">{{ tr('Ubicazione') }}<select id="drop-uid"></select></label>
+<button id="drop-pin">⌖ {{ tr('Trascina') }}</button>
+</div>
+{% endif %}
 <div class="viewport">
 <canvas id="world" tabindex="0" aria-label="{{ tr('Mappa interattiva') }}"></canvas>
+<a class="button-link" id="expand" href="storeorganizer://expand">{{ tr('Schermo intero') }} ⛶</a>
 <span id="caption"></span>
 </div>
 <div class="rail sp-controls">
@@ -27,6 +37,7 @@
 <button type="button" id="xr" hidden>{{ tr('Modello in XR') }}</button>
 <span id="scale"></span>
 </div>
+</div>
 <small>{{ tr('Trascina per ruotare. In prima persona usa le frecce. Tocca un punto per vedere gli articoli.') }}</small>
 <p id="legend" hidden></p>
 <div id="pins" class="rail"></div>
@@ -37,7 +48,43 @@
 <button id="undo" class="secondary" disabled>{{ tr('Annulla modifica') }}</button></div>
 <output id="edit-status" role="status"></output>
 <a class="button-link" hidden id="device-room" href="storeorganizer://room">{{ tr('Misura con il dispositivo') }}</a>
+<a class="button-link" hidden id="device-material" href="storeorganizer://materials">{{ tr('Acquisisci con foto') }} · iOS 17+</a>
 {% if 'geometry' in modules %}{% include 'workshop/survey.html' %}{% endif %}
+<details id="scans"><summary>{{ tr('Rilievi salvati') }}</summary>
+<p>{{ tr('La misurazione archivia la geometria nel magazzino. Puoi riaprirla o unirla alla stanza selezionata.') }}</p>
+<div class="rail"><select id="scan-list" aria-label="{{ tr('Rilievi salvati') }}"></select>
+<button id="scan-new">{{ tr('Nuova stanza') }}</button><button id="scan-remove" class="danger">{{ tr('Elimina rilievo') }}</button></div>
+<div class="sp-fields">
+{{ n('turn','Rotazione (°)',-360,0,360) }}{{ n('shiftX','Spostamento X (m)',-1000,0) }}{{ n('shiftZ','Spostamento Z (m)',-1000,0) }}
+</div>
+<button id="scan-merge">{{ tr('Unisci alla stanza in bozza') }}</button>
+<button hidden id="scan-retry">{{ tr('Riprova') }}</button>
+</details>
+<details id="versions"><summary>{{ tr('Cronologia delle mappe') }}</summary>
+<a href="{{ url_for('store_organizer.admin_mapper') }}">{{ tr('Versioni precedenti per magazzino') }} · <span id="history-limit"></span></a>
+<div class="rail"><select aria-label="{{ tr('Versione') }}" id="past"></select>
+<button id="peek">{{ tr('Anteprima') }}</button>
+<button id="rollback">{{ tr('Ripristina') }}</button>
+<button id="clear-history" class="danger">{{ tr('Azzera cronologia') }}</button></div>
+</details>
+<details id="objects"><summary>{{ tr('Mobili, porte e finestre') }}</summary>
+<p>{{ tr('Nella pianta trascina un elemento o il quadratino per ridimensionarlo. X e Z indicano il centro, Y la base.') }}</p>
+<select aria-label="{{ tr('Elemento') }}" id="item"></select>
+<form id="object-form">
+<div class="sp-fields">
+<label>{{ tr('Tipo') }}<select name="kind"></select></label>
+<label>{{ tr('Nome') }}<input required name="title" maxlength="80"></label>
+{{ n('width','Larghezza (m)',0.001,1,1500) }}{{ n('depth','Profondità (m)',0.001,0.5,1500) }}{{ n('height','Altezza (m)',0.001,1) }}
+{{ n('x','X (m)',0,1) }}{{ n('y','Y (m)',0,0) }}{{ n('z','Z (m)',0,1) }}{{ n('angle','Rotazione (°)',-360,0,360) }}
+<label>{{ tr('Colore') }}<input type="color" name="color" value="#b0794c"></label>
+</div>
+<small id="sensor"></small>
+<label>{{ tr('Foto della superficie') }}<input type="file" id="texture" accept="image/*"></label>
+<small>{{ tr('Il ritaglio sarà visibile a chi può consultare la mappa e incluso nei backup.') }}</small>
+<label><input type="checkbox" id="clear-photo"> {{ tr('Rimuovi foto') }}</label>
+<div class="rail"><button>{{ tr('Applica alla bozza') }}</button><button id="delete-object" type="button" class="danger">{{ tr('Elimina') }}</button></div>
+</form>
+</details>
 <details id="rooms"><summary>{{ tr('Stanze e piani') }}</summary>
 <div class="rail"><button id="new-room" class="secondary">{{ tr('Nuova stanza') }}</button>
 <button id="delete-room" class="danger">{{ tr('Elimina stanza') }}</button></div>
@@ -90,6 +137,8 @@
 </section>
 {% endif %}
 <button class="secondary" id="export">{{ tr('Esporta JSON') }}</button>
+<script src="{{ url_for('static',filename='js/room-model.js') }}" defer></script>
+<script src="{{ url_for('static',filename='js/editor.js') }}" defer></script>
 <script src="{{ url_for('static',filename='js/xr.js') }}" defer></script>
 <script src="{{ url_for('static',filename='js/scene.js') }}" defer></script>
 {% endblock %}

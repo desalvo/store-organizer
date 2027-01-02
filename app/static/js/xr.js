@@ -39,14 +39,17 @@ window.startModelViewer=async (button,visible)=>{
       const d=Math.max(...rooms.map(r=>r.z+r.depth))-z0;
       const h=Math.max(...rooms.map(r=>r.elevation+r.height))-y0;
       const scale=.8/Math.max(w,h,d);
-      function box(x,y,z,a,b,c,color){
-        const point=i=>lines.push((x+(i&1)*a-x0-w/2)*scale,(y+((i>>1)&1)*b-y0-h/2)*scale-.16,
-            (z+((i>>2)&1)*c-z0-d/2)*scale-1.1,...color);
+      function box(x,y,z,a,b,c,color,yaw=0){
+        const cs=Math.cos(yaw),sn=Math.sin(yaw);
+        const point=i=>lines.push((x+a/2+((i&1)-.5)*a*cs-(((i>>2)&1)-.5)*c*sn-x0-w/2)*scale,(y+((i>>1)&1)*b-y0-h/2)*scale-.16,
+            (z+c/2+((i&1)-.5)*a*sn+(((i>>2)&1)-.5)*c*cs-z0-d/2)*scale-1.1,...color);
         for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit)){point(i);point(i|bit);}
       }
       for(const r of rooms){
         box(r.x,r.elevation,r.z,r.width,r.height,r.depth,[.15,.95,.77]);
         for(const s of r.shelves)box(r.x+s.x,r.elevation,r.z+s.z,s.width,s.height,s.depth,[1,.68,.22]);
+        for(const o of r.objects||[])box(r.x+o.x-o.width/2,r.elevation+o.y,r.z+o.z-o.depth/2,
+          o.width,o.height,o.depth,o.kind==='window'?[.4,.85,1]:[1,.76,.53],o.yaw);
         const marker=.014/scale;
         for(const a of r.anchors)box(r.x+a.x-marker/2,r.elevation+a.y-marker/2,r.z+a.z-marker/2,
           marker,marker,marker,window.spatial.hit(a.uid)?[1,.12,.1]:[.95,1,1]);

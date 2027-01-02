@@ -107,7 +107,40 @@ def estimate(data):
     dims = [round(v, 3) for v in ((x1 - x0) * scale, offset + focal * scale, (y1 - y0) * scale)]
     if not all(0.1 <= v <= 1000 for v in dims):
         raise ValueError()
-    return dict(dimensions=dims, inliers=len(good), matches=len(matches),
+    # Frontal rectangles and connected foreground disparity clusters are
+    # candidates, never certified semantic classifications. Keep the ROIs so
+    # the operator can optionally apply the corresponding colour samples.
+    candidates = []
+    region = left[y0:y1, x0:x1]
+    edges = cv2.Canny(cv2.GaussianBlur(region, (5, 5), 1.2), 50, 125)
+    contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    for contour in sorted(contours, key=cv2.contourArea, reverse=True):
+        x, y, a, b = cv2.boundingRect(contour)
+        if min(a, b) < 14 or a * b < region.size * .012 or a * b > region.size * .93:
+            continue
+        if cv2.contourArea(contour) < a * b * .83:
+            continue
+        if any(abs(u-x)+abs(v-y)+abs(i-a)+abs(j-b) < 12 for u,v,i,j,_ in candidates):
+            continue
+        kind = "door" if y+b >= region.shape[0]*.91 and b > a*1.6 else "window"
+        candidates.append((x, y, a, b, kind))
+    mask.fill(0)
+    for x, y, disp in matches:
+        if disp > disparity + max(2, disparity*.1):
+            cv2.circle(mask, (x, y), 10, 255, -1)
+    groups = cv2.connectedComponentsWithStats(mask[y0:y1, x0:x1])[2]
+    for x, y, a, b, area in groups[1:].tolist():
+        if area >= 700:
+            candidates.append((x, y, a, b, "object"))
+    surfaces = []
+    for x, y, a, b, kind in candidates:
+        samples = [v for i, j, v in matches if x <= i-x0 < x+a and y <= j-y0 < y+b]
+        ratio = min(1., disparity / float(np.median(samples))) if samples else 1.
+        distance = min(dims[1], max(0., focal*scale*(1-ratio)))
+        if distance > .12:
+            kind = "object"
+        surfaces.append(dict(kind=kind, rect=[x+x0, y+y0, a, b], z=distance, ratio=ratio))
+    return dict(surfaces=surfaces, dimensions=dims, inliers=len(good), matches=len(matches),
                 disparity_px=round(disparity, 3), spread_px=round(spread, 3),
                 calibrated=known is not None)
 

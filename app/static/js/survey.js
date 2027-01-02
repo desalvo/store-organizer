@@ -58,7 +58,22 @@ document.addEventListener('DOMContentLoaded',()=>{
       const result=await api('worker/stereo',data);
       message(tr('Punti coerenti')+' '+result.inliers+' / '+result.matches+
         ' · '+tr('Dispersione')+' '+result.spread_px+' px · '+result.dimensions.join(' × ')+' m');
-      window.storeRoom(result.dimensions);
+      const [width,depth,height]=result.dimensions;
+      const [x0,y0,x1,y1]=data.wall;
+      const base=kind=>({id:window.roomModel.uuid(),kind,source:'Stereo',confidence:'estimate',
+        name:tr(window.roomModel.kinds[kind][0]),yaw:0});
+      const back={...base('wall'),width,height,depth:.03,x:width/2,y:0,z:0};
+      if($('keep-wall').checked)back.texture=window.surfaceRGB(left,x0,y0,x1-x0,y1-y0);
+      const objects=[back];
+      for(const {rect:[u,v,w,h],kind,z,ratio} of result.surfaces){
+        const W=width*w/(x1-x0)*ratio,H=height*h/(y1-y0)*ratio;
+        const D=kind==='object'?Math.max(.03,Math.min(z,.55)):.05;
+        const item={...base(kind),x:width*(.5+((u+w/2-x0)/(x1-x0)-.5)*ratio),
+          y:Math.max(0,height*(.5+(.5-(v+h-y0)/(y1-y0))*ratio)),z:Math.max(0,z-D/2),
+          width:Math.max(.001,W),height:Math.max(.001,H),depth:D};
+        objects.push(item);
+      }
+      await window.storeRoom({source:'Stereo',width,height,depth,objects});
     }catch(err){message(err.message);}finally{form.inert=false;}
   };
 });

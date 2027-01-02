@@ -14,7 +14,7 @@ func checkIcon(_ url: URL, size: Int? = nil) {
     let bytes = test.data!.assumingMemoryBound(to: UInt8.self)
     let brass = (0..<4096).filter { bytes[$0*4] > 200 && bytes[$0*4+1] > 135 && bytes[$0*4+2] < 170 }
     let green = (0..<4096).filter { bytes[$0*4] < 50 && bytes[$0*4+1] > 40 && bytes[$0*4+2] < 110 }
-    guard brass.count > 180 && green.count > 1800 else { fatalError("Missing drawer mark or background") }
+    guard brass.count > 180 && green.count > 370 && green.count < 1900 else { fatalError("Missing drawer mark or background") }
     print(url.lastPathComponent, image.width, "checked green and brass")
 }
 
@@ -43,18 +43,11 @@ if CommandLine.arguments.count == 2 {
     // Draw directly into an opaque sRGB buffer. Never use an implicit AppKit drawing context.
     let ctx = CGContext(data:nil,width:1024,height:1024,bitsPerComponent:8,bytesPerRow:4096,
                         space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)!
-    ctx.scaleBy(x: 8, y: 8)
-    ctx.setFillColor(red:0.063, green:0.22, blue:0.18, alpha:1)
-    ctx.fill(CGRect(x:0,y:0,width:128,height:128))
-    ctx.setStrokeColor(red:0.96, green:0.74, blue:0.46, alpha:1)
-    ctx.setLineWidth(5)
-    ctx.setLineCap(.round)
-    ctx.addPath(CGPath(roundedRect: CGRect(x:28,y:25,width:72,height:78),cornerWidth:7,cornerHeight:7,transform:nil))
-    for (y,half) in [(64,36),(44,12),(84,12)] {
-        ctx.move(to:CGPoint(x:64-half,y:y))
-        ctx.addLine(to:CGPoint(x:64+half,y:y))
-    }
-    ctx.strokePath()
+    let master = URL(fileURLWithPath:"../../app/static/img/store.jpg")
+    guard let src = CGImageSourceCreateWithURL(master as CFURL, nil),
+          let photo = CGImageSourceCreateImageAtIndex(src,0,nil),
+          photo.width == 1024, photo.height == 1024 else { fatalError("Missing Store Organizer master") }
+    ctx.draw(photo, in:CGRect(x:0,y:0,width:1024,height:1024))
     let url = folder.appendingPathComponent("Icon.png")
     let png = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
     CGImageDestinationAddImage(png, ctx.makeImage()!, nil)

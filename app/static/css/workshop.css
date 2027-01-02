@@ -73,3 +73,14 @@
   .workshop [data-scanner] .button-link { flex:1 1 115px; padding:8px; text-align:center; }
   .workshop [data-scanner] button { flex-basis:100%; }
 }
+.workshop .picker { position:relative;min-width:0; }
+.workshop .picker input:not([type=checkbox]) { min-width:0;width:100%; }
+.workshop .matches { position:relative;max-height:16rem;overflow:auto;overscroll-behavior:contain;
+  border-radius:12px;border:1px solid #aebfb5;background:#fff;box-shadow:0 6px 12px #163c3112; }
+.workshop .matches button { display:block;width:100%;text-align:left;background:white;color:#163f34;
+  font-weight:550;white-space:normal;overflow-wrap:anywhere;border-radius:0;border-bottom:1px solid #e6ebe7; }
+.workshop .matches button:is(:hover,[aria-selected=true]) { background:#e2f2e9; }
+.workshop .contact-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px; }
+.workshop .contact-grid label,.workshop [data-new] { min-width:0;overflow-wrap:anywhere; }
+.workshop .rail>.picker:has([data-new][open]) { flex:1 1 100%; }
+.workshop .picker [data-chosen] { display:block;color:#2b6957; }

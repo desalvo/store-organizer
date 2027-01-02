@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#154c3f">
-  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='img/store.webp') }}" type="image/webp">
   <title>{% block title %}Store Organizer{% endblock %}</title>
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -143,6 +143,11 @@
     {{ wordmark() }}
   {% endif %}
   <main id="main" class="{{ 'inventory' if inventory else 'page' }}">
+    {% if current_user.is_authenticated and current_user.is_admin %}
+    <aside id="plugin-news" hidden role="status" data-check="{{ url_for('store_organizer.plugin_updates') }}"
+      data-page="{{ url_for('store_organizer.admin_plugins') }}" data-ready="{{ tr('Aggiornamenti plugin disponibili') }}" data-bundled="{{ tr('Richiede un aggiornamento del server') }}"></aside>
+    <script defer src="{{ url_for('static',filename='js/plugin-news.js') }}"></script>
+    {% endif %}
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}<div role="status" class="flash {{ category }}">{{ tr(message) }}</div>{% endfor %}
     {% endwith %}

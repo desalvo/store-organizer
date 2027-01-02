@@ -146,7 +146,7 @@ def get_context(name):
         serials=stock_codes.lines,
         places=locations.options(),
         categories=db.list_categories(),
-        products=db.fetchall("SELECT barcode,name FROM (SELECT * FROM inventory_articles WHERE warehouse_id=:active_wh) articles ORDER BY lower(name),barcode"),
+        product=db.get_article(key) if key else None,
     )
     if name in SEARCH:
         ctx.update(
@@ -362,3 +362,6 @@ def page(name):
             400,
             description=str(exc) if type(exc) is ValueError else tr("Verifica i campi e la selezione."),
         )
+
+
+from . import contacts  # noqa: E402,F401  Register routes after the blueprint is defined.

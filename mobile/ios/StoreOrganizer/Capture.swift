@@ -1,6 +1,8 @@
 import UIKit
 import AVFoundation
 import RoomPlan
+import ARKit
+import simd
 
 final class Capture: UIViewController, RoomCaptureViewDelegate, AVCaptureMetadataOutputObjectsDelegate {
     private let camera = AVCaptureSession()
@@ -9,6 +11,18 @@ final class Capture: UIViewController, RoomCaptureViewDelegate, AVCaptureMetadat
     private var room: RoomCaptureView?
     private var finished = false
     var mapping = false
+    var collectSamples = false
+    private var samples = [SurfaceSample]()
+    private var timer: Timer?
+    private var sampleIndex = 0
+    @objc private func sampleSurface() {
+        if #available(iOS 17.0, *), let frame = room?.captureSession.arSession.currentFrame,
+           let sample = SurfaceSample(frame) {
+            if samples.count < 48 { samples.append(sample) }
+            else { samples[sampleIndex % 48] = sample }
+            sampleIndex += 1
+        }
+    }
     var deliver: ((Any?) -> Void)?
 
     override func viewDidLoad() {
@@ -33,9 +47,14 @@ final class Capture: UIViewController, RoomCaptureViewDelegate, AVCaptureMetadat
         capture.delegate = self
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(endRoom))
         capture.captureSession.run(configuration: RoomCaptureSession.Configuration())
+        if collectSamples {
+            timer = Timer.scheduledTimer(timeInterval:0.65, target:self, selector:#selector(sampleSurface),
+                                         userInfo:nil, repeats:true)
+        }
     }
     @objc func endRoom() {
         navigationItem.rightBarButtonItem?.isEnabled = false
+        timer?.invalidate()
         room?.captureSession.stop()
     }
     func captureView(shouldPresent roomDataForProcessing: CapturedRoomData, error: Error?) -> Bool {
@@ -44,12 +63,42 @@ final class Capture: UIViewController, RoomCaptureViewDelegate, AVCaptureMetadat
     }
     func captureView(didPresent processedResult: CapturedRoom, error: Error?) {
         guard error == nil else { finish(nil); return }
-        let walls = processedResult.walls.map { wall -> Wall in
-            let matrix = wall.transform.columns
-            return Wall(center: [matrix.3.x,matrix.3.z], direction: [matrix.0.x,matrix.0.z],
-                        length: wall.dimensions.x, height: wall.dimensions.y)
+        // Preserve the full pose in the acquisition frame. The common editor
+        // chooses a floor origin and retains the transform with each detection.
+        var detections = [[String: Any]]()
+        func record(_ id: UUID, _ kind: String, _ category: String, _ confidence: String,
+                    _ size: SIMD3<Float>, _ pose: simd_float4x4) {
+            var matrix = [Double]()
+            for i in 0..<4 {
+                for j in 0..<4 { matrix.append(Double(pose[i][j])) }
+            }
+            var data: [String:Any] = ["id":id.uuidString, "kind":kind, "category":category,
+                "confidence":confidence, "transform":matrix, "width":Double(size.x),
+                "height":Double(size.y), "depth":Double(size.z)]
+            var area: Float = 128
+            for sample in samples {
+                if let (score,texture) = sample.patch(pose,size,minimum:area) {
+                    area = score
+                    data["texture"] = texture
+                }
+            }
+            detections.append(data)
         }
-        finish(Survey.dimensions(walls))
+        let groups: [(String, [CapturedRoom.Surface])] = [
+            ("wall",processedResult.walls), ("door",processedResult.doors),
+            ("window",processedResult.windows), ("opening",processedResult.openings)]
+        for (kind, surfaces) in groups {
+            for s in surfaces {
+                record(s.identifier, kind, String(describing:s.category), String(describing:s.confidence),
+                       s.dimensions, s.transform)
+            }
+        }
+        for item in processedResult.objects {
+            record(item.identifier, "object", String(describing:item.category),
+                   String(describing:item.confidence), item.dimensions, item.transform)
+        }
+        guard !detections.isEmpty else { finish(nil); return }
+        finish(["source":"RoomPlan", "detections":detections] as [String:Any])
     }
     func startScanner() {
         title = tr("prompt_scan")
@@ -86,6 +135,8 @@ final class Capture: UIViewController, RoomCaptureViewDelegate, AVCaptureMetadat
     }
     func finish(_ result: Any?) {
         guard !finished else { return }
+        timer?.invalidate()
+        samples.removeAll()
         finished = true
         if navigationItem.rightBarButtonItem?.isEnabled == true { room?.captureSession.stop() }
         queue.async { [camera] in if camera.isRunning { camera.stopRunning() } }

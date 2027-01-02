@@ -1,0 +1,37 @@
+{% extends "workshop/layout.html" %}
+{% from "workshop/contact_fields.html" import fields with context %}
+{% block panel %}
+<section class="card">
+<h2>{{ person.label if person else tr('Anagrafica destinatari') }}</h2>
+{% if not ref %}
+<div class="picker"><label>{{ tr('Cerca') }}<input type="search" data-pick="contact" data-open-contact="{{ url_for('work.contacts') }}" autocomplete="off"></label><div class="matches" hidden></div></div>
+{% for k,v in people.items()|sort(attribute='1.label') %}
+<p><a href="{{ url_for('work.contacts',ref=k) }}">{{ v.label }} ↗</a> · {{ v.reference }} · {{ v.place }} · {{ k[:6] }}</p>
+{% endfor %}
+{% for label in legacy %}<form method="post">{{ csrf() }}<input type="hidden" name="owner" value="{{ label }}">
+{{ label }} <button name="action" value="create_contact" data-review>{{ tr('Collega storico') }}</button></form>{% endfor %}
+{% endif %}
+</section>
+<form method="post" class="card" enctype="multipart/form-data">
+{% if person %}{{ stamp(ref,person) }}{% else %}<h2>{{ tr('Nuova anagrafica') }}</h2>{% endif %}
+<label>{{ tr('Persona, progetto o impianto') }}<input name="owner" required maxlength="160" value="{{ person.label if person else '' }}"></label>
+{{ fields(person) }}
+{% if person %}{% for k,file in person.files.items() %}
+<p><a href="{{ url_for('work.download_contact',ref=ref,key=k) }}">{{ file.name }} ↓</a> · {{ file.size }} B</p>
+<label><input type="checkbox" name="remove_file" value="{{ k }}"> {{ tr('Rimuovi') }} · {{ file.name }}</label>
+{% endfor %}{% endif %}
+{{ act('save_contact' if ref else 'create_contact','Salva',true) }}
+</form>
+{% if person %}
+<section class="card"><h2>{{ tr('Storico') }}</h2>
+{% for kind,k,e in links %}
+{% if kind=='project' %}<p>{{ e.date }} · {{ tr('Progetto') }} · {{ e.units }} × {% if 'kits' in modules %}<a href="{{ url_for('work.page',name='kits',ref=k) }}">{{ e.name }} ↗</a>{% endif %}</p>
+{% else %}<p>{{ e.returned or e.start }} · {{ tr('In uso' if kind=='use_log' else 'Prestiti') }} · {{ e.name }} · {{ e.code }} · {{ e.qty }} {{ tr('pz') }} · {{ tr('Registra rientro') if e.returned else tr('Assegna') }}</p>{% endif %}
+{% endfor %}</section>
+{% if current_user.is_admin %}
+<form method="post" class="card">{{ csrf() }}{{ stamp(ref,person) }}
+<p>{{ tr('Rimuove dati e allegati. I movimenti restano anonimi. I backup già creati non cambiano.') }}</p>
+<button class="danger" data-review name="action" value="forget">{{ tr('Elimina anagrafica') }}</button></form>
+{% endif %}
+{% endif %}
+{% endblock %}

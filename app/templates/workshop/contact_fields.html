@@ -1,0 +1,22 @@
+{% macro fields(p,default='person') %}
+<div class="contact-grid">
+<label>{{ tr('Tipo') }}<select name="contact_type">
+{% for id,title in [('person','Persona'),('project','Progetto'),('equipment','Impianto'),('other','Altro')] %}<option value="{{ id }}" {{ 'selected' if (p.kind if p else default)==id }}>{{ tr(title) }}</option>{% endfor %}
+</select></label>
+{% for id,title in [('first','Nome'),('surname','Cognome'),('project','Progetto'),('reference','Riferimento'),('phone','Telefono'),('email','Email'),('address','Indirizzo'),('place','Ubicazione')] %}
+<label>{{ tr(title) }}<input type="{{ 'email' if id=='email' else 'tel' if id=='phone' else 'text' }}" maxlength="240" name="contact_{{ id }}" value="{{ p[id] if p else '' }}"></label>
+{% endfor %}</div>
+<label>{{ tr('Note') }}<textarea name="contact_notes" maxlength="4000">{{ p.notes if p else '' }}</textarea></label>
+<label>{{ tr('Allegati') }} · PDF, JPG, PNG · 5 MiB × 20<input type="file" name="attachment" multiple accept=".jpg,.jpeg,.png,.pdf"></label>
+{% endmacro %}
+{% macro inline(field) %}
+<div class="picker grow">
+<label>{{ tr('Progetto' if field=='name' else 'Persona, progetto o impianto') }}
+<input data-pick="contact" name="{{ field }}" required maxlength="160" autocomplete="off"></label>
+<input type="hidden" name="contact"><div class="matches" hidden></div>
+<small data-chosen></small>
+<details data-new><summary>＋ {{ tr('Nuova anagrafica') }}</summary>
+<label><input name="new_contact" value="1" type="checkbox"> {{ tr('Crea un omonimo') }}</label>
+{{ fields(none,'project' if field=='name' else 'person') }}</details>
+</div>
+{% endmacro %}

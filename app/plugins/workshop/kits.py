@@ -118,11 +118,14 @@ def create(form, text, actor):
         if original not in parts or replacement == original:
             fail()
         alternatives.setdefault(original, []).append(replacement)
+    from .contacts import resolve as destination
+    contact, name = destination(form, "name")
     put(
         "project",
         ref,
         dict(
-            name=clean(form.get("name")),
+            name=name,
+            contact=contact,
             actor=actor,
             date=today(),
             parts=parts,

@@ -151,6 +151,8 @@ def installed():
 def change(key, op, entry=None, body=None):
     from .workshop.store import put
     existing = installed().get(key)
+    if (op == "update" and not existing) or (op == "install" and existing):
+        raise ValueError(tr("Operazione non valida."))
     if existing and (existing["enabled"] or op=="enable"):
         put("activation",key,True)
     if existing and op in ("remove","update"):
@@ -193,3 +195,38 @@ def reports(exports,threshold):
             result[1:] = sorted(result[1:],key=lambda row:str(row[0]))
         extra["plugin-"+key] = result
     return extra
+
+
+def updates():
+    """Admin-only polling. Share an hourly refresh lease across browser tabs and replicas."""
+    from .. import maintenance
+    now = int(time.time())
+    checked = int(db.get_config("plugin.checked", "0"))
+    if checked <= now - 3600 and int(db.get_config("plugin.poll", "0")) <= now - 600:
+        with db.transaction():
+            maintenance.lock()
+            refresh = int(db.get_config("plugin.poll", "0")) <= now - 600
+            if refresh:
+                db.set_config("plugin.poll", str(now))
+        if refresh:
+            catalog(refresh=True)
+    data = db.get_config("plugin.catalog") or (ROOT / "catalog.json").read_text()
+    entries = parse(data)
+    installed_now = installed()
+    result = []
+    for key, obj in installed_now.items():
+        current = obj["entry"]["version"]
+        choices = [e for e in entries if e["id"] == key and version(e["version"]) > version(current)]
+        if choices:
+            item = max(choices, key=lambda e: (compatible(e), version(e["version"])))
+            result.append(dict(id=key, name=item["name"], current=current, version=item["version"],
+                               ready=compatible(item)))
+    bundled = json.loads(data).get("bundled", {})
+    if isinstance(bundled, dict):
+        for key, value in bundled.items():
+            if (isinstance(value, str) and re.fullmatch(r"\d{1,5}\.\d{1,5}\.\d{1,5}", value)
+                    and re.fullmatch(r"[a-z][a-z0-9_]{1,48}", key) and version(value) > version(APP_VERSION)):
+                from .workshop.store import MODULES, read
+                if key in MODULES and read("module", key) in ("enabled", "disabled"):
+                    result.append(dict(id=key, name=tr(MODULES[key]), current=APP_VERSION, version=value, ready=False))
+    return result

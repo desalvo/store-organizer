@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "635d8547d7e1921947483bd8e1d7f0ca3101c0d0",
+  "baseline_source_commit": "ef198fbce64efea039f2f14e4b1aca050293b57e",
   "status": "active",
-  "updated_at": "2027-01-02T01:22:33+01:00",
+  "updated_at": "2027-01-02T03:28:57+01:00",
   "last_agent": "Codex",
-  "summary": "Check the packaged Android page, sample edits, reset and native About sheet using separate instrumentation. Load the local document as UTF-8 Base64.",
+  "summary": "Prepare 0.1.25 with captured and editable rooms, ray tracing, map revisions and backups, shared recipient records, plugin notifications and the new drawer icon.",
   "progress_percent": null,
-  "progress_basis": "Mobile and manuals verified locally. Check full CI and the exact SHA before distribution. Field tests still need access to the site.",
-  "ci_status": "Nine checks passed including illustrated Pages. Android compiled, but the emulator UI dump could not find the HTML input. iOS was queued. Recheck the new CI run and protected TestFlight request. Docker Hub 0.1.24 stays on 23f330e.",
+  "progress_basis": "281 local tests, Chromium desktop and mobile, offline and manuals checks. Field tests require compatible devices and a site.",
+  "ci_status": "0.1.24 on ef198fb passed CI, Pages and internal TestFlight upload 73.1. Local 0.1.25 checks passed. Verify the new SHA, Docker Hub, published manuals and internal Apple request separately.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -259,7 +259,16 @@
     "scripts/public_figures.py",
     "https://github.com/desalvo/store-organizer/actions/runs/53217545288",
     "mobile/android/app/src/androidTest/java/eu/desalvo/store/OfflineTest.java",
-    "https://github.com/desalvo/store-organizer/actions/runs/53221494935"
+    "https://github.com/desalvo/store-organizer/actions/runs/53221494935",
+    "https://github.com/desalvo/store-organizer/actions/runs/53222378748",
+    "app/static/js/editor.js",
+    "app/static/js/room-model.js",
+    "app/static/js/ray.js",
+    "mobile/ios/StoreOrganizer/SurfaceSample.swift",
+    "app/plugins/workshop/contacts.py",
+    "app/static/js/plugin-news.js",
+    "app/static/img/store.jpg",
+    "docs/site/figures/mapper.jpg"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -478,7 +487,15 @@
     "mobile/android/app/src/main/res/mipmap-anydpi-v26/store.xml",
     "mobile/android/app/src/main/res/mipmap-anydpi-v33/store.xml",
     "scripts/public_figures.py",
-    "mobile/android/app/src/androidTest/java/eu/desalvo/store/OfflineTest.java"
+    "mobile/android/app/src/androidTest/java/eu/desalvo/store/OfflineTest.java",
+    "app/static/js/editor.js",
+    "app/static/js/room-model.js",
+    "app/static/js/ray.js",
+    "mobile/ios/StoreOrganizer/SurfaceSample.swift",
+    "app/plugins/workshop/contacts.py",
+    "app/static/js/plugin-news.js",
+    "app/static/img/store.jpg",
+    "docs/site/figures/mapper.jpg"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

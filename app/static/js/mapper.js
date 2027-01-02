@@ -6,6 +6,7 @@
   const link=uid=>s.choose(uid).catch(s.error);
   const scene=window.createScene(link,place,id=>{mode.value='plan';render(id);scene.reset();});
   const round=v=>Math.round(v*1000)/1000;
+  let editor,point;
   let {plan,revision}=await api('map'), history=[], busy=false, fresh=false, captured=[];
   const selected=()=>plan.rooms.find(r=>r.id===rooms.value);
   const owner=uid=>plan.rooms.find(r=>r.anchors.some(a=>a.uid===uid));
@@ -35,7 +36,9 @@
   function place(x,z){
     const r=selected();
     if(!admin||!r||x<0||x>r.width||z<0||z>r.depth)return;
+    point=[round(x),round(z)];
     $('points').open=true;
+    $('points').scrollIntoView({block:'center'});
     pointForm.elements.x.value=round(x);pointForm.elements.z.value=round(z);
     note(tr('Applica alla bozza')+' · X '+round(x)+' / Z '+round(z));
   }
@@ -68,7 +71,7 @@
     $('capture-qr').hidden=!captured.length||!r;
     if(captured.length) {$('capture-qr').open=true;estimates();}
     rack.onchange();
-    position(where.value);
+    point=null;position(where.value);editor?.refresh(r);
   }
   s.pick=p=>{
     const r=owner(p.uid);
@@ -135,22 +138,37 @@
       }catch{captured=[];}
     }
     pin.append(...Array.from(where.options,o=>o.cloneNode(true)));
-    pin.onchange=()=>position(pin.value);
+    pin.onchange=()=>{
+      position(pin.value);
+      if(point)[pointForm.elements.x.value,pointForm.elements.z.value]=point;
+    };
     $('new-room').onclick=()=>{
-      const r=selected();fresh=true;
+      editor?.clear();const r=selected();fresh=true;
       fill(roomForm,r?{building:r.building,floor:r.floor,elevation:r.elevation,x:r.x+r.width,z:r.z}:{});
       roomForm.elements.title.focus();note(tr('Nuova stanza'));
       $('delete-room').disabled=true;
     };
-    window.storeRoom=dims=>{
+    const legacy=(dims,precise=false)=>{
       if(busy||!Array.isArray(dims)||dims.length!==3||dims.some(v=>!Number.isFinite(v)||v<.1||v>1000))return;
       if(!confirm(tr('Usare queste misure per una nuova stanza?')+' '+dims.map(round).join(' × ')+' m'))return;
       $('rooms').open=true;$('new-room').click();
-      ['width','depth','height'].forEach((key,i)=>{roomForm.elements[key].value=round(dims[i]);});
+      ['width','depth','height'].forEach((key,i)=>{roomForm.elements[key].value=precise?dims[i]:round(dims[i]);});
       roomForm.scrollIntoView({block:'center'});
       note(tr('Controlla quote, misure e posizioni.'));
+      return true;
     };
+    async function restore(path){
+      if(busy)return;
+      busy=true;document.querySelector('.sp-editor').inert=true;
+      try{
+        ({plan,revision}=await api(path,{confirm:true,revision}));
+        history=[];render(rooms.value);editor.versions().catch(s.error);note(tr('Salvato.'));
+      }finally{busy=false;document.querySelector('.sp-editor').inert=false;}
+    }
+    editor=window.createEditor({selected,mutate,setPoints,position,place,fields,fill,options,note,scene,
+      revision:()=>revision,restore,legacy,isBusy:()=>busy});
     $('device-room').hidden=!navigator.userAgent.includes('StoreOrganizerMobile/1');
+    $('device-material').hidden=!navigator.userAgent.includes('StoreOrganizerMaterials/1');
     function adjust(){
       const {building,floor}=fields(roomForm);
       const existing=plan.rooms.find(r=>r.building===building&&r.floor===floor);
@@ -163,7 +181,7 @@
         const data=fields(roomForm);
         if(fresh){
           r={id:'r'+Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-'),shelves:[],anchors:[]};
-          next.rooms.push(r);
+          editor.apply(r);next.rooms.push(r);
         }
         const others=next.rooms.filter(x=>x!==r&&x.building===data.building&&x.floor===data.floor);
         if(others.some(x=>x.elevation!==data.elevation)){
@@ -204,8 +222,8 @@
       if(busy||!history.length||!confirm(tr('Salvare la mappa condivisa?')+' · '+plan.rooms.length+' · v'+revision))return;
       busy=true;document.querySelector(".sp-editor").inert=true;
       try{
-        ({plan,revision}=await api('map',{plan,revision,confirm:true},'PUT'));
-        history=[];render(rooms.value);note(tr('Salvato.'));
+        ({plan,revision}=await api('map',{plan,revision,confirm:true,supportsObjects:true},'PUT'));
+        history=[];render(rooms.value);editor.versions().catch(s.error);note(tr('Salvato.'));
       }catch(e){note(e.message);}finally{busy=false;document.querySelector(".sp-editor").inert=false;}
     };
     window.addEventListener('beforeunload',event=>{

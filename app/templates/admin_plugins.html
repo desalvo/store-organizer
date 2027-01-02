@@ -6,7 +6,7 @@
 <input type="hidden" name="key" value="{{ key }}">
 {% if entry %}<input type="hidden" name="digest" value="{{ entry.sha256 }}">{% endif %}
 {% if present %}
-  {% if newer %}<button name="op" value="update">{{ tr('Aggiorna alla') }} {{ entry.version }}</button>{% endif %}
+  {% if newer %}<input type="hidden" name="from_version" value="{{ present.entry.version }}"><button name="op" value="update">{{ tr('Aggiorna alla') }} {{ entry.version }}</button>{% endif %}
   {% if enabled %}<button name="op" value="disable" class="secondary">{{ tr('Disabilita') }}</button>
   {% elif compatible %}<button name="op" value="enable">{{ tr('Abilita') }}</button>{% endif %}
   <input type="hidden" name="confirm" value="1">
@@ -45,7 +45,7 @@
   </div>
 {% endfor %}
 </div></section>
-<section class="card"><h2>{{ tr('Catalogo GitHub') }}</h2>
+<section id="github-plugins" class="card"><h2>{{ tr('Catalogo GitHub') }}</h2>
 <p>{{ tr(status) }}</p>
 <form class="op-tools" method="post" data-feedback>{{ csrf() }}<button name="op" value="refresh">{{ tr('Aggiorna catalogo') }}</button>
 <a href="https://github.com/desalvo/store-organizer/tree/main/plugins" target="_blank" rel="noopener">{{ tr('Apri su GitHub ↗') }}</a></form>
@@ -53,7 +53,7 @@
 <div class="report-grid">
 {% for key,e in catalog.items() %}
 {% set obj = installed.get(key) %}
-<article class="card" data-plugin="{{ key }}"><p class="eyebrow">{{ tr('Report · v') }}{{ e.version }}</p><h3>{{ tr(e.name) }}</h3>
+<article class="card" id="extension-{{ key }}" data-plugin="{{ key }}"><p class="eyebrow">{{ tr('Report · v') }}{{ e.version }}</p><h3>{{ tr(e.name) }}</h3>
 <p>{{ tr(e.description) }}</p><p>{{ tr('Compatibilità') }} {{ e.minimum }} – {{ e.maximum }}</p>
 <strong>{% if obj %}{{ tr('Installato') }} {{ obj.entry.version }} · {{ tr('Incompatibile') if not obj.compatible else tr('Attivo') if obj.enabled else tr('Disattivato') }}
 {% elif registry.compatible(e) %}{{ tr('Disponibile') }}{% else %}{{ tr('Non compatibile') }}{% endif %}</strong>

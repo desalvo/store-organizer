@@ -41,6 +41,10 @@ def _warehouse_index():
     for row in rows:
         with maintenance_scope(row["id"]):
             row["spatial"] = read("spatial","main")
+            # All geometry and textures are embedded in work_records. Keep the
+            # portable index small, even for many large warehouses.
+            row["map_history"] = records("map_index")
+            row["room_scans"] = records("scan_index")
             row["modules"] = records("module")
     return rows
 

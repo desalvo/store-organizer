@@ -1,6 +1,7 @@
 """Short-lived, offline geometry worker. No Flask imports, database or credentials."""
 
 import json
+import math
 import struct
 import sys
 
@@ -141,6 +142,14 @@ def glb(plan):
             for i in range(1, s["levels"] + 1):
                 y = s["height"] * i / s["levels"]
                 box(s["name"], 1, s["x"], y - 0.02, s["z"], s["width"], 0.02, s["depth"])
+        for o in r.get("objects", []):
+            angle = o["yaw"]
+            c, t = math.cos(angle), math.sin(angle)
+            x = o["x"] - (o["width"] * c - o["depth"] * t) / 2
+            z = o["z"] - (o["width"] * t + o["depth"] * c) / 2
+            box(o["name"], 3 if o["kind"] in ("window", "wall") else 1,
+                x, o["y"], z, o["width"], o["height"], o["depth"], id=o["id"], kind=o["kind"])
+            nodes[-1]["rotation"] = [0, -math.sin(angle / 2), 0, math.cos(angle / 2)]
         for a in r["anchors"]:
             box(a["uid"], 2, a["x"] - 0.06, a["y"] - 0.06, a["z"] - 0.06, 0.12, 0.12, 0.12, uid=a["uid"])
     meta = json.dumps(doc, separators=(",", ":")).encode()

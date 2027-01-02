@@ -1,6 +1,6 @@
 # Store Organizer · Guida alla produzione AgID
 
-Versione 0.1.24 · Build 2027010113 · 1 gennaio 2027
+Versione 0.1.25 · Build 2027010201 · 2 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -113,3 +113,7 @@ Registra per ogni riga un esito tra superato, da correggere, non eseguito o non 
 ## Decisione
 
 Registra anomalie, azioni necessarie, responsabile della verifica successiva e decisione finale. Se il ripristino fallisce o i permessi sono errati, conserva il servizio precedente e ripeti il controllo dopo la correzione.
+
+### Controlla mappe e dati dei destinatari
+
+Verifica la separazione fra magazzini. Solo gli amministratori gestiscono mappa, cronologia e rilievi originali. Limita la scrittura a chi deve usare le anagrafiche. Prova con dati di laboratorio la modifica, la cancellazione degli allegati e la rimozione dell’identità dallo storico. Documenta conservazione, accessi e scadenza dei backup preesistenti. Dopo un ripristino riapplica le richieste di cancellazione intervenute nel frattempo. Verifica i ritagli fotografici prima della condivisione.

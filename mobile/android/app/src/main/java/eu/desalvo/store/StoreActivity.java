@@ -121,6 +121,10 @@ public final class StoreActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if(local!=null) local.evaluateJavascript("window.localBack()",null);
+        else if(bar.getVisibility()==View.GONE) {
+            bar.setVisibility(View.VISIBLE);
+            web.evaluateJavascript("window.exitMapper?.()",null);
+        }
         else if(web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
     private void hideSetup() {
@@ -198,6 +202,7 @@ public final class StoreActivity extends Activity {
     private final class Client extends WebViewClient {
         @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon) {
             page++;
+            bar.setVisibility(View.VISIBLE);
             exports.close("cancel");
             if(!trusted(url)) view.stopLoading();
         }
@@ -212,6 +217,8 @@ public final class StoreActivity extends Activity {
                 String path=Uri.parse(w.getUrl()).getPath();
                 if(url.equals("storeorganizer://scan") && "/reader".equals(path)) capture(SCAN);
                 else if(url.equals("storeorganizer://room") && "/work/mapper".equals(path)) capture(ROOM);
+                else if("/work/mapper".equals(path) && url.equals("storeorganizer://expand")) bar.setVisibility(View.GONE);
+                else if("/work/mapper".equals(path) && url.equals("storeorganizer://collapse")) bar.setVisibility(View.VISIBLE);
                 else if(Server.origin(url)!=null) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW,uri)); }
                     catch(ActivityNotFoundException e) { notice(R.string.offline); }
@@ -331,9 +338,8 @@ public final class StoreActivity extends Activity {
             if(code!=null && code.length()<=4096)
                 web.evaluateJavascript("window.storeScan?.("+JSONObject.quote(code)+")",null);
         } else if(ok && request==ROOM) {
-            float[] dims=data.getFloatArrayExtra("room");
-            if(dims!=null && dims.length==3)
-                web.evaluateJavascript("window.storeRoom?.("+Arrays.toString(dims)+")",null);
+            String scan=data.getStringExtra("scanGeometry");
+            if(scan!=null) web.evaluateJavascript("window.storeRoom?.(JSON.parse("+JSONObject.quote(scan)+"))",null);
         }
     }
     private void save(Uri to,String url,String cookie) {

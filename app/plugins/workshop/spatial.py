@@ -1,6 +1,9 @@
 """Versioned read-only stock views and revisioned, metric warehouse plans."""
 
+import base64
+from datetime import datetime, timezone
 import json
+from uuid import uuid4
 import math
 from pathlib import Path
 import re
@@ -10,13 +13,13 @@ import sys
 from flask import Blueprint, Response, abort, jsonify, request, url_for
 from flask_login import current_user, login_required
 
-from ... import locations, maintenance, stock_codes
-from ...database import fetchall, transaction
+from ... import db, locations, maintenance, stock_codes
+from ...database import fetchall, maintenance_scope, transaction
 from ...i18n import tr
 from ...routes import _audit
 from ...security import generate_csrf_token
 from . import active, search
-from .store import put, read, records
+from .store import put, read, records, remove
 
 spatial = Blueprint("spatial", __name__, url_prefix="/api/spatial/v1")
 LIMIT = 512 * 1024
@@ -176,6 +179,111 @@ def group(source, key, limit):
     return rows
 
 
+def elements(source, w, d, h):
+    """Metres, centre X/Z, base Y, positive yaw towards +Z. Never drop a detection."""
+    seen, items = set(), []
+    for o in group(source, "objects", 1600):
+        ident = text(o.get("id"), 80)
+        check(re.fullmatch(r"[a-zA-Z0-9_-]+", ident) and ident not in seen)
+        seen.add(ident)
+        kind = text(o.get("kind"), 40)
+        check(re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", kind))
+        obj = dict(id=ident, name=text(o.get("name")), kind=kind,
+                   x=scalar(o.get("x"), 0, w), z=scalar(o.get("z"), 0, d),
+                   y=scalar(o.get("y"), 0, h),
+                   yaw=scalar(o.get("yaw", 0), -math.tau, math.tau),
+                   width=scalar(o.get("width"), .001, 1500),
+                   height=scalar(o.get("height"), .001, h + 1e-5),
+                   depth=scalar(o.get("depth"), .001, 1500))
+        check(obj["height"] + obj["y"] <= h + 1e-5)
+        c, t = abs(math.cos(obj["yaw"])), abs(math.sin(obj["yaw"]))
+        for key, extent, side in (("x", c * obj["width"] + t * obj["depth"], w),
+                                  ("z", t * obj["width"] + c * obj["depth"], d)):
+            # Allow thin wall sections centred on a boundary.
+            check(extent / 2 <= min(obj[key], side - obj[key]) + .06)
+        for key in ("source", "confidence", "category", "scan"):
+            if key in o:
+                obj[key] = text(o[key], 120)
+        if "manual" in o:
+            check(type(o["manual"]) is bool)
+            obj["manual"] = o["manual"]
+        if "color" in o:
+            color = text(o["color"], 7)
+            check(re.fullmatch(r"#[a-fA-F0-9]{6}", color))
+            obj["color"] = color
+        if "texture" in o:
+            # Fixed RGB raster. No metadata, URLs, markup or untrusted image decoder.
+            raw = text(o["texture"], 25600)
+            check(len(base64.b64decode(raw, validate=True)) in (32 * 32 * 3, 80 * 80 * 3))
+            obj["texture"] = raw
+        if "transform" in o:
+            matrix = o["transform"]
+            check(isinstance(matrix, list) and len(matrix) == 16)
+            obj["transform"] = [scalar(n, -10000, 10000) for n in matrix]
+        items.append(obj)
+    return items
+
+
+def capture(raw):
+    check(isinstance(raw, dict))
+    w, d, h = [scalar(raw.get(k), .1, 1000) for k in ("width", "depth", "height")]
+    check(raw.get("source") in ("RoomPlan", "ARCore", "Stereo", "Mobile"))
+    return dict(width=w, depth=d, height=h, source=raw["source"], objects=elements(raw, w, d, h))
+
+
+@spatial.post("/scans")
+def register_scan():
+    mapper(True)
+    data = body()
+    check(data.get("confirm") is True)
+    scan = capture(data.get("scan"))
+    check(len(json.dumps(scan, ensure_ascii=False).encode()) < LIMIT - 1024)
+    key = uuid4().hex
+    meta = dict(id=key, time=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                count=len(scan["objects"]), source=scan["source"])
+    with transaction():
+        maintenance.lock()
+        if read("module", "mapper") != "enabled":
+            abort(403)
+        if len(records("scan_index")) >= 100:
+            return jsonify(error=tr("Archivio pieno. Elimina un rilievo e riprova.")), 409
+        put("scan_index", key, meta)
+        put("room_scan", key, scan)
+        _audit("spatial_scan", key, str(meta["count"]))
+    return jsonify(meta=meta, scan=scan), 201
+
+
+@spatial.get("/scans")
+def scans():
+    mapper(True)
+    return jsonify(scans=sorted(records("scan_index").values(), key=lambda o: o["time"], reverse=True))
+
+
+@spatial.get("/scans/<key>")
+def open_scan(key):
+    mapper(True)
+    scan = read("room_scan", key)
+    if not scan:
+        abort(404)
+    return jsonify(scan=scan)
+
+
+@spatial.post("/scans/<key>/remove")
+def delete_scan(key):
+    mapper(True)
+    check(body().get("confirm") is True)
+    with transaction():
+        maintenance.lock()
+        if read("module", "mapper") != "enabled":
+            abort(403)
+        if not read("scan_index", key):
+            abort(404)
+        remove("room_scan", key)
+        remove("scan_index", key)
+        _audit("spatial_remove_scan", key, "")
+    return jsonify(ok=True)
+
+
 def validate(plan):
     """Whitelist the wire format, checking bounds before any persistent write."""
     check(isinstance(plan, dict) and type(plan.get("version")) is int and plan["version"] == 1)
@@ -235,6 +343,8 @@ def validate(plan):
                     z=scalar(a.get("z"), 0, d),
                 )
             )
+        if "objects" in r:
+            room["objects"] = elements(r, w, d, h)
         rooms.append(room)
     check(shelves <= 512 and len(positions) <= 2048)
     clean = dict(version=1, units="m", rooms=rooms)
@@ -243,7 +353,11 @@ def validate(plan):
 
 
 def current():
-    state = read("spatial", "main", dict(revision=0, plan=dict(version=1, units="m", rooms=[])))
+    return available(read("spatial", "main", dict(revision=0, plan=dict(version=1, units="m", rooms=[]))))
+
+
+def available(state):
+    # A rollback never resurrects an inventory location that was deleted.
     valid = {p["uid"] for p in locations.options()}
     for r in state["plan"]["rooms"]:
         r["anchors"] = [a for a in r["anchors"] if a["uid"] in valid]
@@ -262,8 +376,61 @@ def preview():
     return jsonify(plan=validate(body().get("plan")))
 
 
+def history_limit():
+    return int(db.get_config("mapper.history", "10"))
+
+
+def prune(limit):
+    for ref in sorted(records("map_index"), key=int, reverse=True)[limit:]:
+        remove("map_version", ref)
+        remove("map_index", ref)
+
+
+def configure_history(limit, expected):
+    check(0 <= limit <= 100)
+    with transaction():
+        maintenance.lock()
+        check(history_limit() == expected)
+        db.set_config("mapper.history", str(limit))
+        for row in fetchall("SELECT id FROM warehouses ORDER BY id"):
+            with maintenance_scope(row["id"]):
+                prune(limit)
+        _audit("config_update", "mapper.history", str(limit))
+
+
+@spatial.get("/history")
+def versions():
+    mapper(True)
+    return jsonify(limit=history_limit(),
+                   versions=sorted(records("map_index").values(), key=lambda o: -o["revision"]))
+
+
+@spatial.get("/history/<int:revision>")
+def inspect_version(revision):
+    mapper(True)
+    old = read("map_version", revision)
+    if not old:
+        abort(404)
+    return jsonify(available(old))
+
+
+def store_version(previous, plan):
+    limit = history_limit()
+    last = previous["revision"]
+    if last and limit:
+        put("map_version", str(last), previous)
+        put("map_index", str(last), dict(revision=last, rooms=len(previous["plan"]["rooms"]),
+                                        time=datetime.now(timezone.utc).isoformat(timespec="seconds")))
+        prune(limit)
+    result = dict(revision=last + 1, plan=plan)
+    put("spatial", "main", result)
+    return result
+
+
 @spatial.put("/map")
-def save_map():
+@spatial.post("/history/reset")
+@spatial.post("/history/<int:rollback>/restore")
+def save_map(rollback=None):
     mapper(True)
     data = body()
     check(data.get("confirm") is True and type(data.get("revision")) is int)
@@ -271,13 +438,27 @@ def save_map():
         maintenance.lock()
         if read("module", "mapper") != "enabled":
             abort(403)
-        if current()["revision"] != data["revision"]:
+        previous = current()
+        if previous["revision"] != data["revision"] or (
+            request.method == "PUT" and data.get("supportsObjects") is not True
+            and any(r.get("objects") for r in previous["plan"]["rooms"])
+        ):
             return jsonify(error=tr("Mappa modificata. Ricarica prima di salvare.")), 409
-        plan = validate(data.get("plan"))
-        revision = data["revision"] + 1
-        put("spatial", "main", dict(revision=revision, plan=plan))
-        _audit("spatial_map", str(revision), str(len(plan["rooms"])))
-    return jsonify(plan=plan, revision=revision)
+        if request.method == "POST" and rollback is None:
+            prune(0)
+            _audit("spatial_history_reset", str(previous["revision"]))
+            return jsonify(ok=True)
+        if rollback is not None:
+            old = read("map_version", rollback)
+            if not old:
+                abort(404)
+            plan = validate(available(old)["plan"])
+        else:
+            plan = validate(data.get("plan"))
+        result = store_version(previous, plan)
+        _audit("spatial_rollback" if rollback is not None else "spatial_map",
+               str(result["revision"]), str(rollback if rollback is not None else len(plan["rooms"])))
+    return jsonify(result)
 
 
 @spatial.post("/worker/<operation>")

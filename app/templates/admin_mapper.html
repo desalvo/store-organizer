@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}3D Mapper · Store Organizer{% endblock %}
+{% block content %}
+<section class="hero"><h1>3D Mapper</h1><p class="subtitle">{{ tr('Cronologia delle mappe') }}</p></section>
+<form method="post" class="card provider-card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="previous" value="{{ limit }}">
+  <label>{{ tr('Versioni precedenti per magazzino') }}<input type="number" required min="0" max="100" name="limit" value="{{ limit }}"></label>
+  <p>{{ tr('Predefinito 10. Zero disattiva la cronologia. Ridurre il limite elimina le versioni in eccesso in tutti i magazzini. La mappa attiva e i rilievi restano disponibili.') }}</p>
+  <label><input type="checkbox" name="confirm" value="1" required> {{ tr('Confermo per tutti i magazzini') }}</label>
+  <button>{{ tr('Salva') }}</button>
+</form>
+{% endblock %}

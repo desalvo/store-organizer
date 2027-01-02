@@ -4,6 +4,8 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 COPY = {
+    'surface_title': ['Acquisisci con foto', 'Scan with photos', 'Relever avec photos', 'Mit Fotos scannen'],
+    'surface_notice': ['I ritagli delle superfici saranno salvati sul server e nei backup. Evita persone, documenti e dati personali.', 'Surface crops will be saved on the server and in backups. Avoid people, documents and personal data.', 'Les extraits de surfaces seront enregistrés sur le serveur et dans les sauvegardes. Évitez les personnes, documents et données personnelles.', 'Bildausschnitte werden auf dem Server und in Sicherungen gespeichert. Personen, Dokumente und persönliche Daten vermeiden.'],
     'address': ['Server Setup'] * 4,
     'connect': ['Connetti', 'Connect', 'Connexion', 'Verbinden'],
     'invalid': ['Indica solo https://host o https://host:porta.', 'Enter only https://host or https://host:port.', 'Indiquez uniquement https://hôte ou https://hôte:port.', 'Nur https://host oder https://host:port eingeben.'],
@@ -68,3 +70,10 @@ for i, lang in enumerate(['it', 'en', 'fr', 'de']):
 
 from offline.build import build
 build({**COPY, **MOBILE_EXTRAS})
+
+# Same full-colour source for Android adaptive icons and the native iOS info sheet.
+photo = (folder.parent/'app/static/img/store.jpg').read_bytes()
+for parent in ('ios/StoreOrganizer', 'android/app/src/main/res/drawable-nodpi'):
+    dest = folder / parent
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / ('StoreLogo.jpg' if parent.startswith('ios') else 'store_logo.jpg')).write_bytes(photo)

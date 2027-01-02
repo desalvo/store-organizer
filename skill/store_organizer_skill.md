@@ -3,8 +3,8 @@
 ## Identità progetto
 
 - Nome applicazione: Store Organizer
-- Versione corrente: 0.1.24
-- Build: 2027010113
+- Versione corrente: 0.1.25
+- Build: 2027010201
 - Creatore: Alessandro De Salvo
 - Licenza: EUPL-1.2
 
@@ -452,14 +452,35 @@ I backup comprendono sorgenti applicativi, plugin e pacchetti dichiarativi conse
 - Job iOS senza credenziali. Il job protetto TestFlight accetta solo main approvato dal proprietario, con archivio verificato e profilo automatico. Seguire mobile/ios/TESTFLIGHT.md. Confermare a parte l’elaborazione Apple e l’accesso del gruppo.
 - Nessun invio pubblico o aggiornamento del cluster. Il riferimento server pubblicato rimane 0.1.22 fino a verifica di un nuovo rilascio Docker Hub.
 
-## 0.1.24 · 2027010113
+## 0.1.25 · 2027010201
 
 - Su Android, iPhone e iPad mantenere disponibili Prova la demo e Manuali e informazioni alla richiesta del server, senza autenticazione. La demo conserva soltanto in memoria gli esempi dei due magazzini. Versione e build provengono dal pacchetto installato.
 - Manuali pubblici in italiano per app, utente, amministratore e produzione AgID. Aggiornare insieme Markdown e PDF. Generare le pagine con scripts/build_manuals.py, eseguire i controlli in docs/RC.md e verificare la navigazione a 360 e 1280 pixel.
-- La pubblicazione GitHub Pages richiede undici controlli superati su main. La beta interna è soggetta ad approvazione separata su apple-testflight. La 0.1.24 (69.1) è stata caricata su TestFlight interno. Per la pubblicazione Docker seguire docs/RC.md e verificare il digest di 0.1.24 e latest. Confermata la stampa dei PNG su B3S. Dopo la 69.1 usare Xcode e SDK iOS 27 o successivi per compilazione e invio, mantenendo la compatibilità da iOS 16. Il client delega HTTPS a iOS. Ricontrollare la dichiarazione di conformità in Info.plist quando cambiano funzioni crittografiche o dipendenze.
+- La pubblicazione GitHub Pages richiede undici controlli superati su main. La beta interna è soggetta ad approvazione separata su apple-testflight. La 0.1.25 (69.1) è stata caricata su TestFlight interno. Per la pubblicazione Docker seguire docs/RC.md e verificare il digest di 0.1.24 e latest. Confermata la stampa dei PNG su B3S. Dopo la 69.1 usare Xcode e SDK iOS 27 o successivi per compilazione e invio, mantenendo la compatibilità da iOS 16. Il client delega HTTPS a iOS. Ricontrollare la dichiarazione di conformità in Info.plist quando cambiano funzioni crittografiche o dipendenze.
 
 ## Interfaccia mobile e documentazione illustrata
 
 - Server Setup consente la scelta della lingua anche prima del login. La demo dei due client usa i template del catalogo, dell’inventario e della panoramica della stessa revisione. Rigenerare le risorse con mobile/text.py e provare i totali con scripts/browser_offline.py.
 - Ricontrollare il simbolo dei cassetti in PNG e nelle icone iOS compilate. Su Android verificare l’icona adattiva e il livello monocromatico.
 - Mantenere le immagini pubbliche dei manuali prive di dati personali. Le schermate mobili si rigenerano nella CI con dati di esempio. Le altre figure derivano dai PDF di progetto.
+
+
+## 0.1.25 · 2027010201
+
+### Imposta il limite della cronologia
+
+In **Admin → 3D Mapper** indica quante revisioni precedenti conservare per ciascun magazzino. Il valore iniziale è 10 oltre alla mappa attiva. Sono ammessi valori da 0 a 100. Con 0 disattivi lo storico. Abbassare il limite elimina subito le versioni eccedenti in tutti i magazzini dopo la conferma. Prima della riduzione esegui un backup completo.
+
+Il backup completo include la mappa, lo storico, le assegnazioni, le anagrafiche, i documenti, i campioni fotografici e i rilievi originali di ciascun magazzino, anche con plugin disabilitati. Ripristina la copia in un ambiente separato e verifica una revisione, una foto e una scheda con allegato. I file GLB e JSON della vista corrente servono per lo scambio. Il limite per richiesta della mappa è 512 KiB. Ogni magazzino conserva fino a 100 rilievi originali, rimovibili singolarmente. La cancellazione dalla mappa non elimina le copie nei rilievi, nello storico o nei backup.
+
+### Cerca un articolo e registra un destinatario
+
+Digita una parte del nome o del codice nel campo Articolo. Tocca il suggerimento o usa le frecce e Invio. Verifica codice e lotto prima di confermare. In **In uso**, **Prestiti e rientri** e **Kit e progetti** comincia a scrivere il nome o il riferimento del destinatario. Seleziona la scheda corretta. Se manca, inserisci il nome e apri **Nuova anagrafica** nello stesso modulo. Per distinguere due omonimi usa **Crea un omonimo** e indica un riferimento univoco.
+
+Da **Anagrafica destinatari** puoi rivedere lo storico anche dopo il rientro, modificare i recapiti, caricare o rimuovere allegati PDF, JPG e PNG. Ogni scheda ammette 20 file da 5 MiB. Usa **Collega storico** per recuperare una vecchia denominazione dopo aver verificato che appartenga a una sola destinazione. L’amministratore può cancellare la scheda su richiesta. I movimenti restano registrati senza il collegamento al destinatario.
+
+### Verifica gli aggiornamenti
+
+L’avviso in alto appare agli amministratori sul server e nelle app collegate. Aprilo per confrontare versione attuale e proposta. In **Admin → Plugin → Catalogo GitHub** premi **Aggiorna catalogo** per forzare il controllo. Di norma il server riutilizza il catalogo per un’ora. In assenza di rete considera la data dell’ultima verifica.
+
+Usa **Aggiorna alla** per un pacchetto compatibile. Il server controlla versione e integrità del pacchetto dichiarativo, conserva la versione precedente per il recupero e mantiene lo stato di attivazione. I moduli integrati e gli aggiornamenti incompatibili richiedono una versione del server adatta. Per questi segui la procedura di aggiornamento del server.

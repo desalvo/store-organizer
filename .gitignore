@@ -42,3 +42,6 @@ mobile/ios/StoreOrganizer/StoreFontLicenses.txt
 mobile/ios/StoreOrganizer/*.lproj/
 mobile/android/app/src/main/res/values*/strings.xml
 docs/site/screens/
+
+mobile/ios/StoreOrganizer/StoreLogo.jpg
+mobile/android/app/src/main/res/drawable-nodpi/store_logo.jpg

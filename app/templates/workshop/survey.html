@@ -14,6 +14,8 @@
 <label>{{ tr('Distanza dalla parete alle spalle (m)') }}<input name="offset" required type="number" step="any" min="0" max="50"></label>
 </div>
 <p>{{ tr('Al server verranno inviate due immagini ridotte in grigio, elaborate in memoria.') }}</p>
+<p>{{ tr('La geometria stimata viene archiviata. Controlla gli elementi suggeriti prima di salvare la mappa.') }}</p>
+<label><input type="checkbox" id="keep-wall"> {{ tr('Conserva la foto ridotta della parete') }}</label>
 <button>{{ tr('Invia e stima') }}</button>
 <output id="quality" role="status"></output>
 </form>

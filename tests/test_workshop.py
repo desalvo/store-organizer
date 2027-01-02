@@ -377,3 +377,43 @@ def test_count_permissions_and_cross_module_guard(shop, login):
         store.move_identity("RL012", "other")
     with pytest.raises(ValueError):
         store.change("use", "remove", "1")
+
+
+def test_contact_suggestions_files_rename_forget(shop, login):
+    c, h, post, a, b, x, y, z = shop
+
+    def pick(kind, q):
+        return c.post("/api/work/pick", headers=h, data=dict(kind=kind, q=q)).json["items"]
+
+    assert {row["key"] for row in pick("article", "Relè")} == {"RL012", "RL024"}
+    assert pick("article", "%") == []
+    post("loans", "assign", confirm=1, owner="Lab", contact_email="desk@example.org",
+         contact_reference="B423", lot=x["id"], revision=movement.revision(x), qty=1,
+         serial="S02", due="2099-12-01", attachment=(io.BytesIO(b"%PDF-1.6"), "document.pdf"))
+    key = pick("contact", "B423")[0]["key"]
+    assert store.read("contact", key)["email"] == "desk@example.org"
+    post("use", "assign", confirm=1, owner="Lab", contact=key, lot=z["id"],
+         revision=movement.revision(z), qty=2)
+    assert c.post("/work/kits", headers=h, data=dict(action="create", name="Lab", contact=key, units=1, lines="C1;1")).status_code == 303
+    assert len(store.records("contact")) == 1
+    url = "/work/contacts/" + key
+    assert c.get("/work/contacts/").status_code == 200 and "B423" in c.get(url).text
+    info = store.read("contact", key)
+    file = url + "/files/" + next(iter(info["files"]))
+    assert c.get(file).data == b"%PDF-1.6"
+    original = fingerprint(info)
+    edit = dict(action="save_contact", revision=original, owner="Officina", confirm=1)
+    assert c.post(url, headers=h, data=edit).status_code == 303
+    assert c.post(url, headers=h, data=edit).status_code == 409
+    assert next(iter(store.records("use_active").values()))["owner"] == "Officina"
+    assert next(iter(store.records("project").values()))["name"] == "Officina"
+    db.upsert_user("readcontact", "Read", "", "local", password="readcontact", role="reader", warehouse_ids=[1])
+    reader, rh = login("readcontact", "readcontact")
+    assert reader.get(file).status_code == 403
+    assert reader.post("/api/work/pick", headers=rh, data=dict(kind="contact", q="Off")).status_code == 403
+    forget = dict(action="forget", revision=fingerprint(store.read("contact", key)), confirm=1)
+    assert c.post(url, headers=h, data=forget).status_code == 303
+    assert c.get(file).status_code == 404 and not store.records("contact_file")
+    for kind in ("loans_active", "loans_log", "use_active", "use_log", "project"):
+        assert not any(e.get("contact") or e.get("owner") for e in store.records(kind).values())
+    assert db.get_article("C1")["quantity"] == 10

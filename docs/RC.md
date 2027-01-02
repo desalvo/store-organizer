@@ -1,5 +1,12 @@
 # Store Organizer · Verifiche prima della pubblicazione
 
+## 0.1.25 · build 2027010201
+
+- Verify stock and contact permissions, serial returns, assignment editing and anonymisation. Use synthetic attachments. Check an update against a newer compatible GitHub catalogue fixture, including stale revisions.
+- Run the workshop and spatial browser suites. Compare appearance and placement after two scans, edit handles, history restore and reset. Restore a complete backup including scans and photographs on SQLite and PostgreSQL.
+- Test RoomPlan dimensions, capture opt-in, material registration, ARCore planes and full-screen exit on physical devices before relying on measurements. Check the drawer photograph on both launchers and in all guides.
+- Preserve all historical Docker Hub tags. Before publication latest must match 0.1.24. After all eleven jobs pass, compare 0.1.25 and latest, the tested commit and OCI labels. Review the separate protected TestFlight request. No cluster deployment.
+
 ## 0.1.24 · build 2027010113
 
 - Follow the [mobile guide](mobile_guide.md). On a clean launch check both entries without entering a server. Verify that L-201 edits affect only the second sample warehouse, closing the demo discards them, and the server field stays unchanged. Check creator, repository, version and build number on each platform. The Xcode simulator uses build 24. A TestFlight candidate uses the CI build number.

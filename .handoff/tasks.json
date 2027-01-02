@@ -1115,7 +1115,7 @@
   {
     "id": "SO-088",
     "title": "Use Server Setup, persistent language choice and the packaged server UI for Android and Apple offline samples",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "mobile/offline/build.py",
       "mobile/offline/welcome.html",
@@ -1123,42 +1123,99 @@
       "mobile/offline/offline.js",
       "mobile/ios/StoreOrganizer/Demo.swift",
       "mobile/android/app/src/main/java/eu/desalvo/store/StoreActivity.java",
-      "scripts/browser_offline.py"
+      "scripts/browser_offline.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/53222378748"
     ]
   },
   {
     "id": "SO-089",
     "title": "Verify the drawer icon in the iOS archive and adaptive Android launcher resources",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "mobile/ios/Icon.swift",
       "mobile/android/app/src/main/res/mipmap-anydpi-v26/store.xml",
-      "mobile/android/app/src/main/res/mipmap-anydpi-v33/store.xml"
+      "mobile/android/app/src/main/res/mipmap-anydpi-v33/store.xml",
+      "https://github.com/desalvo/store-organizer/actions/runs/53222378748"
     ]
   },
   {
     "id": "SO-090",
     "title": "Publish illustrated Pages guides with reproducible mobile screenshots, photographs, diagrams and tables",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       "scripts/public_figures.py",
       "scripts/build_manuals.py",
       "scripts/check_manuals.py",
       "scripts/browser_manuals.py",
-      "docs/site/style.css"
+      "docs/site/style.css",
+      "https://github.com/desalvo/store-organizer/actions/runs/53222378748"
     ]
   },
   {
     "id": "SO-091",
     "title": "Verify new mobile packages and request internal Apple review for the revised UI",
-    "status": "in_progress",
+    "status": "done",
     "evidence": [
       ".github/workflows/ci.yml",
       "mobile/ios/TESTFLIGHT.md",
       "mobile/android/app/src/androidTest/java/eu/desalvo/store/OfflineTest.java",
       "mobile/android/check_mobile.py",
       "mobile/android/smoke.sh",
-      "https://github.com/desalvo/store-organizer/actions/runs/53221494935"
+      "https://github.com/desalvo/store-organizer/actions/runs/53221494935",
+      "https://github.com/desalvo/store-organizer/actions/runs/53222378748"
+    ]
+  },
+  {
+    "id": "SO-092",
+    "title": "Capture and merge detections and edit rooms, furniture, surfaces and location pins in the viewer",
+    "status": "in_progress",
+    "evidence": [
+      "app/static/js/editor.js",
+      "app/static/js/room-model.js",
+      "app/static/js/ray.js",
+      "mobile/ios/StoreOrganizer/SurfaceSample.swift",
+      "scripts/browser_spatial.py"
+    ]
+  },
+  {
+    "id": "SO-093",
+    "title": "Version each warehouse map, restore and clear previous revisions and include captures in backups",
+    "status": "in_progress",
+    "evidence": [
+      "app/plugins/workshop/spatial.py",
+      "app/backup.py",
+      "tests/test_spatial.py"
+    ]
+  },
+  {
+    "id": "SO-094",
+    "title": "Search for articles and recipients, retain assignments and manage personal details and attachments",
+    "status": "in_progress",
+    "evidence": [
+      "app/plugins/workshop/contacts.py",
+      "scripts/browser_workshop.py",
+      "tests/test_workshop.py"
+    ]
+  },
+  {
+    "id": "SO-095",
+    "title": "Notify admins of compatible GitHub plugin updates and validate installations",
+    "status": "in_progress",
+    "evidence": [
+      "app/plugins/registry.py",
+      "app/static/js/plugin-news.js",
+      "tests/test_operations.py"
+    ]
+  },
+  {
+    "id": "SO-096",
+    "title": "Distribute 0.1.25 and the shared photographic icon through the approved channels after checks",
+    "status": "in_progress",
+    "evidence": [
+      "app/static/img/store.jpg",
+      "docs/site/figures/mapper.jpg",
+      ".github/publish-docker.sh",
+      ".github/workflows/ci.yml"
     ]
   }
 ]

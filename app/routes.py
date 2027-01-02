@@ -679,6 +679,23 @@ def admin_home():
     return render_template("admin.html")
 
 
+@bp.route("/admin/mapper", methods=["GET", "POST"])
+@login_required
+@require_admin
+def admin_mapper():
+    from .plugins.workshop.spatial import configure_history, history_limit
+    if request.method == "POST":
+        if request.form.get("confirm") != "1":
+            abort(400)
+        try:
+            configure_history(int(request.form.get("limit", "")), int(request.form.get("previous", "")))
+        except ValueError:
+            abort(400)
+        flash(tr("Salvato."), "ok")
+        return redirect(url_for("store_organizer.admin_mapper"))
+    return render_template("admin_mapper.html", limit=history_limit())
+
+
 @bp.route("/admin/auth", methods=["GET", "POST"])
 @login_required
 @require_admin
@@ -2712,6 +2729,15 @@ def import_csv():
     return jsonify({"status": "ok", "imported": count})
 
 
+@bp.post("/admin/plugins/updates")
+@login_required
+@require_admin
+def plugin_updates():
+    result = jsonify(updates=registry.updates())
+    result.headers["Cache-Control"] = "private, no-store"
+    return result
+
+
 @bp.route("/admin/plugins", methods=["GET","POST"])
 @login_required
 @require_admin
@@ -2747,6 +2773,10 @@ def admin_plugins():
                     body = registry.package(item)
                 with transaction():
                     maintenance.lock()
+                    if op == "update" and key not in builtins:
+                        live = registry.installed().get(key)
+                        if not live or live["entry"]["version"] != request.form.get("from_version", live["entry"]["version"]):
+                            abort(409)
                     if key in builtins:
                         if builtins[key]["enabled"] or op=="enable":
                             from .plugins.workshop.store import put

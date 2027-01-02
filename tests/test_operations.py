@@ -186,3 +186,31 @@ def test_catalogue_install_manage_and_reject(login,monkeypatch):
     assert not registry.compatible(dict(item,minimum="100.0.0"))
     with pytest.raises(ValueError):
         registry.parse(json.dumps(dict(schema=1,plugins=[dict(item,id="../x")])))
+
+
+def test_compatible_plugin_update_and_notification(login, monkeypatch):
+    import hashlib
+    import json
+    from app.plugins.workshop.store import read
+    c,h=login()
+    root = "/admin/plugins"
+    monkeypatch.setattr(registry, "download", lambda name:(registry.ROOT/name).read_bytes())
+    original = registry.catalog(refresh=True)[0]["riordino"]
+    registry.change("riordino", "install", original, registry.package(original))
+    registry.change("riordino", "enable")
+    doc = json.loads(registry.package(original))
+    doc["version"] = "1.1.0"
+    package = json.dumps(doc).encode()
+    newer = dict(original, version=doc["version"], sha256=hashlib.sha256(package).hexdigest())
+    catalog = json.dumps(dict(schema=1,plugins=[original, newer])).encode()
+    monkeypatch.setattr(registry,"download",lambda name:catalog if name=="catalog.json" else package)
+    assert c.post(root,headers=h,data=dict(op="refresh")).status_code==302
+    news=c.post(root+"/updates",headers=h)
+    assert news.json["updates"][0]["ready"] and news.json["updates"][0]["version"]=="1.1.0"
+    assert 'id="extension-riordino"' in c.get(root).text
+    update=dict(op="update",key="riordino",digest=newer["sha256"])
+    assert c.post(root,headers=h,data=dict(update,from_version="0.9.9")).status_code==409
+    assert c.post(root,headers=h,data=dict(update,from_version="1.0.0")).status_code==302
+    assert registry.installed()["riordino"]["enabled"]
+    assert read("extension_archive","riordino@1.0.0")["entry"]==original
+    assert c.post(root+"/updates",headers=h).json==dict(updates=[])

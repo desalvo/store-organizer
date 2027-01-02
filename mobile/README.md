@@ -1,4 +1,4 @@
-# Store Organizer mobile · 0.1.24
+# Store Organizer mobile · 0.1.25
 
 Both apps offer **Try demo** under **Server Setup** before sign-in. Test them in airplane mode using search, stock edits and reset. Each presentation has a new sample. The demo has no network or persistent storage. **Manuals and info** shows the installed version and build, author, licence and project URL offline. The four Italian guides open in the system browser. [Mobile HTML](https://desalvo.github.io/store-organizer/manuali/app/) · [PDF](../docs/mobile_guide.pdf) · [Markdown](../docs/mobile_guide.md)
 
@@ -31,3 +31,16 @@ Run `bash mobile/android/release.sh "$HOME/store-android-24"` from the repositor
 Install Xcode 27 or later, XcodeGen, the Apple Distribution identity and private key in the login keychain and a matching distribution profile for eu.desalvo.storeorganizer. Use the team identifier and absolute path of that same installed profile. From the repository root run `python3 mobile/ios/release.py "$PROFILE" "$TEAM" release-testing "$HOME/store-ios-24"` to export for registered devices. For an App Store Connect package use the corresponding profile and replace release-testing with app-store-connect. Both modes export locally. The script checks profile expiry, team, app, export method, the signature on the exported app and its embedded profile. It writes the IPA and SHA256SUMS to a new directory. No certificates are created.
 
 On a test device check HTTPS login, session revocation, scanner permission, selection and cancellation. On ARCore, hold the crosshair still after each of four taps. Repeated unstable samples clear the current reading. For RoomPlan, include at least two perpendicular directions. Compare against tape measurements. Manual entry remains available.
+
+
+### Rilievi e fotografie
+
+RoomPlan salva pareti, porte, aperture, finestre e oggetti riconosciuti, con orientamento e dimensioni. In **Acquisisci con foto** su iOS e iPadOS 17 o successivi puoi autorizzare il campionamento delle superfici visibili. Evita persone, documenti e dati riservati. Inquadra frontalmente l’oggetto intero. I ritagli possono includere ostacoli. Verificali e, se necessario, sostituiscili con **Foto della superficie** o usa **Rimuovi foto**.
+
+ARCore conserva i piani rilevati. Controlla la categoria e le misure e completa manualmente gli elementi mancanti. Con due foto il server suggerisce rettangoli e volumi sulla parete selezionata. Le ipotesi su finestre, porte e oggetti richiedono verifica. Puoi scegliere di conservare un campione a colori della parete. I sensori non garantiscono che ogni superficie o oggetto venga riconosciuto.
+
+### Verifica gli aggiornamenti
+
+L’avviso in alto appare agli amministratori sul server e nelle app collegate. Aprilo per confrontare versione attuale e proposta. In **Admin → Plugin → Catalogo GitHub** premi **Aggiorna catalogo** per forzare il controllo. Di norma il server riutilizza il catalogo per un’ora. In assenza di rete considera la data dell’ultima verifica.
+
+Usa **Aggiorna alla** per un pacchetto compatibile. Il server controlla versione e integrità del pacchetto dichiarativo, conserva la versione precedente per il recupero e mantiene lo stato di attivazione. I moduli integrati e gli aggiornamenti incompatibili richiedono una versione del server adatta. Per questi segui la procedura di aggiornamento del server.

@@ -2,16 +2,17 @@
 {% block panel %}
 {% if not project %}
 <form class="card" method="post" enctype="multipart/form-data">
-<div class="rail"><label>{{ tr('Progetto') }}<input name="name" required></label>
+<div class="rail">{% from 'workshop/contact_fields.html' import inline with context %}{{ inline('name') }}
 <label>{{ tr('Kit richiesti') }}<input name="units" value="1" type="number" min="1" required></label></div>
 <label>CSV · KiCad <input type="file" name="file" accept=".csv,.txt,.tsv"></label>
+<div class="picker"><label>{{ tr('Aggiungi articolo') }}<input type="search" data-pick="article" data-line autocomplete="off"></label><div class="matches" hidden></div></div>
 <label>{{ tr('Distinta base') }} · {{ tr('Codice') }} / {{ tr('Quantità') }}<textarea name="lines" placeholder="MPN;Qty&#10;RL012;2&#10;C100;3"></textarea></label>
 <label>{{ tr('Alternative da verificare') }}<textarea name="alternatives" placeholder="RL012;RL013"></textarea></label>
 {{ act('create','Calcola') }}</form>
 {% for k,p in projects.items() %}<p><a href="{{ url_for('work.page',name=name,ref=k) }}">{{ p.name }} · {{ p.units }} × · {{ p.date }} · {{ tr({'draft':'Bozza','held':'Prenotati','done':'Completata'}[p.status]) }} ↗</a></p>{% endfor %}
 {% else %}
 <p><a href="{{ url_for('work.page',name=name) }}">{{ tr(modules[name]) }} ↗</a></p>
-<section class="card"><h2>{{ project.name }} · {{ project.units }} ×</h2>
+<section class="card"><h2>{% if project.contact %}<a href="{{ url_for('work.contacts',ref=project.contact) }}">{{ project.name }}</a>{% else %}{{ project.name or tr('Dati rimossi') }}{% endif %} · {{ project.units }} ×</h2>
 {% if plan %}<p class="units"><b>{{ plan.capacity }}</b> {{ tr('Kit realizzabili') }}</p>
 {% for unit,v in plan.costs.items() %}<p>{{ tr('Costo stimato') }} · {{ v.unit }} {{ unit }} / kit · {{ tr('Totale') }} {{ v.total }} {{ unit }}</p>{% endfor %}
 {% if plan.incomplete %}<p>{{ tr('Stima parziale') }}</p>{% endif %}

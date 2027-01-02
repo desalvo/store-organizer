@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "bundled": {"mapper": "0.1.25", "use": "0.1.25", "loans": "0.1.25", "kits": "0.1.25"},
   "plugins": [
     {
       "id": "riordino",

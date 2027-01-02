@@ -52,7 +52,8 @@ def assign(kind, form, actor):
     due = day(form.get("due")) if kind == "loans" else ""
     if due and due < today():
         fail()
-    owner = clean(form.get("owner"))
+    from .contacts import resolve
+    contact, owner = resolve(form)
     issue(b, qty, selected, kind)
     uid = uuid4().hex
     source = {
@@ -79,6 +80,7 @@ def assign(kind, form, actor):
         due=due,
         actor=actor,
         owner=owner,
+        contact=contact,
         source=source,
     )
     put(kind + "_active", uid, data, code)

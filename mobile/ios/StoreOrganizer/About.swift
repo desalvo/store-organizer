@@ -17,7 +17,10 @@ struct AboutStore: View {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Label("Store Organizer", systemImage: "shippingbox.fill").font(.title2.bold())
+                        HStack {
+                            Image("StoreLogo").resizable().frame(width:48,height:48).cornerRadius(10)
+                            Text("Store Organizer").font(.title2.bold())
+                        }
                         Text(version).font(.subheadline.monospacedDigit()).accessibilityIdentifier("app-version")
                         Text(tr("about_creator") + " · Alessandro De Salvo").foregroundColor(.secondary)
                         Text("EUPL-1.2").font(.caption).foregroundColor(.secondary)

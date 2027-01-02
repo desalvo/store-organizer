@@ -9,6 +9,7 @@ import android.view.Gravity;
 import android.widget.*;
 import com.google.ar.core.*;
 import java.nio.*;
+import org.json.*;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 import static android.opengl.GLES20.*;
@@ -29,6 +30,7 @@ public final class MeasureActivity extends Activity implements GLSurfaceView.Ren
         long timestamp;
         int size;
         boolean complete;
+        JSONArray planes;
     }
     private volatile Capture pending;
     private int program, texture, width, height, count;
@@ -163,10 +165,26 @@ public final class MeasureActivity extends Activity implements GLSurfaceView.Ren
                 if(request.size==Server.SAMPLES) {
                     request.complete=true;
                     float[] point=Server.stablePoint(request.hits);
+                    if(point!=null) request.planes=planes();
                     runOnUiThread(()->finishCapture(request,point));
                 }
             }
         } catch(Exception e) { runOnUiThread(this::fail); }
+    }
+    // Snapshot the final tracked plane set on the GL thread. The matrix is
+    // column-major in metres, with Y the plane normal (not always vertical).
+    private JSONArray planes() throws JSONException {
+        JSONArray out=new JSONArray();
+        for(Plane plane:session.getAllTrackables(Plane.class)) {
+            if(plane.getSubsumedBy()!=null || plane.getTrackingState()==TrackingState.STOPPED) continue;
+            float[] pose=new float[16];
+            plane.getCenterPose().toMatrix(pose,0);
+            out.put(new JSONObject().put("id","ar"+out.length()).put("kind","surface")
+                .put("category",plane.getType().name()).put("confidence",plane.getTrackingState().name())
+                .put("transform",new JSONArray(pose)).put("width",plane.getExtentX())
+                .put("depth",plane.getExtentZ()));
+        }
+        return out;
     }
     private float[] hit(Frame frame) {
         if(frame.getCamera().getTrackingState()!=TrackingState.TRACKING) return null;
@@ -185,7 +203,12 @@ public final class MeasureActivity extends Activity implements GLSurfaceView.Ren
         if(count==4) {
             float[] dims=Server.dimensions(points);
             if(dims!=null) {
-                setResult(RESULT_OK,new Intent().putExtra("room",dims));
+                try {
+                    String scan=new JSONObject().put("source","ARCore").put("dimensions",new JSONArray(dims))
+                        .put("points",new JSONArray(points)).put("detections",request.planes).toString();
+                    if(scan.length()>500000) { fail(); return; }
+                    setResult(RESULT_OK,new Intent().putExtra("scanGeometry",scan));
+                } catch(JSONException e) { fail(); return; }
                 finish();
                 return;
             }

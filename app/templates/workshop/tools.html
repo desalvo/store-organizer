@@ -4,8 +4,8 @@
 {% endmacro %}
 {% macro selector() %}
 <form method="get" class="rail">
-<label>{{ tr('Articolo') }}<select name="code" data-jump><option value="">—</option>
-{% for p in products %}<option value="{{ p.barcode }}" {{ 'selected' if key==p.barcode }}>{{ p.name }} · {{ p.barcode }}</option>{% endfor %}</select></label>
+<div class="picker grow"><label>{{ tr('Articolo') }}<input type="search" data-pick="article" autocomplete="off" placeholder="{{ tr('Nome o codice') }}" value="{{ product.name ~ ' · ' ~ key if product else key }}"></label>
+<input type="hidden" name="code" data-jump value="{{ key }}"><div class="matches" hidden></div></div>
 <button class="secondary">{{ tr('Apri') }}</button></form>
 {% endmacro %}
 {% macro shelf(selected='',required=true,field='location') %}

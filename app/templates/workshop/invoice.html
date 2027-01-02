@@ -8,6 +8,7 @@
 <div class="rail"><label>{{ tr('Data') }}<input type="date" name="date" required value="{{ today }}"></label>
 {{ money() }}{{ shelf('',false) }}</div>
 <label>{{ tr('URL documentazione di acquisto') }}<input type="url" name="url"></label>
+<div class="picker"><label>{{ tr('Aggiungi articolo') }}<input type="search" data-pick="article" data-line autocomplete="off"></label><div class="matches" hidden></div></div>
 <label>{{ tr('Codice') }} / {{ tr('Quantità') }} / {{ tr('Prezzo unitario') }} / {{ tr('Lotto') }}
 <textarea name="lines" required rows="6" placeholder="RL012;5;1.25;L001">{{ proposal }}</textarea></label>
 {{ act('receive','Carica lotti',true) }}</form>

@@ -1,6 +1,6 @@
 # Store Organizer · Manuale utente
 
-Versione 0.1.24 · Build 2027010113 · 1 gennaio 2027
+Versione 0.1.25 · Build 2027010201 · 2 gennaio 2027
 
 Alessandro De Salvo · EUPL-1.2 · https://github.com/desalvo/store-organizer
 
@@ -507,6 +507,12 @@ In Documenti di acquisto carica un PDF, un’immagine o un CSV. Controlla il tes
 
 In Riordino intelligente indica soglia minima, obiettivo, confezione, tempi e quantità già ordinate. Consulta Confronto prezzi prima di ordinare al fornitore. L’acquisto resta manuale. Registra la fine della garanzia in Garanzie e controlla gli avvisi nella panoramica.
 
+### Cerca un articolo e registra un destinatario
+
+Digita una parte del nome o del codice nel campo Articolo. Tocca il suggerimento o usa le frecce e Invio. Verifica codice e lotto prima di confermare. In **In uso**, **Prestiti e rientri** e **Kit e progetti** comincia a scrivere il nome o il riferimento del destinatario. Seleziona la scheda corretta. Se manca, inserisci il nome e apri **Nuova anagrafica** nello stesso modulo. Per distinguere due omonimi usa **Crea un omonimo** e indica un riferimento univoco.
+
+Da **Anagrafica destinatari** puoi rivedere lo storico anche dopo il rientro, modificare i recapiti, caricare o rimuovere allegati PDF, JPG e PNG. Ogni scheda ammette 20 file da 5 MiB. Usa **Collega storico** per recuperare una vecchia denominazione dopo aver verificato che appartenga a una sola destinazione. L’amministratore può cancellare la scheda su richiesta. I movimenti restano registrati senza il collegamento al destinatario.
+
 ## 16 · Magazzino AR e 3D Mapper
 
 ### Inquadra le etichette
@@ -524,6 +530,24 @@ In 3D Mapper scegli edificio, piano e stanza. Edificio 3D mostra i piani alle ri
 ### Disegna il magazzino
 
 Come amministratore, apri Stanze e piani. Per ogni stanza indica dimensioni in metri, posizione X e Z e quota del piano. Per esempio, usa −3 m per il seminterrato, 0 m per il piano terra e 3,2 m per il primo piano. Aggiungi scaffali e ripiani. Applica ogni modifica alla bozza. In Pianta tocca il punto desiderato, scegli l’ubicazione e specifica Y dal pavimento.
+
+### Modifica una stanza
+
+Seleziona la vista **Pianta**. Scegli un elemento, poi trascina **＋ Trascina** sulla mappa. Un tocco lo aggiunge al centro. Trascina l’elemento per spostarlo e il quadratino ambra per cambiare larghezza e profondità. Per impostare altezza, angolo, colore o misure esatte apri **Mobili, porte e finestre**. X e Z individuano il centro e Y la quota della base. Per gli scaffali usa **Scaffali** e specifica i ripiani. Tocca **Elimina** per rimuovere l’elemento. **Annulla modifica** riguarda la bozza corrente.
+
+Scegli un’ubicazione e trascina il mirino. In alternativa tocca il punto sulla pianta, scegli l’ubicazione, imposta Y e applica. Trascina un punto esistente per spostarlo. Toccalo e premi **Scollega** per lasciare libera la posizione. Articoli e giacenze restano invariati. Premi **Salva mappa** per condividere la revisione.
+
+### Aggiorna il rilievo
+
+Conferma la misurazione per salvare il rilievo originale in **Rilievi salvati**. Scegli **Nuova stanza** oppure seleziona la stanza esistente. Correggi l’orientamento con la rotazione e allinea l’origine con X e Z. Usa **Unisci alla stanza in bozza**. Il confronto usa identificativi e vicinanza geometrica. Mantiene gli elementi non rilevati di nuovo e le correzioni manuali. Controlla in pianta eventuali doppioni e rimuovi ciò che non è più presente. Se il salvataggio del rilievo fallisce, riprova prima di chiudere la pagina.
+
+### Esplora la stanza
+
+In **Realistica · Ray tracing** trascina per guardarti attorno. Usa le frecce o W, A, S, D e i comandi sullo schermo per muoverti. **Schermo intero** amplia la vista, **Esci** riporta agli strumenti. Il dettaglio aumenta a camera ferma. Le dimensioni rilevate, i colori e le foto applicate alle superfici determinano l’aspetto. La luce e le parti non fotografate sono simulate. Per le giacenze usa i punti nelle viste schematiche.
+
+### Torna a una versione precedente
+
+Apri **Cronologia delle mappe**. **Anteprima** carica la revisione nella bozza. **Ripristina** sostituisce la bozza e salva una nuova revisione condivisa. La versione sostituita entra nello storico se la conservazione è attiva. Le ubicazioni eliminate nel frattempo non vengono ricreate. **Azzera cronologia** elimina le revisioni precedenti del magazzino attivo. Conserva mappa corrente e rilievi originali.
 
 ### Posiziona più QR insieme
 
