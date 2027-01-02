@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "ef198fbce64efea039f2f14e4b1aca050293b57e",
+  "baseline_source_commit": "e58eb6ff191704f0631510ff9954a7d1ab92a153",
   "status": "active",
-  "updated_at": "2027-01-02T03:28:57+01:00",
+  "updated_at": "2027-01-02T03:32:32+01:00",
   "last_agent": "Codex",
-  "summary": "Prepare 0.1.25 with captured and editable rooms, ray tracing, map revisions and backups, shared recipient records, plugin notifications and the new drawer icon.",
+  "summary": "Resolve the generator path before looking up the master. Verified both native working directories and byte-identical copies. A simulated catalogue update also passed in a 390 px browser.",
   "progress_percent": null,
   "progress_basis": "281 local tests, Chromium desktop and mobile, offline and manuals checks. Field tests require compatible devices and a site.",
-  "ci_status": "0.1.24 on ef198fb passed CI, Pages and internal TestFlight upload 73.1. Local 0.1.25 checks passed. Verify the new SHA, Docker Hub, published manuals and internal Apple request separately.",
+  "ci_status": "Both native jobs failed to resolve the shared logo when building from a subdirectory. No publication. Recheck all jobs before releasing the new revision.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -268,7 +268,8 @@
     "app/plugins/workshop/contacts.py",
     "app/static/js/plugin-news.js",
     "app/static/img/store.jpg",
-    "docs/site/figures/mapper.jpg"
+    "docs/site/figures/mapper.jpg",
+    "https://github.com/desalvo/store-organizer/actions/runs/53236092138"
   ],
   "detail_paths": [
     "HANDOFF.md",

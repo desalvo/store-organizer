@@ -1,5 +1,9 @@
 # Store Organizer 0.1.25 · build 2027010201
 
+## Release checks · 2027-01-02T03:32:32+01:00
+
+[e58eb6f](https://github.com/desalvo/store-organizer/actions/runs/53236092138) · Both native jobs failed to resolve the shared logo when building from a subdirectory. No publication. Resolve the generator path before looking up the master. Verified both native working directories and byte-identical copies. A simulated catalogue update also passed in a 390 px browser.
+
 ## Release candidate · 2027-01-02T03:28:57+01:00
 
 Prepare 0.1.25 with captured and editable rooms, ray tracing, map revisions and backups, shared recipient records, plugin notifications and the new drawer icon. 0.1.24 on ef198fb passed CI, Pages and internal TestFlight upload 73.1. Local 0.1.25 checks passed. Verify the new SHA, Docker Hub, published manuals and internal Apple request separately.

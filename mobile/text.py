@@ -56,7 +56,7 @@ MOBILE_EXTRAS = {
 }
 
 for i, lang in enumerate(['it', 'en', 'fr', 'de']):
-    folder = Path(__file__).parent
+    folder = Path(__file__).resolve().parent
     android = folder / 'android/app/src/main/res' / ('values' if lang == 'en' else 'values-'+lang)
     apple = folder / 'ios/StoreOrganizer' / (lang+'.lproj')
     for path in (android, apple):

@@ -1215,7 +1215,9 @@
       "app/static/img/store.jpg",
       "docs/site/figures/mapper.jpg",
       ".github/publish-docker.sh",
-      ".github/workflows/ci.yml"
+      ".github/workflows/ci.yml",
+      "mobile/text.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/53236092138"
     ]
   }
 ]
