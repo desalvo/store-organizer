@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "b2dc4b748d047bf55504db4579a748504c85169a",
+  "baseline_source_commit": "ccb3239b7863bc85bb12a5a9e69867a1de73ef46",
   "status": "active",
-  "updated_at": "2027-01-02T12:11:10+01:00",
+  "updated_at": "2027-01-02T12:17:43+01:00",
   "last_agent": "Codex",
-  "summary": "Prepare 0.1.26 build 2027010202 with editable rack conversions, 46 plan types, directional pan, independent ray zoom, selective names, per-user photographic tool ordering and mobile double-tap prevention.",
+  "summary": "Check module state before enabling spatial tools in the shared CI stack. Require all sixteen photographic tiles and keep the full spatial suite.",
   "progress_percent": null,
-  "progress_basis": "282 local tests passed, 16 deselected. Rechecked 22 focused tests, connected Chromium at 390/1440, four locales, offline demo and manuals. Synthetic RoomPlan and ARCore data, no physical device or site trial.",
-  "ci_status": "0.1.25 passed eleven mandatory checks. 0.1.26 awaits main push and CI. Check Docker Hub, Pages and protected TestFlight separately.",
+  "progress_basis": "282 SQLite tests, both workshop and spatial suites in sequence on Chromium, plus WebKit at 390 and 1440. Touch emulation saved all 46 types and verified two-finger pan. Physical checks still require devices.",
+  "ci_status": "Run 53289208264 reproduced HTTP 400 when the spatial suite tried to re-enable modules already enabled by the workshop suite. No release from that run. Recheck all gates.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -272,7 +272,8 @@
     "https://github.com/desalvo/store-organizer/actions/runs/53236092138",
     "https://github.com/desalvo/store-organizer/actions/runs/53236363303",
     "https://github.com/desalvo/store-organizer/actions/runs/53236782369",
-    "https://github.com/desalvo/store-organizer/actions/runs/53236782369/job/164894351449"
+    "https://github.com/desalvo/store-organizer/actions/runs/53236782369/job/164894351449",
+    "https://github.com/desalvo/store-organizer/actions/runs/53289208264"
   ],
   "detail_paths": [
     "HANDOFF.md",

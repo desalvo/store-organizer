@@ -72,7 +72,7 @@ def check(browser, width):
     def tools():
         return p.locator(".tool-tile").evaluate_all("els=>els.map(e=>e.dataset.tool)")
     start=tools()
-    assert len(start)>=14
+    assert len(start)==16 and {"ar", "mapper"} <= set(start)
     assert p.evaluate("getComputedStyle(document.body).touchAction")=="manipulation"
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(p.locator(".tool-pic")).to_have_count(len(start))

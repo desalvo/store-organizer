@@ -38,8 +38,17 @@ def run(browser, width, engine):
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), p.url
 
     if width == 390:
+        # The container suite exercises all workshop tiles on the same server.
+        # Standalone runs start with disabled modules. Require an explicit state.
+        p.goto("/admin/plugins")
         for plugin in ("ar", "mapper", "geometry"):
-            post("/admin/plugins", form=dict(key="work." + plugin, op="enable"), max_redirects=0)
+            card = p.locator(f'[data-plugin="work.{plugin}"]')
+            if card.locator('button[value="enable"]').count():
+                response = post("/admin/plugins", form=dict(key="work." + plugin, op="enable"),
+                                max_redirects=0)
+                assert response.status == 302
+            else:
+                expect(card.locator('button[value="disable"]')).to_have_count(1)
     key = uuid4().hex[:8].upper()
     uids = [
         post("/api/locations", form=dict(name=k + key, position="Lab")).json()["uid"]

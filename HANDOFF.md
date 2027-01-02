@@ -1,5 +1,9 @@
 # Store Organizer 0.1.26 · build 2027010202
 
+## CI follow-up · 2027-01-02T12:17:43+01:00
+
+[ccb3239](https://github.com/desalvo/store-organizer/actions/runs/53289208264) · Run 53289208264 reproduced HTTP 400 when the spatial suite tried to re-enable modules already enabled by the workshop suite. No release from that run. Recheck all gates. Check module state before enabling spatial tools in the shared CI stack. Require all sixteen photographic tiles and keep the full spatial suite. Reproduced the failure locally on a shared database and verified the corrected order. Both suites passed at phone and desktop widths. The additional Chromium touch trial placed all 46 types and panned both views. WebKit browser tests do not establish physical iOS behaviour.
+
 ## Candidate · 2027-01-02T12:11:10+01:00
 
 Prepare 0.1.26 build 2027010202 with editable rack conversions, 46 plan types, directional pan, independent ray zoom, selective names, per-user photographic tool ordering and mobile double-tap prevention.
