@@ -1,5 +1,9 @@
 # Store Organizer 0.1.25 · build 2027010201
 
+## Release checks · 2027-01-02T03:36:25+01:00
+
+[55bae18](https://github.com/desalvo/store-organizer/actions/runs/53236363303) · The device removal check found the literal phone label in an unrelated translation dictionary on the profile page. Keep the recipient and mapper form labels in server translations and only send the new JavaScript strings used by the browser. All four device tests passed locally with the original assertions.
+
 ## Release checks · 2027-01-02T03:32:32+01:00
 
 [e58eb6f](https://github.com/desalvo/store-organizer/actions/runs/53236092138) · Both native jobs failed to resolve the shared logo when building from a subdirectory. No publication. Resolve the generator path before looking up the master. Verified both native working directories and byte-identical copies. A simulated catalogue update also passed in a 390 px browser.

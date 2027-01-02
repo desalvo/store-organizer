@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "e58eb6ff191704f0631510ff9954a7d1ab92a153",
+  "baseline_source_commit": "55bae18df11bccc6ffa5e46e1e275289bf54f48c",
   "status": "active",
-  "updated_at": "2027-01-02T03:32:32+01:00",
+  "updated_at": "2027-01-02T03:36:25+01:00",
   "last_agent": "Codex",
-  "summary": "Resolve the generator path before looking up the master. Verified both native working directories and byte-identical copies. A simulated catalogue update also passed in a 390 px browser.",
+  "summary": "Keep the recipient and mapper form labels in server translations and only send the new JavaScript strings used by the browser. All four device tests passed locally with the original assertions.",
   "progress_percent": null,
   "progress_basis": "281 local tests, Chromium desktop and mobile, offline and manuals checks. Field tests require compatible devices and a site.",
-  "ci_status": "Both native jobs failed to resolve the shared logo when building from a subdirectory. No publication. Recheck all jobs before releasing the new revision.",
+  "ci_status": "The device removal check found the literal phone label in an unrelated translation dictionary on the profile page. Recheck all jobs before releasing the new revision.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -269,7 +269,8 @@
     "app/static/js/plugin-news.js",
     "app/static/img/store.jpg",
     "docs/site/figures/mapper.jpg",
-    "https://github.com/desalvo/store-organizer/actions/runs/53236092138"
+    "https://github.com/desalvo/store-organizer/actions/runs/53236092138",
+    "https://github.com/desalvo/store-organizer/actions/runs/53236363303"
   ],
   "detail_paths": [
     "HANDOFF.md",

@@ -1217,7 +1217,10 @@
       ".github/publish-docker.sh",
       ".github/workflows/ci.yml",
       "mobile/text.py",
-      "https://github.com/desalvo/store-organizer/actions/runs/53236092138"
+      "https://github.com/desalvo/store-organizer/actions/runs/53236092138",
+      "app/plugins/locales/it.json",
+      "tests/test_devices.py",
+      "https://github.com/desalvo/store-organizer/actions/runs/53236363303"
     ]
   }
 ]
