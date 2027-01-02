@@ -8,6 +8,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.content.res.Configuration;
+import android.util.Base64;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import android.view.*;
 import android.webkit.*;
@@ -158,7 +160,9 @@ public final class StoreActivity extends Activity {
         });
         web.setVisibility(View.GONE);
         root.addView(local,0,new LinearLayout.LayoutParams(-1,0,1));
-        local.loadDataWithBaseURL(null,html,"text/html","UTF-8",null);
+        // Keep fragments and percent-encoded CSS intact on every supported WebView.
+        String encoded=Base64.encodeToString(html.getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP);
+        local.loadData(encoded,"text/html; charset=utf-8","base64");
     }
     private void handleLocal(String event,String arg) {
         if("language".equals(event) && Arrays.asList("it","en","fr","de","auto").contains(arg)) {

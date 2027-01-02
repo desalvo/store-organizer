@@ -435,7 +435,7 @@ jobs:
           python3 -m pip install --target "$RUNNER_TEMP/offline" -r ../offline/requirements.txt
           export PYTHONPATH="$RUNNER_TEMP/offline${PYTHONPATH:+:$PYTHONPATH}"
           python3 ../text.py
-          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease
+          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:bundleRelease
           mkdir -p dist
           cp app/build/outputs/apk/debug/*.apk dist/StoreOrganizer-0.1.24-debug.apk
           cp app/build/outputs/bundle/release/*.aab dist/StoreOrganizer-0.1.24-unsigned.aab

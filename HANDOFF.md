@@ -1,5 +1,9 @@
 # Store Organizer 0.1.24 · build 2027010113
 
+## Mobile validation · 2027-01-02T01:22:33+01:00
+
+[635d854](https://github.com/desalvo/store-organizer/actions/runs/53221494935) · Nine checks passed including illustrated Pages. Android compiled, but the emulator UI dump could not find the HTML input. iOS was queued. Check the packaged Android page, sample edits, reset and native About sheet using separate instrumentation. Load the local document as UTF-8 Base64.
+
 ## Mobile and illustrated manuals
 
 [Previous build](https://github.com/desalvo/store-organizer/actions/runs/53217545288) on 23f330e05f452e7b2e36f00136bd8bdc70c46f8f. All eleven mandatory checks passed on 23f330e. Verified Docker Hub 0.1.24 and latest at `sha256:4b7605f53999bb4be79209f89e7724e5af95099fc6d23202aafc0b7a30e71f70` for Linux amd64. Prior numbered tags are unchanged. Keep that server image. This mobile and documentation revision does not republish it.

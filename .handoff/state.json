@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "repository": "desalvo/store-organizer",
   "work_branch": "main",
-  "baseline_source_commit": "23f330e05f452e7b2e36f00136bd8bdc70c46f8f",
+  "baseline_source_commit": "635d8547d7e1921947483bd8e1d7f0ca3101c0d0",
   "status": "active",
-  "updated_at": "2027-01-02T01:14:38+01:00",
+  "updated_at": "2027-01-02T01:22:33+01:00",
   "last_agent": "Codex",
-  "summary": "Render mobile setup and offline inventory from Archivio resources. Add language choice, verify the drawer icons and publish illustrated manuals with a new internal TestFlight request.",
+  "summary": "Check the packaged Android page, sample edits, reset and native About sheet using separate instrumentation. Load the local document as UTF-8 Base64.",
   "progress_percent": null,
   "progress_basis": "Mobile and manuals verified locally. Check full CI and the exact SHA before distribution. Field tests still need access to the site.",
-  "ci_status": "All eleven mandatory checks passed on 23f330e. Verified Docker Hub 0.1.24 and latest at `sha256:4b7605f53999bb4be79209f89e7724e5af95099fc6d23202aafc0b7a30e71f70` for Linux amd64. Prior numbered tags are unchanged. Keep that server image. This mobile and documentation revision does not republish it. Check the next build on the owner-protected Apple environment. The internal testing group still requires verification in App Store Connect.",
+  "ci_status": "Nine checks passed including illustrated Pages. Android compiled, but the emulator UI dump could not find the HTML input. iOS was queued. Recheck the new CI run and protected TestFlight request. Docker Hub 0.1.24 stays on 23f330e.",
   "evidence": [
     "https://github.com/desalvo/store-organizer/actions/runs/52619346610",
     ".github/workflows/ci.yml",
@@ -257,7 +257,9 @@
     "mobile/android/app/src/main/res/mipmap-anydpi-v26/store.xml",
     "mobile/android/app/src/main/res/mipmap-anydpi-v33/store.xml",
     "scripts/public_figures.py",
-    "https://github.com/desalvo/store-organizer/actions/runs/53217545288"
+    "https://github.com/desalvo/store-organizer/actions/runs/53217545288",
+    "mobile/android/app/src/androidTest/java/eu/desalvo/store/OfflineTest.java",
+    "https://github.com/desalvo/store-organizer/actions/runs/53221494935"
   ],
   "detail_paths": [
     "HANDOFF.md",
@@ -475,7 +477,8 @@
     "mobile/ios/Icon.swift",
     "mobile/android/app/src/main/res/mipmap-anydpi-v26/store.xml",
     "mobile/android/app/src/main/res/mipmap-anydpi-v33/store.xml",
-    "scripts/public_figures.py"
+    "scripts/public_figures.py",
+    "mobile/android/app/src/androidTest/java/eu/desalvo/store/OfflineTest.java"
   ],
   "library_backup_filename": "Store-Organizer-HANDOFF-GitHub.md"
 }

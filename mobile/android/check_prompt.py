@@ -11,16 +11,13 @@ def visible(path):
     except (OSError, ET.ParseError):
         print("No complete UI hierarchy")
         return False
-    packages = set()
-    for node in tree.iter("node"):
-        packages.add(node.get("package", ""))
-        if (node.get("package") == PACKAGE and node.get("class") == "android.widget.EditText"
-                and node.get("enabled") == "true" and any("https://" in (value or "") or "Server address" in (value or "") for value in
-                    [node.get("text"),node.get("hint"),node.get("content-desc")])
-                and node.get("bounds") not in (None, "", "[0,0][0,0]")):
-            return True
-    # Identify system overlays without printing field contents or URLs.
-    print("Visible packages", sorted(packages))
+    nodes = [node for node in tree.iter("node") if node.get("package")==PACKAGE
+             and node.get("enabled")=="true" and node.get("bounds") not in (None, "", "[0,0][0,0]")]
+    # The input lives inside the WebView. Instrumentation checks its DOM state.
+    if any(n.get("class") == "android.webkit.WebView" for n in nodes) and any(
+            n.get("text")=="Server Setup" for n in nodes):
+        return True
+    print("Visible application view classes", sorted({n.get("class","") for n in nodes}))
     return False
 
 

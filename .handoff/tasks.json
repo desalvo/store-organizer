@@ -1154,7 +1154,11 @@
     "status": "in_progress",
     "evidence": [
       ".github/workflows/ci.yml",
-      "mobile/ios/TESTFLIGHT.md"
+      "mobile/ios/TESTFLIGHT.md",
+      "mobile/android/app/src/androidTest/java/eu/desalvo/store/OfflineTest.java",
+      "mobile/android/check_mobile.py",
+      "mobile/android/smoke.sh",
+      "https://github.com/desalvo/store-organizer/actions/runs/53221494935"
     ]
   }
 ]

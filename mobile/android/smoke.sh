@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Disposable GitHub-hosted Linux runner. Only the local debug APK is installed.
+# Disposable GitHub-hosted Linux runner. Install the debug APK and the isolated instrumentation APK.
 set -euo pipefail
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 # Use one explicit directory for both the JVM command-line tools and the native emulator.
@@ -36,6 +36,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell input keyevent KEYCODE_HOME
 adb install dist/*.apk
+adb install -t app/build/outputs/apk/androidTest/debug/*.apk
 package=eu.desalvo.storeorganizer
 component="$package/eu.desalvo.store.StoreActivity"
 dump="$RUNNER_TEMP/store-prompt.xml"
@@ -53,7 +54,9 @@ for i in {1..15}; do
   if adb shell uiautomator dump /sdcard/screen.xml &&
      adb exec-out cat /sdcard/screen.xml > "$dump" && python3 check_prompt.py "$dump"; then
     check_crash
-    echo "Store Organizer HTTPS prompt visible"
+    echo "Native Server Setup and WebView visible"
+    adb shell am force-stop "$package"
+    adb shell wm dismiss-keyguard
     python3 check_mobile.py
     check_crash
     exit 0
@@ -70,5 +73,5 @@ for i in {1..15}; do
   sleep 2
 done
 check_crash
-echo "::error::No enabled Store Organizer HTTPS input in a fresh UI dump"
+echo "::error::No visible WebView and native Server Setup in a fresh UI dump"
 exit 1
